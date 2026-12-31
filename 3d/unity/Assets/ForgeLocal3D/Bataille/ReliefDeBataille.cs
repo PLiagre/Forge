@@ -72,7 +72,7 @@ namespace Forge.Bataille
             var collines = new NativeArray<float4>(champ.Collines.Length, Allocator.TempJob); float milieu = 0; for (int k = 0; k < collines.Length; k++) { var c = champ.Collines[k]; collines[k] = new float4(c.Centre.x, c.Centre.y, c.Rayon, c.Hauteur); }
             foreach (float a in champ.Altitudes) milieu += a / champ.Altitudes.Length;
             var nature = new Nature { collines = collines, loin = loin, demi = demi, altitude = somme / 81 - milieu };
-            var terre = new Terre { coin = new Vector2(-DEMI, -DEMI), altitude = somme / 81, champ = champ, graine = graine, demiDeLEau = champ.LargeurDeLEau / 2, eau = Couler(champ, nature, graine), hauteurs = new float[COTE * COTE], masques = new half4[COTE * COTE], cultures = new Color32[COTE * COTE] };
+            var terre = new Terre { coin = new Vector2(-DEMI, -DEMI), altitude = somme / 81, champ = champ, graine = graine, demiDeLEau = champ.LargeurDeLEau / 2, eau = Couler(champ.Eau, nature.Hauteur, DEMI, graine), hauteurs = new float[COTE * COTE], masques = new half4[COTE * COTE], cultures = new Color32[COTE * COTE] };
             terre.chemin = Cheminer(champ, terre.eau, graine); terre.hameau = Loger(terre, nature, graine);
 
             var eau = new NativeArray<float3>(terre.eau.Length, Allocator.TempJob); for (int i = 0; i < eau.Length; i++) eau[i] = terre.eau[i]; var chemin = new NativeArray<float2>(terre.chemin, Allocator.TempJob);
@@ -83,10 +83,10 @@ namespace Forge.Bataille
             collines.Dispose(); eau.Dispose(); chemin.Dispose(); bois.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose(); return terre;
         }
 
-        // Une courbe qui passe par ces points, prolongée tout droit jusqu'au bord du terrain.
-        static List<float2> Filer(IReadOnlyList<float2> points)
+        // Une courbe qui passe par ces points, prolongée tout droit jusqu'au bord d'un terrain de `demi` mètres de part et d'autre.
+        static List<float2> Filer(IReadOnlyList<float2> points, float demi = DEMI)
         {
-            var p = new List<float2>(points); float2 Bord(float2 de, float2 sens) { float2 t = (DEMI + 40 - de * math.sign(sens)) / math.max(math.abs(sens), 1e-4f); return de + sens * math.max(1, math.cmin(t)); }
+            var p = new List<float2>(points); float2 Bord(float2 de, float2 sens) { float2 t = (demi + 40 - de * math.sign(sens)) / math.max(math.abs(sens), 1e-4f); return de + sens * math.max(1, math.cmin(t)); }
             p.Insert(0, Bord(p[0], math.normalizesafe(p[0] - p[1], new float2(0, -1)))); p.Add(Bord(p[p.Count - 1], math.normalizesafe(p[p.Count - 1] - p[p.Count - 2], new float2(0, 1)))); var fil = new List<float2>();
             for (int i = 0; i + 1 < p.Count; i++)
             {
@@ -97,12 +97,12 @@ namespace Forge.Bataille
         }
 
         // Le ruisseau : son cours est celui du monde, à ses méandres près. Il descend d'un bout à l'autre, du côté où il creuse le moins ; là où une
-        // colline lui barre la route, il s'y est fait un vallon. x, y et l'altitude de l'eau.
-        static Vector3[] Couler(ChampDeCombat champ, in Nature nature, uint graine)
+        // colline lui barre la route, il s'y est fait un vallon. x, y et l'altitude de l'eau. `nature` : le sol qu'il n'a pas creusé.
+        public static Vector3[] Couler(Vector2[] cours, Func<float2, float> nature, float demi, uint graine)
         {
-            if (champ.Eau == null || champ.Eau.Length < 2) return new Vector3[0]; var points = new List<float2>(); foreach (var v in champ.Eau) points.Add(v); var fil = Filer(points); int n = fil.Count; float2 de = new float2(graine % 977, graine % 613);
+            if (cours == null || cours.Length < 2) return new Vector3[0]; var points = new List<float2>(); foreach (var v in cours) points.Add(v); var fil = Filer(points, demi); int n = fil.Count; float2 de = new float2(graine % 977, graine % 613);
             for (int i = 1; i + 1 < n; i++) { float2 s = math.normalizesafe(fil[i + 1] - fil[i - 1]); float l = i * PAS_DU_FIL; fil[i] += new float2(-s.y, s.x) * (2.6f * noise.snoise(new float2(l * 0.012f, de.x)) + 1.3f * noise.snoise(new float2(l * 0.034f, de.y))); }
-            var terrain = new float[n]; for (int i = 0; i < n; i++) terrain[i] = nature.Hauteur(fil[i]) - 1.25f;
+            var terrain = new float[n]; for (int i = 0; i < n; i++) terrain[i] = nature(fil[i]) - 1.25f;
             float[] Descendre(bool versLaFin)
             {
                 var e = new float[n]; float bas = 1e9f; for (int k = 0; k < n; k++) { int i = versLaFin ? k : n - 1 - k; bas = math.min(bas, terrain[i]); e[i] = bas; }

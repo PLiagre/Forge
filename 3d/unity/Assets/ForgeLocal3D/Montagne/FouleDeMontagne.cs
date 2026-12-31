@@ -50,7 +50,7 @@ namespace Forge.Montagne
         public void Preparer(Shader gens, Shader accessoires, IReadOnlyList<CorpsDeMontagne> corps, VilleDeMontagne ville)
         {
             if (gens == null || accessoires == null || corps == null || corps.Count == 0) throw new InvalidOperationException("une foule sans shader ou sans corps : refaire les réglages");
-            Vider(); foreach (var c in corps) if (c == null || c.niveaux.Length != CorpsDeMontagne.NIVEAUX) throw new InvalidOperationException("un corps manque à la foule"); else foreach (var p in c.prises) if (!charges.Contains(p.nom)) charges.Add(p.nom);
+            Vider(); foreach (var c in corps) if (c == null || c.niveaux.Length < CorpsDeMontagne.NIVEAUX) throw new InvalidOperationException("un corps manque à la foule"); else foreach (var p in c.prises) if (!charges.Contains(p.nom)) charges.Add(p.nom);
             foreach (var c in corps)
             {
                 var m = new Material(gens) { name = "Gens " + c.id }; c.Remplir(m); var t = new Troupe { corps = c, materiau = m, charges = new List<Objet>[charges.Count] }; for (int k = 0; k < charges.Count; k++) t.charges[k] = new List<Objet>(); troupes.Add(t); if (ville == null) continue;

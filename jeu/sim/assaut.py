@@ -44,6 +44,9 @@ _DE_FACE = 0.7
 _DROIT_DEVANT = 0.9999
 _UN_SUR = 4
 _TROIS = 3
+_MILLIEME = 0.001
+# Au-dessous de cette part, ce qui reste d'un pan ou d'une porte n'est que la poussière d'un calcul.
+_POUSSIERE = 1e-9
 
 
 class Passage(NamedTuple):
@@ -99,6 +102,26 @@ def _tenue(place, portes, rang, r) -> float:
     return portes[rang] * _force_d_une_porte(place, rang, r)
 
 
+def ce_qui_tient(place, degats) -> tuple:
+    """`(pans, portes)` : ce qui reste de chacun, de 1 à 0. Une ville ouverte n'a de clos que son château."""
+    entier = 1.0 if place.entree.muree else 0.0
+    pans, portes = [entier] * len(place.pans), [1.0 if p.chateau else entier for p in place.portes]
+    for genre, rang, reste in degats:
+        (pans if genre == PAN else portes)[rang] = reste
+    return pans, portes
+
+
+def user(reste, part) -> float:
+    """Ce qu'il reste d'un pan ou d'une porte à qui l'on ôte cette part ; 0, il est tombé."""
+    apres = reste - part
+    return apres if apres > _POUSSIERE else 0.0
+
+
+def _reste_servi(reste) -> float:
+    """Ce qu'il en reste, au millième : 0 veut dire tombé, et ce qui tient encore n'est jamais arrondi jusque-là."""
+    return max(_MILLIEME, round(reste, _TROIS)) if reste else 0.0
+
+
 def cote_a_assaillir(place, champ, pans, portes, r) -> int:
     """Le pan devant lequel l'assaillant se range : le plus abîmé, le plus près d'une porte faible, en terrain plat.
 
@@ -116,6 +139,12 @@ def cote_a_assaillir(place, champ, pans, portes, r) -> int:
             valeur -= len(place.pans)
         choix.append((-valeur, pan.tours, pan.rang))
     return min(choix)[-1]
+
+
+def cote_du_camp(place, champ, r) -> int:
+    """Le pan devant lequel l'assiégeant a planté ses tentes : celui que des murs entiers lui font choisir. Une brèche déplace
+    l'assaut, pas le camp."""
+    return cote_a_assaillir(place, champ, *ce_qui_tient(place, ()), r)
 
 
 class Assaut:
@@ -140,11 +169,7 @@ class Assaut:
         self.place, self.r, self.pas_s = place, bataille.regles.assaut, bataille.regles.temps["pas_s"]
         self.muree, self.acharnement = place.entree.muree, self.r["acharnement"]
         self.hauteur_du_mur_m = self.r["hauteur_du_mur_m"]
-        entier = 1.0 if self.muree else 0.0
-        self.pans = [entier] * len(place.pans)
-        self.portes = [1.0 if p.chateau else entier for p in place.portes]
-        for genre, rang, reste in champ.degats:
-            (self.pans if genre == PAN else self.portes)[rang] = reste
+        self.pans, self.portes = ce_qui_tient(place, champ.degats)
         self.ouvertes = [False] * len(place.portes)
         self.ouvre_s = [0.0] * len(place.portes)
         self.assaillants, self.defenseurs = bataille.camp_de(_ASSAILLANT), bataille.camp_de(_DEFENSEUR)
@@ -963,9 +988,8 @@ class Assaut:
             return
         au_belier = rang not in portes and len(set(portes)) < self.beliers
         effort = min(t.hommes, r["hommes_au_belier"]) * dt * (1.0 if au_belier else r["aux_haches"])
-        self.portes[rang] -= effort / (r["porte_resiste"] * _force_d_une_porte(self.place, rang, r))
-        if self.portes[rang] <= 0:
-            self.portes[rang] = 0.0
+        self.portes[rang] = user(self.portes[rang], effort / (r["porte_resiste"] * _force_d_une_porte(self.place, rang, r)))
+        if not self.portes[rang]:
             faits.append(("porte_brisee", t.identifiant, rang, 0))
             t.ordre, t.ocible = TENIR, None
             self._ouvrir()
@@ -983,7 +1007,7 @@ class Assaut:
 
     def battre(self, rang, part, faits):
         """Ôte cette part à un pan ; vide, il tombe d'un bloc."""
-        self.pans[rang] = max(0.0, self.pans[rang] - part)
+        self.pans[rang] = user(self.pans[rang], part)
         if not self.pans[rang]:
             faits.append(("breche", None, rang, 0))
             self._ouvrir()
@@ -1043,15 +1067,16 @@ class Assaut:
 
     # --- La fin et le document ---
 
-    def en_document(self) -> dict:
-        """Ce que l'assiégeant avait bâti en se rangeant, et combien de temps il doit tenir le cœur de la place."""
+    def en_document(self, champ) -> dict:
+        """Le pan devant lequel l'assiégeant campe, celui devant lequel il s'est rangé, ce qu'il avait bâti, tous les combien de pas ses
+        machines tirent, et combien de temps il doit tenir le cœur de la place."""
         moyens = self.moyens
-        return {"echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
-                "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
+        return {"camp": cote_du_camp(self.place, champ, self.r), "cote": self.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+                "machine_tire_tous_les_pas": self.r["machine_tire_tous_les_pas"], "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
 
     def photo(self, bataille) -> tuple:
         """`(l'état de la place, où est chaque troupe)`, prêts à servir : seuls les pans et les portes abîmés y sont."""
-        etat = {"degats": [[genre, rang, round(reste, _TROIS)] for genre, rang, reste in self.degats()],
+        etat = {"degats": [[genre, rang, _reste_servi(reste)] for genre, rang, reste in self.degats()],
                 "ouvertes": [rang for rang, ouverte in enumerate(self.ouvertes) if ouverte],
                 "echelles": self.echelles, "brulees": len(self.brulees), "coeur_tenu_s": round(self.coeur_tenu_s)}
         return etat, tuple({"lieu": t.lieu, "voie": t.voie if t.lieu == DEDANS else None, "pan": self._pan_de(t),

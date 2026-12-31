@@ -11,7 +11,7 @@ namespace Forge.Pont.Tests
     public sealed class ClientCiteTests
     {
         const string DOSSIER = "Assets/ForgeLocal3D/Pont/Tests/";
-        static string Cite => File.ReadAllText(DOSSIER + "cite-chambery.json");
+        static string Cite => File.ReadAllText(DOSSIER + "cite-chambery.json"); static string Siege => File.ReadAllText(DOSSIER + "cite-chambery-siege.json");
         static Dictionary<string, object> Brute => LecteurJson.LireObjet(Cite);
         static string Devis(string nom) { var d = (Dictionary<string, object>)LecteurJson.LireObjet(File.ReadAllText(DOSSIER + "cite-chambery-devis.json"))[nom]; return Ecrire(d); }
         // Un objet déjà lu, rendu en JSON : le client ne lit que du texte.
@@ -57,6 +57,17 @@ namespace Forge.Pont.Tests
             var (pan, porte) = (c.Degats[0], c.Degats[1]); Assert.AreEqual((ClientCite.PAN, (string)null, 0.0), (pan.Genre, pan.Nom, pan.Reste)); CollectionAssert.AreEqual((List<object>)brutes[0]["a"], new[] { pan.A.Value.x, pan.A.Value.y }); CollectionAssert.AreEqual((List<object>)brutes[0]["b"], new[] { pan.B.Value.x, pan.B.Value.y });
             Assert.AreEqual((ClientCite.PORTE, "Porte Reine"), (porte.Genre, porte.Nom)); Assert.IsNull(porte.A); Assert.IsNull(porte.B); Assert.Greater(porte.Reste, 0);
             foreach (var (vrai, faux, dit) in new[] { ("\"genre\": \"pan\"", "\"genre\": \"fosse\"", "genre"), ("\"reste\": 0.4", "\"reste\": 1.4", "reste") }) { Assert.IsTrue(Cite.Contains(vrai), vrai); var l = ClientCite.Relire(Cite.Replace(vrai, faux)); Assert.IsFalse(l.Presente, faux); StringAssert.Contains(dit, l.Absence); }
+        }
+
+        // La même ville, qu'on assiège.
+        [Test]
+        public void Qui_campe_devant_les_murs_se_lit_et_personne_quand_nul_n_assiege()
+        {
+            const string PERSONNE = "\"siege\": null"; Assert.IsTrue(Cite.Contains(PERSONNE)); Assert.IsNull(ClientCite.Relire(Cite).Donnees.Siege); string assiegee = Cite.Replace(PERSONNE, "\"siege\": " + Siege); var s = ClientCite.Relire(assiegee).Donnees.Siege; var b = LecteurJson.LireObjet(Siege);
+            Assert.AreEqual((b["maison"], (b["hommes"], b["garnison"]), b["jours"], b["camp"], b["cote"], b["battu"], b["echelles"], b["beliers"], b["machines"]), ((object)s.Maison, ((object)(double)s.Hommes, (object)(double)s.Garnison), (object)(double)s.Jours, (object)(double)s.Camp, (object)(double)s.Cote, (object)(double)s.Battu, (object)(double)s.Echelles, (object)(double)s.Beliers, (object)(double)s.Machines)); Assert.IsTrue(s.Hommes > 0 && s.Garnison > 0 && s.Echelles > 0 && s.Machines > 0);
+            // Des machines qui ne battent plus rien, ou pas encore de machine.
+            Assert.AreEqual(-1, ClientCite.Relire(assiegee.Replace("\"battu\": " + b["battu"], "\"battu\": null")).Donnees.Siege.Battu);
+            foreach (string cle in b.Keys) { var l = ClientCite.Relire(Cite.Replace(PERSONNE, "\"siege\": " + Siege.Replace("\"" + cle + "\"", "\"autre\""))); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains("siege." + cle, l.Absence); }
         }
 
         [Test]
@@ -129,7 +140,7 @@ namespace Forge.Pont.Tests
         [Test]
         public void Une_cle_qui_manque_ou_se_trompe_refuse_la_reponse_en_la_nommant()
         {
-            foreach (string cle in new[] { "degats", "genre", "rang", "reste", "x_m", "y_m", "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue", "ruines", "puits", "il_y_a_jours" })
+            foreach (string cle in new[] { "siege", "degats", "genre", "rang", "reste", "x_m", "y_m", "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue", "ruines", "puits", "il_y_a_jours" })
             {
                 Assert.IsTrue(Cite.Contains("\"" + cle + "\""), cle + " n'est pas dans la réponse : rien n'est prouvé"); var l = ClientCite.Relire(Cite.Replace("\"" + cle + "\"", "\"autre\"")); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains(cle, l.Absence);
             }

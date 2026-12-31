@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from sim import engine, guerre as G, montages as M, rencontres as R, siege as S
+from sim import engine, guerre as G, ia, montages as M, rencontres as R, siege as S
+from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.model import MARCHANDISE_NOURRITURE as NOURRITURE, lire_stock_marchandise
 from sim.tests.test_monde import _service_epreuve, requete_service
 from sim.tests.test_rencontres import _comptes
@@ -82,6 +83,18 @@ def test_le_joueur_defend_sa_ville_des_le_lendemain(depart):
     assert engagement.etat == R.RENCONTRE and engagement.assaut is not None and engagement.cell_id == CHAMBERY
     assert [(camp.maison, camp.commande) for camp in engagement.camps] == [(fait["ennemie"], "capitaine"), (SAVOIE, "joueur")]
     assert engagement.camps[0].armees == (fait["armee"],)
+
+
+@pytest.mark.parametrize("monter", (
+    lambda m: M.monter_une_bataille(m, 1200, 1100),
+    lambda m: M.monter_une_bataille(m, 1200, 1100, M.DEFENSEUR),
+    lambda m: M.monter_un_siege(m, 2500, 6),
+))
+def test_l_armee_d_en_face_a_quelqu_un_pour_la_mener(depart, monter):
+    """L'IA joue les grandes maisons et les seigneuries, pas les seigneurs supposés : l'armée de l'un d'eux resterait, la
+    bataille finie, là où le montage l'a posée."""
+    menees = {ia._cle_du_grenier(maison) for maison in toutes_les_maisons_de_l_ia(depart) if maison.hors_carte is None}
+    assert menees and monter(copy.deepcopy(depart))["ennemie"] in menees
 
 
 def test_le_joueur_assiege_la_place_ennemie_et_donne_l_assaut_quand_il_veut(depart):

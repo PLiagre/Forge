@@ -16,7 +16,7 @@ namespace Forge.Bataille.Tests
         static T Lire<T>(string nom) where T : Object { var a = AssetDatabase.LoadAssetAtPath<T>(RACINE + nom); Assert.IsNotNull(a, nom); return a; }
         static IEnumerable<string> Shaders() => Directory.GetFiles(RACINE + "Shaders", "*.shader").Select(Path.GetFileName);
 
-        [Test] public void Les_shaders_sont_tous_la() => Assert.GreaterOrEqual(Shaders().Count(), 6);
+        [Test] public void Les_shaders_sont_tous_la() => Assert.GreaterOrEqual(Shaders().Count(), 5);
 
         [TestCaseSource(nameof(Shaders))] public void Un_shader_compile_dans_toutes_ses_passes(string nom)
         {

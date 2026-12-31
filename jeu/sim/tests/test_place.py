@@ -132,6 +132,29 @@ def test_nul_couloir_ne_traverse_une_maison_de_chambery(enceinte):
     assert traverses == []
 
 
+def _coins(maison, rogne=0.0):
+    """Les quatre coins d'une maison servie, `rogne` mètres en moins de chaque côté."""
+    x, y, ux, uy, facade, profondeur, _ = maison
+    a, b = facade / 2 - rogne, profondeur / 2 - rogne
+    return [(x + ux * s * a - uy * t * b, y + uy * s * a + ux * t * b) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _bande(a, b, largeur):
+    """Les quatre coins d'un bout de rue."""
+    d = math.dist(a, b)
+    nx, ny = -(b[1] - a[1]) / d * largeur / 2, (b[0] - a[0]) / d * largeur / 2
+    return [(a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny), (a[0] + nx, a[1] + ny)]
+
+
+def _se_touchent(un, autre):
+    """Vrai si aucun côté de deux quadrilatères ne passe entre eux."""
+    for (x1, y1), (x2, y2) in [(q[i - 1], q[i]) for q in (un, autre) for i in range(4)]:
+        ici, la = ([(y2 - y1) * x - (x2 - x1) * y for x, y in q] for q in (un, autre))
+        if max(ici) <= min(la) or max(la) <= min(ici):
+            return False
+    return True
+
+
 def test_la_place_se_sert_entiere_et_ses_maisons_ne_se_chevauchent_pas():
     place = P.dresser(ville(4021, 12000))
     document = place.en_document((("pan", 3, 0.0), ("porte", 0, 0.5)), ())
@@ -141,6 +164,15 @@ def test_la_place_se_sert_entiere_et_ses_maisons_ne_se_chevauchent_pas():
     maisons = document["maisons"]
     assert len(maisons) > 300 and maisons == place.en_document((), ())["maisons"]
     assert all(P.contient(place.cloture, x, y) for x, y, *_ in maisons)
-    assert min(math.dist(a[:2], b[:2]) for i, a in enumerate(maisons) for b in maisons[i + 1:i + 60]) > 7
+    # Aucune ne mord sur une rue, et deux voisines n'ont en commun qu'un mur : un mètre au plus, d'un coin à l'autre.
+    for i, maison in enumerate(maisons):
+        assert not any(_se_touchent(_coins(maison), _bande(a, b, voie.largeur - 0.1)) for voie in place.voies
+                       for a, b in zip(voie.points, voie.points[1:]))
+        assert not any(_se_touchent(_coins(maison), _coins(autre, 1.05)) for autre in maisons[:i]
+                       if math.dist(maison[:2], autre[:2]) < 13)
+    # Une bataille sert la place à chaque pas : ses maisons ne se retracent pas, et vider la réponse n'y touche pas.
+    assert all(a is b for a, b in zip(maisons, P.dresser(place.entree).en_document((), ())["maisons"], strict=True))
+    place.en_document((), ())["maisons"].clear()
+    assert place.en_document((), ())["maisons"] == maisons
     # Chambéry sert ses lots debout, pas des maisons tracées.
     assert P.dresser(chambery()).en_document((), (4, 9))["maisons"] == [4, 9]

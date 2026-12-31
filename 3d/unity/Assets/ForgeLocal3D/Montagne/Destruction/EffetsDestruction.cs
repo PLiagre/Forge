@@ -133,9 +133,21 @@ namespace Forge.Montagne.Destruction
             JouerAudio3D(sonCatapulte, pos, 0.65f, UnityEngine.Random.Range(0.9f, 1.08f));
         }
 
+        // Qui lève lui-même la poussière d'un choc (où, vers où, sa couleur, sa force) ; nul, elle est de la fumée d'ici.
+        public Action<Vector3, Vector3, Color, float> Souffle;
+
+        // Un grand ouvrage qui s'écroule : un long grondement, et le fracas de ses pierres.
+        public void EffetEcroulement(Vector3 pos, float force)
+        {
+            JouerAudio3D(sonExplosion, pos, 0.9f * force, 0.52f);
+            JouerAudio3D(sonPierre, pos, 0.7f * force, 0.6f);
+            JouerAudio3D(sonCanon, pos, 0.55f * force, 0.45f);
+        }
+
         // Nuage de poussière de pierre/plâtre/bois au choc d'un bloc ou d'une balle.
         public void EmettrePoussiereChoc(Vector3 pos, Vector3 normale, Color couleur, float intensite)
         {
+            if (Souffle != null) { Souffle(pos, normale, couleur, intensite); return; }
             if (matFumee == null) return;
             var go = new GameObject("PoussiereChoc");
             go.transform.SetParent(transform, false);

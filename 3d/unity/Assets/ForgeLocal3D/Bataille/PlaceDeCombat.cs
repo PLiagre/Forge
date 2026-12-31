@@ -9,8 +9,9 @@ using Unity.Mathematics;
 
 namespace Forge.Bataille
 {
-    // Par où l'on entre dans une place : une porte ouverte ou brisée, une brèche. Un point devant, un point derrière, et la place qu'on y a de part et d'autre.
-    public struct Entree { public float2 dehors, dedans; public float demi; }
+    // Par où l'on entre dans une place : une porte ouverte ou brisée, une brèche. Un point devant, un point derrière, et la place qu'on y a de part et d'autre ; le milieu de la ligne où l'on s'y joint,
+    // en haut de l'éboulis ou au bout du passage, et vers où est la ville.
+    public struct Entree { public bool breche; public int rang; public float2 dehors, dedans, ligne, vers; public float demi; }
 
     // La place d'un assaut telle que la foulent ceux qui s'y battent : ses chemins de ronde et leurs escaliers, ses portes, ses rues, et tout ce qui y arrête un homme. Un décor la
     // dresse ; elle ne sait ni qui l'attaque ni qui la tient. Ce qui s'y ouvre et s'y effondre lui vient du monde.
@@ -24,13 +25,14 @@ namespace Forge.Bataille
         public PlaceFoulee Foulee => foulee; public int Rampes => foulee.nombreDeRampes; public Rampe Rampe(int k) => foulee.rampes[k]; public Ronde Ronde(int pan) => foulee.rondes[pan];
         PlaceFoulee foulee; int fixes; readonly Func<IEnumerable<Emprise>> obstacles; readonly Func<float, float, float> sol;
 
-        // `obstacles` : tout ce qui se dresse à l'instant où on le demande, les murs et les vantaux clos compris. `ponts` : le milieu d'un tablier, son cap, ses arches.
-        public PlaceDeCombat(PlaceAssaillie lue, PanDeMur[] pans, PorteDeMur[] portes, Func<IEnumerable<Emprise>> obstacles, Func<float, float, float> sol, IEnumerable<PontDuSite> ponts)
+        // `obstacles` : tout ce qui se dresse à l'instant où on le demande, les murs et les vantaux clos compris. `ponts` : le milieu d'un tablier, son cap, ses arches. `camp` : ce que l'assiégeant
+        // a dressé chez lui, que rien ne change de tout l'assaut.
+        public PlaceDeCombat(PlaceAssaillie lue, PanDeMur[] pans, PorteDeMur[] portes, Func<IEnumerable<Emprise>> obstacles, Func<float, float, float> sol, IEnumerable<PontDuSite> ponts, IEnumerable<Emprise> camp)
         {
             Lue = lue; Pans = pans; Portes = portes; this.obstacles = obstacles; this.sol = sol; Voirie = new Voirie(lue.Voies); if (pans.Length != lue.Pans.Length || portes.Length != lue.Portes.Length) throw new InvalidOperationException(pans.Length + " pans et " + portes.Length + " portes dressés pour " + lue.Pans.Length + " et " + lue.Portes.Length + " au monde");
-            float2 bas = float.MaxValue, haut = float.MinValue; foreach (var p in lue.Contour) { bas = math.min(bas, new float2(p.x, p.y)); haut = math.max(haut, new float2(p.x, p.y)); } bas -= MARGE; haut += MARGE; foulee.coin = bas; foulee.cases = (int2)math.ceil((haut - bas) / PlaceFoulee.MAILLE); foulee.presente = true;
-            foulee.distances = new NativeArray<float>(foulee.cases.x * foulee.cases.y, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); foulee.rampes = new NativeArray<Rampe>(RAMPES_AU_PLUS, Allocator.Persistent); foulee.bosses = new NativeArray<Bosse>(BOSSES_AU_PLUS, Allocator.Persistent);
-            var dresses = obstacles().ToArray(); Arpenter(dresses, 0, foulee.cases);
+            float2 bas = float.MaxValue, haut = float.MinValue; foreach (var p in lue.Contour) { bas = math.min(bas, new float2(p.x, p.y)); haut = math.max(haut, new float2(p.x, p.y)); } foulee.ville = Ecarts.Entre(bas - MARGE, haut + MARGE); foulee.camp = Ecarts.Autour(camp.ToArray()); foulee.presente = true;
+            foulee.rampes = new NativeArray<Rampe>(RAMPES_AU_PLUS, Allocator.Persistent); foulee.bosses = new NativeArray<Bosse>(BOSSES_AU_PLUS, Allocator.Persistent);
+            var dresses = obstacles().ToArray(); Etendre.Sur(foulee.ville, dresses, 0, foulee.ville.cases);
 
             var altitudes = new List<float>(); var rondes = new Ronde[pans.Length];
             for (int k = 0; k < pans.Length; k++)
@@ -86,11 +88,12 @@ namespace Forge.Bataille
 
         // ---------- Ce qui s'ouvre ----------
 
-        void Arpenter(Emprise[] dresses, int2 bas, int2 haut) { using (var liste = new NativeArray<Emprise>(dresses, Allocator.TempJob)) new Etendre { obstacles = liste, distances = foulee.distances, coin = foulee.coin, cases = foulee.cases, bas = bas, haut = haut }.Run(); }
         // Quelque chose a changé autour de ce point : les distances s'y refont.
-        public void Refaire(float2 ou, float rayon) { int2 bas = math.clamp((int2)((ou - rayon - foulee.coin) / PlaceFoulee.MAILLE), 0, foulee.cases), haut = math.clamp((int2)((ou + rayon - foulee.coin) / PlaceFoulee.MAILLE) + 1, 0, foulee.cases); float portee = rayon + PlaceFoulee.PORTEE + 1; Arpenter(obstacles().Where(e => e.Distance(ou) < portee * 1.5f).ToArray(), bas, haut); }
+        public void Refaire(float2 ou, float rayon) { var v = foulee.ville; int2 bas = math.clamp((int2)((ou - rayon - v.coin) / Ecarts.MAILLE), 0, v.cases), haut = math.clamp((int2)((ou + rayon - v.coin) / Ecarts.MAILLE) + 1, 0, v.cases); float portee = rayon + Ecarts.PORTEE + 1; Etendre.Sur(v, obstacles().Where(e => e.Distance(ou) < portee * 1.5f).ToArray(), bas, haut); }
 
         void Percee(PanDeMur p) { if (foulee.nombreDeBosses < BOSSES_AU_PLUS) foulee.bosses[foulee.nombreDeBosses++] = new Bosse { milieu = p.Milieu, sens = p.Sens, demi = new float2(8.5f, 8.4f), eboulis = true }; int k = Array.IndexOf(Pans, p); var r = foulee.rondes[k]; r.perce = true; foulee.rondes[k] = r; }
+        // Le monde dit que ce pan cède à ce pas : ceux qui sont au milieu s'en écartent.
+        public void Menacer(int pan) { if (Pans[pan] == null || Pans[pan].Perce) return; var r = foulee.rondes[pan]; r.cede = true; foulee.rondes[pan] = r; }
         // Le décor vient de faire tomber ce pan : on passe par-dessus ce qu'il en reste.
         public void Percer(int pan) { var p = Pans[pan]; if (p == null) return; Percee(p); Refaire(p.Milieu, Remparts.BRECHE + 6); }
         // Le décor vient d'ouvrir, de clore ou de briser cette porte.
@@ -99,8 +102,8 @@ namespace Forge.Bataille
         // Par où l'on passe quand les portes et les pans sont dans cet état.
         public List<Entree> Entrees(EtatDePlace etat)
         {
-            var l = new List<Entree>(); foreach (var d in etat.Degats) if (d.EstUnPan && d.Reste <= 0 && Pans[d.Rang] is PanDeMur p) l.Add(new Entree { dehors = p.Ou(p.Longueur / 2, -7.5f), dedans = p.Ou(p.Longueur / 2, 6), demi = Remparts.BRECHE / 2 - 1.6f });
-            for (int k = 0; k < Portes.Length; k++) { if (Portes[k] == null || Portes[k].ouvrage == ClientCite.FORTERESSE) continue; int rang = k; if (Array.IndexOf(etat.Ouvertes, rang) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == rang && d.Reste <= 0)) continue; float2 m = Portes[k].Milieu, n = Portes[k].Dehors; l.Add(new Entree { dehors = m + n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), dedans = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), demi = 1.15f }); }
+            var l = new List<Entree>(); foreach (var d in etat.Degats) if (d.EstUnPan && d.Reste <= 0 && Pans[d.Rang] is PanDeMur p) l.Add(new Entree { breche = true, rang = d.Rang, dehors = p.Ou(p.Longueur / 2, -7.5f), dedans = p.Ou(p.Longueur / 2, 6), ligne = p.Ou(p.Longueur / 2, Ouvrages.EPAISSEUR / 2), vers = p.Dedans, demi = Remparts.BRECHE / 2 - 1.6f });
+            for (int k = 0; k < Portes.Length; k++) { if (Portes[k] == null || Portes[k].ouvrage == ClientCite.FORTERESSE) continue; int rang = k; if (Array.IndexOf(etat.Ouvertes, rang) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == rang && d.Reste <= 0)) continue; float2 m = Portes[k].Milieu, n = Portes[k].Dehors; l.Add(new Entree { rang = k, dehors = m + n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), dedans = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), ligne = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 0.3f), vers = -n, demi = 1.15f }); }
             return l;
         }
     }

@@ -35,8 +35,9 @@ namespace Forge.Bataille.Tests
 
         [Test] public void Une_issue_se_dit_du_cote_du_joueur()
         {
-            Assert.AreEqual("Vos hommes ont rompu.", MotsDeBataille.Issue(IssueDeBataille.DEROUTE, false, false)); Assert.AreEqual("Les ennemis se sont retirés.", MotsDeBataille.Issue(IssueDeBataille.REPLI, true, false)); Assert.AreEqual("Les vaincus ont rompu.", MotsDeBataille.Issue(IssueDeBataille.DEROUTE, null, true));
-            Assert.AreNotEqual(MotsDeBataille.Issue(IssueDeBataille.NUIT, true, false), MotsDeBataille.Issue(IssueDeBataille.NUIT, true, true), "devant une ville, la nuit sauve ses murs"); Assert.AreEqual(("0 min", "59 min", "1 h 00", "1 h 30"), (MotsDeBataille.Duree(-4), MotsDeBataille.Duree(3599), MotsDeBataille.Duree(3600), MotsDeBataille.Duree(5400)));
+            Assert.AreEqual("Vos hommes ont rompu.", MotsDeBataille.Issue(IssueDeBataille.DEROUTE, false)); Assert.AreEqual("Les ennemis se sont retirés.", MotsDeBataille.Issue(IssueDeBataille.REPLI, true)); Assert.AreEqual("Les vaincus ont rompu.", MotsDeBataille.Issue(IssueDeBataille.DEROUTE, null));
+            // Devant une ville, on dit ce qu'elle devient : prise, sauvée par la nuit, ou l'assaut repoussé.
+            Assert.AreEqual(3, new[] { MotsDeBataille.Issue(IssueDeBataille.DEROUTE, true, true), MotsDeBataille.Issue(IssueDeBataille.NUIT, true, false), MotsDeBataille.Issue(IssueDeBataille.DEROUTE, true, false) }.Distinct().Count()); Assert.AreEqual(MotsDeBataille.Issue(IssueDeBataille.DEROUTE, true, true), MotsDeBataille.Issue(IssueDeBataille.DEROUTE, false, true), "une ville prise l'est pour les deux camps"); Assert.AreNotEqual(MotsDeBataille.Issue(IssueDeBataille.NUIT, true), MotsDeBataille.Issue(IssueDeBataille.NUIT, true, false), "devant une ville, la nuit sauve ses murs"); Assert.AreEqual(("0 min", "59 min", "1 h 00", "1 h 30"), (MotsDeBataille.Duree(-4), MotsDeBataille.Duree(3599), MotsDeBataille.Duree(3600), MotsDeBataille.Duree(5400)));
         }
 
         // ---------- Les habits ----------

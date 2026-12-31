@@ -49,9 +49,12 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 | Troupes (`CartesDesTroupes`) | en bas au milieu | une carte par troupe : son arme, ses hommes, son courage et ses traits en deux jauges, un petit signe pour ce qu’elle fait ; éteinte quand elle a quitté le champ |
 | Ordres (`BarreDesOrdres`) | au-dessus des troupes | ce qu’on commande aux troupes choisies, et « Confier au capitaine », offert à tout moment |
 | Fanion (`FanionsDeBataille`) | au-dessus de chaque troupe | la couleur de son pays, son arme, ses hommes ; il pâlit de près, où l’on voit les hommes eux-mêmes |
+| Repères (`ReperesDeLaPlace`), dans un assaut | au-dessus des portes, des murs entamés, des brèches et de la grand-place | ce qu’il en reste, et si l’on y passe ; un clic y mène, un clic droit y envoie les troupes ; de près, ils s’effacent |
 | Fin (`FinDeBataille`) | au centre, 520 de large | ce qui a décidé, et de chaque camp les debout, les morts, les blessés, les fuyards |
 
 La main y est celle de la carte : le clic choisit, le clic droit envoie. Un ennemi visé s’attaque ; un trait tiré au clic droit range les troupes sur ce front, et l’herbe montre d’avance la place de chaque homme. Un ordre donné se trace à l’or jusqu’à ce qu’il soit suivi. Les hommes portent les couleurs et les armes de leur pays : on reconnaît son camp sans lire un seul mot.
+
+**Devant une ville**, un mur et une porte se visent comme un ennemi : le défenseur les garnit, l’assaillant y dresse ses échelles ou y pousse son bélier. Le repère de l’ouvrage visé se dore, et l’herbe, le chemin de ronde ou le passage montrent où chaque homme se tiendra. Dans la ville assiégée, l’alerte mène derrière le camp de l’ennemi, d’où se voient ensemble ses tentes et les murs qu’il bat.
 
 Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf une décision que le joueur doit prendre et une bataille qui l’attend. L’une et l’autre arrêtent le temps et ne s’ouvrent seules qu’une fois, la plus pressée d’abord ; remises à plus tard, elles attendent parmi les alertes.
 

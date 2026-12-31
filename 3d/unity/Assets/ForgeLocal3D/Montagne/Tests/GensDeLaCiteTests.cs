@@ -346,6 +346,19 @@ namespace Forge.Montagne.Tests
             Debug.Log(t.ToString()); foreach (int heure in new[] { 10, 11, 12, 14 }) Assert.GreaterOrEqual(Dehors(peuple, PeupleDeLaCite.A(heure)).Count, 500, heure + " h");
         }
 
+        // L'ennemi devant les murs, les portes sont closes : personne ne marche dehors de la journée, et la ville vit entre ses murs.
+        [Test]
+        public void Une_ville_assiegee_garde_ses_gens_dedans()
+        {
+            var s = CiteDeMontagneTests.Site(); var e = s.Enceintes[0]; var portes = poses.Where(p => p.lot < 0 && p.nom == null && p.maison.pleins != null && e.Portes.Any(q => math.distance((float2)q.ou, p.ou.xz) < 12)).ToList(); Assert.AreEqual(e.Portes.Count, portes.Count);
+            bool Dedans(float2 p) { bool dedans = false; for (int i = 0, j = e.Contour.Length - 1; i < e.Contour.Length; j = i++) { Vector2 a = e.Contour[i], b = e.Contour[j]; if (a.y > p.y != b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) dedans = !dedans; } return dedans; }
+            PeupleDeLaCite Peupler(IEnumerable<BatiPose> murs) => new PeupleDeLaCite(new Itineraires(new LieuxDeLaCite(s, kit, murs.ToList(), rangement.Details, rangement.Postes, new ChantierVu[0], sol, null, ScenesDeLaCiteTests.Scenes().Sentiers.Traces, ScenesDeLaCiteTests.Occupes())), Metiers(), vitesses);
+            var heures = new[] { 7f, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 }; int Hors(PeupleDeLaCite ville) => heures.Sum(h => Dehors(ville, PeupleDeLaCite.A(h)).Count(v => !Dedans(v.i.ou.xz)));
+            var assiegee = Peupler(poses.Concat(portes.Select(p => new BatiPose { maison = Ouvrages.Vantaux(kit, 7, EtatDePorte.Close), ou = p.ou, lacet = p.lacet, etire = 1, lot = -1 })));
+            Debug.Log("SIÈGE : hors des murs dans la journée, " + Hors(peuple) + " passages en paix, " + Hors(assiegee) + " portes closes ; dehors à dix heures, " + Dehors(peuple, PeupleDeLaCite.A(10)).Count + " puis " + Dehors(assiegee, PeupleDeLaCite.A(10)).Count);
+            Assert.Greater(Hors(peuple), 100, "en paix, personne ne sort des murs : la preuve ne dit rien"); Assert.AreEqual(0, Hors(assiegee), "on sort d'une ville assiégée"); Assert.Greater(Dehors(assiegee, PeupleDeLaCite.A(10)).Count, 300, "la ville assiégée ne vit plus");
+        }
+
         // ---------- Le marché, le lavoir et les cours ----------
 
         // Le marché, les tréteaux, le lavoir et les cours ont leur monde à l'heure où l'on y est, et plus personne à la nuit.

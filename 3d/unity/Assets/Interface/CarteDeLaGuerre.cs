@@ -212,9 +212,11 @@ namespace Forge.Interface
         public Color LisereDuPays(string id) => Couleurs != null ? Couleurs.Lisere(id) : CalquesCarte.LisereDuPigment(CouleurDuPays(id));
         // Le pigment d'une terre : celui de son pays, le gris d'une terre sans pays ; null tant que les terres ne sont pas lues.
         public Color? CouleurDe(long cellId) => Terres == null ? (Color?)null : CouleurDuPays(Terres.PaysDe(cellId));
-        // Le pays d'une maison : celui des terres dont elle tient le bourg ; une maison sans bourg est son propre pays.
+        // Le pays d'une maison (`PaysConnu`) ; une maison que la carte ne connaît pas est son propre pays.
         public string PaysDeLaMaison(string maison) => PaysDeLaMaison(Terres, maison);
-        public static string PaysDeLaMaison(TerresDeLaCarte terres, string maison) => terres?.Terres.FirstOrDefault(t => t.Maitre == maison)?.Pays ?? maison;
+        public static string PaysDeLaMaison(TerresDeLaCarte terres, string maison) => PaysConnu(terres, maison) ?? maison;
+        // Celui d'une terre qu'elle tient ; quand elle n'en tient plus aucune, celui dont elle est la maison. Nul si la carte n'en dit rien.
+        public static string PaysConnu(TerresDeLaCarte terres, string maison) => terres == null || maison == null ? null : terres.Terres.FirstOrDefault(t => t.Maitre == maison)?.Pays ?? terres.Pays.FirstOrDefault(p => p.Maison?.Id == maison)?.Id;
         // La maison du joueur, telle que la partie servie au cabinet la dit (`/monde`) ; nulle avant le choix d'un pays. Lue, jamais touchée.
         public Func<string> LecteurDuJoueur;
         string MaisonDuJoueur()

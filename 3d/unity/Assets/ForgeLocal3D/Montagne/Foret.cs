@@ -171,6 +171,17 @@ namespace Forge.Montagne
             }
         }
 
+        // Ceux qu'on a coupés dans ce rectangle : leur pied, la hauteur qu'ils avaient, leur tirage de 0 à 1.
+        public List<(float3 ou, float hauteur, float tirage)> Abattus(float2 bas, float2 haut)
+        {
+            var liste = new List<(float3, float, float)>(); var rangs = new List<int>(entames.Keys); rangs.Sort();
+            foreach (int k in rangs)
+            {
+                var c = carreaux[k]; if (math.any(c.haut.xz < bas) || math.any(c.bas.xz > haut)) continue; for (int i = c.debut; i < c.debut + c.nombre; i++) { var a = tous[i]; if (a.taille == 0 && math.all(a.ou.xz >= bas) && math.all(a.ou.xz <= haut)) liste.Add((a.ou, modeles.essences[(int)a.marque].haut.y * pleines[i], math.frac(a.hasard))); }
+            }
+            return liste;
+        }
+
         // Combien de voisins chaque arbre a dans un rayon de quatorze mètres : un arbre de plein bois ne reçoit la lumière que d'en
         // haut, un arbre seul de partout.
         [BurstCompile]

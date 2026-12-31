@@ -17,6 +17,7 @@ change, et s'oublie avec le mur. Les chiffres sont dans data/siege.toml (niveau 
 """
 from dataclasses import dataclass, replace
 import functools
+import itertools
 import math
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from sim import consignes as _consignes
 from sim import guerre as _guerre
 from sim import modificateurs as _modificateurs
 from sim import ville1400 as _ville1400
-from sim.assaut import Moyens, cote_a_assaillir
+from sim.assaut import Moyens, ce_qui_tient, cote_a_assaillir, cote_du_camp, user
 from sim.bataille import ARMES, PIETONS, TIREURS, ArmeeEngagee
 from sim.bataille import charger_regles as _regles_de_la_bataille
 from sim.champ import BatailleInvalide, champ_d_une_place, entier, nombre, table
@@ -53,7 +54,7 @@ def _texte(valeur, ou):
 
 _AVIS = {"ville_ouverte": nombre, "murs_entiers": nombre, "une_breche": nombre, "deux_breches": nombre, "sans_echelles": nombre,
          "sans_belier": nombre, "chateau_sans_belier": nombre, "porte_entamee": "part", "garnison_ordinaire": entier,
-         "rapport_de_l_ia": nombre}
+         "rapport_de_l_ia": nombre, "hommes_pour_rester": nombre}
 _FORMES = {
     "place": {"habitants_d_une_ville_muree": entier, "habitants_d_une_ville_a_tours": entier, "habitants_au_moins": entier,
               "forteresse_close": entier},
@@ -368,7 +369,7 @@ def _battre(monde, cell_id, travaux, regles) -> Travaux:
     rang = _pan_battu(monde, cell_id, place, travaux, restes)
     use = (travaux.machines * regles.travaux["tirs_par_jour"] * _constantes.TICK_DURATION_DAYS
            * _regles_de_la_bataille().assaut["machine_use"])
-    degats[PAN, rang] = max(0.0, restes[rang] - use)
+    degats[PAN, rang] = user(restes[rang], use)
     noter_les_degats(monde, cell_id, place, tuple((*cle, reste) for cle, reste in sorted(degats.items())))
     x, y = place.pans[rang].milieu
     return replace(travaux, x_m=x, y_m=y)
@@ -376,11 +377,14 @@ def _battre(monde, cell_id, travaux, regles) -> Travaux:
 
 def travailler(monde) -> None:
     """Un jour devant chaque place assiégée depuis hier au moins : on bâtit, puis les machines battent le mur. Devant une
-    ville ouverte, il n'y a rien à bâtir."""
+    ville ouverte, il n'y a rien à bâtir. Le jour d'un assaut, tous y sont et les machines y tirent : la place ne change
+    que par lui, même quand il attend encore le joueur."""
     if not monde.carte:
         return
+    du_jour = itertools.takewhile(lambda e: e.tick == monde.ticks_ecoules, reversed(monde.batailles))
+    assaillies = {e.cell_id for e in du_jour if e.assaut is not None}
     for cell_id, siege in sorted(monde.sieges.items()):
-        if siege.debut < monde.ticks_ecoules:
+        if siege.debut < monde.ticks_ecoules and cell_id not in assaillies:
             travailler_devant(monde, cell_id)
 
 
@@ -490,6 +494,18 @@ def avis(monde, armee) -> dict | None:
     _seuil, cle, mot = next(ligne for ligne in reversed(regles.avis["mots"]) if rapport >= ligne[0])
     return {"cle": cle, "mot": mot, "rapport": rapport if defenseurs else None, "hommes": hommes, "garnison": defenseurs,
             "pret": not entree.muree or ouvrage_suivant(travaux, hommes, regles) in (None, MACHINE)}
+
+
+def camp_a_lever(monde, armee) -> bool:
+    """Vrai si le capitaine de l'IA lèverait ce siège : l'assaut a été repoussé, et ceux qui restent devant la place, toutes
+    armées comptées, ne sont plus tant d'hommes pour un défenseur."""
+    if armee.siege is None or armee.siege not in monde.sieges:
+        return False
+    travaux = monde.sieges[armee.siege].travaux
+    if travaux is None or travaux.dernier_assaut is None:
+        return False
+    devant = sum(a.hommes for a in assiegeantes(monde, armee.siege))
+    return devant < charger_regles().avis["hommes_pour_rester"] * garnison(monde, armee.siege)
 
 
 def _passer_le_sac(monde, cell_id, armee, regles) -> float:
@@ -609,6 +625,27 @@ def document_des_degats(monde, cell_id) -> list:
             "nom": None if pan is not None else place.portes[rang].nom,
             "il_y_a_jours": (monde.ticks_ecoules - degat.tick) * _constantes.TICK_DURATION_DAYS})
     return servis
+
+
+def document_de_l_assiegeant(monde, cell_id) -> dict | None:
+    """Qui campe devant la place et de quel côté, tel que `/cite` le sert ; None quand personne ne l'assiège.
+
+    `camp` : le pan devant lequel il campe ; `cote` : celui devant lequel il se rangerait aujourd'hui pour l'assaut ; `battu` : celui que battent ses machines,
+    None quand il n'en a pas, ou plus rien devant elles ; `garnison` : ceux qui tiendraient aujourd'hui les murs contre lui.
+    """
+    siege = monde.sieges.get(cell_id)
+    if siege is None:
+        return None
+    assaillie, regles = photographier(monde, cell_id), _regles_de_la_bataille()
+    champ, moyens = champ_de_l_assaut(monde, assaillie, monde.date_simulation["jour_de_l_annee"], regles), assaillie.moyens
+    pans, portes = ce_qui_tient(champ.place, assaillie.degats)
+    return {
+        "maison": siege.assiegeant, "hommes": sum(a.hommes for a in assiegeantes(monde, cell_id)), "garnison": garnison(monde, cell_id),
+        "jours": (monde.ticks_ecoules - siege.debut) * _constantes.TICK_DURATION_DAYS,
+        "camp": cote_du_camp(champ.place, champ, regles.assaut),
+        "cote": cote_a_assaillir(champ.place, champ, pans, portes, regles.assaut),
+        "battu": next((rang for rang in moyens.machines if pans[rang] > 0), None),
+        "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": len(moyens.machines)}
 
 
 def document_du_siege(monde, siege) -> dict:

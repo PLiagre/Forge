@@ -56,6 +56,7 @@ namespace Forge.Interface
         public Action<string> Pays = _ => { };        // ouvre la page d'un autre pays, par la maison qui le tient
         public Func<string, string, Lecture<PageServie>> Page = (_, __) => null; // une page que le monde écrit, par son nom et ce qu'elle regarde ; nulle tant qu'il n'a rien dit
         public Action<long> Armee = _ => { };         // choisit une de ses armées
+        public Action<long> Siege;                    // mène au siège de cette terre : à sa province, ou dans la ville assiégée au camp de l'ennemi
         public Action<ChantierDuRegistre> Chantier;   // mène à un de ses chantiers : à sa terre, ou dans la ville à la maison qui monte
         public Action<Demande> Demander = _ => { };   // ouvre la petite fenêtre
         public Action Ville = () => { };              // descend dans la ville de la capitale
@@ -68,7 +69,7 @@ namespace Forge.Interface
         public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
         public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
 
-        public MainDuJoueur() { Chantier = c => Garder(c.CellId); }
+        public MainDuJoueur() { Chantier = c => Garder(c.CellId); Siege = c => Garder(c); }
 
         // Une page que le monde écrit, là où le volet la montre.
         public void Montrer(string page, string sujet) { if (page == PageServie.PAYS) { Pays(sujet); return; } var (ou, onglet) = PagesDuPays.OuSeMontre(page); Ouvrir(ou, onglet); }

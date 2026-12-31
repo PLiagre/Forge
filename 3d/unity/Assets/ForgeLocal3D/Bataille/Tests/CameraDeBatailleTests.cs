@@ -41,6 +41,15 @@ namespace Forge.Bataille.Tests
             for (int k = 0; k < 7; k++) oeil.Rouler(1, ciel, k * 0.05f, true); Assert.AreEqual(60, oeil.Vise.x, 5, "on regarde vers l'est"); Assert.AreEqual(0, oeil.Vise.y, 1);
         }
 
+        // Une rue entre deux rangs de maisons hautes de douze mètres : d'où que l'on vienne, on y voit l'endroit montré, sans tourner plus qu'il ne faut. En rase campagne, on ne tourne pas.
+        [Test] public void Montrer_un_endroit_le_fait_voir_par_dessus_les_toits()
+        {
+            oeil.sol = (x, z) => 0; oeil.Aller(Vector2.zero, 40, 100, true); oeil.Montrer(new Vector2(50, 60), 60, true); Assert.AreEqual((new Vector2(50, 60), 40f, 60f, 0f), (oeil.Vise, oeil.Cap, oeil.Distance, oeil.Penche));
+            oeil.faite = (x, z) => Mathf.Abs(z) > 4 && Mathf.Abs(z) < 16 ? 12 : 0; int caches = 0; for (int cap = 0; cap < 360; cap += 20) { oeil.Aller(new Vector2(200, 0), cap, 60, true, 0); if (!Vu(Vector2.zero)) caches++; oeil.Aller(new Vector2(200, 0), cap, 60, true, 0); oeil.Montrer(Vector2.zero, 60, true); Assert.IsTrue(Montre(Vector2.zero), "caché, venu du cap " + cap); Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(cap, oeil.Cap)), 90, "on a trop tourné"); } Assert.Greater(caches, 8, "les maisons ne cachent rien : l'épreuve ne prouve rien");
+            bool Vu(Vector2 ou) { oeil.Aller(ou, oeil.Cap, oeil.Distance, true); return Montre(ou); }
+            bool Montre(Vector2 ou) { Appeler("Poser", 0.1f); var vue = oeil.GetComponent<Camera>(); return oeil.SousLaSouris(vue.WorldToScreenPoint(new Vector3(ou.x, 0.5f, ou.y)), out var p) && Vector2.Distance(new Vector2(p.x, p.z), ou) < 3; }
+        }
+
         [Test] public void On_s_eloigne_tout_droit_et_sans_rien_montrer_on_approche_sur_place()
         {
             oeil.Aller(new Vector2(10, 20), 0, 100, true); oeil.Approcher(-1, new Vector2(0, 300), true); Assert.Greater(oeil.Distance, 120); Assert.AreEqual(new Vector2(10, 20), oeil.Vise); oeil.Approcher(3, null, true); Assert.Less(oeil.Distance, 70); Assert.AreEqual(new Vector2(10, 20), oeil.Vise);

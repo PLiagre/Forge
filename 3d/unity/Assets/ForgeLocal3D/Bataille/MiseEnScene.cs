@@ -33,17 +33,19 @@ namespace Forge.Bataille
         // Entre dans la bataille au moment du film : ceux qui sont tombés avant sont déjà à terre, là où leur troupe se battait.
         void Entrer()
         {
-            int k0 = Film.Intervalle; Assaut?.Reprendre(k0); for (int i = 0; i < troupes.Length; i++) vues[i] = Film.Troupe(i); for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, EnMarche(i, Film.Pas(k0).Troupes[i]), troupes[i].HommesAuDepart);
+            int k0 = Film.Intervalle; Assaut?.Reprendre(k0); for (int i = 0; i < troupes.Length; i++) vues[i] = Film.Troupe(i); for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, Depuis(i, k0), troupes[i].HommesAuDepart);
             for (int k = 0; k < k0; k++)
                 for (int i = 0; i < troupes.Length; i++)
                 {
                     var a = Film.Pas(k).Troupes[i]; var b = Film.Pas(k + 1).Troupes[i]; float2 centre = b.Place, face = math.normalizesafe(b.Face, new float2(0, 1));
-                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); float cap = alea.NextFloat(-math.PI, math.PI); if (Assaut != null) Assaut.Gesir(i, b, local, cap, Hommes); else Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), cap); }
+                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); float cap = alea.NextFloat(-math.PI, math.PI); if (Assaut != null) Assaut.Gesir(i, k, local, cap, Hommes); else Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), cap); }
                     for (int n = b.Fuyards - a.Fuyards; n > 0; n--) Hommes.Oublier(i);
                 }
-            for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, EnMarche(i, Film.Pas(k0).Troupes[i]), Hommes.Debout(i)); prepare = k0 - 1; Voir();
+            for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, Depuis(i, k0), Hommes.Debout(i)); prepare = k0 - 1; Voir();
         }
 
+        // Une troupe se tient où la mettait le pas d'où part l'intervalle, sur son mur ou dans sa rue ; celle qui dresse ses échelles pendant qu'il dure est déjà à leur pied.
+        TroupeEnMarche Depuis(int i, int k0) => vues[i].echelles > 0 ? EnMarche(i, vues[i], 1e3f, false) : EnMarche(i, Film.Pas(k0).Troupes[i]);
         TroupeEnMarche EnMarche(int i, in EtatDeTroupe e) => EnMarche(i, new TroupeAuFilm { centre = e.Place, face = math.normalizesafe(e.Face, new float2(0, 1)), front = e.Front, profondeur = e.Profondeur, attitude = e.Attitude, lieu = e.Lieu, voie = e.Voie, pan = e.Pan, echelles = e.Echelles, passes = e.Franchis, cible = e.Cible, hommes = e.Hommes }, 1e3f, false);
         TroupeEnMarche EnMarche(int i, in TroupeAuFilm v, float distance, bool victoire)
         {

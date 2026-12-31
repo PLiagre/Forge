@@ -276,10 +276,10 @@ namespace Forge.Montagne.Tests
 
         // ---------- Les objets de la vie courante ----------
 
-        internal static RangementDeLaCite Ranger(KitCharge kit, int etape = 1)
+        internal static RangementDeLaCite Ranger(KitCharge kit, int etape = 1, bool croix = true)
         {
             var s = Site(); var batis = Batis(); var voisins = new CiteDeMontagne.Voisinage(batis); var maisons = batis.ToDictionary(l => l.Rang, l => CompositionDeMaison.Composer(kit, CiteDeMontagne.Fiche(l, l.Niveau, voisins, Sol)));
-            return new RangementDeLaCite(s, kit, batis, voisins, l => maisons[l.Rang], Sol, ScenesDeLaCiteTests.Arbres(), ScenesDeLaCiteTests.Occupes(), ScenesDeLaCiteTests.Scenes().Sentiers).Ranger(etape, 1);
+            return new RangementDeLaCite(s, kit, batis, voisins, l => maisons[l.Rang], Sol, ScenesDeLaCiteTests.Arbres(), ScenesDeLaCiteTests.Occupes(), ScenesDeLaCiteTests.Scenes().Sentiers, croix).Ranger(etape, 1);
         }
         static KitCharge Kit() => new KitCharge(AssetDatabase.LoadAssetAtPath<KitDeMontagne>(RACINE + "Reglages/Kit.asset"));
         static float2 P(Vector2 v) => new float2(v.x, v.y);

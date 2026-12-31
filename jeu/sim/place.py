@@ -62,7 +62,7 @@ _DEMI_PLACE_AU_MOINS_M = 14.0
 _ANNEAUX_DE_RUES = (0.5, 0.78)
 _RAYON_D_UN_SECOND_ANNEAU_M = 260.0
 # Les maisons d'une ville sans site : elles bordent ses rues.
-_FACADE_M, _PROFONDEUR_M, _RETRAIT_M, _JEU_M = 7.5, 10.0, 0.8, 0.6
+_FACADE_M, _PROFONDEUR_M, _RETRAIT_M, _JEU_M, _MITOYEN_M = 7.5, 10.0, 0.8, 0.6, 1.0
 _ETAGES_AU_PLUS = 2
 _MAISONS_AU_PLUS = 700
 
@@ -406,7 +406,7 @@ class Place:
                         "chateau": p.chateau, "face": [round(p.nx, _TROIS_POINTS), round(p.ny, _TROIS_POINTS)]} for p in self.portes],
             "voies": [{"voie": v.rang, "genre": v.genre, "largeur_m": v.largeur, "points": [_net(p) for p in v.points]} for v in self.voies],
             "coeur": _net(self.noeuds[self.coeur]), "refuge": _net(self.noeuds[self.refuge]),
-            "maisons": list(maisons) if entree.dessinee else maisons_tracees(self),
+            "maisons": list(maisons if entree.dessinee else _maisons_gardees(entree)),
             "degats": [[genre, rang, reste] for genre, rang, reste in degats],
         }
 
@@ -669,6 +669,12 @@ def dresser(entree) -> Place:
                  refuge, demi_place, maisons)
 
 
+@functools.lru_cache(maxsize=_PLACES_GARDEES)
+def _maisons_gardees(entree) -> tuple:
+    """Les maisons tracées de cette entrée. Une bataille les sert à chaque pas : elles ne se tracent qu'une fois."""
+    return tuple(maisons_tracees(dresser(entree)))
+
+
 def _poser_le_chateau(reseau, portes, porte, milieu) -> int:
     """La porte de la forteresse, son seuil dans la ville et la cour derrière elle ; rend le nœud de la cour."""
     x, y = porte
@@ -791,23 +797,34 @@ def _au_decimetre(point) -> tuple:
     return round(point[0], _DECIMALES), round(point[1], _DECIMALES)
 
 
+def _mordent(un, autre, mitoyen=0.0) -> bool:
+    """Vrai si deux rectangles, `(x, y, ux, uy, demi-longueur le long de u, demi-largeur)`, se recouvrent de plus de
+    `mitoyen` mètres : aucun de leurs côtés ne passe entre eux."""
+    (x, y, ux, uy, long_un, large_un), (x2, y2, vx, vy, long_autre, large_autre) = un, autre
+    dx, dy = x2 - x, y2 - y
+    droit, travers = abs(ux * vx + uy * vy), abs(ux * vy - uy * vx)
+    return (abs(dx * ux + dy * uy) < long_un + long_autre * droit + large_autre * travers - mitoyen
+            and abs(dy * ux - dx * uy) < large_un + long_autre * travers + large_autre * droit - mitoyen
+            and abs(dx * vx + dy * vy) < long_autre + long_un * droit + large_un * travers - mitoyen
+            and abs(dy * vx - dx * vy) < large_autre + long_un * travers + large_un * droit - mitoyen)
+
+
 def maisons_tracees(place) -> list:
     """Les maisons d'une ville sans site, pour l'écran seul : `[x, y, ux, uy, façade, profondeur, étages]`, le long de
-    ses rues, sans recouvrement. (ux, uy) va le long de la rue."""
+    ses rues, sans mordre sur aucune ; deux voisines n'ont en commun qu'un mur. (ux, uy) va le long de la rue."""
     rng, poses, grille = random.Random(f"maisons:{place.entree.cell_id}"), [], {}
     voulues = min(_MAISONS_AU_PLUS, max(1, place.entree.habitants // (_SOMMETS_AU_MOINS + 1)))
-    axes = [(a, b, v.largeur * _MOITIE) for v in place.voies for a, b in zip(v.points, v.points[1:])]
+    axes = [((a[0] + b[0]) * _MOITIE, (a[1] + b[1]) * _MOITIE, (b[0] - a[0]) / d, (b[1] - a[1]) / d, d * _MOITIE, v.largeur * _MOITIE)
+            for v in place.voies for a, b in zip(v.points, v.points[1:]) if (d := _distance(a, b)) > 0.0]
     demi, fond, cote = _FACADE_M * _MOITIE, _PROFONDEUR_M * _MOITIE, _FACADE_M + _PROFONDEUR_M
-    ecart_des_rues = demi + _RETRAIT_M
 
-    def libre(x, y):
-        if not contient(place.cloture, x, y):
-            return False
-        if any(math.sqrt(_projeter((a, b), (0.0, 1.0), x, y)[0]) < large + ecart_des_rues for a, b, large in axes):
+    def libre(maison):
+        x, y, *_ = maison
+        if not contient(place.cloture, x, y) or any(_mordent(maison, axe) for axe in axes):
             return False
         i, j = int(x // cote), int(y // cote)
-        return all((x - px) * (x - px) + (y - py) * (y - py) >= (_FACADE_M + _JEU_M) * (_FACADE_M + _JEU_M)
-                   for di in (-1, 0, 1) for dj in (-1, 0, 1) for px, py in grille.get((i + di, j + dj), ()))
+        return not any(_mordent(maison, autre, _MITOYEN_M)
+                       for di in (-1, 0, 1) for dj in (-1, 0, 1) for autre in grille.get((i + di, j + dj), ()))
 
     for voie in sorted((v for v in place.voies if v.genre in (RUE, COEUR)), key=lambda v: (v.genre != COEUR, v.rang)):
         s = demi + _JEU_M
@@ -818,8 +835,9 @@ def maisons_tracees(place) -> list:
             for sens in (1, -1):
                 recul = voie.largeur * _MOITIE + _RETRAIT_M + fond
                 hx, hy = x - uy * recul * sens, y + ux * recul * sens
-                if len(poses) < voulues and libre(hx, hy):
-                    grille.setdefault((int(hx // cote), int(hy // cote)), []).append((hx, hy))
+                maison = (hx, hy, ux, uy, demi, fond)
+                if len(poses) < voulues and libre(maison):
+                    grille.setdefault((int(hx // cote), int(hy // cote)), []).append(maison)
                     poses.append([round(hx, _DECIMALES), round(hy, _DECIMALES), round(ux * sens, _TROIS_POINTS), round(uy * sens, _TROIS_POINTS),
                                   _FACADE_M, _PROFONDEUR_M, 1 + int(rng.random() * _ETAGES_AU_PLUS)])
             s += _FACADE_M + _JEU_M

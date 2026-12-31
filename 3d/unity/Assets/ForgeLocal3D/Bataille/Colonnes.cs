@@ -122,7 +122,7 @@ namespace Forge.Bataille
             // Trop de points : ceux qui plient le moins s'en vont, jamais celui du milieu.
             while (brouillon.Count > points.Length) { int moins = -1; float pli = float.MaxValue; for (int k = 1; k + 1 < brouillon.Count; k++) { if (k == moitie) continue; float2 u = brouillon[k + 1] - brouillon[k - 1]; float w = math.length(u), e = w < 1e-3f ? 0 : math.abs(u.x * (brouillon[k].y - brouillon[k - 1].y) - u.y * (brouillon[k].x - brouillon[k - 1].x)) / w; if (e < pli) { pli = e; moins = k; } } if (moins < 0) break; brouillon.RemoveAt(moins); if (moins < moitie) moitie--; }
             milieu = 0; for (int k = 1; k <= moitie; k++) milieu += math.distance(brouillon[k - 1], brouillon[k]);
-            for (int k = 0; k < brouillon.Count; k++) { float loin = foulee.Loin(brouillon[k], out _); points[k] = new float3(brouillon[k], loin >= PlaceFoulee.PORTEE - 0.05f ? 12 : math.max(0.35f, loin - 0.3f)); } return brouillon.Count;
+            for (int k = 0; k < brouillon.Count; k++) { float loin = foulee.Loin(brouillon[k], out _); points[k] = new float3(brouillon[k], loin >= Ecarts.PORTEE - 0.05f ? 12 : math.max(0.35f, loin - 0.3f)); } return brouillon.Count;
         }
     }
 }

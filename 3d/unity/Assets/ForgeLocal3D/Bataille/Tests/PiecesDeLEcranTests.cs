@@ -29,6 +29,13 @@ namespace Forge.Bataille.Tests
             foreach (bool assaut in new[] { false, true }) { var b = new BalanceDesForces(toile.transform, assaut); b.Poser(LONG, COURT); b.Afficher(5400, false); JugerLesTextes(); foreach (string s in new[] { TexteDuMonde.Nombre(38450), TexteDuMonde.Nombre(10255), "932", "117", "Savoie", "1 h 30" }) CollectionAssert.Contains(Ecrits, s); b.Afficher(5400, true); CollectionAssert.Contains(Ecrits, "En pause"); JugerLesTextes(); Object.DestroyImmediate(b.Cadre.gameObject); }
         }
 
+        // Vingt fanions au même endroit, sur le signe du mur qu'ils gardent : aucun n'en couvre un autre, ni le signe, et celui que rien ne gêne ne bouge pas.
+        [Test] public void Un_fanion_ne_couvre_ni_un_autre_ni_le_signe_du_mur()
+        {
+            var signe = new Rect(484, 300, 32, 32); var pris = new List<Rect> { signe, new Rect(484, 420, 32, 32) }; for (int k = 0; k < 20; k++) { var pied = new Vector2(500 + k % 3, 310 - k); float monte = FanionsDeBataille.Monter(pied, pris); var r = new Rect(pied.x - 33, pied.y + monte, 66, 26); Assert.GreaterOrEqual(monte, 0); foreach (var q in pris) Assert.IsFalse(q.Overlaps(r), "le fanion " + k + " en couvre un autre, ou un signe"); pris.Add(r); }
+            Assert.AreEqual(0, FanionsDeBataille.Monter(new Vector2(600, 310), new List<Rect> { signe })); Assert.AreEqual(0, FanionsDeBataille.Monter(new Vector2(500, 340), new List<Rect> { signe }));
+        }
+
         [Test] public void Les_ordres_se_refusent_en_disant_pourquoi()
         {
             var main = toile.AddComponent<MainDeBataille>(); int confies = 0; var b = new BarreDesOrdres(toile.transform, main, () => confies++, 0); b.Afficher(true, null); Juger(); Assert.IsFalse(Commande(BarreDesOrdres.HALTE).interactable, "personne n'est choisi"); Assert.IsTrue(Commande(BarreDesOrdres.TOUTES).interactable);

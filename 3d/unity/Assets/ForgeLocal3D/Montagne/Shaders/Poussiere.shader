@@ -1,5 +1,5 @@
-// La poussière et la neige que lèvent les hommes et les chevaux : des bouffées basses qui s'étalent, que le vent emporte et que le soleil traverse.
-Shader "Forge/Bataille/Poussière"
+// La poussière, la neige et le mortier que lèvent une foule ou un choc : des bouffées basses qui s'étalent, que le vent emporte et que le soleil traverse.
+Shader "Forge/Montagne/Poussière"
 {
     SubShader
     {
@@ -14,7 +14,7 @@ Shader "Forge/Bataille/Poussière"
             #pragma target 4.5
             #pragma vertex Sommet
             #pragma fragment Pixel
-            #include "../../Montagne/Shaders/Fumee.hlsl"
+            #include "Fumee.hlsl"
             struct Bouffee { float4 ou, elan, sorte; };
             StructuredBuffer<Bouffee> _BouffeesLevees; float _InstantDesBouffees;
             struct Grain { float4 clip : SV_POSITION; float3 monde : TEXCOORD0; float2 coin : TEXCOORD1; nointerpolation float4 vie : TEXCOORD2; nointerpolation float blanche : TEXCOORD3; };

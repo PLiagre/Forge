@@ -29,7 +29,7 @@ namespace Forge.Bataille
         public static void FaireLesReglages()
         {
             var r = AssetDatabase.LoadAssetAtPath<ReglagesDeBataille>(REGLAGES); if (r == null) { r = ScriptableObject.CreateInstance<ReglagesDeBataille>(); AssetDatabase.CreateAsset(r, REGLAGES); }
-            r.montagne = Lire<ReglagesDeMontagne>(FabriqueDeMontagne.REGLAGES); Shader S(string nom) => Lire<Shader>(RACINE + "Shaders/" + nom + ".shader"); r.shaderSoldats = S("Soldats"); r.shaderEnseignes = S("Enseignes"); r.shaderTraits = S("Traits"); r.shaderPoussiere = S("Poussiere"); r.shaderPietinement = S("Pietinement"); r.shaderMarques = S("Marques");
+            r.montagne = Lire<ReglagesDeMontagne>(FabriqueDeMontagne.REGLAGES); Shader S(string nom) => Lire<Shader>(RACINE + "Shaders/" + nom + ".shader"); r.shaderSoldats = S("Soldats"); r.shaderEnseignes = S("Enseignes"); r.shaderTraits = S("Traits"); r.shaderPietinement = S("Pietinement"); r.shaderMarques = S("Marques");
             r.corps = Soldats.CORPS.Select(id => Lire<CorpsDeMontagne>(RACINE + "Corps/" + id + ".corps")).ToArray(); EditorUtility.SetDirty(r);
         }
 

@@ -6,18 +6,19 @@ using UnityEngine;
 
 namespace Forge.Pont.Tests
 {
-    // `/bataille`, telle que le service la rend pour une bataille en rase campagne et pour un assaut de Chambéry (`jeu/sim/tests/test_rencontres.py` et `test_assaut.py` prouvent
-    // que ces réponses sont les siennes) : le champ, les camps, les troupes, chaque pas, les murs, et chaque clé qui manque est nommée.
+    // `/bataille`, telle que le service la rend pour une bataille en rase campagne, pour un assaut de Chambéry et devant une ville que le jeu ne dessine pas (`jeu/sim/tests/test_rencontres.py` et
+    // `test_assaut.py` prouvent que ces réponses sont les siennes) : le champ, les camps, les troupes, chaque pas, les murs, et chaque clé qui manque est nommée.
     public sealed class ClientBatailleTests
     {
         const string DOSSIER = "Assets/ForgeLocal3D/Pont/Tests/";
-        static string rase, assaut; static BatailleLue enRaseCampagne, devantChambery;
+        static string rase, assaut; static BatailleLue enRaseCampagne, devantChambery, devantUneTracee;
         static Dictionary<string, object> Brute(string nom) => LecteurJson.LireObjet(File.ReadAllText(DOSSIER + nom));
         static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
         static List<object> L(object v) => (List<object>)v;
         static BatailleLue Lue(string json) { var lu = ClientBataille.Relire(json); Assert.IsTrue(lu.Presente, lu.Absence); return lu.Donnees; }
         public static BatailleLue RaseCampagne => enRaseCampagne ??= Lue(rase ??= File.ReadAllText(DOSSIER + "bataille-graine0.json"));
         public static BatailleLue Assaut => devantChambery ??= Lue(assaut ??= File.ReadAllText(DOSSIER + "assaut-chambery.json"));
+        public static BatailleLue VilleTracee => devantUneTracee ??= Lue(File.ReadAllText(DOSSIER + "assaut-ville-tracee.json"));
 
         [Test] public void Une_bataille_en_rase_campagne_se_lit_en_entier()
         {
@@ -41,6 +42,10 @@ namespace Forge.Pont.Tests
             Assert.AreEqual("Porte du pont", p.Portes[0].Nom); Assert.IsTrue(p.Voies.Any(v => v.Genre == GenreDeVoie.Coeur) && p.Voies.Any(v => v.Genre == GenreDeVoie.Rue)); Assert.IsTrue(p.Voies.All(v => v.Points.Length >= 2 && v.Largeur > 0)); Assert.Greater(b.Champ.LargeurDeLEau, 0); Assert.Greater(b.Champ.Eau.Length, 2);
             Assert.IsTrue(b.Deroulement.All(d => d.Place != null)); foreach (var lieu in new[] { LieuDeTroupe.Dehors, LieuDeTroupe.Dedans, LieuDeTroupe.Mur }) Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Lieu == lieu)), lieu.ToString());
             Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Echelles > 0 && t.Pan >= 0)), "des échelles contre un pan"); Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Voie >= 0)), "une troupe dans une rue");
+            // Les pierres des machines n'usent leur mur qu'à leurs pas.
+            Assert.AreEqual((double)O(Brute("assaut-chambery.json")["assaut"])["machine_tire_tous_les_pas"], b.Moyens.TirTousLesPas); var moyens = O(Brute("assaut-chambery.json")["assaut"]); Assert.AreEqual((moyens["camp"], moyens["cote"]), ((object)(double)b.Moyens.Camp, (object)(double)b.Moyens.Cote)); Assert.IsNotEmpty(b.Moyens.Machines); int coups = 0;
+            for (int k = 1; k < b.Deroulement.Count; k++) foreach (int pan in b.Moyens.Machines.Distinct()) { float Reste(int pas) => b.Deroulement[pas].Place.Degats.Single(x => x.EstUnPan && x.Rang == pan).Reste; if (Reste(k) < Reste(k - 1)) { coups++; Assert.AreEqual(0, k % b.Moyens.TirTousLesPas); } }
+            Assert.Greater(coups, 0);
             // Un mur ne se relève pas pendant l'assaut.
             for (int k = 1; k < b.Deroulement.Count; k++) foreach (var d in b.Deroulement[k - 1].Place.Degats) Assert.LessOrEqual(b.Deroulement[k].Place.Degats.Single(x => x.EstUnPan == d.EstUnPan && x.Rang == d.Rang).Reste, d.Reste);
         }
