@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import sim.constants as _constantes
 from sim import monnaie as _monnaie
+from sim import succession as _succession
 from sim.lecture_toml import lire_toml
 from sim.model import _NoBadSpatialField
 
@@ -21,6 +22,7 @@ _CHEMIN = Path(__file__).parents[1] / "data" / "foncier.toml"
 # Les demandes d'un marché : `de` veut acheter à `a`, ou lui vendre.
 ACHAT, VENTE = "achat", "vente"
 _BORNE_DE_L_OPINION = 100
+_HERITIERS_DIRECTS = ("fils", "petit_enfant")  # les titres de succession d'un prince qui a une descendance
 _CHIFFRES_D_UN_PRIX = 2
 _DIX = 10
 # Le prix d'un marché déposé peut s'écarter de cette part de ce que la terre vaut le jour de la réponse.
@@ -132,10 +134,12 @@ def lot(monde, fiche, cell_id, avec_le_siege=False) -> tuple:
 
 
 def sans_heritier(monde, maison, regles) -> SimpleNamespace | None:
-    """Le fait qui fait vendre ce prince, à partir de son année."""
+    """Le fait qui fait vendre ce prince : à partir de son année, et tant qu'il n'a ni fils ni petit-fils pour héritier."""
     fait = regles.sans_heritier.get(maison)
-    annee = _constantes.date_de_tick(monde.ticks_ecoules)["annee"]
-    return fait if fait is not None and annee >= fait.annee else None
+    if fait is None or _constantes.date_de_tick(monde.ticks_ecoules)["annee"] < fait.annee:
+        return None
+    directs = any(titre in _HERITIERS_DIRECTS for _personne, titre in _succession.ordre(monde, maison))
+    return None if directs else fait
 
 
 def lot_a_vendre(monde, fiche, cell_id, regles) -> tuple:

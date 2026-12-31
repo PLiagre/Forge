@@ -48,9 +48,9 @@ mois_gardes = 6
 # Entre deux offres de terre qu'elle fait au même pays.
 jours_entre_offres = 1095
 
-# Un prince qui n'a pas d'héritier cherche un acheteur : il vend jusqu'à son siège.
+# Un prince qui n'a ni fils ni petit-fils pour héritier cherche un acheteur : il vend jusqu'à son siège.
 [[sans_heritier]]
 maison = "grande-71"
 annee = 1401
-motif = "Humbert de Villars est mort ; son père, Odon, cherche un acheteur au comté"
+motif = "Le comte n'a pas d'enfant : il cherche un acheteur au comté"
 source = "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/"

@@ -5,6 +5,7 @@ import math
 import zlib
 
 import sim.constants as _constantes
+from sim import gestes_de_la_famille as _gestes_de_la_famille
 from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
@@ -41,6 +42,9 @@ def _fenetre_pleine(monde):
     t = monde.ticks_ecoules
     debut = t - _constantes.FENETRE_FLUX_TICKS
     return all(tick in jours for tick in range(debut, t))
+
+
+_GESTES_DE_FAMILLE = tuple(_gestes_de_la_famille.CHAMPS)
 
 
 def _jour_de_la_part(cle, t):
@@ -1175,6 +1179,10 @@ def decider_intentions(monde, releve, maisons=None):
         propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
+    # La maisonnée en dernier : qui élève les enfants. Un monde sans famille n'en a pas.
+    if pleine and getattr(monde, 'famille', None) is not None:
+        from sim import famille_ia
+        propositions.extend(famille_ia.decider(monde, maisons, choix, pleine))
     return propositions
 
 
@@ -1207,7 +1215,8 @@ def jouer_ia(monde, releve, maisons=None):
 
 
 def maisons_actives_30j(ticks_ecoules, releve):
-    """Compte les couples distincts déposés, refus et gestes de syndics exclus, pendant les trente derniers jours.
+    """Compte les couples distincts déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la
+    maisonnée exclus : confier un enfant n'est pas agir pour son pays.
 
     Les gestes sont notés avant le tick, avec le tick écoulé : après T jours, la fenêtre
     couvre les ticks T − D à T − 1. À D jours, elle égale la première fenêtre."""
@@ -1216,5 +1225,5 @@ def maisons_actives_30j(ticks_ecoules, releve):
     if fin < duree:
         return -1
     return len({(e['maison']['sorte'], e['maison']['id']) for e in releve
-                if 'refus' not in e and 'syndics' not in e
+                if 'refus' not in e and 'syndics' not in e and e.get('intention', {}).get('type') not in _GESTES_DE_FAMILLE
                 and fin - duree <= e['tick'] * _constantes.TICK_DURATION_DAYS < fin})

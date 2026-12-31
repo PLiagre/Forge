@@ -11,6 +11,7 @@ from sim.site1400 import site_de
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import gestes_d_economie as _economie
+from sim import gestes_de_la_famille as _maisonnee
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
 from sim.plan import Batiment, Enceinte, Parcelle, Plan, PlanInvalide, Rue, _points
 from sim.puissances import PuissanceInvalide
@@ -109,6 +110,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
     TYPE_ACCOMPLIR_MISSION: ("type", "maison", "mission"),
     **_economie.CHAMPS,
+    **_maisonnee.CHAMPS,
 }
 
 
@@ -1382,8 +1384,9 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    if type_intention in _economie.CHAMPS:
-        refus, geste = _economie.deposer(monde, intention)
+    if type_intention in _economie.CHAMPS or type_intention in _maisonnee.CHAMPS:
+        gestes = _economie if type_intention in _economie.CHAMPS else _maisonnee
+        refus, geste = gestes.deposer(monde, intention)
         if refus is not None:
             raise IntentionRefusee(refus)
         return geste

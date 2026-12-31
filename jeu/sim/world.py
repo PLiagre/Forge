@@ -37,6 +37,7 @@ from sim.pluie import (
     pluie_par_cellule,
 )
 from sim.registre_maisons import charger_registre_maisons
+from sim.noms import aires_des_terres, sources_des_noms
 from sim.personnages import construire_personnages
 from sim.villes import attribuer_villes, charger_villes
 
@@ -303,6 +304,7 @@ class World:
         self.chefs = {}
         self.famille = None
         self.graine_de_la_famille = None  # Tirée au chargement, comme celle des villes.
+        self.aires_des_terres = {}  # cell_id → aire de noms des terres d'un petit seigneur (sim.noms)
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
@@ -513,7 +515,9 @@ class World:
         from sim.places import places_du_monde
 
         places = places_du_monde(monde)
-        monde.personnages, monde.chefs = construire_personnages(monde, places)
+        sources = sources_des_noms(monde)
+        monde.personnages, monde.chefs = construire_personnages(monde, places, sources)
+        monde.aires_des_terres = aires_des_terres(monde, sources)
         famille.installer(monde)
         monde.routes_des_lieux = routes_des_lieux(monde, places)
         monde.dus_des_vassaux = dus_des_vassaux(monde, places)

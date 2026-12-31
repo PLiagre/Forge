@@ -4345,6 +4345,8 @@ from sim.tests.amorcage_d_avant import PREAMBULE as _AMORCAGE_DU_PROGRAMME, amor
 GESTES_DE_PAIX = ('proposer_paix', 'accepter_paix', 'refuser_paix')
 GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
 GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
+# Leur raison se juge dans `test_famille_vie` ; ils ne comptent pas parmi les maisons actives.
+GESTES_DE_FAMILLE = ('confier_l_education',)
 GESTES_D_ECONOMIE = ('fixer_peage', 'tenir_une_foire', 'regler_le_grain', 'emprunter', 'rembourser', 'affaiblir_la_monnaie', 'acheter_une_terre',
                      'vendre_une_terre', 'reprendre_une_terre')
 
@@ -4400,8 +4402,10 @@ def _verifier_raisons(ticks):
     inconnus = {entree['intention']['type'] for entree in releve} - {
         'tracer_route', 'fixer_part', 'ouvrir_grenier', 'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
         'declarer_guerre', 'lever_armee', 'marcher', 'assieger', 'renvoyer_armee', *GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ARGENT,
-        *GESTES_D_ECONOMIE}
+        *GESTES_D_ECONOMIE, *GESTES_DE_FAMILLE}
     assert releve and not inconnus, inconnus
+    assert all('refus' not in e and e['raison']['tuteur'] > e['raison']['parent']
+               for e in releve if e['intention']['type'] in GESTES_DE_FAMILLE)
     _controler_raisons(releve, lectures_champ)
     _controler_raisons_du_pays(releve, lectures_pays)
     _verifier_raisons.secours = lectures_secours
@@ -4476,11 +4480,13 @@ def test_ia_mesure_reelle(tmp_path, regle):
         if ticks_ecoules * k.TICK_DURATION_DAYS < k.IA_DUREE_MESURE_JOURS:
             return -1
         return len({(e['maison']['sorte'], e['maison']['id']) for e in entrees
-                    if 'refus' not in e and 0 <= e['tick'] * k.TICK_DURATION_DAYS < k.IA_DUREE_MESURE_JOURS})
+                    if 'refus' not in e and e['intention']['type'] not in GESTES_DE_FAMILLE
+                    and 0 <= e['tick'] * k.TICK_DURATION_DAYS < k.IA_DUREE_MESURE_JOURS})
     def controler_mesure(fonction, resume, releve, ticks):
         debut = ticks - k.IA_DUREE_MESURE_JOURS
         compte = len({(e['maison']['sorte'], e['maison']['id']) for e in releve
-                      if 'refus' not in e and debut <= e['tick'] * k.TICK_DURATION_DAYS < ticks})
+                      if 'refus' not in e and e['intention']['type'] not in GESTES_DE_FAMILLE
+                      and debut <= e['tick'] * k.TICK_DURATION_DAYS < ticks})
         assert 0 < compte <= pays
         assert resume['ia']['maisons_actives_30j'] == fonction(ticks, releve) == compte
         assert fonction(29, releve) == -1
@@ -5383,7 +5389,8 @@ def test_service_ia_raison():
                            'regler_le_grain': ('elle_vend_son_grain_faute_de_pieces', 'elle_vend_son_grain_cher', 'elle_remplit_son_grenier',
                                                'elle_garde_son_grain'),
                            'envoyer_un_cadeau': ('un_cadeau_pour_la_paix', 'un_cadeau_pour_une_alliance'),
-                           'tenir_la_cour': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants')}
+                           'tenir_la_cour': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants'),
+                           'confier_l_education': ('un_maitre_meilleur_que_le_parent',)}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

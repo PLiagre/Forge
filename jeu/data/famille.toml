@@ -88,18 +88,21 @@ sens = -1
 noms = { h = "Robuste", f = "Robuste" }
 dit = "résiste aux maladies"
 part = 0.14
+mortalite = 0.6
 contraire = "chetif"
 
 [traits.chetif]
 noms = { h = "Chétif", f = "Chétive" }
 dit = "tombe malade à chaque hiver"
 part = 0.12
+mortalite = 1.6
 contraire = "robuste"
 
 [traits.fecond]
 noms = { h = "Fécond", f = "Féconde" }
 dit = "aura une grande famille"
 part = 0.12
+fecondite = 1.5
 
 [traits.ambitieux]
 noms = { h = "Ambitieux", f = "Ambitieuse" }
@@ -175,3 +178,126 @@ petit_enfant = { h = "Petit-fils", f = "Petite-fille" }
 frere = { h = "Frère", f = "Sœur" }
 neveu = { h = "Neveu", f = "Nièce" }
 parent = { h = "Parent", f = "Parente" }
+
+# Ce que devient un héritier qu'on n'attendait pas.
+[titres_du_regne]
+fondateur = { h = "Régnait en 1400", f = "Régnait en 1400" }
+lointain = { h = "Cousin éloigné", f = "Cousine éloignée" }
+elu = { h = "Élu", f = "Élue" }
+
+# La vie, jugée une fois par mois au jour de chaque maison.
+[vie]
+# La part de ceux d'un âge qui meurent en un an, jusqu'à tel âge : un enfant sur six la première année.
+jusqu_a = [1, 5, 15, 40, 50, 60, 70, 80, 200]
+meurent_par_an = [0.16, 0.045, 0.010, 0.012, 0.020, 0.035, 0.070, 0.140, 0.300]
+# Quand la peste est au siège de la maison, la part des siens qu'elle prend en un mois.
+peste_par_mois = 0.05
+# Les faits qu'une maison garde sous les yeux, les derniers d'abord.
+chronique_au_plus = 20
+# Le mal que gagne l'accouchée, et combien de fois.
+mal_des_couches = "couches"
+part_des_couches = 0.035
+mal_de_la_peste = "peste"
+
+# Les maux. `poids` : lequel, quand on tombe malade ; 0, il ne vient que de sa cause. `ages` : qui il prend.
+# `guerison` et `mort` : la part des malades qui guérit, ou meurt, en un mois. `affaiblit` : ce qu'il ôte aux compétences.
+[maux.fievre]
+nom = "Fièvre"
+dit = "une fièvre qui monte chaque soir"
+poids = 5
+ages = [0, 200]
+guerison = 0.55
+mort = 0.10
+affaiblit = 0.3
+
+[maux.flux]
+nom = "Flux de ventre"
+dit = "le ventre se vide et les forces avec lui"
+poids = 3
+ages = [0, 200]
+guerison = 0.50
+mort = 0.12
+affaiblit = 0.4
+
+[maux.variole]
+nom = "Petite vérole"
+dit = "la peau se couvre de pustules"
+poids = 3
+ages = [1, 25]
+guerison = 0.50
+mort = 0.15
+affaiblit = 0.6
+
+[maux.phtisie]
+nom = "Phtisie"
+dit = "une toux qui ne passe pas, et du sang au mouchoir"
+poids = 1
+ages = [12, 60]
+guerison = 0.03
+mort = 0.05
+affaiblit = 0.3
+
+[maux.goutte]
+nom = "Goutte"
+dit = "les pieds enflent, il ne monte plus à cheval"
+poids = 3
+ages = [45, 200]
+guerison = 0.12
+mort = 0.015
+affaiblit = 0.3
+
+[maux.langueur]
+nom = "Langueur"
+dit = "les forces s'en vont avec l'âge"
+poids = 4
+ages = [60, 200]
+guerison = 0.10
+mort = 0.12
+affaiblit = 0.5
+
+[maux.couches]
+nom = "Fièvre des couches"
+dit = "l'accouchée ne se relève pas"
+poids = 0
+ages = [0, 200]
+guerison = 0.50
+mort = 0.35
+affaiblit = 0.7
+
+[maux.peste]
+nom = "Peste"
+dit = "le bubon est sous le bras"
+poids = 0
+ages = [0, 200]
+guerison = 0.25
+mort = 0.60
+affaiblit = 0.9
+
+# Les naissances : ce qu'une épouse a de chances de concevoir en un mois, jusqu'à tel âge, son mari près d'elle.
+[naissances]
+des = 16
+jusqu_a = [20, 30, 35, 40, 46]
+par_mois = [0.025, 0.035, 0.025, 0.014, 0.005]
+age_du_pere = 14
+jours = 270
+mort_nes = 0.05
+# Un trait du corps se tire à sa part, et à tant de plus par parent qui l'a.
+trait_par_parent = 0.3
+# Le talent d'un enfant tient de ses parents pour cette part, du hasard pour le reste.
+part_des_parents = 0.5
+# Combien de fois un enfant reprend le prénom d'un parent ou d'un aïeul du même sexe.
+part_des_prenoms_repris = 0.33
+
+# L'éducation : de tel à tel âge, chaque mois, l'enfant se rapproche de qui l'élève, de cette part de l'écart.
+[education]
+des = 6
+par_mois = 0.007
+eleves_au_plus = 3
+# Les tuteurs qu'une maison se voit proposer, les meilleurs d'abord.
+tuteurs_proposes = 8
+
+# Le parent inconnu qui prend une maison sans héritier, ou celui que les siens élisent.
+[inconnus]
+age_du_cousin = [20, 45]
+age_de_l_elu = [40, 60]
+age_du_fils_d_un_petit_seigneur = [18, 35]

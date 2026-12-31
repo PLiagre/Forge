@@ -22,6 +22,7 @@ import pytest
 from sim import (cite as C, diplomatie, engine, guerre as G, montages as M, negoce, pages, paix, quartiers as Q, rencontres as R,
                  sauvegarde as S)
 from sim import bataille as B
+from sim import famille_vie
 from sim import flux as F
 from sim.intentions import recevoir_intention
 from sim.model import EtatDeLieu, MARCHANDISE_NOURRITURE as NOURRITURE
@@ -362,7 +363,8 @@ def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     # Les promesses jugées, les prévisions du négoce et les facteurs des poses sont l'état de la partie, sans pareil dans un monde neuf :
     # la partie relue les refait.
     jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses"}
-    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands"} | jugees
+    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands",
+                      "_maisons_par_jour"} | jugees
     diplomatie.Lecture(jouee).menaces("grande-12")
     pages.document_de_la_page(jouee, "grande-12", "commerce")
     assert caches <= set(vars(jouee)) and jouee._jours_de_marche
@@ -374,6 +376,7 @@ def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     engine._aretes_par_cellule(neuf)
     diplomatie.Lecture(neuf).tete("grande-12")
     negoce.reseau_des_routes(neuf, negoce.charger_regles())
+    famille_vie.fiches_du_jour(neuf)
     for depart in jouee._jours_de_marche:
         diplomatie._jours_depuis(neuf, depart)
     for nom in sorted(caches - jugees):

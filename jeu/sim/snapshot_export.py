@@ -239,18 +239,18 @@ def _fiche_document(fiche) -> dict:
 
 def _photographie_ia(world: World, releve) -> dict:
     """Habitants actuels du lieu de capitale (le bourg, sauf siège hors du bourg) et dépôts dans leur ordre. Une institution
-    traite sans bâtir : elle y paraît dès qu'elle a fait un geste."""
+    traite sans bâtir, un vassal élève les siens : ils y paraissent dès qu'ils ont fait un geste."""
     maisons, gestes_par_maison = [], {}
     rangs = {m.id: m.rang for m in world.maisons if m.sorte != "plausible" and m.rang}
     for entree in releve:
         gestes_par_maison.setdefault((entree['maison']['sorte'], entree['maison']['id']), []).append(copy.deepcopy(entree))
-    institutions = [MaisonDeLIA(m.sorte, m.id, m.nom, m.siege, m.cell_id, m.hors_carte, "sim/registre_maisons.py") for m in world.maisons
-                    if m.sorte == 'institution' and (m.sorte, m.id) in gestes_par_maison]
-    for maison in (*maisons_de_l_ia(world), *institutions):
+    autres = [MaisonDeLIA(m.sorte, m.id, m.nom, m.siege, m.cell_id, m.hors_carte, "sim/registre_maisons.py") for m in world.maisons
+              if m.sorte in ('institution', 'vassal') and (m.sorte, m.id) in gestes_par_maison]
+    for maison in (*maisons_de_l_ia(world), *autres):
         population, gestes = None, gestes_par_maison.get((maison.sorte, maison.id), [])
         if maison.hors_carte is None:
             cellule = world.cells.get(maison.cell_id)
-            rang = rangs.get(cle_du_registre(maison), 0)
+            rang = rangs.get(cle_du_registre(maison) or maison.id, 0)
             siege = next((l for l in cellule.lieux if l.rang == rang), None) if cellule is not None else None
             if cellule is None or siege is None:
                 donnee = 'cellule' if cellule is None else 'bourg'
