@@ -33,6 +33,8 @@ CADEAUX = "cadeaux"
 DOTS = "dots"
 # Ce que coûte le silence d'un prétendant (`sim.heritage`).
 SUCCESSION = "succession"
+# Ce que demandent ceux qui siègent au conseil (`sim.gages`).
+GAGES = "gages"
 # Ce que le prince paie ou reçoit en répondant à ses gens (`sim.requetes`).
 REQUETES = "requetes"
 # Ce que les marchands laissent en entrant dans le pays, et ce que ses foires lui coûtent (`sim.negoce`).
@@ -40,8 +42,8 @@ PEAGES, FOIRES = "peages", "foires"
 # Le grain vendu ou acheté (`sim.marche`), les prêts reçus ou rendus, leur intérêt et la monnaie refondue
 # (`sim.dette`), les terres vendues ou achetées (`sim.foncier`).
 GRAIN, EMPRUNTS, INTERETS, REFONTE, TERRES = "grain", "emprunts", "interets", "refonte", "terres"
-LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, SOLDE, CHANTIERS, FOIRES, CADEAUX,
-          DOTS, SUCCESSION, REQUETES, TERRES, EMPRUNTS, REFONTE)
+LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, GAGES, SOLDE, CHANTIERS, FOIRES,
+          CADEAUX, DOTS, SUCCESSION, REQUETES, TERRES, EMPRUNTS, REFONTE)
 # Les recettes qui reviennent chaque mois : le suzerain en a sa part, la cour vit dessus.
 ORDINAIRES = (IMPOT, PEAGES, VASSAUX, MINES)
 # Les comptes d'une maison : le mois en cours et le dernier mois fini.
@@ -367,11 +369,13 @@ def au_mois(monde, regles=None) -> None:
     _frapper(monde, etat, regles)
     _faire_circuler(monde, etat, regles)
     _lever_l_impot(monde, etat, regles)
-    # Ce que des gestes déjà déposés prendront au trésor leur est gardé. Les banquiers passent avant la cour.
-    from sim import dette, negoce
+    # Ce que des gestes déjà déposés prendront au trésor leur est gardé. Les banquiers passent avant le conseil, et le
+    # conseil avant la cour.
+    from sim import dette, gages, negoce
     from sim.intentions import pieces_engagees
     engagees = pieces_engagees(monde)
     dette.au_mois(monde, engagees)
+    gages.payer_les_conseils(monde, etat, engagees)
     _tenir_les_cours(monde, etat, regles, engagees)
     _payer_les_soldes(monde, etat, regles, engagees)
     negoce.tenir_les_foires(monde, engagees)
@@ -611,12 +615,13 @@ def tenir_la_cour(monde, maison, train, regles=None) -> None:
 
 
 def depenses_courantes(monde, maison, regles) -> float:
-    """Ce que la maison a dépensé pour sa cour le mois fini, et ce que ses armées et ses dettes lui coûtent par mois
-    aujourd'hui."""
+    """Ce que la maison a dépensé pour sa cour et son conseil le mois fini, et ce que ses armées et ses dettes lui coûtent
+    par mois aujourd'hui."""
     from sim import dette
     clos = monde.monnaie.comptes.get(maison, {}).get(CLOS, {})
     hommes = sum(a.hommes for a in monde.armees if a.maison == maison)
-    return hommes * solde_d_un_homme(monde, maison, regles) - clos.get(COUR, 0.0) + dette.interets_du_mois(monde, maison)
+    return (hommes * solde_d_un_homme(monde, maison, regles) - clos.get(COUR, 0.0) - clos.get(GAGES, 0.0)
+            + dette.interets_du_mois(monde, maison))
 
 
 def derives_du_mois(monde, maison, regles) -> dict:
@@ -683,8 +688,9 @@ def coutume_des_vassaux(monde, maison) -> dict:
 
 def prevoir(monde, maison, regles=None) -> dict:
     """ligne → pièces d'un mois ordinaire si rien ne change : ce que l'impôt, les péages, les vassaux et les mines
-    rapporteront, ce que le suzerain, les banquiers, la cour, la solde et les foires prendront, et le grain du marché."""
-    from sim import dette, marche, negoce
+    rapporteront, ce que le suzerain, les banquiers, le conseil, la cour, la solde et les foires prendront, et le grain du
+    marché."""
+    from sim import dette, gages, marche, negoce
     regles = charger_regles() if regles is None else regles
     etat, (recettes, _vassaux) = monde.monnaie, _lire_les_recettes(monde, regles)
     impot, peages, des_vassaux, des_mines = recettes(maison)
@@ -694,15 +700,27 @@ def prevoir(monde, maison, regles=None) -> dict:
     solde = solde_d_un_homme(monde, maison, regles) * sum(a.hommes for a in monde.armees if a.maison == maison)
     lignes = {IMPOT: impot, PEAGES: peages, VASSAUX: des_vassaux, MINES: des_mines, SUZERAIN: -du,
               COUR: -depense_de_la_cour(train, brut - du, etat.tresors.get(maison, 0.0)), SOLDE: -solde,
+              GAGES: -gages.du_mois(monde, maison, brut - du),
               FOIRES: -negoce.depenses_du_mois(monde, maison), INTERETS: -dette.interets_du_mois(monde, maison),
               GRAIN: marche.florins_du_mois(monde, maison)}
     return {ligne: pieces for ligne, pieces in lignes.items() if pieces}
 
 
+def lire_les_recettes_prevues(monde):
+    """maison → ce qu'un mois ordinaire lui rapporterait de recettes qui reviennent, la part du suzerain ôtée ; le monde est lu
+    une fois pour toutes les maisons qu'on demande."""
+    regles = charger_regles()
+    recettes, _vassaux = _lire_les_recettes(monde, regles)
+
+    def prevues(maison) -> float:
+        brut = math.fsum(recettes(maison))
+        return max(0.0, brut if _route_du_du(monde, maison) is None else brut * (1 - part_due(monde, maison, regles)))
+    return prevues
+
+
 def recettes_prevues(monde, maison) -> float:
     """Ce qu'un mois ordinaire rapporterait à la maison de recettes qui reviennent, la part du suzerain ôtée."""
-    prevues = prevoir(monde, maison)
-    return max(0.0, math.fsum(prevues.get(ligne, 0.0) for ligne in (*ORDINAIRES, SUZERAIN)))
+    return lire_les_recettes_prevues(monde)(maison)
 
 
 def _lignes_servies(lignes, regles) -> list:

@@ -4,11 +4,23 @@ using static Forge.Pont.Champs;
 
 namespace Forge.Pont
 {
-    // Un camp d'une bataille tel que la carte le lit : ses hommes au moment de la rencontre, arme par arme, ses armées et qui le mène. `Chef` : l'identifiant d'une
-    // personne, nul quand la maison n'en a pas ; son nom se lit par `ClientMaison`. `Bilan` : nul tant que la bataille n'est pas finie.
+    // Celui qui mène un camp. `Personne` : son identifiant, nul quand la maison n'a personne ; `Nom` : nul quand le monde ne suit pas les siens, il se lit alors par `ClientMaison`.
+    // `Present` : il est sur le champ, et sa bataille peut lui coûter la vie. `Sort` : ce qu'elle lui a fait, nul quand il en sort indemne.
+    public sealed class ChefDeCamp
+    {
+        public const string TUE = "tue", BLESSE = "blesse";
+        public string Personne, Nom, Sort; public double Guerre; public bool Present;
+        internal static ChefDeCamp Lire(Dictionary<string, object> chef, string c)
+        {
+            string sort = Champs.TexteOuNul(chef, c + ".sort"); if (sort != null && sort != TUE && sort != BLESSE) throw ServiceLocal.Refus(c + ".sort", TUE + ", " + BLESSE + " ou null", sort);
+            return new ChefDeCamp { Personne = Champs.TexteOuNul(chef, c + ".personnage"), Nom = Champs.TexteOuNul(chef, c + ".nom"), Guerre = Champs.Nombre(chef, c + ".guerre"), Present = Champs.Vrai(chef, c + ".presence"), Sort = sort };
+        }
+    }
+
+    // Un camp d'une bataille tel que la carte le lit : ses hommes au moment de la rencontre, arme par arme, ses armées et qui le mène. `Bilan` : nul tant que la bataille n'est pas finie.
     public sealed class CampEngage
     {
-        public int Numero; public long Hommes, Pietons, Tireurs, Cavaliers; public string Role, Maison, Commande, Chef; public double Guerre; public List<long> Armees; public BilanDeCamp Bilan;
+        public int Numero; public long Hommes, Pietons, Tireurs, Cavaliers; public string Role, Maison, Commande; public ChefDeCamp Chef; public List<long> Armees; public BilanDeCamp Bilan;
         public bool Assaillant => Role == CampDeBataille.ASSAILLANT;
     }
 
@@ -63,10 +75,10 @@ namespace Forge.Pont
 
         static CampEngage Camp(Dictionary<string, object> o, string c, string etat)
         {
-            var chef = Objet(o, c + ".chef"); var lu = new CampEngage
+            var lu = new CampEngage
             {
                 Numero = NumeroDeCamp(o, c + ".camp"), Role = Parmi(o, c + ".role", ROLES), Maison = Texte(o, c + ".maison"), Commande = Texte(o, c + ".commande"), Armees = Liste(o, c + ".armees").ConvertAll(v => v is double d ? (long)d : throw ServiceLocal.Refus(c + ".armees", "des numéros d'armées", v)),
-                Chef = TexteOuNul(chef, c + ".chef.personnage"), Guerre = Nombre(chef, c + ".chef.guerre"), Hommes = ServiceLocal.Entier(o, c + ".hommes", 0), Pietons = ServiceLocal.Entier(o, c + ".pietons", 0), Tireurs = ServiceLocal.Entier(o, c + ".tireurs", 0), Cavaliers = ServiceLocal.Entier(o, c + ".cavaliers", 0),
+                Chef = ChefDeCamp.Lire(Objet(o, c + ".chef"), c + ".chef"), Hommes = ServiceLocal.Entier(o, c + ".hommes", 0), Pietons = ServiceLocal.Entier(o, c + ".pietons", 0), Tireurs = ServiceLocal.Entier(o, c + ".tireurs", 0), Cavaliers = ServiceLocal.Entier(o, c + ".cavaliers", 0),
             };
             if (etat == EngagementLu.FINIE == Nul(o, c + ".bilan")) throw ServiceLocal.Refus(c + ".bilan", etat == EngagementLu.FINIE ? "un bilan" : "null tant qu'elle n'est pas finie", etat);
             if (Nul(o, c + ".bilan")) return lu; var b = Objet(o, c + ".bilan"); int N(string cle) => (int)ServiceLocal.Entier(b, c + ".bilan." + cle, 0); lu.Bilan = new BilanDeCamp { Morts = N("morts"), Blesses = N("blesses"), Fuyards = N("fuyards"), Restent = N("restent") }; return lu;

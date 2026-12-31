@@ -1199,6 +1199,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     tiennent ensemble, servis dans l'ordre.
     """
     from sim import batiments as _batiments, intentions as _intentions
+    from sim.famille_pages import a_la_tete
     from sim.gestes_de_la_famille import refus_de_mener
     from sim.siege import avis as avis_d_assaut
     regles = charger_regles() if regles is None else regles
@@ -1237,7 +1238,10 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
                  "defenseur": None if maitre is None else tete_du_pays(par_id, maitre),
                  "raison": None if raison is None else raison.en_document()}
     armees, famille = [], _famille.famille_de(monde)
-    for armee in sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant):
+    siennes = sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant)
+    # Ce que le chef donne et risque est le même à la tête de chacune.
+    dite = {mene: a_la_tete(monde, maison, mene) if siennes and _famille.chef_de(monde, maison) is not None else None for mene in (True, False)}
+    for armee in siennes:
         meneur = None if famille is None else famille.personnes.get(famille.meneurs.get(armee.identifiant))
         marche = None
         if cell_id is not None:
@@ -1262,8 +1266,8 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
             "renvoyer": {"refus": verifier_renvoi(monde, maison, armee.identifiant),
                          "hommes": armee.hommes, "vivres_kg": armee.vivres_kg},
             "meneur": None if meneur is None else {"personne": meneur.id, "nom": meneur.nom},
-            "mener": {"refus": refus_de_mener(monde, maison, armee.identifiant, True)},
-            "rentrer": {"refus": refus_de_mener(monde, maison, armee.identifiant, False)},
+            "mener": {"refus": refus_de_mener(monde, maison, armee.identifiant, True), "bulle": dite[True]},
+            "rentrer": {"refus": refus_de_mener(monde, maison, armee.identifiant, False), "bulle": dite[False]},
         })
     return {"tick": monde.ticks_ecoules, "date": _constantes.date_de_tick(monde.ticks_ecoules), "maison": maison,
             "levee": levee, "cible": cible, "armees": armees}

@@ -28,12 +28,12 @@ guerre, une bataille et un siège en 3D
 |---|---|---|
 | Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, trois consignes la font tourner sans nous, et elle prévient du feu et de la fièvre ; ses rues sont données d'avance | V14, V5 |
 | le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
-| la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
+| la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées, sa diplomatie, sa famille et son conseil, un panneau par province ; personne n'y a encore de visage | V11 |
 | des voisins à sa taille | Genève, Sion, Saluces et le Montferrat sont là, avec trois vassaux qui ont un nom | S8 |
-| un pays à gouverner | un trésor, un impôt, une cour, des péages, des foires, des prêts et des terres à vendre ; des voisins qui estiment ou craignent la Savoie, des alliances et des garanties ; un arbre de missions, du comté au royaume, et des provinces qui se bâtissent et se spécialisent ; des vassaux qui ont leur humeur, que l'on ménage ou que l'on presse, qui refusent leurs devoirs, se révoltent et cherchent un autre maître ; une noblesse, des villes et un clergé que l'on gagne par des privilèges, et qui aident ou bloquent ; quinze lois payées en Plume, en Sceau ou en Épée, et des requêtes à trancher ; on ne s'y forge pas encore un droit sur une terre, et l'empereur et le pape n'y pèsent rien | S15, menée en direct |
+| un pays à gouverner | un trésor, un impôt, une cour, des péages, des foires, des prêts et des terres à vendre ; des voisins qui estiment ou craignent la Savoie, des alliances et des garanties ; un arbre de missions, du comté au royaume, et des provinces qui se bâtissent et se spécialisent ; des vassaux qui ont leur humeur, que l'on ménage ou que l'on presse, qui refusent leurs devoirs, se révoltent et cherchent un autre maître ; une noblesse, des villes et un clergé que l'on gagne par des privilèges, et qui aident ou bloquent ; quinze lois payées en Plume, en Sceau ou en Épée, et des requêtes à trancher ; un conseil de trois personnes, que l'on paie chaque mois ; on ne s'y forge pas encore un droit sur une terre, et l'empereur et le pape n'y pèsent rien | S15, menée en direct |
 | une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, la bataille que l'on mène ou que l'on confie à son capitaine, le siège, la paix que l'on compose ou que l'on reçoit ; en quatre ans, une seule bataille se livre | S4 |
 | la bataille et le siège en 3D | une armée se mène en rase campagne, troupe par troupe, et chaque homme se voit ; Chambéry voit l'ennemi camper dans sa vallée, se défend sur ses murs, à ses portes et dans ses rues, et garde ses plaies jusqu'à ce qu'on les répare ; une ville ennemie se prend par ses brèches, ses portes et ses échelles ; il y manque l'avis du propriétaire | la bataille, menée en direct |
-| une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
+| une famille qui vit | des personnes qui naissent, s'instruisent, se marient, gouvernent et meurent, avec leurs talents et leur caractère ; une page dit qui succédera, une autre où marier et par qui faire élever chacun ; le chef mène son armée et peut y mourir ; la cour n'aime, ne jalouse ni ne complote encore, et nul n'a de visage | S13, V11 |
 | une partie qui se garde | rien : quitter, c'est tout perdre | S10, V6 |
 | un monde qui tient la soirée | en quatre ans, les habitants se gardent et les grandes villes perdent de 3 à 19 % ; onze guerres finissent par un traité, dont deux cèdent une terre, et une seule bataille se livre | S4 |
 
@@ -453,7 +453,8 @@ ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune joua
    grain par lieu, les foires, l'emprunt, le gage, l'achat d'une terre (**livrée**) ;
 3. les missions et les provinces : l'arbre de la Savoie, du comté au duché d'abord ; plus de
    bâtiments, et des terres qui se spécialisent (**livrée**) ;
-4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6 ;
+4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6
+   (**livrée**) ;
 5. les revendications et l'intrigue ;
 6. l'empereur, le pape et les titres.
 

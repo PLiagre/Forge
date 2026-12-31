@@ -45,7 +45,7 @@ _RAISONS = {
     CLERGE: {IMPOT: ("niveaux",), DROIT: ("points",), BATIMENTS: ("points", "au_plus", "batiments"), EGLISE: ("points", "maison")}}
 _SEUILS = ("fidele", "mecontent", "colere", "poids_pour_s_opposer")
 _REGLES_DES_PRIVILEGES = ("jours_entre_deux", "annees_avant_de_reprendre", "repris_points", "repris_annees")
-_IA = ("loyaute_a_gagner", "dur", "loyaute_pour_reprendre", "annees_entre_deux_lois")
+_IA = ("loyaute_a_gagner", "dur", "loyaute_pour_reprendre", "annees_entre_deux_lois", "part_qui_refuserait")
 
 
 class OrdreInvalide(ValueError):
@@ -210,6 +210,8 @@ def lire_regles(document) -> SimpleNamespace:
     for champ in _IA:
         if champ != "dur":
             nombre(ia[champ], f"ia.{champ}")
+    if not 0 < ia["part_qui_refuserait"] <= 1:
+        raise OrdreInvalide(f"ia.part_qui_refuserait : une part de 0 à 1 attendue, reçu {ia['part_qui_refuserait']!r}")
     ordres = {o: _lire_un_ordre(o, brute) for o, brute in table(document["ordres"], "ordres", ORDRES).items()}
     raisons = _lire_les_raisons(table(document["raisons"], "raisons", tuple(_RAISONS)))
     privileges = {p: _lire_un_privilege(p, brute) for p, brute in document["privileges"].items()}
@@ -309,14 +311,15 @@ def poids(lecture, maison) -> dict:
 
 
 def raisons_communes(lecture, maison, ordre) -> tuple:
-    """Ce que tout un ordre pense des privilèges, des lois et des gestes de ce prince."""
-    from sim import lois
+    """Ce que tout un ordre pense des privilèges, des lois, du conseil et des gestes de ce prince."""
+    from sim import gages, lois
     regles, etat = charger_regles(), ordres_de(lecture.monde)
     if etat is None:
         return ()
     lues = [_raison(f"{SOURCE_D_UN_PRIVILEGE}:{p}", regles.privileges[p].nom, regles.privileges[p].loyaute[ordre])
             for p in regles.privileges if p in privileges_de(lecture.monde, maison) and ordre in regles.privileges[p].loyaute]
     lues += lois.raisons(lecture.monde, maison, ordre)
+    lues += gages.raisons(lecture.monde, maison, ordre)
     lues += [_raison(s.regle, s.nom, s.reste(lecture.tick), s.fin) for s in etat.memoires.get(maison, ()) if s.ordre == ordre]
     return tuple(r for r in lues if r["points"])
 

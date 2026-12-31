@@ -1,8 +1,10 @@
-"""Les décisions de la famille (`sim/decisions_servies.py`) : le mariage qu'une autre maison demande, et ce que chaque
-réponse change. Une vue dérivée : rien n'est décidé ici.
+"""Ce que l'écran dit d'une personne, et les décisions de la famille (`sim/decisions_servies.py`) : le mariage qu'une autre
+maison demande et ce que chaque réponse change, ce que le chef donne à l'armée qu'il mène et ce qu'il y risque. Une vue
+dérivée : rien n'est décidé ici.
 """
 import sim.constants as _constantes
 from sim import famille as _famille
+from sim import famille_vie as _vie
 from sim import foncier as _foncier
 from sim import mariage as _mariage
 from sim import monnaie as _monnaie
@@ -11,18 +13,50 @@ from sim.diplomatie import EN_ATTENTE
 from sim.diplomatie_servie import I_ALLIANCE, I_NON, I_OPINION
 from sim.famille_servie import dire_la_dot
 from sim.gestes_de_la_famille import REPONDRE_A_UN_MARIAGE
+from sim.guerre import ecrire_nombre
 from sim.intentions import pieces_libres
-from sim.pages import BON, MAUVAIS, SOURD, TITRE, bulle, case, compte, decision, geste, ligne, rangee, signe
+from sim.pages import BON, MAUVAIS, SOURD, TITRE, UNE_PAGE, bulle, case, compte, decision, geste, ligne, rangee, signe, ton_du_signe, vers
 from sim.phrases import accorde, sujet
 
 _I_AGE, _I_PLACE = "Grandeurs/berceau", "Cabinet/couronne"
 # Ses qualités et ses défauts : la clé de la rangée, son nom, son icône, son ton.
 _CARACTERE = {True: ("qualites", "Qualités", "Cabinet/plus", BON), False: ("defauts", "Défauts", "Cabinet/moins", MAUVAIS)}
 _I_FLORINS, _I_GRAIN, _I_TERRE = "BarreDuPays/tresor", "BarreDuPays/grain", "Cabinet/terres"
+PERSONNE = "personne"
+# L'image de quelqu'un, d'après son sexe et selon qu'il a l'âge de gouverner.
+_VISAGES = {(_famille.HOMME, True): "Famille/homme", (_famille.FEMME, True): "Famille/femme",
+            (_famille.HOMME, False): "Famille/garcon", (_famille.FEMME, False): "Famille/fille"}
+# Le chef à la tête de l'armée, ou de retour ; et ce qu'une bataille peut faire à celui qui y mène ses hommes.
+_A_LA_TETE = {True: "Prendre la tête de l'armée", False: "Quitter l'armée"}
+_SORTS = {_vie.TUE: {_famille.HOMME: "tué", _famille.FEMME: "tuée"}, _vie.BLESSE: {_famille.HOMME: "blessé", _famille.FEMME: "blessée"}}
+_POUR_CENT = 100
 _ICONES_DES_DOTS = {_mariage.FLORINS: _I_FLORINS, _mariage.GRAIN: _I_GRAIN, _mariage.TERRE: _I_TERRE}
 
 
-def _place(c, individu) -> str:
+def visage(individu, tick) -> str:
+    return _VISAGES[individu.sexe, _famille.age(individu, tick) >= _famille.regles_de_la_famille()["ages"]["majorite"]]
+
+
+def sa_page(individu) -> dict:
+    return vers(UNE_PAGE, PERSONNE, individu.id)
+
+
+def competences(individu, tick) -> dict:
+    """réserve → `(le nom de la compétence qui la remplit, sa valeur)`, dans l'ordre des charges du conseil : celui du bandeau."""
+    jauges, regles = _vie.regles_des_jauges(), _famille.regles_de_la_famille()
+    lues = _famille.competences(individu, tick, jauges)
+    domaines = {charge["reserve"]: jauges.points[charge["reserve"]]["domaine"] for charge in regles["conseil"].values()}
+    return {reserve: (regles["competences"]["noms"][domaine], lues[domaine]) for reserve, domaine in domaines.items()}
+
+
+def ce_qu_il_vaut(individu, tick):
+    """Une rangée par compétence, avec l'icône de la réserve qu'elle remplit, puis ses qualités et ses défauts."""
+    for reserve, (nom, valeur) in competences(individu, tick).items():
+        yield rangee(f"competence:{reserve}", nom, case(str(valeur)), icone=f"BarreDuPays/{reserve}")
+    yield from caractere(individu)
+
+
+def place_dans_sa_maison(c, individu) -> str:
     """Ce qu'il est dans sa maison : son chef, son premier héritier, son rang de parenté, ou simplement des siens."""
     regles = _famille.regles_de_la_famille()
     chef = _famille.chef_de(c.monde, individu.maison)
@@ -34,6 +68,26 @@ def _place(c, individu) -> str:
             nom = regles["titres"][titre][individu.sexe]
             return f"Premier dans la succession · {nom}" if rang == 0 else f"{nom} · {rang + 1}e dans la succession"
     return "Hors de la succession"
+
+
+def a_la_tete(monde, maison, mene) -> dict:
+    """L'infobulle du geste qui met le chef à la tête d'une armée (`mene`), ou l'en retire : ce que ses hommes y gagnent, ce
+    qu'il risque au moins à chaque bataille, et qui prendrait sa place."""
+    from sim import bataille, rencontres
+
+    chef, regles, heritiers = _famille.chef_de(monde, maison), bataille.charger_regles(), _succession.ordre(monde, maison)
+
+    avec, sans = (rencontres.qui_commande(monde, maison, present, regles)[0] for present in (True, False))
+
+    def risque(vaincu) -> str:
+        return " · ".join(f"{_SORTS[sort][chef.sexe]} {ecrire_nombre(chance * _POUR_CENT, 0)} %"
+                          for sort, chance in _vie.risques_a_la_bataille(chef, vaincu).items())
+
+    return bulle(_A_LA_TETE[mene], ligne("Compétence de guerre", None, TITRE), ligne("Avec lui", ecrire_nombre(avec, 0), ton_du_signe(avec - sans)),
+                 ligne("Sans lui", ecrire_nombre(sans, 0)),
+                 ligne("À chaque bataille, au moins", None, TITRE), ligne("Battu", risque(True), MAUVAIS), ligne("Vainqueur", risque(False)),
+                 ligne("Lui succéderait", _famille.famille_de(monde).personnes[heritiers[0][0]].nom) if heritiers
+                 else ligne("Lui succéderait", "aucun des siens", MAUVAIS), phrase=f"{chef.nom}.")
 
 
 def caractere(individu):
@@ -85,17 +139,12 @@ def _mariage_propose(c, examen, demande) -> dict:
         dit = f"{sujet(nom)} {accorde(nom, 'demande', 'demandent')} la main de {mien.nom} pour {eux.nom}."
     else:
         dit = f"{sujet(nom)} vous {accorde(nom, 'propose', 'proposent')} {eux.nom} pour {mien.nom}."
-    jauges = c.lecture._regles_des_jauges
-    competences = _famille.competences(eux, c.tick, jauges)
-    reserves = {reserve["domaine"]: nom for nom, reserve in jauges.points.items()}
     rangees = [
-        rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=I_ALLIANCE),
+        rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=visage(eux, c.tick), mene=sa_page(eux)),
         rangee("age", "Âge", case(f"{_famille.age(eux, c.tick)} ans"), case(f"contre {_famille.age(mien, c.tick)} ans", SOURD),
                icone=_I_AGE),
-        *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=f"BarreDuPays/{reserves[domaine]}")
-          for domaine, valeur in competences.items()),
-        *caractere(eux),
-        rangee("place", "Dans sa maison", case(_place(c, eux)), icone=_I_PLACE),
+        *ce_qu_il_vaut(eux, c.tick),
+        rangee("place", "Dans sa maison", case(place_dans_sa_maison(c, eux)), icone=_I_PLACE),
     ]
     epouse = eux if eux.sexe == _famille.FEMME else mien
     epoux = mien if epouse is eux else eux

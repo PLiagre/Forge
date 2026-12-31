@@ -268,3 +268,5 @@ dur = "cassant"
 loyaute_pour_reprendre = 30
 # Une loi tous les tant d'ans dans chaque domaine : elle garde de quoi la payer à mesure que ce temps passe.
 annees_entre_deux_lois = 5
+# Elle attend pour une loi après laquelle cette part des gens de ses vassaux, ou davantage, aurait un seigneur qui garde ses devoirs.
+part_qui_refuserait = 0.1

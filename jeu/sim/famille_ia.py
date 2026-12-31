@@ -15,6 +15,7 @@ from sim import evenements as _evenements
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
+from sim import gages as _gages
 from sim import gestes_de_la_famille as _gestes
 from sim import heritage as _heritage
 from sim import jauges as _jauges
@@ -136,7 +137,9 @@ def _loi(monde, maison, prises) -> tuple | None:
 
 def _nomination(monde, maison, remplacer) -> tuple | None:
     """`(intention, raison)` de la première charge vide qu'un candidat mérite, ou, avec `remplacer`, de la première dont le
-    titulaire a un bien meilleur que lui ; None sinon."""
+    titulaire a un bien meilleur que lui ; None sinon. Elle ne regarde que ceux dont son trésor paie les gages d'avance."""
+    from sim.intentions import pieces_libres
+
     regles, jauges = _famille.regles_de_la_famille(), _vie.regles_des_jauges()
     seuils = regles["regles_du_conseil"]
     titulaires, disponibles = _conseil.titulaires(monde, maison), None
@@ -144,8 +147,11 @@ def _nomination(monde, maison, remplacer) -> tuple | None:
         tenant = titulaires.get(place)
         if (tenant is not None) != remplacer or _conseil.reprise_dans_jours(monde, maison, place):
             continue
-        disponibles = _conseil.libres(monde, maison) if disponibles is None else disponibles
-        candidats = _conseil.candidats(monde, maison, place, jauges, disponibles)
+        if disponibles is None:
+            disponibles, recettes = _conseil.libres(monde, maison), _gages.recettes_du_mois(monde, maison)
+            libres, d_avance = pieces_libres(monde, maison), _gages.charger_regles().ia.mois_d_avance
+        candidats = [p for p in _conseil.candidats(monde, maison, place, jauges, disponibles)
+                     if d_avance * _gages.gages(monde, p, place, recettes) <= libres]
         if not candidats:
             continue
         domaine = jauges.points[fiche["reserve"]]["domaine"]

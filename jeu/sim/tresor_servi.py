@@ -15,8 +15,9 @@ I_FLORINS, I_IMPOT, I_COUR, I_DEPARTS = "BarreDuPays/tresor", "Tresor/impot", "T
 _ICONES = {
     _monnaie.IMPOT: I_IMPOT, _monnaie.VASSAUX: "Cabinet/ecu", _monnaie.MINES: "Matieres/pierre",
     _monnaie.BUTIN: "AlertesEtOrdres/attaque", _monnaie.SUZERAIN: "Cabinet/couronne", _monnaie.COUR: I_COUR,
-    _monnaie.SOLDE: "BarreDuPays/hommes", _monnaie.CHANTIERS: "AlertesEtOrdres/chantier", _monnaie.CADEAUX: "Diplomatie/cadeau",
-    _monnaie.DOTS: "Diplomatie/cadeau", _monnaie.SUCCESSION: "AlertesEtOrdres/defi", _monnaie.REQUETES: "Etat/requete",
+    _monnaie.GAGES: "Etat/conseil", _monnaie.SOLDE: "BarreDuPays/hommes", _monnaie.CHANTIERS: "AlertesEtOrdres/chantier",
+    _monnaie.CADEAUX: "Diplomatie/cadeau", _monnaie.DOTS: "Diplomatie/cadeau", _monnaie.SUCCESSION: "AlertesEtOrdres/defi",
+    _monnaie.REQUETES: "Etat/requete",
     _monnaie.PEAGES: "Commerce/peage", _monnaie.FOIRES: "Commerce/foire", _monnaie.GRAIN: "BarreDuPays/grain",
     _monnaie.INTERETS: "Commerce/pret", _monnaie.EMPRUNTS: "Commerce/pret", _monnaie.TERRES: "Cabinet/terres",
     _monnaie.REFONTE: "Commerce/refonte"}

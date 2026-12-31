@@ -21,7 +21,7 @@
     "regle": "engagement"
    },
    {
-    "nom": "Le rang de votre maison",
+    "nom": "La grandeur de votre maison",
     "points": 19.647172547124214,
     "regle": "rang"
    },
@@ -50,6 +50,7 @@
    {
     "candidats": [
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 49,
@@ -118,6 +119,7 @@
       "refus": null
      },
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 46,
@@ -176,6 +178,7 @@
       "refus": null
      },
      {
+      "gages": 105.13446802875839,
       "par_mois": 1.6,
       "personne": {
        "age": 36,
@@ -247,6 +250,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 48,
@@ -294,6 +298,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 69,
@@ -354,6 +359,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 55,
@@ -412,6 +418,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 41,
@@ -459,6 +466,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 55,
@@ -515,6 +523,7 @@
     "depuis": null,
     "dit": "tient les comptes et la justice",
     "domaine": "gestion",
+    "gages": 0.0,
     "nom": "Trésorier",
     "par_mois": 0.0,
     "personne": null,
@@ -526,6 +535,7 @@
    {
     "candidats": [
      {
+      "gages": 109.51507086328998,
       "par_mois": 2.0,
       "personne": {
        "age": 31,
@@ -584,6 +594,7 @@
       "refus": null
      },
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 49,
@@ -652,6 +663,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 46,
@@ -710,6 +722,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 31,
@@ -757,6 +770,7 @@
       "refus": null
      },
      {
+      "gages": 39.425425510784386,
       "par_mois": 1.2,
       "personne": {
        "age": 41,
@@ -804,6 +818,7 @@
       "refus": null
      },
      {
+      "gages": 41.06815157373374,
       "par_mois": 1.0,
       "personne": {
        "age": 36,
@@ -875,6 +890,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 69,
@@ -935,6 +951,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 48,
@@ -985,6 +1002,7 @@
     "depuis": null,
     "dit": "écrit aux princes et reçoit leurs envoyés",
     "domaine": "diplomatie",
+    "gages": 0.0,
     "nom": "Chancelier",
     "par_mois": 0.0,
     "personne": null,
@@ -996,6 +1014,7 @@
    {
     "candidats": [
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 55,
@@ -1054,6 +1073,7 @@
       "refus": null
      },
      {
+      "gages": 39.425425510784386,
       "par_mois": 1.2,
       "personne": {
        "age": 48,
@@ -1101,6 +1121,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 31,
@@ -1148,6 +1169,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 31,
@@ -1206,6 +1228,7 @@
       "refus": null
      },
      {
+      "gages": 9.856356377696097,
       "par_mois": 0.6,
       "personne": {
        "age": 55,
@@ -1259,6 +1282,7 @@
       "refus": null
      },
      {
+      "gages": 9.856356377696097,
       "par_mois": 0.6,
       "personne": {
        "age": 49,
@@ -1327,6 +1351,7 @@
       "refus": null
      },
      {
+      "gages": 4.3806028345316,
       "par_mois": 0.4,
       "personne": {
        "age": 41,
@@ -1374,6 +1399,7 @@
       "refus": null
      },
      {
+      "gages": 1.0951507086329,
       "par_mois": 0.2,
       "personne": {
        "age": 69,
@@ -1437,6 +1463,7 @@
     "depuis": null,
     "dit": "lève les hommes et mène les armées",
     "domaine": "guerre",
+    "gages": 0.0,
     "nom": "Maréchal",
     "par_mois": 0.0,
     "personne": null,
@@ -2556,7 +2583,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -17.412668098989418,
       "regle": "rang"
      },
@@ -2633,7 +2660,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -0.39989680082559337,
       "regle": "rang"
      },
@@ -2718,7 +2745,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.4714047751249306,
       "regle": "rang"
      },
@@ -2795,7 +2822,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 18.518941122774986,
       "regle": "rang"
      },
@@ -2880,7 +2907,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -14.744003441970527,
       "regle": "rang"
      },
@@ -2962,7 +2989,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 15.92274678111588,
       "regle": "rang"
      },
@@ -3037,7 +3064,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 9.385142445005409,
       "regle": "rang"
      },
@@ -3122,7 +3149,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.4714047751249306,
       "regle": "rang"
      },
@@ -3209,7 +3236,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 2.0957658425689116,
       "regle": "rang"
      },
@@ -3289,7 +3316,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 9.385142445005409,
       "regle": "rang"
      },
@@ -3376,7 +3403,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 15.92274678111588,
       "regle": "rang"
      },
@@ -3461,7 +3488,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 3.789251207729469,
       "regle": "rang"
      },
@@ -3533,7 +3560,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 16.67395104895105,
       "regle": "rang"
      },
@@ -3608,7 +3635,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -9.95582202587567,
       "regle": "rang"
      },
@@ -3683,7 +3710,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 14.878711836051862,
       "regle": "rang"
      },
@@ -3765,7 +3792,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.1018341089515467,
       "regle": "rang"
      },
@@ -3847,7 +3874,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -6.289246467817897,
       "regle": "rang"
      },
@@ -3918,7 +3945,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -0.39989680082559337,
       "regle": "rang"
      },
@@ -3995,7 +4022,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 2.0957658425689116,
       "regle": "rang"
      },
@@ -4082,7 +4109,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.8289251547552055,
       "regle": "rang"
      },
@@ -4167,7 +4194,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -10.627072656014471,
       "regle": "rang"
      },
@@ -4267,7 +4294,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.4714047751249306,
       "regle": "rang"
      },
@@ -4344,7 +4371,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 23.376458650431253,
       "regle": "rang"
      },
@@ -4432,7 +4459,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -9.95582202587567,
       "regle": "rang"
      },
@@ -4522,7 +4549,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -16.300182481751825,
       "regle": "rang"
      },
@@ -4612,7 +4639,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 1.4714047751249306,
       "regle": "rang"
      },
@@ -4697,7 +4724,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 14.878711836051862,
       "regle": "rang"
      },
@@ -4780,7 +4807,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": -18.15014367816092,
       "regle": "rang"
      },
@@ -4857,7 +4884,7 @@
       "regle": "engagement"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 23.20525783619818,
       "regle": "rang"
      },
@@ -4949,7 +4976,7 @@
       "regle": "opinion"
      },
      {
-      "nom": "Le rang de votre maison",
+      "nom": "La grandeur de votre maison",
       "points": 3.5821342925659474,
       "regle": "rang"
      },

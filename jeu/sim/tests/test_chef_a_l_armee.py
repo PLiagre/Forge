@@ -228,6 +228,7 @@ def test_la_competence_du_camp(monde, marechal, mene, attendu):
     assert (camp.competence, camp.chef, camp.presence) == attendu
     servi = next(x for x in R.resume(monde.batailles[0])["camps"] if x["maison"] == MILAN)["chef"]
     assert (servi["guerre"], servi["personnage"], servi["presence"]) == attendu
+    assert servi["nom"] == monde.famille.personnes[camp.chef].nom
     lu = R.document_de(monde, 0)
     assert next(x for x in lu["camps"] if x["maison"] == MILAN)["chef"] == servi
 
@@ -404,13 +405,48 @@ def test_la_meme_graine_le_meme_sort(monde, forcer):
 def test_la_famille_et_les_ordres_disent_qui_mene(monde):
     assert S.document_de_la_personne(monde, GALEAS)["en_campagne"] is None
     ordre, = G.devis_des_ordres(monde, MILAN)["armees"]
-    assert (ordre["meneur"], ordre["mener"]) == (None, {"refus": None})
+    assert (ordre["meneur"], ordre["mener"]["refus"]) == (None, None)
     assert "ne mène pas" in ordre["rentrer"]["refus"]
     _mener(monde)
     assert S.document_de_la_personne(monde, GALEAS)["en_campagne"] == {"armee": 0, "cell_id": CAPITALE_DE_MILAN}
     ordre, = G.devis_des_ordres(monde, MILAN)["armees"]
     assert ordre["meneur"] == {"personne": GALEAS, "nom": monde.famille.personnes[GALEAS].nom}
-    assert "mène déjà" in ordre["mener"]["refus"] and ordre["rentrer"] == {"refus": None}
+    assert "mène déjà" in ordre["mener"]["refus"] and ordre["rentrer"]["refus"] is None
+    assert (ordre["mener"]["bulle"]["titre"], ordre["rentrer"]["bulle"]["titre"]) == ("Prendre la tête de l'armée", "Quitter l'armée")
+    assert ordre["mener"]["bulle"]["lignes"] == ordre["rentrer"]["bulle"]["lignes"]
+
+
+def test_le_geste_dit_ce_que_le_chef_donne_et_ce_qu_il_risque(monde, forcer):
+    """L'infobulle du geste : la compétence de qui commanderait avec et sans lui, ses chances d'y laisser la vie, celles que
+    la bataille tire, et son héritier."""
+    def lue():
+        bulle = G.devis_des_ordres(monde, MILAN)["armees"][0]["mener"]["bulle"]
+        return bulle["phrase"], {l["libelle"]: l["valeur"] for l in bulle["lignes"] if l["valeur"] is not None}
+
+    def ton():
+        return next(l["ton"] for l in G.devis_des_ordres(monde, MILAN)["armees"][0]["mener"]["bulle"]["lignes"] if l["libelle"] == "Avec lui")
+
+    presence = F.regles_de_la_famille()["a_l_armee"]["presence"]
+    qui, dites = lue()
+    assert qui == f"{monde.famille.personnes[GALEAS].nom}." and ton() == "bon"
+    assert dites == {"Avec lui": str(6 + presence), "Sans lui": "6", "Battu": "tué 4 % · blessé 12 %", "Vainqueur": "tué 1 % · blessé 5 %",
+                     "Lui succéderait": monde.famille.personnes[GIAN_MARIA].nom}
+    # Vaillant, il s'expose davantage ; un maréchal qui le dépasse commande à sa place quand il n'y est pas.
+    _changer(monde, GALEAS, traits=("vaillant",))
+    _marechal(monde, 9)
+    assert lue()[1] | {"Lui succéderait": None} == {"Avec lui": str(6 + presence), "Sans lui": "9", "Battu": "tué 5 % · blessé 16 %",
+                                                    "Vainqueur": "tué 1 % · blessé 6 %", "Lui succéderait": None}
+    assert ton() == "mauvais", "un chef qui vaut moins que son maréchal affaiblit ses hommes"
+    # Les chances dites sont celles que la bataille tire quand personne n'y tombe.
+    chef = monde.famille.personnes[GALEAS]
+    for vaincu in (True, False):
+        chances = V.risques_a_la_bataille(chef, vaincu)
+        tires = [V.a_la_bataille(copy.deepcopy(monde), GALEAS, numero, vaincu, 0, False) for numero in range(400)]
+        assert abs(tires.count(V.TUE) / len(tires) - chances[V.TUE]) < 0.03 and tires.count(V.BLESSE) > tires.count(V.TUE)
+    for identifiant in (GIAN_MARIA, *[p.id for p in F.vivants(monde, MILAN) if p.id not in (GALEAS, GIAN_MARIA)]):
+        V.mourir(monde, identifiant, "fievre")
+    bulle = G.devis_des_ordres(monde, MILAN)["armees"][0]["mener"]["bulle"]
+    assert (bulle["lignes"][-1]["valeur"], bulle["lignes"][-1]["ton"]) == ("aucun des siens", "mauvais")
 
 
 def test_la_partie_sauvee_garde_qui_mene_et_le_geste_en_attente(monde):

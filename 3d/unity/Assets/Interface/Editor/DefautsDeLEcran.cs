@@ -32,6 +32,10 @@ namespace Forge.Interface.Editor
         // Les boutons à icône, montrés, dont l'icône manque.
         public static string[] SansIcone(Transform racine) => racine.GetComponentsInChildren<Button>(false).Where(b => b.transform.Find("Icône") != null && (!b.transform.Find("Icône").TryGetComponent<RawImage>(out var i) || i.texture == null)).Select(b => b.name).ToArray();
 
+        // Ce qui sort, à droite, de la rangée ou de la commande qui le porte : trop pleine, une rangée pousse ses dernières cases hors du panneau. Ce qui ne se dessine pas n'en sort pas, ni un cerne, qui l'entoure de tous côtés.
+        static bool SeDessine(Transform t) => t.gameObject.activeSelf && (!t.TryGetComponent<Graphic>(out var g) || g.enabled && !(g is Text x && x.text.Length == 0));
+        public static string[] SortentDeLeurRangee(Transform racine) => racine.GetComponentsInChildren<Button>(false).SelectMany(b => { Rect rangee = ((RectTransform)b.transform).rect; return b.transform.Cast<Transform>().Where(t => { if (!SeDessine(t) || !(t is RectTransform r)) return false; Rect place = Dans(b.transform, r); return place.xMax > rangee.xMax + 1 && place.xMin >= rangee.xMin; }).Select(t => b.name + "/" + t.name); }).ToArray();
+
         // Tout ce qui se lit sous cette racine : ses textes, et ce que disent ses infobulles.
         static IEnumerable<string> Lus(Transform racine) => Textes(racine).Select(t => t.text).Concat(racine.GetComponentsInChildren<Infobulle>(false).Select(i => i.Phrase).Where(p => !string.IsNullOrEmpty(p)));
         // Un nombre négatif porte le signe « − », pas un trait d'union.
@@ -61,7 +65,7 @@ namespace Forge.Interface.Editor
         public static string[] Tous(Transform racine, params string[] identifiants)
         {
             Canvas.ForceUpdateCanvases(); if (!Textes(racine).Any()) return new[] { "aucun texte à l'écran" };
-            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(LibellesCoupes(racine).Select(d => "libellé coupé : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).Concat(SansSigneMoins(racine).Select(d => "un trait d'union pour un signe moins : " + d)).ToArray();
+            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(LibellesCoupes(racine).Select(d => "libellé coupé : " + d)).Concat(SortentDeLeurRangee(racine).Select(d => "hors de sa rangée : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).Concat(SansSigneMoins(racine).Select(d => "un trait d'union pour un signe moins : " + d)).ToArray();
         }
     }
 }

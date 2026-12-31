@@ -283,7 +283,12 @@
       "dit": "Amédée VIII de Savoie, à la tête de la maison, est malade : fièvre, depuis 12 jours",
       "lieu": "Amédée VIII de Savoie",
       "mesure": "Fièvre",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-grande-12"
+      }
      }
     ],
     "gravite": "attention",
@@ -300,7 +305,12 @@
       "dit": "Amédée VIII de Savoie n'a pas d'héritier : à sa mort, un cousin éloigné régnera",
       "lieu": "Amédée VIII de Savoie",
       "mesure": "un cousin éloigné",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "famille",
+       "sujet": null
+      }
      }
     ],
     "gravite": "attention",
@@ -513,7 +523,12 @@
       "dit": "Marie de Bourgogne meurt : flux de ventre",
       "lieu": "Marie de Bourgogne",
       "mesure": "aujourd'hui",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "famille",
+       "sujet": null
+      }
      }
     ],
     "gravite": "information",
@@ -530,7 +545,12 @@
       "dit": "Votre conseil n'a pas de trésorier",
       "lieu": "Trésorier",
       "mesure": "charge vide",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "conseil",
+       "sujet": null
+      }
      },
      {
       "cell_id": 10433,
@@ -539,7 +559,12 @@
       "dit": "Votre conseil n'a pas de chancelier",
       "lieu": "Chancelier",
       "mesure": "charge vide",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "conseil",
+       "sujet": null
+      }
      },
      {
       "cell_id": 10433,
@@ -548,7 +573,12 @@
       "dit": "Votre conseil n'a pas de maréchal",
       "lieu": "Maréchal",
       "mesure": "charge vide",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "conseil",
+       "sujet": null
+      }
      }
     ],
     "gravite": "information",
@@ -565,7 +595,12 @@
       "dit": "Marie de Bourgogne met au monde une fille, Anne",
       "lieu": "Anne de Savoie",
       "mesure": "aujourd'hui",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-nouvelle-nee"
+      }
      }
     ],
     "gravite": "bonne",

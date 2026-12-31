@@ -26,6 +26,7 @@ deuil = 10
 naissance = 10
 rupture = 30
 cadeau = 10
+conseil = 30
 route = 30
 
 # Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.

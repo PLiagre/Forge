@@ -19,7 +19,7 @@ namespace Forge.Interface.Editor
         const int LARGEUR = 1920, HAUTEUR = 1080;
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
-            { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) }, { "pages-5", t => LesPages(t, 16) },
+            { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) }, { "pages-5", t => LesPages(t, 16) }, { "pages-6", t => LesPages(t, 20) },
             { "province", LaProvince }, { "province-batir", CeQuiSeBatit }, { "decisions-1", t => LesDecisions(t, 0) }, { "decisions-2", t => LesDecisions(t, 4) }, { "confirmer", CeQuiSeConfirme }, { "paix", LaPaix },
         };
 
@@ -164,7 +164,7 @@ namespace Forge.Interface.Editor
         // Quatre pages côte à côte, chacune dans une toile de sa largeur.
         static void LesPages(RectTransform toile, int premiere)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, PartieFigee.Main()); var tout = pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
+            Fond(toile); var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, PartieFigee.Main()); var tout = pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).Append(pages.Regarder(PageServie.PERSONNE, PartieFigee.BONNE)).SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
             for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * 478, 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
         }
 

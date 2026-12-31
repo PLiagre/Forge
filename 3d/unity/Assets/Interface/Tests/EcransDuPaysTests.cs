@@ -67,8 +67,8 @@ namespace Forge.Interface.Tests
 
         // --- Les pages du volet --------------------------------------------------------------------------------------------------------------------
 
-        // Celles du rail, puis celle d'un voisin et celle d'un vassal.
-        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON));
+        // Celles du rail, puis celle d'un voisin, celle d'un vassal et celle d'une des siennes.
+        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).Append(pages.Regarder(PageServie.PERSONNE, PartieFigee.BONNE));
         static IEnumerable<string> PAGES => Toutes(new PagesDuPays(new EtatDuPays(), new MainDuJoueur())).SelectMany(p => p.Onglets.Select(o => p.Nom + " / " + o.Nom));
         Volet PageNommee(EtatDuPays etat, string nom) { string[] deux = nom.Split(new[] { " / " }, StringSplitOptions.None); var page = Toutes(new PagesDuPays(etat, main)).First(p => p.Nom == deux[0]); return Montrer(page, page.Onglets.ToList().FindIndex(o => o.Nom == deux[1])); }
 
@@ -92,7 +92,7 @@ namespace Forge.Interface.Tests
         // Le chef se nomme, titre et terre au survol ; le plus long des noms tient dans sa ligne.
         [Test] public void Le_chef_du_pays_se_nomme()
         {
-            Page(PartieFigee.Etat(), PagesDuPays.PAYS); Assert.That(Ligne("Chef"), Is.EqualTo(new[] { "Chef", "Amédée VIII de Savoie" }));
+            Page(PartieFigee.Etat(), PagesDuPays.PAYS); Assert.That(Ligne("Chef"), Is.EqualTo(new[] { "Chef", "Amédée VIII de Savoie" })); Cliquer("Chef"); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.PAYS + " / " + PagesDuPays.FAMILLE }));
             foreach (var (servi, ecrit) in new[] { ("Dmitri, seigneur de la campagne de Pskov, à 72 km au sud-est", "Dmitri"), (PLUS_LONG_CHEF, PLUS_LONG_CHEF) })
             {
                 Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => Objet(d["maison"], "chef")["nom"] = servi), PagesDuPays.PAYS); Assert.That(Ligne("Chef")[1], Is.EqualTo(ecrit)); Assert.That(Bulle("Chef"), Does.Contain(servi)); Assert.That(DefautsDeLEcran.LibellesCoupes(toile), Is.Empty);
@@ -144,12 +144,26 @@ namespace Forge.Interface.Tests
         // Une loi ou un privilège se confirme avant de partir ; ce qu'un ordre refuse, ce qui attend une autre loi ou d'autres points dit pourquoi, et une loi donnée ne se clique plus.
         [Test] public void Une_loi_et_un_privilege_se_confirment()
         {
-            Demande demandee = null; main.Demander = d => demandee = d; var lois = PartieFigee.Page(PageServie.LOIS).Donnees; Page(PartieFigee.Etat(), PagesDuPays.PAYS, 2); var offertes = lois.Sections.SelectMany(s => s.Rangees).Where(r => r.Agir != null && r.Agir.Refus == null).ToList(); Assert.That(offertes.Count, Is.EqualTo(2), "échantillon : deux lois se donnent aujourd'hui");
+            Demande demandee = null; main.Demander = d => demandee = d; var lois = PartieFigee.Page(PageServie.LOIS).Donnees; PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.LOIS); var offertes = lois.Sections.SelectMany(s => s.Rangees).Where(r => r.Agir != null && r.Agir.Refus == null).ToList(); Assert.That(offertes.Count, Is.EqualTo(2), "échantillon : deux lois se donnent aujourd'hui");
             foreach (var r in offertes) { Cliquer(r.Nom); Assert.That(ordres, Is.Empty, "une loi part sans se confirmer"); Assert.That(demandee.Titre, Is.EqualTo(r.Nom)); demandee.Gestes[0].Agir(); Parti("donner_une_loi", ("loi", r.Cle)); }
             foreach (string cle in new[] { "chatelains", "feux", "montres" }) Eteinte(lois.Rangee(cle).Nom, lois.Rangee(cle).Agir.Refus); Assert.That(lois.Rangee("comptes").Choisie && lois.Rangee("comptes").Agir == null, Is.True, "échantillon : une loi est donnée"); Assert.That(JugesDeLEcran.Commande(toile, lois.Rangee("comptes").Nom).interactable, Is.False);
             Fermer(); Ouvrir(); main.Demander = d => demandee = d; var brute = PartieFigee.Document("partie-savoie"); foreach (var s in Liste(brute["page_ordres"], "sections")) foreach (var r in Liste(s, "rangees")) if (Objet(r)["agir"] != null) Objet(r, "agir")["refus"] = null; main.Page = (nom, sujet) => PartieFigee.PageDe(brute, nom, sujet);
-            Page(PartieFigee.Etat(), PagesDuPays.PAYS, 1); var ordre = PartieFigee.PageDe(brute, PageServie.ORDRES, null).Donnees; foreach (var (cle, accorde) in new[] { ("franchises", true), ("juge_des_clercs", false) }) { Cliquer(ordre.Rangee("privilege:" + cle).Nom); Assert.That(ordres, Is.Empty); demandee.Gestes[0].Agir(); Parti("accorder_a_un_ordre", ("privilege", cle), ("accorde", accorde)); }
+            PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.ORDRES); var ordre = PartieFigee.PageDe(brute, PageServie.ORDRES, null).Donnees; foreach (var (cle, accorde) in new[] { ("franchises", true), ("juge_des_clercs", false) }) { Cliquer(ordre.Rangee("privilege:" + cle).Nom); Assert.That(ordres, Is.Empty); demandee.Gestes[0].Agir(); Parti("accorder_a_un_ordre", ("privilege", cle), ("accorde", accorde)); }
             Cliquer(ordre.Rangee("loyaute:noblesse").Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
+        }
+
+        // Une charge se donne d'un clic, confirmé ; celle qu'on vient de donner se reprend plus tard, et la page dit quand. De la famille on passe à chacun des siens, qu'on confie d'un clic à un maître ;
+        // celle qui a déjà un prétendant n'en a pas d'autre, et chaque parti le dit.
+        [Test] public void Une_charge_se_donne_et_une_des_siennes_se_confie()
+        {
+            Demande demandee = null; main.Demander = d => demandee = d; var conseil = PartieFigee.Page(PageServie.CONSEIL).Donnees; PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.CONSEIL); var tenant = conseil.Sections[0].Rangees.Single(); Assert.That(tenant.Choisie, Is.True, "échantillon : le trésorier est nommé"); Eteinte(tenant.Gestes[0].Nom, tenant.Gestes[0].Refus);
+            var offert = conseil.Sections[2].Rangees.First(r => r.Agir?.Refus == null && conseil.Sections[1].Rangees.All(x => x.Nom != r.Nom)); Cliquer(offert.Nom); Assert.That(ordres, Is.Empty, "une charge part sans se confirmer"); demandee.Gestes[0].Agir(); Parti("nommer_au_conseil", ("place", "marechal"), ("personne", offert.Cle.Split(':')[1])); Cliquer(tenant.Nom); Assert.That(voisins, Is.EqualTo(new[] { tenant.Vers.Sujet }));
+            Fermer(); Ouvrir(); main.Demander = d => demandee = d; PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.FAMILLE); Cliquer(PartieFigee.Page(PageServie.FAMILLE).Donnees.Rangee(PartieFigee.BONNE).Nom); Assert.That(voisins, Is.EqualTo(new[] { PartieFigee.BONNE })); Assert.That(ordres, Is.Empty);
+            Fermer(); Ouvrir(); main.Demander = d => demandee = d; var bonne = PartieFigee.Page(PageServie.PERSONNE, PartieFigee.BONNE).Donnees; var volet = PageNommee(PartieFigee.Etat(), PagesDuPays.QUELQU_UN + " / " + PagesDuPays.QUELQU_UN); string Titre() => volet.Cadre.Find("En-tête/Titre").GetComponent<Text>().text; Assert.That(Titre(), Is.EqualTo("Bonne de Savoie"));
+            var maitre = bonne.Sections.SelectMany(s => s.Rangees).First(r => r.Cle.StartsWith("tuteur:", StringComparison.Ordinal)); Cliquer(maitre.Nom); Parti("confier_l_education", ("personne", PartieFigee.BONNE), ("tuteur", maitre.Cle.Split(':')[1]));
+            var parti = bonne.Sections.Last().Rangees.First(); Assert.That(parti.Agir.Refus, Is.Not.Null, "échantillon : Milan a demandé sa main"); Eteinte(parti.Nom, parti.Agir.Refus);
+            // Pas encore lue, elle ne montre pas l'identifiant qu'on lui demande.
+            Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = PageNommee(PartieFigee.Etat(), PagesDuPays.QUELQU_UN + " / " + PagesDuPays.QUELQU_UN); Assert.That(Titre(), Is.EqualTo(PagesDuPays.QUELQU_UN));
         }
 
         // La levée : au plus ce que les lieux peuvent donner, répartie entre eux ; les vivres se comptent en jours et partent en kilos.
@@ -191,8 +205,8 @@ namespace Forge.Interface.Tests
             // Une page que le monde écrit : pas encore lue, refusée, puis servie.
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
         }
-        // Le trésor, le commerce, les dettes, les vassaux, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
-        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Pays / Ordres", PageServie.ORDRES, null)] [TestCase("Pays / Lois", PageServie.LOIS, null)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
+        // Le trésor, le commerce, les dettes, les vassaux, la famille, le conseil, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Pays / Famille", PageServie.FAMILLE, null)] [TestCase("Pays / Conseil", PageServie.CONSEIL, null)] [TestCase("Quelqu'un / Quelqu'un", PageServie.PERSONNE, PartieFigee.BONNE)] [TestCase("Pays / Ordres", PageServie.ORDRES, null)] [TestCase("Pays / Lois", PageServie.LOIS, null)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
         public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
         {
             var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
@@ -436,6 +450,21 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); var armees = PartieFigee.Armees().Armees; string Dite(string maison, bool siege) { var a = armees.First(x => x.Maison == maison && x.Siege != null == siege); var b = PagesDuPays.DeLArmee(etat, a); Assert.That(b.EnTexte, Does.Contain(TexteDuMonde.Nombre(a.Hommes))); foreach (string id in IDENTIFIANTS) Assert.That(b.EnTexte, Does.Not.Contain(id)); return b.EnTexte; }
             Assert.That(Dite(FRANCE, true), Does.StartWith("Armée de France\nAssiège Bourg-en-Bresse.").And.Contain("guerre")); Assert.That(Dite(FRANCE, false), Does.Contain("En marche vers Chambéry.")); Assert.That(Dite(SAVOIE, false), Does.Contain("Au camp, Chambéry.").And.Not.Contain("Avec vous"));
+        }
+        // Le chef prend la tête d'une armée ou la quitte, du même bouton : il s'allume quand il la mène, et le monde dit avant le clic ce qu'il y apporte et ce qu'il y risque.
+        [Test] public void Le_chef_prend_la_tete_de_son_armee_et_la_quitte()
+        {
+            var etat = PartieFigee.Etat(); var a = etat.Ordres.Armees[0]; var f = Tenir(etat); bool Allume(string nom) => JugesDeLEcran.Commande(toile, nom).image.sprite == MatieresCabinet.De(Plaque.Choisi); Assert.That((a.Tete.Meneur, Allume(FicheDArmee.MENER), Offerte(FicheDArmee.RENTRER)), Is.EqualTo(((string)null, false, false)));
+            foreach (var l in a.Tete.Mener.Lignes) Assert.That(Bulle(FicheDArmee.MENER), Does.Contain(l.Libelle), l.Libelle); Assert.That(Bulle(FicheDArmee.MENER), Does.Contain("Lui succéderait")); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.MENER); Parti("mener_l_armee", ("armee", a.Identifiant), ("mene", true)); Object.DestroyImmediate(f.Cadre.gameObject);
+            // Il est à sa tête : le bouton allumé l'en retire, et la page des armées le dit.
+            var menee = AvecLArmee(x => { x["meneur"] = new Dictionary<string, object> { ["nom"] = "Amédée VIII de Savoie", ["personne"] = "personne-grande-12" }; Objet(x, "mener")["refus"] = "Amédée VIII de Savoie mène déjà cette armée"; Objet(x, "rentrer")["refus"] = null; });
+            f = Tenir(menee); Assert.That(Allume(FicheDArmee.RENTRER), Is.True); Assert.That(Offerte(FicheDArmee.MENER), Is.False); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.RENTRER); Parti("mener_l_armee", ("armee", a.Identifiant), ("mene", false)); Object.DestroyImmediate(f.Cadre.gameObject);
+            Page(menee, PagesDuPays.ARMEES); Assert.That(Bulle("Ost à Chambéry"), Does.Contain("À sa tête").And.Contain("Amédée VIII de Savoie")); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+        }
+        // Ce qui l'en empêche se lit au bouton éteint.
+        [Test] public void Un_chef_empeche_dit_pourquoi_il_ne_mene_pas()
+        {
+            Tenir(AvecLArmee(x => Objet(x, "mener")["refus"] = "Amédée VIII de Savoie n'a pas sa majorité")); Eteinte(FicheDArmee.MENER, "Amédée VIII de Savoie n'a pas sa majorité"); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
         }
         // Renvoyer une armée se confirme ; une armée que le monde n'a plus ferme sa fiche.
         [Test] public void Renvoyer_se_confirme_et_une_armee_perdue_ferme_sa_fiche()

@@ -38,7 +38,7 @@ DESTINATIONS = (UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET)
 VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT = "armees", "diplomatie", "gouvernement"
 VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT)
 # Les pages qui parlent de quelqu'un : elles ne s'ouvrent pas sans dire de qui.
-PAGES_D_UN_SUJET = frozenset({"pays", "vassal"})
+PAGES_D_UN_SUJET = frozenset({"pays", "personne", "vassal"})
 _MOINS = "−"
 # Les jauges et les réserves de points ont chacune la leur, de même nom.
 _ICONES_DES_JAUGES = "BarreDuPays/"
@@ -199,9 +199,10 @@ class Lecteur:
 
 
 def _pages() -> dict:
-    from sim import dette_servie, diplomatie_servie, missions_servies, negoce_servi, ordres_servis, tresor_servi, vassaux_servis
+    from sim import (dette_servie, diplomatie_servie, maison_servie, missions_servies, negoce_servi, ordres_servis, tresor_servi,
+                     vassaux_servis)
     return {**tresor_servi.PAGES, **negoce_servi.PAGES, **dette_servie.PAGES, **diplomatie_servie.PAGES, **missions_servies.PAGES,
-            **vassaux_servis.PAGES, **ordres_servis.PAGES}
+            **vassaux_servis.PAGES, **ordres_servis.PAGES, **maison_servie.PAGES}
 
 
 def noms_des_pages() -> tuple:

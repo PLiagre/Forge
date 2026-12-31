@@ -36,11 +36,11 @@ namespace Forge.Pont
     // Une section. `Droite` : ce que ses valeurs mesurent ; `Vide` : ce qu'elle dit sans rangée.
     public sealed class SectionServie { public string Titre, Droite, Vide; public FormeServie Forme; public List<RangeeServie> Rangees = new List<RangeeServie>(); public List<GesteServi> Gestes = new List<GesteServi>(); }
 
-    // Une page du pays, écrite par le monde (`sim/pages.py`) : l'écran la dessine sans décider un nombre, un ton ni un refus. `PAYS` regarde une maison, `VASSAL` un vassal du joueur ; les autres, sa maison à lui.
+    // Une page du pays, écrite par le monde (`sim/pages.py`) : l'écran la dessine sans décider un nombre, un ton ni un refus. `PAYS` regarde une maison, `VASSAL` un vassal du joueur, `PERSONNE` quelqu'un ; les autres, sa maison à lui.
     // `Ecu` : le pays dont elle porte les armes, nul quand elle ne regarde personne.
     public sealed class PageServie
     {
-        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", DETTES = "dettes", LOIS = "lois", MISSIONS = "missions", ORDRES = "ordres", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", TRESOR = "tresor", VASSAL = "vassal", VASSAUX = "vassaux";
+        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", CONSEIL = "conseil", DETTES = "dettes", FAMILLE = "famille", LOIS = "lois", MISSIONS = "missions", ORDRES = "ordres", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", PERSONNE = "personne", TRESOR = "tresor", VASSAL = "vassal", VASSAUX = "vassaux";
         public string Maison, Nom, Sujet, Titre, Icone, Ecu; public long Tick; public DateDuMonde Date; public List<SectionServie> Sections = new List<SectionServie>();
         // La rangée de cette clé ; nulle si la page n'en a pas.
         public RangeeServie Rangee(string cle) => Sections.SelectMany(s => s.Rangees).FirstOrDefault(r => r.Cle == cle);
@@ -127,7 +127,7 @@ namespace Forge.Pont
             var g = new GesteServi { Nom = Texte(o, c + ".nom"), Icone = Texte(o, c + ".icone"), Libelle = TexteOuNul(o, c + ".libelle"), Refus = TexteOuNul(o, c + ".refus"), Engage = Vrai(o, c + ".engage"), Intention = TexteOuNul(o, c + ".intention"), Vers = Vers(o, c + ".vers"), Bulle = Bulle(o, c + ".bulle") };
             return (g.Intention == null) != (g.Vers == null) ? g : throw ServiceLocal.Refus(c + ".intention", "une intention ou une destination", g.Intention);
         }
-        static BulleServie Bulle(Dictionary<string, object> r, string chemin)
+        internal static BulleServie Bulle(Dictionary<string, object> r, string chemin)
         {
             var o = Objet(r, chemin); var b = new BulleServie { Titre = Texte(o, chemin + ".titre"), Phrase = TexteOuNul(o, chemin + ".phrase") }; foreach (var (l, c) in Objets(o, chemin + ".lignes")) b.Lignes.Add(new LigneServie { Libelle = Texte(l, c + ".libelle"), Valeur = TexteOuNul(l, c + ".valeur"), Ton = Un(TONS, l, c + ".ton") }); return b;
         }
