@@ -13,6 +13,7 @@ import pytest
 from sim import engine
 from sim.seigneuries import charger_seigneuries
 from sim.tests.test_monde import (
+    GESTES_DE_PAIX, GESTES_ENTRE_PAYS,
     _etapes_tick_dans_code, _etapes_tick_dans_modele, _verifier_meme_ordre_tick,
     lancer_service, requete_service,
 )
@@ -929,11 +930,17 @@ def _routes_de(propositions, couple=None):
             and (couple is None or (p['maison']['sorte'], p['maison']['id']) == couple)]
 
 
+def _etat(monde):
+    """Tout le monde, sans les lectures que l'IA y garde et que `sauvegarde.DERIVES` déclare."""
+    from sim.sauvegarde import _CACHE, DERIVES
+    return {nom: valeur for nom, valeur in vars(monde).items() if DERIVES.get(nom) != _CACHE}
+
+
 def _ia_pure(decider, monde, releve):
     from copy import deepcopy
-    avant = deepcopy((monde.__dict__, releve))
+    avant = deepcopy((_etat(monde), releve))
     propositions = decider(monde, releve)
-    assert (monde.__dict__, releve) == avant
+    assert (_etat(monde), releve) == avant
     assert propositions == decider(monde, releve)
     return propositions
 
@@ -1445,13 +1452,14 @@ def test_base_gestes_et_refus_purs(cid, monkeypatch):
 @pytest.mark.parametrize('cid,champ_bloque,champ_libre', [(10103, 3, 2), (10322, 4, 1)])
 def test_ia_base_route_avant_depot(cid, champ_bloque, champ_libre, monkeypatch, regle):
     from copy import deepcopy
-    from sim import programme_ia
+    from sim import diplomatie_ia, programme_ia
     from sim.intentions import recevoir_intention
     from sim.plan import Rue
     ia, monde, maisons = _ia_monde(monkeypatch, regle)
     maison = next(m for m in maisons if m.cell_id == cid)
     monkeypatch.setattr(ia, 'maisons_de_l_ia', lambda m: [maison])
     monkeypatch.setattr(ia, '_proposition_de_part', lambda *a: None)  # la part de grande-3 tombe au jour 30
+    monkeypatch.setattr(diplomatie_ia, 'decider', lambda *a: [])  # les pays traitent, quelles que soient leurs routes
 
     def viser(rang):
         # Le champ le plus plein décide de la route du programme.
@@ -1460,15 +1468,15 @@ def test_ia_base_route_avant_depot(cid, champ_bloque, champ_libre, monkeypatch, 
 
     viser(champ_bloque)
     monde.plans[cid].rues = [Rue(i, [(0, 0), (1, 0)], 4) for i in range(13)]
-    avant = deepcopy(monde.__dict__)
-    assert _routes_de(ia.decider_intentions(monde, [])) == [] and monde.__dict__ == avant
+    avant = deepcopy(_etat(monde))
+    assert _routes_de(ia.decider_intentions(monde, [])) == [] and _etat(monde) == avant
     with monkeypatch.context() as sonde:
         sonde.setattr(programme_ia, 'verifier_base', lambda *a, **kw: None)
         propositions = _routes_de(ia.decider_intentions(monde, []))
         assert propositions
         releve = []
         ia.jouer_ia(monde, releve)
-        assert 'maison de 1400' in _routes_de(releve)[0]['refus'] and monde.__dict__ == avant
+        assert 'maison de 1400' in _routes_de(releve)[0]['refus'] and _etat(monde) == avant
     monde.plans[cid].rues.pop()
     viser(champ_libre)
     propositions = _routes_de(ia.decider_intentions(monde, []))
@@ -1950,7 +1958,7 @@ def test_terres_ia(request, monkeypatch, regle):
     monkeypatch.setattr(ia, 'maisons_de_l_ia', lambda m: [maison])
     bourg = next(l for l in monde.cells[maison.cell_id].lieux if l.rang == 0)
     cle = ia._cle_du_grenier(maison); bourg.maitre = next(m.id for m in monde.maisons if m.id != cle)
-    assert ia.decider_intentions(monde, []) == []
+    assert not [p for p in ia.decider_intentions(monde, []) if p['intention']['maison'] == cle]
     for maitre in (None, 'inconnu', True):
         bourg.maitre = maitre
         with pytest.raises(IntentionRefusee, match='maître absent ou inconnu'): ia.jouer_ia(monde, [])
@@ -1961,10 +1969,10 @@ def test_terres_ia(request, monkeypatch, regle):
         assert entrees and len({e['maison']['id'] for e in entrees}) > 0
         assert {'tracer_route', 'fixer_part', 'ouvrir_grenier'} <= {e['intention']['type'] for e in entrees}
         for e in entrees:
-            # Une institution signe de son propre nom : attaquée, elle ne fait que traiter.
+            # Une institution signe de son propre nom : elle ne fait que traiter, en guerre comme en paix.
             identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[e['maison']['sorte']] + str(e['maison']['id'])
             assert e['intention']['maison'] == identite
-            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in ('proposer_paix', 'accepter_paix', 'refuser_paix')
+            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS)
     def faux_de(entrees):
         faux = deepcopy(entrees)
         faux[0]['maison']['id'] = next(e['maison']['id'] for e in entrees if e['maison']['id'] != faux[0]['maison']['id'])
@@ -2139,7 +2147,7 @@ def _controle_chemin_unique(monde, jouer, type_present='fixer_part'):
     def greffier(m, intention):
         vues.append(deepcopy(intention))
 
-    avant = deepcopy(copie.__dict__)
+    avant = deepcopy(_etat(copie))
     original = ia.recevoir_intention
     ia.recevoir_intention = greffier
     try:
@@ -2147,7 +2155,7 @@ def _controle_chemin_unique(monde, jouer, type_present='fixer_part'):
         jouer(copie, releve)
     finally:
         ia.recevoir_intention = original
-    assert copie.__dict__ == avant
+    assert _etat(copie) == avant
     assert vues == [e['intention'] for e in releve]
     assert any(i['type'] == type_present for i in vues)
 
@@ -2444,7 +2452,10 @@ def test_ia_ordre_route_secours_part(monkeypatch, regle):
     assert types == ['tracer_route', 'ouvrir_grenier', 'fixer_part']
     ordre = [(m.sorte, m.id) for m in ia.maisons_de_l_ia(monde)]
     vues = []
-    for proposition in propositions:
+    # Ce que les pays se disent vient après, tous pays ensemble.
+    entre_pays = [p['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS) for p in propositions]
+    assert entre_pays == sorted(entre_pays)
+    for proposition in propositions[:entre_pays.count(False)]:
         maison = (proposition['maison']['sorte'], proposition['maison']['id'])
         if not vues or vues[-1] != maison:
             vues.append(maison)

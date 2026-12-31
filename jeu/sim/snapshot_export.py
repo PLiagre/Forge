@@ -30,7 +30,7 @@ from sim.aggregation import (
     repartition_bourg_de_cellule_consultation,
 )
 from sim import constants as _constants
-from sim.capitales import cle_du_registre
+from sim.capitales import MaisonDeLIA, cle_du_registre
 from sim.constants import SNAPSHOT_FLOAT_DECIMALS, SNAPSHOT_SCHEMA_VERSION
 from sim.model import cellule_vers_dict, copier_panier
 from sim.noms import noms_depuis_monde
@@ -238,11 +238,16 @@ def _fiche_document(fiche) -> dict:
 
 
 def _photographie_ia(world: World, releve) -> dict:
-    """Habitants actuels du lieu de capitale (le bourg, sauf siège hors du bourg) et dépôts dans leur ordre."""
-    maisons = []
+    """Habitants actuels du lieu de capitale (le bourg, sauf siège hors du bourg) et dépôts dans leur ordre. Une institution
+    traite sans bâtir : elle y paraît dès qu'elle a fait un geste."""
+    maisons, gestes_par_maison = [], {}
     rangs = {m.id: m.rang for m in world.maisons if m.sorte != "plausible" and m.rang}
-    for maison in maisons_de_l_ia(world):
-        population, gestes = None, []
+    for entree in releve:
+        gestes_par_maison.setdefault((entree['maison']['sorte'], entree['maison']['id']), []).append(copy.deepcopy(entree))
+    institutions = [MaisonDeLIA(m.sorte, m.id, m.nom, m.siege, m.cell_id, m.hors_carte, "sim/registre_maisons.py") for m in world.maisons
+                    if m.sorte == 'institution' and (m.sorte, m.id) in gestes_par_maison]
+    for maison in (*maisons_de_l_ia(world), *institutions):
+        population, gestes = None, gestes_par_maison.get((maison.sorte, maison.id), [])
         if maison.hors_carte is None:
             cellule = world.cells.get(maison.cell_id)
             rang = rangs.get(cle_du_registre(maison), 0)
@@ -251,8 +256,6 @@ def _photographie_ia(world: World, releve) -> dict:
                 donnee = 'cellule' if cellule is None else 'bourg'
                 raise SnapshotExportError(f'maison {maison.sorte} {maison.id} ({maison.nom}) : donnée absente : {donnee}')
             population = siege.population
-            gestes = [copy.deepcopy(e) for e in releve
-                      if (e['maison']['sorte'], e['maison']['id']) == (maison.sorte, maison.id)]
         maisons.append(dict(asdict(maison), population=population, gestes=gestes))
     return {'maisons': maisons, 'maisons_actives_30j': maisons_actives_30j(world.ticks_ecoules, releve)}
 
