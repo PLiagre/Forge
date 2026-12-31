@@ -34,8 +34,7 @@ _CHEZ_SOI = ("provinces", "habitants", "batiments", "specialites", "amelioration
 
 
 def _nombre(valeur) -> str:
-    entier = math.floor(valeur)
-    return dire_signe(entier) if entier < 0 else ecrire_nombre(entier, 0)
+    return ecrire_nombre(math.floor(valeur), 0)
 
 
 def _mot_du_but(c, but) -> tuple:

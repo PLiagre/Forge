@@ -174,6 +174,11 @@ def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
 
 # --- Le refus sans caserne -------------------------------------------------------
 
+@pytest.mark.parametrize("valeur, decimales, attendu", ((-5.2, 0, "−5"), (-0.4, 0, "0"), (-1234.5, 1, "−1\xa0234,5"), (1234.5, 2, "1\xa0234,5"), (0, 2, "0")))
+def test_un_nombre_sous_zero_porte_le_vrai_signe_moins(valeur, decimales, attendu):
+    assert G.ecrire_nombre(valeur, decimales) == attendu
+
+
 def test_sans_caserne_achevee_la_levee_est_refusee_et_dit_pourquoi(depart):
     monde = copy.deepcopy(depart)
     cid = _capitale(monde)

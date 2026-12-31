@@ -107,6 +107,13 @@ def test_la_page_dit_ce_qui_manque_au_titre_et_ne_l_arrondit_jamais_au_dessus(mo
     assert _rangee(page("empire"), "titre")["nom"] == "Comte"
 
 
+def test_un_renom_negatif_se_lit_avec_le_signe_moins(monde, page):
+    _jauge(monde, E.RENOM, -5.2)
+    renom = next(r for r in _section(page("empire"), "Devenir duc")["rangees"] if r["cle"] == E.RENOM)
+    assert renom["cases"][0]["texte"] == "−6" and renom["part"] == 0
+    assert [l["valeur"] for l in renom["bulle"]["lignes"]] == ["−6", str(REGLES.demandes[E.DUC][E.RENOM])]
+
+
 def test_devenir_duc_coute_et_change_ce_que_la_page_annonce(monde, page, alertes):
     _duche_a_portee(monde)
     lue = page("empire")

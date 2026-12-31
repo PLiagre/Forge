@@ -53,6 +53,8 @@ _SECTIONS = {
 _CHAMPS_D_UNE_LEVEE = ("cell", "rang", "hommes")
 # Le séparateur des milliers des textes du monde, celui de l'écran (`TexteDuMonde` côté Unity).
 _ESPACE_DES_MILLIERS = " "
+# Le vrai signe moins des textes du monde : un trait d'union se lirait comme un trait.
+MOINS = "−"
 # Les décimales au plus d'un nombre écrit dans un refus, comme les masses de l'écran.
 DECIMALES_DES_TEXTES = 2
 _POUR_CENT = 100
@@ -61,14 +63,14 @@ _POUR_CENT = 100
 def ecrire_nombre(valeur, decimales=DECIMALES_DES_TEXTES) -> str:
     """Un nombre comme l'écran l'écrit : milliers séparés, virgule décimale, au plus `decimales` décimales.
 
-    Les refus des gestes de guerre se lisent tels quels par le joueur : aucun identifiant, et chaque
-    nombre suivi de son unité.
+    Sous zéro, le vrai signe moins ; ce qui s'arrondit à zéro s'écrit « 0 ». Les refus des gestes de guerre se lisent
+    tels quels par le joueur : aucun identifiant, et chaque nombre suivi de son unité.
     """
-    texte = f"{round(valeur, decimales):,.{decimales}f}"
-    entier, _, fraction = texte.partition(".")
+    arrondi = round(valeur, decimales)
+    entier, _, fraction = f"{abs(arrondi):,.{decimales}f}".partition(".")
     fraction = fraction.rstrip("0")
     entier = entier.replace(",", _ESPACE_DES_MILLIERS)
-    return entier + ("," + fraction if fraction else "")
+    return (MOINS if arrondi < 0 else "") + entier + ("," + fraction if fraction else "")
 
 
 @dataclass(frozen=True)
