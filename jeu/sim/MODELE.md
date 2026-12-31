@@ -7546,9 +7546,10 @@ section `ia`) : les pièces en mois de recettes, d'autant plus chères que son t
 l'estime d'un ordre pour ce qu'il tient du pays ; un vassal ou un voisin pour ce qu'il a de gens ; un taux pour ceux qu'il
 touche et le temps qu'il dure. Le caractère du chef y ajoute son penchant.
 
-**Mesuré** (900 jours avec l'IA, graine 0) : 581 requêtes dans 102 pays, toutes répondues par l'IA, six en Savoie ; aucune
-pièce créée ni perdue. La ligue, les villes fermées, l'interdit et les familles qui s'en vont ne viennent qu'à un prince
-dur : l'IA n'en a pas vu en 900 jours, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 226e.
+**Mesuré** (900 jours avec l'IA, graine 0) : 820 requêtes dans 102 pays, de 38 sortes sur 41, toutes répondues par l'IA ; neuf en
+Savoie, une tous les trois mois ; aucune pièce créée ni perdue. La ligue, les villes fermées et l'interdit ne viennent qu'à un
+prince dur : l'IA n'en a pas vu en vingt ans, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 256e.
+Une Savoie qui ne répond à rien reçoit de 4,6 à 4,8 fenêtres par an, toutes causes comprises (douze ans, graines 0 et 1).
 
 ## Les intrigues
 
@@ -7723,7 +7724,20 @@ de ses alliés, de ses voisins et de ceux qui le menacent quand il y gagne 60 po
 quitté quand son clergé lui en veut. Il garde son Sceau pour l'Empire ou le titre à sa portée (`a_garder`), et ses autres dépenses de
 Sceau l'attendent.
 
-MESURE-A-ECRIRE
+**Mesuré** (vingt ans avec l'IA partout, graine 0) : aucun des 17 250 gestes de l'IA n'est refusé, et l'argent du monde tombe juste
+chaque année.
+
+- **Le trône.** Venceslas est déposé le 20 août 1400 et le comte palatin élu le lendemain, par cinq voix sur sept. Il meurt en
+  octobre 1411 : un Wittelsbach de Hollande lui succède trois mois plus tard, puis un autre comte palatin en avril 1418.
+- **Les papes.** La France revient à Avignon en août 1401, la Castille en mai 1403, la Bourgogne en janvier 1405. En 1409, 65 pays
+  suivent le pape élu à Pise ; en 1417, 56 celui de Constance.
+- **L'excommunication** frappe trois princes, chacun pour avoir attaqué un prince-évêque. Deux sont attaqués à leur tour pour cette
+  raison ; les trois font pénitence, de deux à dix-sept mois après.
+- **Les titres.** L'IA n'en demande aucun : nul prince n'a réuni les quatre conditions. Une Savoie menée par un script appliqué, qui
+  ne fait que ce que les pages offrent, achète Genève au début de 1401 en empruntant et devient un duché au printemps 1404 (en avril
+  ou en juin, graines 1 et 0).
+- **Seul ou allié.** La même Savoie qui ne fait rien garde la paix dix ans au moins avec l'alliance de Bourgogne ; si elle la rompt au
+  premier jour, la France l'attaque avant la fin de 1403 (graines 0 et 1).
 
 **Niveau 3**, pas simulé : le couronnement, les diètes, les bulles, les légats, les évêchés que se disputent un prince et son pape, et
 le détail des sessions d'un concile.
