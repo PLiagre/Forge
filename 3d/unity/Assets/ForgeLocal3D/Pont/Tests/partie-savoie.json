@@ -13581,7 +13581,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−67"
+         "valeur": "−62"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -13595,7 +13595,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−67",
+        "texte": "−62",
         "ton": "mauvais"
        },
        {
@@ -17186,7 +17186,7 @@
          {
           "libelle": "Opinion de la France",
           "ton": "mauvais",
-          "valeur": "−67 sur 40"
+          "valeur": "−62 sur 40"
          },
          {
           "libelle": "Opinion de la Bourgogne",
@@ -17225,7 +17225,7 @@
         {
          "libelle": "Opinion de la France",
          "ton": "mauvais",
-         "valeur": "−67 sur 40"
+         "valeur": "−62 sur 40"
         },
         {
          "libelle": "Opinion de la Bourgogne",
@@ -20470,7 +20470,7 @@
         {
          "libelle": "Allié d'un proche",
          "ton": "bon",
-         "valeur": "+25"
+         "valeur": "+30"
         },
         {
          "libelle": "Renom",
@@ -20495,7 +20495,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−67"
+         "valeur": "−62"
         }
        ],
        "phrase": null,
@@ -20509,7 +20509,7 @@
        },
        {
         "icone": null,
-        "texte": "−67",
+        "texte": "−62",
         "ton": "mauvais"
        },
        {
