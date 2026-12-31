@@ -13,6 +13,7 @@ namespace Forge.Interface
     {
         const float ECU = 17, PETITE = 18, JAUGE = 66, BOUTON = 26, DANS_LE_BOUTON = 14, AUTOUR_DU_LIBELLE = 24, COCHE = 16;
         readonly EtatDuPays e; readonly MainDuJoueur m;
+        ArbreServi arbre;
         public DessinServi(EtatDuPays etat, MainDuJoueur main) { e = etat; m = main; }
 
         public static Ton De(TonServi t) => t == TonServi.Bon ? Ton.Bon : t == TonServi.Mauvais ? Ton.Mauvais : t == TonServi.Attention ? Ton.Attention : t == TonServi.Sourd ? Ton.Sourd : t == TonServi.Titre ? Ton.Titre : Ton.Normal;
@@ -26,13 +27,20 @@ namespace Forge.Interface
         {
             foreach (var s in p.Sections)
             {
-                if (s.Titre != null) f.Section(s.Titre, s.Droite); if (s.Forme == FormeServie.Mesure) foreach (var r in s.Rangees) Mesure(f, r); else Rangees(f, s.Rangees, s.Forme == FormeServie.Reglage);
+                if (s.Titre != null) f.Section(s.Titre, s.Droite); if (s.Forme == FormeServie.Mesure) foreach (var r in s.Rangees) Mesure(f, r); else if (s.Forme == FormeServie.Arbre) Arbre(f, s.Rangees); else Rangees(f, s.Rangees, s.Forme == FormeServie.Reglage);
                 if (s.Rangees.Count == 0 && s.Vide != null) f.Note(s.Vide); if (s.Gestes.Count > 0) f.Gestes(s.Gestes.Select(Geste).ToArray());
             }
         }
         void Mesure(Feuille f, RangeeServie r)
         {
             var dits = r.Cases.Where(c => c.Texte != null).ToList(); f.Mesure(r.Bulle.Titre, r.Icone, r.Nom, string.Join(" · ", dits.Select(c => c.Texte)), dits.Count == 0 ? Ton.Sourd : De(dits[0].Ton), (float?)r.Part, De(r.Bulle), Armes(e, r.Ecu), De(r.Ton));
+        }
+
+        // Un arbre : ce qui se prend se dépose d'un clic, ce qui reste à faire mène là où cela se joue, et ce qui attend dit pourquoi.
+        void Arbre(Feuille f, IReadOnlyList<RangeeServie> rangees)
+        {
+            if (rangees.Count == 0) return; if (arbre == null || arbre.Cadre.parent != f.Cadre) arbre = new ArbreServi(f.Cadre, f.Largeur);
+            f.Piece(arbre.Cadre, arbre.Ecrire(rangees, r => r.Agir != null ? Geste(r.Agir) : new Geste(r.Nom, r.Icone, r.Vers == null ? (Action)null : () => Mener(r.Vers), De(r.Bulle))));
         }
 
         // Des rangées, l'une sous l'autre : les textes de leurs cases se rangent en colonnes, comptées depuis la droite, et leurs boutons aussi ; celui que l'une n'a pas garde sa place. Un bouton qui
@@ -76,7 +84,7 @@ namespace Forge.Interface
                 case Destination.TERRE: m.Garder(long.Parse(v.Quoi, CultureInfo.InvariantCulture)); return;
                 case Destination.PAIX: m.Paix(v.Quoi); return;
                 case Destination.DECISION: m.Decider(v.Quoi); return;
-                default: m.Ouvrir(v.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : PagesDuPays.DIPLOMATIE); return;
+                default: m.Ouvrir(v.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : v.Quoi == Destination.GOUVERNEMENT ? PagesDuPays.PAYS : PagesDuPays.DIPLOMATIE); return;
             }
         }
     }

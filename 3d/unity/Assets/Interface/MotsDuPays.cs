@@ -23,16 +23,21 @@ namespace Forge.Interface
             ["peste"] = "AlertesEtOrdres/peste", ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "Bataille/defaite", ["victoire"] = "Bataille/victoire", ["evenement"] = "AlertesEtOrdres/evenement",
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
             ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
-            ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg",
+            ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg", ["mission"] = "Missions/arbre",
         };
-        static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string> { ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes" };
+        // Une spécialité porte l'icône du bien qu'elle vend.
+        static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string>
+        {
+            ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes", ["halle"] = "Batiments/halle", ["chatellenie"] = "Batiments/chatellenie", ["forteresse"] = "Cabinet/chateau", ["hotel_dieu"] = "Batiments/hotel_dieu",
+            ["arsenal"] = "Batiments/arsenal", ["canal"] = "Batiments/canal", ["hospice"] = "Batiments/hospice", ["vignoble"] = "Commerce/vin", ["alpage"] = "Commerce/fromage", ["bergerie"] = "Matieres/laine", ["saline"] = "Commerce/sel", ["mine"] = "Matieres/fer", ["draperie"] = "Matieres/drap",
+        };
         static readonly Dictionary<string, string> Grandeurs = new Dictionary<string, string> { ["concorde"] = "BarreDuPays/concorde", ["renom"] = "BarreDuPays/renom", ["droit"] = "BarreDuPays/droit", ["plume"] = "BarreDuPays/plume", ["sceau"] = "BarreDuPays/sceau", ["epee"] = "BarreDuPays/epee" };
 
         // Ce qu'un modificateur change, par la grandeur du moteur.
         static readonly Dictionary<string, string> GrandeursDuMoteur = new Dictionary<string, string>
         {
             ["recolte"] = "BarreDuPays/grain", ["prelevement"] = "BarreDuPays/tresor", ["natalite"] = "Grandeurs/berceau", ["mortalite"] = "Grandeurs/tombe", ["mort_ordinaire"] = "Grandeurs/tombe", ["departs"] = "Grandeurs/baluchon",
-            ["cout_chantier"] = "AlertesEtOrdres/chantier", ["duree_chantier"] = "AlertesEtOrdres/sablier", ["commerce"] = "Cabinet/charrette", ["voyage"] = "Cabinet/chemins", ["levee"] = "BarreDuPays/hommes", ["siege"] = "AlertesEtOrdres/siege",
+            ["cout_chantier"] = "AlertesEtOrdres/chantier", ["duree_chantier"] = "AlertesEtOrdres/sablier", ["commerce"] = "Cabinet/charrette", ["voyage"] = "Cabinet/chemins", ["levee"] = "BarreDuPays/hommes", ["siege"] = "AlertesEtOrdres/siege", ["impot"] = "Tresor/impot", ["ventes"] = "Commerce/balance",
         };
 
         // Une sorte neuve que le monde servirait prend l'icône de l'alerte ; un bâtiment neuf, celle du chantier.
@@ -45,7 +50,7 @@ namespace Forge.Interface
         public static Ton TonDe(Gravite g) => g == Gravite.Danger ? Ton.Mauvais : g == Gravite.Attention ? Ton.Attention : g == Gravite.Bonne ? Ton.Bon : Ton.Normal;
 
         // Les grandeurs du monde dont le pays gagne à ce qu'elles baissent.
-        static readonly HashSet<string> MIEUX_BASSES = new HashSet<string> { "departs", "mortalite", "mort_ordinaire", "cout_chantier", "duree_chantier" };
+        static readonly HashSet<string> MIEUX_BASSES = new HashSet<string> { "departs", "mortalite", "mort_ordinaire", "cout_chantier", "duree_chantier", "voyage" };
         public static Ton TonDuModificateur(string grandeur, double valeur) => valeur == 0 ? Ton.Normal : valeur > 0 != MIEUX_BASSES.Contains(grandeur) ? Ton.Bon : Ton.Mauvais;
 
         // Une capitale devant, un point au bout.

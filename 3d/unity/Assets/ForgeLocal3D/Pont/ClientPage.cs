@@ -8,13 +8,13 @@ namespace Forge.Pont
 {
     // Ce qu'un chiffre veut dire, tel que le monde le dit : la couleur est à l'écran.
     public enum TonServi { Normal, Bon, Mauvais, Attention, Sourd, Titre }
-    // Ce qu'une section aligne : des lignes, le grand chiffre d'une page, ou un réglage dont une seule rangée vaut.
-    public enum FormeServie { Liste, Mesure, Reglage }
+    // Ce qu'une section aligne : des lignes, le grand chiffre d'une page, un réglage dont une seule rangée vaut, ou un arbre où chaque rangée a sa place.
+    public enum FormeServie { Liste, Mesure, Reglage, Arbre }
 
     // Où mène un clic : une autre page servie (`Quoi`, et son `Sujet`), une terre (son `cell_id`), la paix à composer avec une maison, une décision (sa clé), un volet du cabinet.
     public sealed class Destination
     {
-        public const string PAGE = "page", TERRE = "terre", PAIX = "paix", DECISION = "decision", VOLET = "volet", ARMEES = "armees", DIPLOMATIE = "diplomatie";
+        public const string PAGE = "page", TERRE = "terre", PAIX = "paix", DECISION = "decision", VOLET = "volet", ARMEES = "armees", DIPLOMATIE = "diplomatie", GOUVERNEMENT = "gouvernement";
         public string Ou, Quoi, Sujet;
     }
     // Une ligne d'une infobulle ; sans valeur, elle est un intertitre.
@@ -25,10 +25,12 @@ namespace Forge.Pont
     // Un geste offert : l'intention à déposer telle quelle, ou l'endroit où il mène. `Nom` : ce que redit le reçu ; `Libelle` : ce qui s'écrit sur le bouton, nul quand l'icône est
     // seule ; `Refus` : ce qui l'empêche ; `Engage` : il se confirme.
     public sealed class GesteServi { public string Nom, Icone, Libelle, Refus, Intention; public bool Engage; public Destination Vers; public BulleServie Bulle; }
+    // Où se pose une rangée dans un arbre, et les clés de celles dont elle descend, toutes sur une ligne au-dessus.
+    public sealed class PlaceServie { public int Colonne, Ligne; public List<string> Apres = new List<string>(); }
     // Une rangée. `Cle` ne change pas tant que la chose dure ; `Ecu` : la clé du pays dont elle porte les armes ; `Part` : ce qui est rempli de sa jauge ; `Agir` : ce que fait un clic.
     public sealed class RangeeServie
     {
-        public string Cle, Icone, Ecu, Nom; public TonServi Ton; public double? Part; public bool Choisie; public BulleServie Bulle; public Destination Vers; public GesteServi Agir;
+        public string Cle, Icone, Ecu, Nom; public TonServi Ton; public double? Part; public bool Choisie; public BulleServie Bulle; public Destination Vers; public GesteServi Agir; public PlaceServie Place;
         public List<CaseServie> Cases = new List<CaseServie>(); public List<GesteServi> Gestes = new List<GesteServi>();
     }
     // Une section. `Droite` : ce que ses valeurs mesurent ; `Vide` : ce qu'elle dit sans rangée.
@@ -38,7 +40,7 @@ namespace Forge.Pont
     // `Ecu` : le pays dont elle porte les armes, nul quand elle ne regarde personne.
     public sealed class PageServie
     {
-        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", DETTES = "dettes", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", TRESOR = "tresor";
+        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", DETTES = "dettes", MISSIONS = "missions", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", TRESOR = "tresor";
         public string Maison, Nom, Sujet, Titre, Icone, Ecu; public long Tick; public DateDuMonde Date; public List<SectionServie> Sections = new List<SectionServie>();
         // La rangée de cette clé ; nulle si la page n'en a pas.
         public RangeeServie Rangee(string cle) => Sections.SelectMany(s => s.Rangees).FirstOrDefault(r => r.Cle == cle);
@@ -55,8 +57,8 @@ namespace Forge.Pont
     public sealed class ClientPage : IDisposable
     {
         static readonly Dictionary<string, TonServi> TONS = new Dictionary<string, TonServi> { ["normal"] = TonServi.Normal, ["bon"] = TonServi.Bon, ["mauvais"] = TonServi.Mauvais, ["attention"] = TonServi.Attention, ["sourd"] = TonServi.Sourd, ["titre"] = TonServi.Titre };
-        static readonly Dictionary<string, FormeServie> FORMES = new Dictionary<string, FormeServie> { ["liste"] = FormeServie.Liste, ["mesure"] = FormeServie.Mesure, ["reglage"] = FormeServie.Reglage };
-        static readonly HashSet<string> OU = new HashSet<string> { Destination.PAGE, Destination.TERRE, Destination.PAIX, Destination.DECISION, Destination.VOLET }, VOLETS = new HashSet<string> { Destination.ARMEES, Destination.DIPLOMATIE };
+        static readonly Dictionary<string, FormeServie> FORMES = new Dictionary<string, FormeServie> { ["liste"] = FormeServie.Liste, ["mesure"] = FormeServie.Mesure, ["reglage"] = FormeServie.Reglage, ["arbre"] = FormeServie.Arbre };
+        static readonly HashSet<string> OU = new HashSet<string> { Destination.PAGE, Destination.TERRE, Destination.PAIX, Destination.DECISION, Destination.VOLET }, VOLETS = new HashSet<string> { Destination.ARMEES, Destination.DIPLOMATIE, Destination.GOUVERNEMENT };
         const string PAGES = "page : ", DECISIONS = "décisions : ";
         readonly ServiceLocal pages, decisions;
         public ClientPage(int port, TimeSpan delai) { pages = new ServiceLocal(port, delai, PAGES); decisions = new ServiceLocal(port, delai, DECISIONS); }
@@ -75,9 +77,19 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "sections"))
             {
                 var s = new SectionServie { Titre = TexteOuNul(o, c + ".titre"), Droite = TexteOuNul(o, c + ".droite"), Vide = TexteOuNul(o, c + ".vide"), Forme = Un(FORMES, o, c + ".forme"), Rangees = Rangees(o, c + ".rangees"), Gestes = Gestes(o, c + ".gestes") };
-                if (s.Rangees.Count == 0 && s.Vide == null && s.Gestes.Count == 0) throw ServiceLocal.Refus(c + ".vide", "ce que dit une section sans rangée", null); p.Sections.Add(s);
+                if (s.Rangees.Count == 0 && s.Vide == null && s.Gestes.Count == 0) throw ServiceLocal.Refus(c + ".vide", "ce que dit une section sans rangée", null); if (s.Forme == FormeServie.Arbre) Planter(s, c); p.Sections.Add(s);
             }
             return p;
+        }
+
+        // Dans un arbre, chaque rangée a une place à elle, sous toutes celles dont elle descend.
+        static void Planter(SectionServie s, string chemin)
+        {
+            var places = new HashSet<(int, int)>(); for (int i = 0; i < s.Rangees.Count; i++)
+            {
+                var r = s.Rangees[i]; string c = chemin + ".rangees[" + i + "].place"; if (r.Place == null) throw ServiceLocal.Refus(c, "une place dans l'arbre", null); if (!places.Add((r.Place.Colonne, r.Place.Ligne))) throw ServiceLocal.Refus(c, "une place à elle", r.Cle);
+                foreach (string avant in r.Place.Apres) if (!(s.Rangees.FirstOrDefault(x => x.Cle == avant)?.Place is PlaceServie p) || p.Ligne >= r.Place.Ligne) throw ServiceLocal.Refus(c + ".apres", "des rangées de l'arbre, sur une ligne au-dessus", avant);
+            }
         }
 
         static DecisionsLues Decisions(Dictionary<string, object> r, string maison)
@@ -100,10 +112,11 @@ namespace Forge.Pont
                 toutes.Add(new RangeeServie
                 {
                     Cle = Texte(o, c + ".cle"), Icone = TexteOuNul(o, c + ".icone"), Ecu = TexteOuNul(o, c + ".ecu"), Nom = Texte(o, c + ".nom"), Ton = Un(TONS, o, c + ".ton"), Part = Nul(o, c + ".part") ? (double?)null : Part(o, c + ".part"), Choisie = Vrai(o, c + ".choisie"), Bulle = Bulle(o, c + ".bulle"),
-                    Vers = Vers(o, c + ".vers"), Agir = Nul(o, c + ".agir") ? null : Geste(Objet(o, c + ".agir"), c + ".agir"), Cases = Cases(o, c + ".cases"), Gestes = Gestes(o, c + ".gestes"),
+                    Vers = Vers(o, c + ".vers"), Agir = Nul(o, c + ".agir") ? null : Geste(Objet(o, c + ".agir"), c + ".agir"), Cases = Cases(o, c + ".cases"), Gestes = Gestes(o, c + ".gestes"), Place = Nul(o, c + ".place") ? null : Place(Objet(o, c + ".place"), c + ".place"),
                 });
             return toutes;
         }
+        static PlaceServie Place(Dictionary<string, object> o, string c) => new PlaceServie { Colonne = (int)ServiceLocal.Entier(o, c + ".colonne", 0), Ligne = (int)ServiceLocal.Entier(o, c + ".ligne", 0), Apres = Textes(o, c + ".apres") };
         static List<CaseServie> Cases(Dictionary<string, object> r, string chemin)
         {
             var toutes = new List<CaseServie>(); foreach (var (o, c) in Objets(r, chemin)) { var x = new CaseServie { Icone = TexteOuNul(o, c + ".icone"), Texte = TexteOuNul(o, c + ".texte"), Ton = Un(TONS, o, c + ".ton") }; if (x.Icone == null && x.Texte == null) throw ServiceLocal.Refus(c + ".texte", "une icône ou un texte", null); toutes.Add(x); } return toutes;

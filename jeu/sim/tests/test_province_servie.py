@@ -197,7 +197,8 @@ def test_lire_ne_change_pas_le_monde_et_le_service_sert_la_province(joue, noms):
         # Sans maison, la province se lit sans prix ni geste.
         _, nue, _ = requete_service(port, f"/province?cell={CHAMBERY}")
         assert (nue["tenue"], nue["maison"], nue["amelioration"], nue["declaration"]) == ("autre", None, None, None)
-        assert [b["nature"] for b in nue["batiments"]] == sorted(B.charger_types()) and all(b["cout_kg"] is None for b in nue["batiments"])
+        types = B.charger_types()
+        assert [b["nature"] for b in nue["batiments"]] == sorted(types, key=lambda n: types[n].rang) and all(b["cout_kg"] is None for b in nue["batiments"])
         for chemin, attendu, mot in (
                 ("/province", 400, "cell"), (f"/province?cell={CHAMBERY}&maison=", 400, "maison"),
                 ("/province?cell=1", 404, "cell"), (f"/province?cell={CHAMBERY}&maison=x", 404, "maison")):

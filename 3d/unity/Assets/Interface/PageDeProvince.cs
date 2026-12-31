@@ -41,7 +41,7 @@ namespace Forge.Interface
     // sa place autour du bourg suffit.
     public sealed class PageDeProvince
     {
-        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VOISIN = "Voir ce pays", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province", REPARER = "Réparer les murs", ASSIEGEANT = "Assiégeant", DEMAIN = "C'est ordonné pour demain.";
+        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VOISIN = "Voir ce pays", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province", REPARER = "Réparer les murs", ASSIEGEANT = "Assiégeant", DEMAIN = "C'est ordonné pour demain.", SPECIALITE = "Spécialité", BATIMENTS = "Bâtiments";
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur; readonly Func<long, CelluleDuPaysage> paysage; readonly PhotosDeProvince photos; PiecesDeProvince pieces; PiecesDeProvince.RangeeDeChiffres duSiege; (long cellule, long jour)? reparee;
         public readonly Page Page;
         // Le lieu dont la souris survole la carte, terre et rang ; nul sinon. La carte de la province l'entoure.
@@ -64,7 +64,7 @@ namespace Forge.Interface
             if (duSiege == null || pieces.Parent != f.Cadre) duSiege = new PiecesDeProvince.RangeeDeChiffres(f.Cadre, f.Largeur); if (pieces == null || pieces.Parent != f.Cadre) pieces = new PiecesDeProvince(f.Cadre, f.Largeur, photos, rang => Survole = rang is int r && P != null ? (P.CellId, r) : ((long, long)?)null, rang => { if (P != null) m.Lieu(P.CellId, rang); });
             photos?.Montrer(p.CellId); Tete(p, pays); f.Piece(pieces.Vue.Cadre, PiecesDeProvince.VueDeProvince.HAUTEUR); Chiffres(p); f.Piece(pieces.Chiffres.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); Alertes(f, p); f.Gestes(Gestes(p, pays)); Siege(f, p);
             f.Section("Lieux", TexteDuMonde.Nombre(p.Lieux.Count)); f.Piece(pieces.Lieux.Cadre, pieces.Lieux.Ecrire(Lieux(p, pays)));
-            f.Section("Bâtiments"); f.Cartes(p.Batiments.Select(b => Batiment(p, b)).ToList()); f.Section("Grain", "par jour"); Grain(p.Grain); f.Piece(pieces.Grain.Cadre, PiecesDeProvince.BarresDuGrain.HAUTEUR);
+            Batir(f, p); f.Section("Grain", "par jour"); Grain(p.Grain); f.Piece(pieces.Grain.Cadre, PiecesDeProvince.BarresDuGrain.HAUTEUR);
             f.Section("Modificateurs"); if (p.Modificateurs.Count == 0) f.Note("Aucun."); else f.Piece(pieces.Modificateurs.Cadre, pieces.Modificateurs.Ecrire(p.Modificateurs.Select(s => Modificateur(p, s)).ToList()));
         }
         // Le rang du lieu dont la carte est allumée comme choisie ; nul sans.
@@ -169,18 +169,33 @@ namespace Forge.Interface
 
         // --- Les bâtiments et les modificateurs ----------------------------------------------------------------------------------------------------
 
+        // La spécialité de la province, à choisir une fois ou déjà là, puis ses autres bâtiments. Chez un autre, seul ce qui y est se montre.
+        void Batir(Feuille f, ProvinceLue p)
+        {
+            bool sienne = p.Maison != null && (p.Tenue == TenueDuBourg.Vous || p.Tenue == TenueDuBourg.Vassal); var faite = p.Batiments.FirstOrDefault(b => b.Specialite && b.Etat != EtatDuBatiment.Absent);
+            if (faite != null || sienne) f.Section(SPECIALITE, faite == null ? "à choisir" : null); if (faite != null) Specialite(f, faite); else if (sienne) f.Cartes(p.Batiments.Where(b => b.Specialite).Select(b => Batiment(p, b)).ToList(), 3);
+            f.Section(BATIMENTS, sienne ? TexteDuMonde.Nombre(p.Places.Prises) + " sur " + TexteDuMonde.Nombre(p.Places.Toutes) + " places" : null); var autres = p.Batiments.Where(b => !b.Specialite && (sienne || b.Etat != EtatDuBatiment.Absent)).Select(b => Batiment(p, b)).ToList(); if (autres.Count == 0) f.Note("Aucun."); else f.Cartes(autres);
+        }
+        // Celle de la province, une fois choisie : où en est son chantier, puis ce qu'elle vend.
+        static void Specialite(Feuille f, BatimentServi b)
+        {
+            string icone = MotsDuPays.IconeDuBatiment(b.Nature); if (b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0) { float fait = (float)b.TravailFourni.Value / b.TravailRequis.Value; f.Jauge(icone, b.Nom, fait, MotsDuPays.Part(fait), Ton.Normal, DuBatiment(b)); }
+            else f.Ligne(icone, b.Nom, b.Etat == EtatDuBatiment.Commande ? "commandé" : b.Vente == null ? "rien ne se vend" : Florins(b.Vente.FlorinsParAn) + " par an", b.Etat == EtatDuBatiment.Commande ? Ton.Section : b.Vente == null ? Ton.Attention : Ton.Bon, DuBatiment(b));
+        }
+
         Carte Batiment(ProvinceLue p, BatimentServi b)
         {
             bool absent = b.Etat == EtatDuBatiment.Absent, chantier = b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0; string refus = !absent ? null : MotsDuPays.Raison(b.Refus, e.Maison) ?? (b.CoutKg == null ? MotsDuPays.NON_COMMENCE : null); string nature = b.Nature; long cellule = p.CellId;
             return new Carte { Geste = new Geste(b.Nom, MotsDuPays.IconeDuBatiment(nature), absent ? () => m.Ordonner(ClientProvince.Batir(e.Maison, cellule, nature), b.Nom + " à " + p.Nom) : (Action)null, DuBatiment(b)).Si(refus).Tenu(b.Etat == EtatDuBatiment.Bati),
                 // Un bâtiment bâti écrit ce qu'il donne ; à l'étroit, son seul effet.
-                Etat = b.Etat == EtatDuBatiment.Bati ? b.Effets.Count > 0 ? b.Effets[0].Grandeur + " " + MotsDuPays.PourCent(b.Effets[0].Valeur) : "bâti" : b.Etat == EtatDuBatiment.Commande ? "commandé" : b.CoutKg is double kg ? MotsDuPays.Masse(kg) : "", Ton = b.Etat == EtatDuBatiment.Bati ? Ton.Bon : absent ? Ton.Sourd : Ton.Section, Court = b.Etat == EtatDuBatiment.Bati && b.Effets.Count > 0 ? MotsDuPays.PourCent(b.Effets[0].Valeur) : null, Part = chantier ? (float)b.TravailFourni.Value / b.TravailRequis.Value : (float?)null };
+                Etat = b.Etat == EtatDuBatiment.Commande ? "commandé" : b.Vente != null ? Florins(b.Vente.FlorinsParAn) + " par an" : b.Etat == EtatDuBatiment.Bati ? b.Effets.Count > 0 ? b.Effets[0].Grandeur + " " + MotsDuPays.PourCent(b.Effets[0].Valeur) : "bâti" : b.Florins is double prix && !b.Specialite ? Florins(prix) : "", Ton = b.Etat == EtatDuBatiment.Bati ? Ton.Bon : absent ? Ton.Sourd : Ton.Section, Court = b.Etat == EtatDuBatiment.Bati && b.Effets.Count > 0 ? MotsDuPays.PourCent(b.Effets[0].Valeur) : null, Part = chantier ? (float)b.TravailFourni.Value / b.TravailRequis.Value : (float?)null };
         }
         static Bulle DuBatiment(BatimentServi b)
         {
-            var d = new Bulle(b.Nom, b.Effets.Count == 0 ? MotsDuPays.Phrase(b.Dit) : null); foreach (var x in b.Effets) d.Ligne(x.Grandeur, MotsDuPays.PourCent(x.Valeur), Ton.Bon);
-            if (b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0) d.Ligne("Fait", MotsDuPays.Part((double)b.TravailFourni.Value / b.TravailRequis.Value)); else if (b.Etat == EtatDuBatiment.Commande) d.Ligne("Chantier", "ouvre demain"); else if (b.Etat == EtatDuBatiment.Absent && b.CoutKg is double kg) d.Ligne("Coûte", MotsDuPays.Masse(kg) + " de grain").Ligne("Durée", TexteDuMonde.Jours(b.Jours ?? 0)); return d;
+            var d = new Bulle(b.Nom, MotsDuPays.Phrase(b.Dit)); foreach (var x in b.Effets) d.Ligne(x.Grandeur, MotsDuPays.PourCent(x.Valeur), MotsDuPays.TonDuModificateur(x.Cle, x.Valeur)); if (b.Vente != null) d.Ligne(b.Etat == EtatDuBatiment.Bati ? "Se vend à" : "Se vendrait à", b.Vente.Marche).Ligne("Ventes par an", Florins(b.Vente.FlorinsParAn), Ton.Bon);
+            if (b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0) d.Ligne("Fait", MotsDuPays.Part((double)b.TravailFourni.Value / b.TravailRequis.Value)); else if (b.Etat == EtatDuBatiment.Commande) d.Ligne("Chantier", "ouvre demain"); else if (b.Etat == EtatDuBatiment.Absent && b.CoutKg is double kg) { if (b.Florins is double prix) d.Ligne("Coûte", Florins(prix)); d.Ligne("Grain des journées", MotsDuPays.Masse(kg)).Ligne("Durée", TexteDuMonde.Jours(b.Jours ?? 0)); } return d;
         }
+        static string Florins(double v) => TexteDuMonde.Nombre((long)Math.Round(v)) + " fl.";
 
         static (string icone, Ton ton, Bulle bulle) Modificateur(ProvinceLue p, ModificateurDeProvince s)
         {

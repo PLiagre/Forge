@@ -87,6 +87,7 @@ class TypeDeBatiment:
     exige: tuple = ()   # des conditions dont une au moins tient toute entière ; vide, toute terre convient
     faute: str = ""     # ce qui manque à une terre où aucune ne tient
     courant: CourantOuvert | None = None
+    rang: int = 0       # sa place dans le fichier, l'ordre où une page les range
 
 
 @dataclass(frozen=True)
@@ -185,7 +186,7 @@ def lire_places(document) -> Places:
 def lire_types(document, modificateurs=None) -> dict:
     """Valide un document déjà lu ; chaque modificateur nommé existe et se pose sur une cellule."""
     donnees = _modificateurs.charger_donnees() if modificateurs is None else modificateurs
-    types = {}
+    types, rangs = {}, {identifiant: rang for rang, identifiant in enumerate(document.get("batiments") or {})}
     for identifiant, brute in sorted((document.get("batiments") or {}).items()):
         if not isinstance(brute, dict) or set(brute) - _CHAMPS:
             raise BatimentInvalide(f"batiments.{identifiant} : champs inconnus {sorted(set(brute) - _CHAMPS)}")
@@ -220,7 +221,7 @@ def lire_types(document, modificateurs=None) -> dict:
             _entier(brute.get("pieces"), f"batiments.{identifiant}.pieces", 0),
             _positif(brute.get("pieces_par_millier"), f"batiments.{identifiant}.pieces_par_millier"),
             tuple(noms), un_par_cellule, genre, groupe, exige, faute,
-            _lire_courant(brute.get("courant"), f"batiments.{identifiant}.courant"))
+            _lire_courant(brute.get("courant"), f"batiments.{identifiant}.courant"), rangs[identifiant])
     return types
 
 

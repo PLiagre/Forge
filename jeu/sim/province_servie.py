@@ -102,7 +102,8 @@ def _refus_du_batiment(tenue, commande, devis) -> str | None:
 
 
 def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
-    """Chaque bâtiment que le monde connaît, par nature : son état ici, et, s'il manque, son prix et son refus du jour.
+    """Chaque bâtiment que le monde connaît, dans l'ordre de ses données : son état ici, et, s'il manque, son prix et son
+    refus du jour.
 
     Sans `maison`, l'état et les effets seuls."""
     from sim.intentions import batiments_engages
@@ -112,7 +113,7 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
     commande = gouverne(monde, maison, cell_id)
     libre = not any(types[nature].courant is not None for nature in {*ici, *commandes} if nature in types)
     jour, documents = None, []
-    for nature, type_ in types.items():
+    for nature, type_ in sorted(types.items(), key=lambda paire: paire[1].rang):
         bati = ici.get(nature)
         if bati is not None:
             etat = EN_CHANTIER if bati.en_chantier else BATI
