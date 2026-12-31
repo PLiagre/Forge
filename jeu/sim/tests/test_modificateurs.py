@@ -109,8 +109,10 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # Le négoce, le prix du grain, la dette et les terres ajoutent leurs clés `negoce`, `marche`, `dettes` et `foncier` au
 # monde, et déplacent des pièces : les marchands paient leurs péages et vident ou remplissent les bourses des places
 # (`monnaie`). Rien d'autre ne change, ni une cellule, ni la photographie : la population reste 65 270 697.
+# Les spécialités des provinces ajoutent à `negoce` la liste `ouverts` des courants qu'elles ouvrent, vide dans une année
+# sans geste. Rien d'autre ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("0cd665ccb94bdbd76bb566d75f453251fc43e08fa5935268cfb9404a78ac10b4",
+    "linux": ("400315f0af93662410a674a79980146ebab20d77ecb0da04e12dcf4109013276",
               "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
 }
 

@@ -35,7 +35,8 @@ part. À chaque tick, dans cet ordre :
    puis les rues, les parcelles et enfin les bâtiments dont la parcelle est
    prête prennent leurs bras et comptent les journées fournies.
    **Ateliers** (`_affecter_artisans`) — les scieries et fours achevés prennent les paysans restants.
-   **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain.
+   **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain ; achevée, une
+   spécialité ouvre un courant de marchands (« Le négoce »).
    **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
    pierre et montent, lot par lot (« La cité »).
    **Quartiers** (`quartiers.avancer`) — un feu ou une fièvre prend dans une ville dessinée, à la chance que son plan
@@ -2879,7 +2880,7 @@ ceux de 1400, leurs montants sont plausibles, jamais sourcés.
 bois, bétail) d'une place à une autre : 87 courants, tant de florins par an. Une **place** est un lieu de
 sa province, son bourg le plus souvent ; Venise, Nuremberg et Caffa, que la carte ne porte pas, prennent
 celui de la leur, et `[tenues_par]` dit à qui sont les péages de Venise et de Caffa. Le moteur compte les
-pièces que ce commerce déplace, pas les ballots. Une **ligne de mer** relie deux places en tant de jours ; ses points
+pièces que ce commerce déplace, pas les ballots. Les vendeurs sont au lieu de la place (`Courant.rang`). Une **ligne de mer** relie deux places en tant de jours ; ses points
 `au_large` ne servent qu'au dessin.
 
 **La route** (`choisir_la_route`). Une fois par mois, chacun son jour, le marchand prend la route la moins
@@ -2896,6 +2897,14 @@ Une place assiégée ou une province fermée contre la peste ne se traverse pas,
 ennemis des pays d'où il part et où il va. `Passage` garde la route prise, les pays traversés, ce que
 chacun en a eu, et le jour où ces pays ont changé.
 
+**Les courants que les provinces ouvrent** (`ouvrir_un_courant`). Une spécialité achevée (« Les bâtiments de
+province ») ajoute le sien, qui part du bourg de sa province et que ce bourg encaisse : `Negoce.ouverts`, rangés
+après ceux des données, chacun à son jour du mois. Le jour où il naît, les marchands choisissent son marché une
+fois pour toutes : parmi les places du bien, celle où il en coûte le moins d'arriver (`marche_du_bien`). Ses
+florins par an suivent les habitants de la province. `debouche` dit d'avance où un bien irait et ce qu'il
+rapporterait aux routes du jour. La grandeur `ventes` des modificateurs, lue au bourg d'où l'on part, multiplie
+ce que vend chaque courant de ce bourg : une halle, une mission.
+
 **Le mois d'un courant** (`_livrer`). Plus la route coûte, moins il part de marchandise : rien quand elle
 prend toute la marge (45 %). Les acheteurs de la province d'arrivée paient, sur 4 % de leurs bourses au
 plus : un quart de la valeur aux vendeurs du départ (les trois autres rentrent en marchandises achetées sur
@@ -2910,8 +2919,8 @@ plus, jusqu'à une fois et demie.
 | `fixer_peage` (`maison`, `niveau`) | franchise, léger, coutumier, lourd, écrasant : 0 à 5,5 % | la Concorde (+0,04 à −0,10 par mois), et la route de chaque marchand |
 | `tenir_une_foire` (`maison`, `cell`, `ouvre`) | dans un bourg ou une place qu'il tient | 4 000 florins, doublés à chaque foire de plus ; 60 par mois, payés aux gens du lieu ; la fermer ne coûte rien |
 
-**Ce que donnerait un autre choix** (`Prevision`) se calcule comme le fait le mois : chaque courant refait sa
-route sous ce péage, ou avec cette foire. L'écran et l'IA lisent la même prévision.
+**Ce que donnerait un autre choix** (`Prevision`) se calcule comme le fait le mois : chaque courant, ceux des
+provinces compris, refait sa route sous ce péage, ou avec cette foire. L'écran et l'IA lisent la même prévision.
 
 ## Le prix du grain
 
@@ -3031,7 +3040,7 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
-`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
+`accomplir_mission` (« Les missions »), `fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
 d'économie (`gestes_d_economie.CHAMPS` : « Le négoce », « Le prix du grain », « La dette », « Le marché des terres »)
 et les sept gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
@@ -3664,6 +3673,9 @@ désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `m
   un siège ouvert, un bâtiment de province, une ville dessinée ou un plan en
   chantier, un incendie de moins de `jours_d_un_incendie` jours.
 
+Une cellule porte aussi `batis` : les natures de ses bâtiments de province achevés, dans
+l'ordre des données (`batis_du_monde`). La carte y lit ce qu'elle dessine au pied du bourg.
+
 **Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
 relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
 habitants et les états, et le document se calcule à sa première lecture, hors du
@@ -4286,13 +4298,14 @@ hommes à lever), la fatigue de la marche comprise pour qui doit marcher.
 
 Le
 jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
-répond pas à un événement et ne bâtit pas, une maison dont la caserne est
+répond pas à un événement et ne bâtit pas dans sa capitale, une maison dont la caserne est
 achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
 pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
 d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
-pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
-ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
+pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit dans sa
+capitale, répond ou ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. La guerre passe avant ce qu'elle
+bâtirait dans ses autres provinces, puis dans ses villes dessinées : le jour où elle lève, elle n'y bâtit pas. Pour une guerre neuve elle dépose
 `declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
 `lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
 `maitre_de_la_place`, `place`, `jours_de_marche`, `habitants_de_la_place`,
@@ -4762,7 +4775,7 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`, `impot`), les grandeurs
+(`batiment`, `mission`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`, `impot`), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -4817,6 +4830,7 @@ directement.
 | `commerce` | `engine._capacite_transport_arete_kg`, `_capacites_aretes`, lu au bourg de chaque côté | la capacité d'une frontière terrestre, multipliée par le facteur de chaque cellule |
 | `levee` | `guerre.levee_maximale`, au dépôt d'une levée | la part maximale des habitants d'un lieu sous les armes (« La guerre ») |
 | `voyage` | `negoce.Jour.pas`, lu au bourg | ce que coûtent aux marchands les journées de route de la terre (« Le négoce ») |
+| `ventes` | `negoce.Jour.ventes`, lu au bourg | ce que vend chaque courant de marchands qui part de ce bourg (« Le négoce ») |
 | `siege` | `guerre.jours_de_faim_avant_la_chute`, lu au bourg | les jours de faim qu'une place assiégée endure avant de tomber, arrondis au-dessus |
 
 **L'économie reste physique.** Aucune grandeur n'est un stock : un
@@ -5107,9 +5121,11 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   seulement s'il n'est pas vide) : il appartient à la cellule, pas à la maison,
   et reste à la cellule si son maître change. Le dépôt refuse, avec sa raison et
   sans rien écrire : une maison inconnue ou mal formée, un `cell` qui n'est pas
-  un entier, une cellule inconnue, une cellule dont le bourg est à un autre
-  maître (« pas sur vos terres : le bourg de la cellule N est à 'x' », comme les
-  bâtiments), une Plume insuffisante. **La Plume engagée est commune** : la
+  un entier, une cellule inconnue, une cellule que la maison ne commande pas
+  (`raisons.gouverne` : ni son bourg ni celui d'un vassal du pays dont elle est la
+  tête ; « pas sur vos terres : le bourg de la cellule N est à 'x' », comme les
+  bâtiments), une Plume insuffisante. Chaque niveau ouvre aussi une place de plus à
+  bâtir (« Les bâtiments de province »). **La Plume engagée est commune** : la
   Plume disponible au dépôt est l'état de la maison moins le coût de tous ses
   gestes déjà déposés pour le tick, `depenser_jauge` et `ameliorer_une_province`
   ensemble (une cellule redéposée coûte le niveau d'après) ; `verifier_geste`
@@ -5131,8 +5147,11 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   triées par cell_id : `cell_id`, `niveau`, `cout` du suivant et `refus` (la
   raison du dépôt, ou `null`, sans compter les gestes déjà déposés).
   `jauges.gestes` (deux gestes, ceux du panneau), `grandeurs` et `modificateurs`
-  ne changent pas. L'IA n'a pas encore de règle pour l'améliorer :
-  une maison qui dépose l'intention obtient le monde qu'obtient le joueur.
+  ne changent pas. L'IA dépose la même intention, une par mois au plus
+  (`ia._proposition_d_amelioration`), avec la Plume qui dépasse le plus cher de ses
+  gestes de jauge : d'abord là où il n'y a plus de place pour bâtir et où un niveau
+  en ouvre une (raison `place_a_ouvrir`), sinon à la province la moins améliorée
+  (`plume_de_reste`), la plus peuplée à égalité.
 - **L'IA.** Le jour du mois où elle règle sa part, une maison de l'IA dépose
   **au plus un** geste de jauge, le premier qui tient, par `recevoir_intention`
   et avec sa raison : (1) « Affermir la concorde » si sa Concorde est sous son
@@ -5172,6 +5191,26 @@ cellule — la province, à l'échelle d'EU4 — depuis la carte, sans descendre
 3D, ou depuis la ville, sur une parcelle du plan du bourg (« La parcelle »,
 plus bas).
 
+**Qui bâtit** (`raisons.gouverne`). Le maître du bourg, ou la tête du pays chez ses vassaux, à ses propres
+frais : le prince prend le grain à son grenier et les pièces à son trésor, le bâtiment sert la province de
+son vassal. Un pays n'a que quelques provinces dont le prince tient lui-même le bourg ; il gouverne toutes
+les autres.
+
+**Les places** (`[places]`). Une province porte cinq bâtiments, un de plus par niveau où on l'améliore, dix au
+plus : il faut choisir. Un chantier commandé ou ouvert prend sa place. `places_de_la_province` rend les prises
+et le total.
+
+**Ce que la terre permet** (`exige`, `faute`). Une liste de conditions dont une au moins tient toute entière : un
+relief, un gisement de la carte, une terre où l'histoire atteste la chose (les sources salées de Salins et les
+mines des Hurtières en Savoie, celles de Cogne au val d'Aoste), un littoral, un ensoleillement, un bourg assez
+peuplé, un bâtiment déjà bâti. Sans condition, toute terre convient. Le refus dit ce qui manque dans les mots des
+données (« il faut une terre de montagne »).
+
+**Les spécialités** (`groupe`, `courant`). Une province n'en a qu'une, qui prend une de ses places : vignoble,
+alpage, bergerie, saline, mine ou draperie. Achevée, elle ne pose aucun modificateur : elle ouvre un courant de
+marchands (« Le négoce »), dont l'impôt ramène une part au trésor. Le commerce apporte ainsi dans la province des
+pièces que ses acheteurs avaient ; il n'en crée pas.
+
 **Les données.** Chaque bâtiment dit ses journées de travail (une personne,
 un jour), ses bras par jour au plus, son prix en florins (`pieces`, et
 `pieces_par_millier` d'habitants de la province), ses modificateurs et
@@ -5179,15 +5218,31 @@ s'il est seul de sa sorte dans une province. Un champ optionnel `genre`
 (« m » par défaut, ou « f ») accorde le refus du doublon (« un seul moulin »,
 « une seule grange »). `lire_types` refuse un champ inconnu, un `genre` qui
 n'est ni « m » ni « f », un modificateur absent de `data/modificateurs.toml`
-ou qui ne se pose pas sur une cellule, et un prix négatif. Quatre bâtiments, un
+ou qui ne se pose pas sur une cellule, un prix négatif, une condition ou un bien
+inconnus, et des conditions sans leur `faute`. Dix-sept natures, un
 seul grenier et un seul trésor pour les payer (niveau 2, plausibles, non sourcés) :
 
-| bâtiment | journées | bras par jour | coût au salaire de base | florins | modificateur |
+| bâtiment | journées | bras par jour | coût au salaire de base | florins | ce qu'il fait |
 |---|---|---|---|---|---|
 | le moulin | 600 | 20 | 1 800 kg | 80, et 3 par millier d'habitants | `moulin` : récolte +0,10 |
 | le marché | 900 | 30 | 2 700 kg | 150, et 7 | `marche` : commerce +0,20 |
 | la grange | 400 | 20 | 1 200 kg | 50, et 2 | `grange` : départs −0,25 |
-| la caserne | 800 | 25 | 2 400 kg | 100, et 5,5 | aucun : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+| la caserne | 800 | 25 | 2 400 kg | 100, et 5,5 | aucun modificateur : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+| la halle aux marchands | 2 000 | 35 | 6 000 kg | 200, et 8 | `halle` : ventes +0,15 |
+| la châtellenie | 1 500 | 25 | 4 500 kg | 250, et 6 | `chatellenie` : impôt +0,10 |
+| la forteresse | 6 000 | 50 | 18 000 kg | 400, et 10 | `forteresse` : tenue d'un siège +0,30 |
+| l'hôtel-Dieu | 1 800 | 25 | 5 400 kg | 150, et 5 | `hotel_dieu` : mort ordinaire −0,05 |
+| l'arsenal | 1 800 | 30 | 5 400 kg | 200, et 5 | `arsenal` : levée +0,10 |
+| le canal d'arrosage | 2 400 | 30 | 7 200 kg | 100, et 4 | `canal` : récolte +0,08 ; une terre de pente |
+| l'hospice de col | 1 200 | 20 | 3 600 kg | 200, et 2 | `hospice` : journées des marchands −0,25 ; une montagne |
+| le vignoble | 3 000 | 35 | 9 000 kg | 500, et 20 | vend du vin : 145 florins par an et par millier d'habitants |
+| l'alpage | 2 500 | 30 | 7 500 kg | 400, et 18 | vend des fromages : 120 |
+| la bergerie | 2 200 | 30 | 6 600 kg | 400, et 16 | vend de la laine : 105 |
+| la saline | 3 500 | 35 | 10 500 kg | 500, et 20 | vend du sel : 150 |
+| la mine | 4 000 | 40 | 12 000 kg | 600, et 22 | vend des métaux : 175 |
+| la draperie | 4 000 | 40 | 12 000 kg | 800, et 24 | vend des draps : 210 ; une halle et un bourg de 10 000 habitants |
+
+Ce que vendent les marchands se réduit de ce que coûte la route jusqu'au marché.
 
 Les florins paient la pierre, le bois et les maîtres d'œuvre d'un bâtiment qui sert
 toute la province : ils passent d'un coup, le jour où le chantier s'ouvre, du trésor à la
@@ -5205,8 +5260,9 @@ ses chiffres.
 
 **Le geste.** `batir_dans_une_province` (`maison`, `cell`, `nature`), du joueur
 ou de l'IA, se refuse avec sa raison : bâtiment ou maison inconnus, cellule
-inconnue, bourg tenu par une autre maison (« pas sur vos terres »), un second
-bâtiment de la même sorte dans la province (déposé ou bâti), un grenier qui ne paie pas toutes
+inconnue, province que la maison ne commande pas (« pas sur vos terres »), un second
+bâtiment de la même sorte ou une seconde spécialité dans la province (déposés ou bâtis), une terre qui ne
+s'y prête pas, une province sans place, un grenier qui ne paie pas toutes
 ses journées au salaire du bourg (coût et durée modifiés compris, en comptant
 les bâtiments déjà déposés pour le tick), un trésor qui n'a pas son prix (« le trésor ne
 suffit pas », ce que les gestes déposés ont engagé ôté), ou moins de paysans dans la cellule
@@ -5241,7 +5297,7 @@ leur salaire (`salaire_journee_kg`) quitte le grenier de la maison et entre au
 panier du bourg et de la cellule, où ils le mangent. Le lendemain, les
 chantiers du plan les rendent aux champs, comme leurs propres ouvriers. Sans
 grain pour payer ou sans paysans, le chantier attend. La maison est vérifiée
-maîtresse du bourg au dépôt seulement : le tick ne relit jamais les maîtres.
+au dépôt seulement : le tick ne relit jamais les maîtres.
 Quand une place tombe, ses bâtiments et chantiers de province passent à
 l'assiégeant, qui paie désormais les journées qui restent (`guerre.tomber`) ;
 pendant le siège, aucun chantier de la cellule n'avance : le grain du payeur
@@ -5281,9 +5337,45 @@ province. Le joueur qui dépose la même intention obtient le même monde. L'ord
 est fixé : l'IA ne compare pas des kilos à des foyers, chaque raison se lit sur
 le monde.
 
+**Au-delà de sa capitale** (`ia._batiment_du_royaume`). Le jour où elle n'y bâtit pas et ne fait pas la guerre, la
+tête d'un pays cherche dans toutes ses provinces et celles de ses vassaux, la plus peuplée d'abord, le premier
+besoin de cette liste qu'elle peut servir : la **spécialité** qui rapporterait le plus aux routes du jour
+(`specialite_pour_vendre_au_loin`), la **châtellenie**, la **halle** là d'où part un courant, le **moulin**, le
+**canal**, l'**hospice** là où passent des marchands, l'**hôtel-Dieu**, le **marché**. Un bâtiment de province n'est
+pas une urgence : il lui faut au trésor deux fois son prix au-delà de sa réserve, et le grain de ses journées
+au-delà de celle du grenier. Un seigneur n'en décide pas pour le pays.
+
 `GET /pays` sert les bâtiments et chantiers des cellules du pays ; `to_dict()`
 les porte sous `batiments_de_province` dès qu'il y en a un. `GET /plan?cell=X`
 sert ceux de sa cellule (« Le plan du bourg »).
+
+## Les missions
+
+`sim/missions.py` et `data/missions.toml`. Un arbre de missions écrit à la main pour un pays, celui de la
+Savoie, dix-huit missions du comté à la couronne. Aucune n'est obligatoire ; un pays sans arbre n'en a pas.
+Les faits d'histoire qu'elles nomment ont leur source ; leurs seuils et leurs récompenses sont de **niveau 2**.
+
+**Une mission demande un état du monde**, jamais un geste. Chacun de ses `buts` se mesure sur le monde
+(`mesurer` : ce que le pays a, ce qu'il faut) : des provinces tenues, une maison vassale, une foire, des péages,
+des bâtiments, des spécialités, des habitants, un trésor, une dette éteinte, des alliés, l'opinion d'une maison,
+le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
+
+**Son état** (`etat_de`) : `fermee` tant que celles d'avant elle (`apres`) ne sont pas accomplies, `ouverte`,
+`prete` quand tous ses buts sont atteints, puis `accomplie`.
+
+**La prendre** est un geste (`accomplir_mission`, `maison`, `mission`), de la seule tête du pays : le joueur
+depuis sa page, l'IA le jour de sa part, sans rien de plus que lui. Au tick, ses buts se mesurent encore ; s'ils ne
+tiennent plus, rien ne se passe et elle reste à prendre. `World.missions` garde, par maison, le jour de chacune ;
+`to_dict()` le porte dès qu'il y en a une.
+
+**Elle donne ce qu'un autre geste sait déjà donner** : des points de Plume, de Sceau ou d'Épée, du Renom ou du
+Droit, un modificateur daté posé province par province sous la source `mission:<id>-<cell_id>`, et des **droits**
+sur des terres. Jamais une pièce, un kilo, un homme ni une terre. Un droit est une revendication de plus
+(`World.revendications`), datée de l'année où elle est gagnée : une raison de déclarer la guerre au pays qui tient
+cette terre, comme celles de l'histoire. Il ne se gagne pas sur une terre déjà au pays.
+
+**Lire l'arbre.** `lire_arbres` refuse une mission sans place à elle, une mission d'avant qui ne serait pas
+au-dessus, un trait qu'une autre mission couperait, un but, une grandeur ou une terre mal nommés.
 
 ## La province servie, vue dérivée
 
@@ -5301,11 +5393,16 @@ tick. Rien ne s'y stocke ni ne s'y décide : c'est une lecture du monde.
   `null`, jamais zéro.
 - `modificateurs` : les poses qui touchent la province, regroupées par nom,
   source et durée ; chaque effet dit sa valeur au bourg et autour.
-- `batiments` : les natures de `data/batiments.toml`, chacune `absent`,
+- `batiments` : les natures de `data/batiments.toml`, dans l'ordre du fichier, chacune `absent`,
   `commande` (déposé pour le jour suivant), `chantier` ou `bati`. Une nature
-  absente porte son prix en grain, ses `jours` au mieux et son refus.
+  absente porte son prix en grain et en `florins`, ses `jours` au mieux et son refus. Une spécialité
+  dit son `groupe`, son `bien` et sa `vente` : le `marche`, les `florins_par_an` qui y partent et ce que
+  l'impôt en porterait en un an au trésor de `M` (`au_tresor`) ; bâtie, ce qu'elle vend à son dernier
+  départ ; absente, ce qu'elle vendrait aux routes du jour, ou `null` quand la province en a déjà une ou que
+  sa terre ne s'y prête pas.
+- `places` : `prises` et `toutes`, les chantiers et les commandes de `M` compris.
 - `amelioration` : le niveau, celles déjà commandées, le prix de la suivante,
-  son effet, son refus.
+  son effet, les `places` qu'elle ouvre, son refus.
 - `declaration` : la guerre au pays qui tient le bourg, son refus ou sa raison ;
   `null` dans le pays de `M`.
 - `peste` : `null` quand aucune vague ne court et que rien n'est fermé ici ;
@@ -5359,7 +5456,7 @@ sortes vont de la plus grave à la moins grave :
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `perte`, `defaite` |
 | `attention` | `evenement`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
 | `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `terre` (un marché proposé) |
-| `bonne` | `alliance`, `cadeau`, `route_gagnee`, `victoire`, `prise`, `acheve` |
+| `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
@@ -5377,7 +5474,7 @@ Portugal ») : celui de son premier mot dans `data/articles.toml`
 prennent pas.
 
 **Une nouvelle** est un fait daté que le monde garde déjà : une guerre déclarée,
-une place prise, une bataille, une paix, un hommage, où que ce soit ; un feu, une
+une place prise, une bataille, une paix, un hommage, une mission accomplie, où que ce soit ; un feu, une
 fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
 ou un de ses vassaux y est mêlé. Elles tiennent un an.
 
@@ -5413,7 +5510,7 @@ Une ville dessinée est la seule à avoir la fièvre et à brûler.
 Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y décide ni un
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
-`decisions_servies.py`). Lire
+`missions_servies.py`, `decisions_servies.py`). Lire
 une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
@@ -5423,15 +5520,16 @@ trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de 
 ses forces, ses liens, qui viendrait si l'un attaquait l'autre, les terres qu'il vendrait et celles qu'il
 achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, les routes qui passent
 chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
-monnaie), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+monnaie), `missions` (« Les missions »), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
   sans rangée), `forme` (`liste` ; `mesure`, un grand chiffre ; `reglage`, un choix parmi
-  plusieurs), `rangees`, `gestes`.
+  plusieurs ; `arbre`, des rangées placées et reliées), `rangees`, `gestes`.
 - **Une rangée** : `cle` (elle ne change pas tant que la chose dure), `icone` ou `ecu`, `nom`,
   `ton`, `cases` (`{icone, texte, ton}`), `part` (une jauge, de 0 à 1), `bulle` (`{titre, phrase,
-  lignes}`), `vers`, `agir` (le geste d'un clic sur la rangée), `gestes`, `choisie`.
+  lignes}`), `vers`, `agir` (le geste d'un clic sur la rangée), `gestes`, `choisie`, `place` (dans un arbre :
+  `{colonne, ligne, apres}`, les clés des rangées dont un trait descend jusqu'à elle ; `null` ailleurs).
 - **Un ton** dit ce qu'un chiffre veut dire, jamais une couleur : `normal`, `bon`, `mauvais`,
   `attention`, `sourd`, `titre`.
 - **Un geste** : `nom`, `icone`, `libelle`, `bulle`, `refus`, `engage` (l'écran demande
@@ -5439,7 +5537,7 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
   des mêmes contrôles que le dépôt : ce que la page offre, le dépôt l'accepte.
 - **Une destination** (`vers`) : `{ou, quoi, sujet}`, `ou` valant `page`, `terre` (un `cell_id`),
   `paix` (composer une paix avec cette maison), `decision` (sa clé) ou `volet` (`armees`,
-  `diplomatie`).
+  `diplomatie`, `gouvernement`).
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une paix proposée, une alliance proposée, un appel aux armes, un marché de
@@ -7322,3 +7420,6 @@ ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.
 Les marchands, le prix du grain, les dettes et les terres ont chacun leur module et leur fichier de données
 (`sim/negoce.py`, `sim/marche.py`, `sim/dette.py`, `sim/foncier.py`) ; leurs neuf gestes se vérifient dans
 `sim/gestes_d_economie.py`, et l'IA les choisit dans `sim/economie_ia.py`.
+
+Les missions d'un pays se mesurent et se prennent dans `sim/missions.py`, d'après `data/missions.toml` ; leur
+page se compose dans `sim/missions_servies.py`.

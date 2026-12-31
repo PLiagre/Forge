@@ -1,4 +1,5 @@
 """Décisions pures et dépôts des maisons, hors du moteur et de son état."""
+from collections import Counter
 from copy import deepcopy
 import math
 import zlib
@@ -8,7 +9,7 @@ from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_ACCOMPLIR_MISSION, TYPE_AGRANDIR_LA_VILLE,
-    TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
+    TYPE_AMELIORER_UNE_MAISON, TYPE_AMELIORER_UNE_PROVINCE, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_L_ASSAUT, TYPE_DONNER_UNE_CONSIGNE,
     TYPE_FIXER_IMPOT, TYPE_FIXER_PART, TYPE_LEVER_ARMEE, TYPE_TENIR_LA_COUR,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
@@ -286,6 +287,35 @@ def _proposition_de_jauge(monde, maison, cle, regles):
                            'sceau': valeurs['sceau'], 'cout': dict(regles.gestes[geste]['cout'])},
             }
     return None
+
+
+def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
+    """Un niveau de plus à une de ses provinces, de la Plume qui dépasse le plus cher des gestes de jauge.
+
+    D'abord là où il n'y a plus de place pour bâtir et où un niveau en ouvre une ; sinon la province la moins
+    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un seigneur chez lui.
+    """
+    from sim import batiments, jauges
+    reserve = regles.amelioration['reserve']
+    plume = jauges.etat(monde, cle, regles)[reserve]
+    libre = plume - max((geste['cout'].get(reserve, 0) for geste in regles.gestes.values()), default=0)
+    if libre < regles.amelioration['cout_premier_niveau']:
+        return None
+    siennes = ([cid for cid, pays in lecture.tenants.items() if pays == cle] if lecture.tete(cle) == cle
+               else [cid for cid, rang, _jours in _lieux_de_la_maison(monde, cle) if rang == 0])
+    poses, places = Counter(b.cell_id for b in monde.batiments_de_province), batiments.charger_places()
+    au_choix = []
+    for cid in siennes:
+        niveau = jauges.niveau_de_province(monde, cid)
+        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre:
+            ouvre = poses[cid] >= places.dans(niveau) < places.dans(niveau + 1)
+            au_choix.append((not ouvre, niveau, -monde.cells[cid].population, cid))
+    if not au_choix:
+        return None
+    sans_ouvrir, niveau, _population, cid = min(au_choix)
+    return _proposition(maison, {'type': TYPE_AMELIORER_UNE_PROVINCE, 'maison': cle, 'cell': cid},
+                        {'regle': 'plume_de_reste' if sans_ouvrir else 'place_a_ouvrir', 'cell': cid, 'niveau': niveau,
+                         'plume': plume, 'cout': jauges.cout_du_niveau_suivant(monde, cid, regles)})
 
 
 def _proposition_de_reponse(monde, maison, cle, regles):
@@ -1099,6 +1129,9 @@ def decider_intentions(monde, releve, maisons=None):
                 batiment = _proposition_du_royaume(monde, maison, cle, types, guerre_)
             if batiment is not None:
                 propositions.append(batiment)
+            amelioration = _proposition_d_amelioration(monde, maison, cle, regles, guerre_[-1])
+            if amelioration is not None:
+                propositions.append(amelioration)
             # Ses villes dessinées : le métier à servir d'abord, puis un chantier, quand la province ne lui coûte rien ce jour.
             cite = None
             for cell_id in _villes_tenues(monde, cle):
