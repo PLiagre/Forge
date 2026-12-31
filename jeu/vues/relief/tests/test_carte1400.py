@@ -486,8 +486,11 @@ def test_capitales_ia_sans(photographies, formes):
     # change hors des Alpes.
     # Les teintes suivent les habitants par région (data/population-1400.json) : de 0,32 à 56 habitants par km² ;
     # la population ne déplace ni frontière, ni étiquette, ni ville.
-    empreintes = ["921bf252678629070d2c733111e9199a8ae2ad9d1f163310c31e1de6e399b6c2",
-                  "037b940905bfe9a577acdccb6fcaf0b96289192100a9720fb74d9a2366d48920"]
+    # Les villes posées à leur vrai point, et chaque bourg au point de son chef-lieu, ne déplacent que les bords brisés des
+    # cellules où un lieu a bougé, de moins de trois pixels : 363 pixels changent, 8 727 pixels de frontière. Les pays, les
+    # villes, les étiquettes et les teintes sont les mêmes.
+    empreintes = ["1799f4d03b682870d90a5bd274903c3df9e99d7c918f59bd15a88616400cb8ea",
+                  "efed7e73666e6442fb50ef8053d261b280d6869747bdeab628cd726adb1fa448"]
     cles = "lecture titre unite echelle minimum maximum cellules cellules_mesurees cellules_non_mesurees tick seed puissances cellules_sans_puissance pixels_de_frontiere villes_dessinees cellules_avec_villes villes_hors_carte etiquettes_omises terre_choisie".split()
     for document, empreinte in zip(photographies, empreintes):
         image, compte = _rendre(document, formes)

@@ -788,13 +788,15 @@ def _controler_les_reponses(releve, lectures):
 
 @pytest.fixture(scope="module")
 def IA420(_decor):
-    """`_simulate(420, 0, ia=True)` : le relevé, la raison lue au dépôt de chaque réponse, et le monde juste avant la première."""
+    """`_simulate(420, 0, ia=True)` : le relevé, la raison lue au dépôt de chaque réponse, les événements ouverts chaque jour, et
+    le monde juste avant la première réponse."""
     from sim import __main__ as cli
     from sim import ia as moteur_ia
-    lectures, gardee, causes = {}, {}, {}
+    lectures, gardee, causes, ouverts = {}, {}, {}, []
     reel = cli.jouer_ia
 
     def enveloppe(monde, releve, maisons=None):
+        ouverts.append(copy.deepcopy(monde.evenements))
         # Le monde gardé est celui d'avant la première réponse d'une maison qui tient encore des lieux :
         # les trois choix lui sont ouverts.
         # La cause se lit le jour où l'événement s'ouvre : une conquête peut ensuite ôter ses lieux à la maison.
@@ -819,7 +821,7 @@ def IA420(_decor):
         patch.setattr(cli, "jouer_ia", enveloppe)
         resume, monde = cli._simulate(420, 0, ia=True)
     assert "monde" in gardee, "aucune maison de l'IA n'a répondu dans les 420 jours"
-    return SimpleNamespace(resume=resume, monde=monde, releve=resume["ia"]["releve"], lectures=lectures,
+    return SimpleNamespace(resume=resume, monde=monde, releve=resume["ia"]["releve"], lectures=lectures, ouverts=ouverts,
                            avant=gardee["monde"])
 
 
@@ -853,7 +855,10 @@ def test_ia_et_joueur_le_joueur_au_meme_choix_obtient_le_meme_monde(IA420):
         if "refus" not in entree:
             par_tick.setdefault(entree["tick"], []).append(entree["intention"])
 
+    ouverts = []
+
     def joueur(monde, releve_vide, maisons=None):
+        ouverts.append(copy.deepcopy(monde.evenements))
         for intention in par_tick.get(monde.ticks_ecoules, ()):
             recevoir_intention(monde, copy.deepcopy(intention))
 
@@ -861,7 +866,8 @@ def test_ia_et_joueur_le_joueur_au_meme_choix_obtient_le_meme_monde(IA420):
         patch.setattr(cli, "jouer_ia", joueur)
         _, monde_joueur = cli._simulate(420, 0, ia=True)
     assert _json(monde_joueur) == _json(IA420.monde)
-    assert IA420.monde.evenements  # des événements ouverts à la borne du jour 420
+    # Les mêmes événements sont ouverts chaque jour, et pas seulement au dernier, où il peut n'y en avoir aucun.
+    assert ouverts == IA420.ouverts and any(ouverts)
 
 
 def test_ia_et_joueur_un_releve_sans_sa_premiere_reponse_donne_un_autre_monde(IA420):

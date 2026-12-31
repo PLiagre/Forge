@@ -1,5 +1,6 @@
 """Les mesures des circulations restent exactes et sans effet sur le monde."""
 import copy
+import dataclasses
 import json
 import random
 import statistics
@@ -88,6 +89,40 @@ def test_preleve_des_lieux_et_contre_epreuve(course):
     next(iter(faux.flux.jours.values())).preleve[0] += 1
     with pytest.raises(AssertionError):
         _controler_preleve(faux)
+
+
+def test_un_jour_clos_ne_s_ecrit_plus():
+    """La publication partage les jours clos sans les copier : aucun écrivain, gestes du joueur et de l'IA compris, n'en touche un."""
+    from sim.service import ServeurMonde
+    clos, remplis, jours = {}, set(), c.FENETRE_FLUX_TICKS + 10
+
+    def controler(m):
+        for numero, jour in m.flux.jours.items():
+            if not flux.est_clos(m, jour):
+                continue
+            if numero not in clos:
+                clos[numero] = copy.deepcopy(jour)
+                remplis.update(champ for champ, valeur in vars(jour).items() if champ != 'tick' and any(valeur or ()))
+            assert jour == clos[numero], f'jour {numero} écrit après coup, vu au tick {m.ticks_ecoules}'
+
+    with ServeurMonde(('127.0.0.1', 0), 0, 0, ia=True) as serveur:
+        m = serveur.world
+        recevoir_intention(m, {'type': 'choisir_depart', 'seigneurie': 1})
+        for numero in range(jours):
+            if numero == c.FENETRE_FLUX_TICKS:
+                recevoir_intention(m, {'type': 'ouvrir_grenier', 'maison': m.maison_du_joueur, 'kg': 1})
+            serveur.jouer_un_tick()
+            controler(m)
+        # Un échantillon vide ne prouverait rien : le premier jour est sorti de la fenêtre, et chaque champ d'un jour a servi.
+        assert set(clos) == set(range(jours)) and 0 not in m.flux.jours
+        assert remplis == {champ.name for champ in dataclasses.fields(flux.JourDeFlux)} - {'tick'}
+        # Contre-épreuve : un écrivain en retard se voit, au plus vieux jour de la fenêtre comme au dernier.
+        for numero in (min(m.flux.jours), max(clos)):
+            m.flux.jours[numero].partis[(0, 0)] = 1
+            with pytest.raises(AssertionError, match=f'jour {numero} écrit après coup'):
+                controler(m)
+            del m.flux.jours[numero].partis[(0, 0)]
+        controler(m)
 
 
 def _controler_en_route(m):

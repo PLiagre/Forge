@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from sim.flux import flux_de_lieu, flux_de_maison
+from sim.flux import est_clos, flux_de_lieu, flux_de_maison, jour_courant
 from sim.maisons_servies import (
     MaisonInconnue, avec_les_sources, document_de_maison, liste_des_maisons, matiere_des_maisons,
 )
@@ -525,8 +525,8 @@ def test_publication_figee_et_cache_a_la_demande(monkeypatch):
                 panier[marchandise] += 1000
                 monde.parts[identifiant] = 0.9
                 indice = monde.routes_des_lieux.noms.index(identifiant)
-                dernier = monde.flux.jours[max(monde.flux.jours)]
-                dernier.preleve[indice] += 1
+                # Les jours clos ne s'écrivent plus (test_flux) : le monde ouvre un jour neuf.
+                jour_courant(monde).preleve[indice] += 1
                 # Même avec le verrou du tick pris, la première lecture doit répondre.
                 with ThreadPoolExecutor(max_workers=1) as lecteur:
                     with serveur.verrou_tick:
@@ -876,23 +876,43 @@ def test_les_sommes_attendent_la_premiere_fiche(service):
                for identifiant, kilos in compensees.items())
 
 
-def test_la_matiere_ne_suit_pas_les_jours_du_monde(service):
+def test_la_matiere_ne_suit_pas_les_jours_du_monde(service, monkeypatch):
     serveur, _ = service
-    monde = copy.deepcopy(serveur.world)
-    matiere = matiere_des_maisons(monde, serveur._noms, serveur._places_des_lieux())
-    maison = next(nom for indice, nom in enumerate(monde.routes_des_lieux.noms)
-                  if any(jour.preleve[indice] > 0 for jour in monde.flux.jours.values()))
-    indice = monde.routes_des_lieux.noms.index(maison)
-    attendu = flux_de_maison(monde, maison)
-    # Le monde change après la publication, avant la première lecture de la fiche.
-    for jour in monde.flux.jours.values():
+
+    def matiere_de(monde):
+        return matiere_des_maisons(monde, serveur._noms, serveur._places_des_lieux())
+
+    def lire_apres_coup():
+        """La fiche lue dès la publication, celle que rend la même matière une fois que le monde a écrit tout ce qu'il peut
+        encore écrire, et celle d'une matière prise ensuite. Un jour clos ne s'écrit plus (test_flux) : le monde écrit
+        son jour en cours, puis en ouvre un autre et oublie le plus ancien."""
+        monde = copy.deepcopy(serveur.world)
+        maison = next(nom for indice, nom in enumerate(monde.routes_des_lieux.noms)
+                      if any(jour.preleve[indice] > 0 for jour in monde.flux.jours.values()))
+        indice, lieu = monde.routes_des_lieux.noms.index(maison), _tenus(monde, maison)[0]
+        jour = jour_courant(monde)
+        assert not est_clos(monde, jour) and all(est_clos(monde, j) for j in monde.flux.jours.values() if j is not jour)
+        jour.preleve[indice] += 1.0
+        jour.partis[lieu] = 3
+        attendu = flux_de_maison(monde, maison)
+        aussitot, matiere = document_de_maison(matiere_de(monde), maison), matiere_de(monde)
+        assert {champ: aussitot['flux_30j'][champ] for champ in CHAMPS_KG} == attendu
+        assert aussitot['flux_30j']['partis_personnes'] >= 3 and 'salaires_payes_kg' not in aussitot['flux_30j']
         jour.preleve[indice] += 1000.0
         jour.partis.clear()
         jour.salaires[maison] = 9999
-    fiche = document_de_maison(matiere, maison)
-    assert {champ: fiche['flux_30j'][champ] for champ in CHAMPS_KG} == attendu
-    assert 'salaires_payes_kg' not in fiche['flux_30j']
+        monde.ticks_ecoules += 1
+        jour_courant(monde).arrives[lieu] = 10_000
+        return aussitot, document_de_maison(matiere, maison), document_de_maison(matiere_de(monde), maison)
+
+    aussitot, plus_tard, ensuite = lire_apres_coup()
+    assert plus_tard == aussitot
     # Contre-épreuve : une matière prise après le changement le voit.
-    apres = document_de_maison(matiere_des_maisons(monde, serveur._noms, serveur._places_des_lieux()), maison)
-    assert apres['flux_30j']['preleve_kg'] > fiche['flux_30j']['preleve_kg']
-    assert apres['flux_30j']['salaires_payes_kg'] == 9999 * len(monde.flux.jours)
+    assert ensuite['flux_30j']['salaires_payes_kg'] == 9999
+    assert ensuite['flux_30j']['arrives_personnes'] >= 10_000
+    # Contre-épreuve : une matière qui partagerait le jour en cours comme un jour clos suivrait le monde.
+    monkeypatch.setattr('sim.maisons_servies.est_clos', lambda monde, jour: jour.tick <= monde.ticks_ecoules)
+    aussitot, plus_tard, _ = lire_apres_coup()
+    for champ in ('preleve_kg', 'partis_personnes'):
+        assert plus_tard['flux_30j'][champ] != aussitot['flux_30j'][champ]
+    assert plus_tard['flux_30j']['salaires_payes_kg'] == 9999
