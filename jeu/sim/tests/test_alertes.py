@@ -2,7 +2,7 @@
 
 - Une alerte naît avec sa cause, la nomme et mène à son lieu ; elle se tait dès que la cause cesse. Ce que la maison
   tranche mène à sa décision, et ce qui tient à un pays, à la page de ce pays.
-- La guerre et la famine se signalent aussi chez les vassaux ; le grain et les chantiers, chez la maison seule.
+- La guerre et la famine se signalent aussi chez les vassaux ; le grain, les chantiers et les siens, chez la maison seule.
 - Une nouvelle est un fait daté que le monde garde ; aucun texte ne montre un identifiant.
 - Lire ne change pas le monde.
 """
@@ -16,13 +16,14 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, foncier as FO, guerre as G, paix as P, peste as X,
-                 phrases as F, quartiers as Q, rencontres as R)
+from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
+                 foncier as FO, guerre as G, mariage as M, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
 from sim.raisons import REGLE_REVENDICATION, Raison, Revendication
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_famille_vie import AMEDEE, JEANNE, MARIE, _changer, _conseil_complet, _ne
 from sim.tests.test_monde import requete_service
 from sim.tests.test_rencontres import FLORENCE, MILAN, _face_a_face
 from sim.world import World
@@ -52,6 +53,8 @@ def _calme(depart):
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     for _cle, lieu in A._Releve(monde, SAVOIE, None, {}).a_moi():
         ecrire_stock_marchandise(lieu, NOURRITURE, lieu.population * 200.0)
+    # Les siens ne réclament rien : des parents tiennent le conseil, et héritent à défaut d'un fils.
+    _conseil_complet(monde, SAVOIE, FA.HOMME)
     return monde
 
 
@@ -211,6 +214,36 @@ def _sans(champ, vide):
     return lambda monde: setattr(monde, champ, vide)
 
 
+def _sans_heritier(monde):
+    """Les parents mâles d'Amédée sont morts : personne ne reprendrait la maison."""
+    for rang in range(len(FA.regles_de_la_famille()["conseil"])):
+        _changer(monde, f"personne-parent-{rang}", mort=JOUR - 1)
+
+
+def _malade_le_chef(monde):
+    _changer(monde, AMEDEE, mal="fievre", mal_depuis=JOUR - 12)
+
+
+def _charge_vide(monde):
+    del monde.famille.conseils[SAVOIE]["chancelier"]
+
+
+def _mariage_demande(monde, etat=D.EN_ATTENTE):
+    """La France demande la sœur cadette du comte pour l'un de ses fils."""
+    monde.famille.demandes = [FA.DemandeDeMariage(0, FRANCE, SAVOIE, "personne-louis", JEANNE, None, JOUR - 2, etat)]
+
+
+def _en_deuil(monde):
+    V.mourir(monde, JEANNE, "flux")
+
+
+def _nee(monde):
+    """Une fille naît au comte : la maison n'en a pas plus d'héritier."""
+    _ne(monde, "personne-nouvelle-nee", 0, sexe=FA.FEMME, pere=AMEDEE, mere=MARIE, prenom="Anne", nom="Anne de Savoie")
+    monde.famille.chronique.append({"tick": monde.ticks_ecoules, "sorte": V.NAISSANCE, "maison": SAVOIE,
+                                    "personne": "personne-nouvelle-nee", "autre": MARIE})
+
+
 CAUSES = [
     ("siege", _assiegee, _sans("sieges", {})),
     ("attaque", _en_marche, _sans("armees", [])),
@@ -238,6 +271,13 @@ CAUSES = [
     ("offre", _offre, _sans("propositions", [])),
     ("acheve", _grange, lambda monde: _grange(monde, JOUR - 10)),
     ("mission", _geneve_au_pays, lambda monde: setattr(monde, "missions", {SAVOIE: {"geneve": JOUR}})),
+    ("sans_heritier", _sans_heritier, lambda monde: _ne(monde, "personne-fils", 0, pere=AMEDEE)),
+    ("maladie", _malade_le_chef, lambda monde: _changer(monde, AMEDEE, mal=None, mal_depuis=None)),
+    ("conseil", _charge_vide, lambda monde: monde.famille.conseils[SAVOIE].update(
+        chancelier={"personne": "personne-parent-1", "depuis": 0})),
+    ("mariage", _mariage_demande, lambda monde: _mariage_demande(monde, D.REFUSEE)),
+    ("deuil", _en_deuil, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
+    ("naissance", _nee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
 ]
 
 
@@ -255,7 +295,7 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     # Où mène l'alerte existe : la décision attend, ou la page se sert.
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
-    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre"))
+    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "mariage"))
     assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
@@ -506,6 +546,73 @@ def test_une_donnee_fausse_est_refusee_en_la_nommant(chemin, valeur, mot):
         A.lire_regles(document)
 
 
+def test_les_siens_se_disent_dans_leurs_alertes(calme, noms):
+    _sans_heritier(calme)
+    calme.famille.conseils = {}
+    (cas,) = _alertes(calme, noms)["sans_heritier"]["cas"]
+    assert cas["dit"] == "Amédée VIII de Savoie n'a pas d'héritier : à sa mort, un cousin éloigné régnera"
+    vides = _alertes(calme, noms)["conseil"]["cas"]
+    assert [c["dit"] for c in vides] == [f"Votre conseil n'a pas de {nom}" for nom in ("trésorier", "chancelier", "maréchal")]
+    # Un héritier malade se signale comme le chef ; les autres parents, non.
+    heritier = _ne(calme, "personne-fils", 1, pere=AMEDEE, nom="Louis de Savoie")
+    _ne(calme, "personne-cadet", 0, pere=AMEDEE, nom="Philippe de Savoie")
+    _malade_le_chef(calme)
+    for identifiant in (heritier.id, "personne-cadet"):
+        _changer(calme, identifiant, mal="fievre", mal_depuis=JOUR)
+    mal = FA.regles_de_la_famille()["maux"]["fievre"]["nom"].lower()
+    assert [c["dit"] for c in _alertes(calme, noms)["maladie"]["cas"]] == [
+        f"Amédée VIII de Savoie, à la tête de la maison, est malade : {mal}, depuis 12 jours",
+        f"Louis de Savoie, premier héritier, est malade : {mal}, depuis ce matin"]
+    _mariage_demande(calme)
+    (cas,) = _alertes(calme, noms)["mariage"]["cas"]
+    jours = FA.regles_de_la_famille()["mariage"]["jours_pour_repondre"] - 2
+    assert (cas["dit"], cas["mesure"], cas["vers"]["quoi"]) == (
+        f"La France propose un mariage, Louis de France et Jeanne de Savoie : {jours} jours pour répondre",
+        f"{jours} jours", "mariage:0")
+    # La France, qui demande, n'attend rien d'elle-même.
+    assert "mariage" not in _alertes(calme, noms, FRANCE)
+
+
+def test_la_mort_du_chef_dit_son_successeur(calme, noms):
+    V.mourir(calme, AMEDEE, "flux")
+    successeur = FA.chef_de(calme, SAVOIE)
+    (cas,) = _alertes(calme, noms)["deuil"]["cas"]
+    mal = FA.regles_de_la_famille()["maux"]["flux"]["nom"].lower()
+    assert cas["dit"] == f"Amédée VIII de Savoie meurt : {mal}. {successeur.nom} succède à Amédée VIII de Savoie"
+    assert "deuil" not in _alertes(calme, noms, FRANCE)
+    dites = [n["dit"] for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"] if n["sorte"] == "deuil"]
+    assert sorted(dites) == sorted([f"Amédée VIII de Savoie meurt : {mal}", f"{successeur.nom} succède à Amédée VIII de Savoie"])
+    # Ailleurs, la succession d'un chef de pays se sait, sa mort ne fait pas une seconde nouvelle.
+    (ailleurs,) = [n for n in A.document_des_alertes(calme, FRANCE, noms)["nouvelles"] if n["sorte"] == "deuil"]
+    assert (ailleurs["dit"], ailleurs["chez_vous"]) == (f"La Savoie : {successeur.nom} succède à Amédée VIII de Savoie", False)
+
+
+def test_les_nouvelles_des_familles(calme, noms):
+    """Tout chez la maison et ses vassaux ; ailleurs, le mariage d'un chef, une fois ; la naissance d'un autre, jamais."""
+    calme.ticks_ecoules = 500
+    noces = {"tick": 450, "sorte": M.MARIAGE, "dot": None, "couple": [AMEDEE, MARIE],
+             "noms": ["Amédée VIII de Savoie", "Marie de Bourgogne"]}
+    chronique = [{"tick": 200, "sorte": V.NAISSANCE, "maison": FRANCE, "personne": "personne-louis", "autre": "personne-isabeau"},
+                 {**noces, "maison": BOURGOGNE, "personne": MARIE, "autre": AMEDEE},
+                 {**noces, "maison": SAVOIE, "personne": AMEDEE, "autre": MARIE},
+                 {"tick": 460, "sorte": V.NAISSANCE, "maison": SAVOIE, "personne": JEANNE, "autre": MARIE}]
+    calme.famille.chronique = chronique
+
+    def lues(maison):
+        return [(n["tick"], n["sorte"], n["dit"], n["chez_vous"])
+                for n in A.document_des_alertes(calme, maison, noms)["nouvelles"] if n["sorte"] in ("naissance", "mariage")]
+
+    mariage = "Amédée VIII de Savoie épouse Marie de Bourgogne"
+    assert lues(SAVOIE) == [(460, "naissance", "Marie de Bourgogne met au monde une fille, Jeanne", True),
+                            (450, "mariage", mariage, True)]
+    assert lues(FRANCE) == [(450, "mariage", mariage, False), (200, "naissance", "Isabeau de Bavière met au monde un fils, Louis", True)]
+    assert lues(GENES) == [(450, "mariage", mariage, False)]
+    # La chronique se lit par la fin et s'arrête au premier fait trop vieux : ce qui précède n'est pas parcouru.
+    vieux = {**chronique[0], "tick": 100}
+    calme.famille.chronique = [None, vieux, *chronique]
+    assert lues(SAVOIE)[0][0] == 460
+
+
 def reponse_figee():
     """Une Savoie où tout arrive à la fois, et la même un jour calme ; et toutes les sortes que le monde peut servir."""
     depart = World.charger(rng_seed=0)
@@ -532,6 +639,13 @@ def reponse_figee():
     monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
     _convoitee(monde, MILAN)
     _trahie(monde)
+    # Chez les siens : plus d'héritier, un conseil incomplet, le chef malade, une demande, une naissance et un deuil.
+    _nee(monde)
+    _mariage_demande(monde)
+    _sans_heritier(monde)
+    _charge_vide(monde)
+    _malade_le_chef(monde)
+    V.mourir(monde, MARIE, "flux")
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -539,8 +653,8 @@ def reponse_figee():
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
-    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture"} <= {
-        a["sorte"] for a in reponse["tout"]["alertes"]}
+    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture",
+            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance"} <= {a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
 

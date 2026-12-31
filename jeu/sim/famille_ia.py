@@ -1,11 +1,13 @@
 """Ce que l'IA fait des siens (MODELE.md, « La famille »), par les intentions du joueur et jamais pour la maison du joueur.
 
 Chaque jour, elle répond aux demandes en mariage faites à ses maisons. Au jour du mois de chaque maison suivie, elle fait
-un seul geste : marier l'un des siens, à défaut confier un enfant à un meilleur maître que le parent qui l'élève.
+un seul geste : donner une charge vide au conseil, à défaut marier l'un des siens, à défaut confier un enfant à un meilleur
+maître que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur.
 """
 import math
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import gestes_de_la_famille as _gestes
@@ -17,6 +19,8 @@ REGLE_DU_MEILLEUR_MAITRE = "un_maitre_meilleur_que_le_parent"
 REGLE_DE_LA_REPONSE = "ce_que_pese_la_demande"
 REGLE_DU_MARIAGE = "un_parti_pour_les_siens"
 REGLE_DU_PETIT_PARTI = "un_petit_parti"
+REGLE_DE_LA_CHARGE_VIDE = "une_charge_vide"
+REGLE_DU_MEILLEUR_CONSEILLER = "un_bien_meilleur_conseiller"
 
 
 def _somme(monde, individu) -> int:
@@ -54,6 +58,32 @@ def _proposition(monde, maison) -> tuple | None:
     _gain, enfant, maitre, parent = meilleur
     return ({"type": _gestes.CONFIER_L_EDUCATION, "maison": maison, "personne": enfant.id, "tuteur": maitre.id},
             {"regle": REGLE_DU_MEILLEUR_MAITRE, "tuteur": _somme(monde, maitre), "parent": parent})
+
+
+# ---------- Le conseil ----------
+
+def _nomination(monde, maison, remplacer) -> tuple | None:
+    """`(intention, raison)` de la première charge vide qu'un candidat mérite, ou, avec `remplacer`, de la première dont le
+    titulaire a un bien meilleur que lui ; None sinon."""
+    regles, jauges = _famille.regles_de_la_famille(), _vie.regles_des_jauges()
+    seuils = regles["regles_du_conseil"]
+    titulaires, disponibles = _conseil.titulaires(monde, maison), None
+    for place, fiche in regles["conseil"].items():
+        tenant = titulaires.get(place)
+        if (tenant is not None) != remplacer or _conseil.reprise_dans_jours(monde, maison, place):
+            continue
+        disponibles = _conseil.libres(monde, maison) if disponibles is None else disponibles
+        candidats = _conseil.candidats(monde, maison, place, jauges, disponibles)
+        if not candidats:
+            continue
+        domaine = jauges.points[fiche["reserve"]]["domaine"]
+        vaut = _famille.competences(candidats[0], monde.ticks_ecoules, jauges)[domaine]
+        avant = None if tenant is None else _famille.competences(tenant, monde.ticks_ecoules, jauges)[domaine]
+        if vaut >= (seuils["ia_au_moins"] if avant is None else avant + seuils["ia_ecart_pour_remplacer"]):
+            return ({"type": _gestes.NOMMER_AU_CONSEIL, "maison": maison, "place": place, "personne": candidats[0].id},
+                    {"regle": REGLE_DU_MEILLEUR_CONSEILLER if remplacer else REGLE_DE_LA_CHARGE_VIDE, "competence": vaut,
+                     "avant": avant})
+    return None
 
 
 # ---------- Les mariages ----------
@@ -195,7 +225,8 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
         for fiche in _vie.fiches_du_jour(monde):
             if fiche.id == joueur or fiche.id not in famille.suivies:
                 continue
-            trouve = _mariage_de(examen, fiche.id, joueur, pris) or _proposition(monde, fiche.id)
+            trouve = (_nomination(monde, fiche.id, False) or _mariage_de(examen, fiche.id, joueur, pris)
+                      or _proposition(monde, fiche.id) or _nomination(monde, fiche.id, True))
             if trouve is not None:
                 trouves.append((fiche.id, *trouve))
     par_id = examen.par_id

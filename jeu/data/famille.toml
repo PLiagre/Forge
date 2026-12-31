@@ -170,6 +170,17 @@ contraire = "ambitieux"
 noms = { h = "Né hors mariage", f = "Née hors mariage" }
 dit = "la loi l'écarte de l'héritage"
 
+# Ce que le conseil ajoute au chef : chaque mois, une réserve reçoit la compétence de qui gouverne, plus cette part de
+# celle du conseiller. Une charge donnée se garde tant de jours avant de se reprendre ; un pays propose tant de candidats
+# par place, les meilleurs d'abord. L'IA ne donne une charge vide qu'à qui a au moins tant dans son domaine, et ne
+# remplace un conseiller que pour un autre qui le dépasse d'au moins tant.
+[regles_du_conseil]
+part = 0.4
+jours_avant_de_reprendre = 360
+candidats_au_plus = 8
+ia_au_moins = 1
+ia_ecart_pour_remplacer = 3
+
 # Les trois places du conseil : chacune remplit une réserve de points, par la compétence de qui la tient.
 [conseil.tresorier]
 nom = "Trésorier"

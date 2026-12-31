@@ -22,6 +22,8 @@ defaite = 10
 victoire = 10
 prise = 10
 acheve = 10
+deuil = 10
+naissance = 10
 rupture = 30
 cadeau = 10
 route = 30
@@ -84,6 +86,18 @@ gravite = "danger"
 nom = "Décision attendue"
 gravite = "attention"
 
+[sortes.mariage]
+nom = "Mariage"
+gravite = "attention"
+
+[sortes.maladie]
+nom = "Maladie"
+gravite = "attention"
+
+[sortes.sans_heritier]
+nom = "Pas d'héritier"
+gravite = "attention"
+
 [sortes.menace]
 nom = "Un pays vous convoite"
 gravite = "attention"
@@ -136,6 +150,14 @@ gravite = "information"
 nom = "Hommage"
 gravite = "information"
 
+[sortes.deuil]
+nom = "Deuil"
+gravite = "information"
+
+[sortes.conseil]
+nom = "Conseil"
+gravite = "information"
+
 [sortes.mission]
 nom = "Mission accomplie"
 gravite = "bonne"
@@ -146,6 +168,10 @@ gravite = "bonne"
 
 [sortes.cadeau]
 nom = "Cadeau"
+gravite = "bonne"
+
+[sortes.naissance]
+nom = "Naissance"
 gravite = "bonne"
 
 [sortes.route_gagnee]
