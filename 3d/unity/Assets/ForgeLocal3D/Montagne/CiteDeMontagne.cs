@@ -21,7 +21,7 @@ namespace Forge.Montagne
         const float COTE_DU_CIEL = 980; static readonly Vector2 COIN_DU_CIEL = new Vector2(-330, -330); // ce que couvre la carte du ciel : le bourg, le château, le village
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
 
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public long cellule = 10433;
 
         public SiteLu Site { get; private set; }

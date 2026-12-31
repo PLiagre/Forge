@@ -38,7 +38,7 @@ namespace Forge.Pont {
     public sealed class TransitionDeVue : MonoBehaviour {
         public const double DUREE_FONDU_S = 0.4;
         private static readonly TimeSpan DELAI = TimeSpan.FromSeconds(2); private static TransitionDeVue lancee;
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public Action<string> ChargerScene { get; set; } = nom => SceneManager.LoadScene(nom);
         private double? debut, charge; private string scene; private double vitesse;
         private Task<(double? posee, string absence)> enCours; private CancellationTokenSource arret; private GameObject toile; private Image noir;

@@ -27,7 +27,7 @@ namespace Forge.Pont {
         private const float EPAISSEUR_REPERE_KM = 0.1f, ECART_PLAN = 0.2f, MARGE = 16f, TAILLE_CARACTERE = 25f, LARGEUR_FICHE = 380f; private const int TAILLE_NOM = 16, TAILLE_POLICE = 24, RETRAIT = 14;
         private static readonly Quaternion VERS_LE_BAS = Quaternion.Euler(90, 0, 0); private static readonly Vector2 RESOLUTION_REFERENCE = new Vector2(1600, 900);
         private static readonly Color FOND = new Color(0.05f, 0.05f, 0.07f, 0.78f); // celui de FicheDeCellule
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [System.NonSerialized] public int port = PortDuService.Valeur;
         private CarteDessinee carte; private ClientDeparts departs; private ClientMaison maisons;
         private Task<(Lecture<DepartsLus> departs, List<(FicheDeDepart fiche, Lecture<MaisonLue> maison)> maisons)> enCours;
         private double prochaineLecture; private bool complet; // toutes les fiches posées : plus aucune lecture ne part

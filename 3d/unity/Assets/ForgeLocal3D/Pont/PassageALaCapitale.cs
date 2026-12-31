@@ -13,7 +13,7 @@ namespace Forge.Pont {
         public const float PERIODE_LECTURE_S = 1;
         private static readonly TimeSpan DELAI = TimeSpan.FromSeconds(5);
 
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public new Camera camera; // vide : celle de la CarteDessinee du même objet
         public Action<string> ChargerScene { get; set; } // vide : TransitionDeVue.Lancer vers la ville, avec le port du passage
 

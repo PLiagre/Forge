@@ -51,7 +51,7 @@ namespace ForgeLocal3D
 
         const int GRAINE_PAR_DEFAUT = 0;
         const int TICKS_PAR_DEFAUT = 30; // les 30 jours de la carte du journal
-        const int PORT_SERVICE = 8000; // celui de `PanneauLieu.DEFAULT_SERVICE_PORT` et de `jeu/sim/service.py`
+        static int PORT_SERVICE => Forge.Pont.PortDuService.Valeur; // celui que toutes les vues interrogent
         const string HOTE_SERVICE = "127.0.0.1";
         const int DELAI_SERVICE_PRET_S = 60;
         const int DELAI_TICKS_S = 300;

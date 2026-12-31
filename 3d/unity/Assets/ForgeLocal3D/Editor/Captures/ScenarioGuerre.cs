@@ -20,7 +20,7 @@ namespace ForgeLocal3D.Captures
     static class ScenarioGuerre
     {
         // La partie mesurée.
-        internal const int PORT = PanneauLieu.DEFAULT_SERVICE_PORT, SEIGNEURIE = 3, PAQUET = 4;
+        internal const int SEIGNEURIE = 3, PAQUET = 4; internal static readonly int PORT = PortDuService.Valeur;
         internal const long PLACE = 10347;
         internal const int JOURS_MAX_CASERNE = 60, JOURS_MAX_MARCHE = 40, JOURS_MAX_SIEGE = 60; const int JOURS_DE_MARCHE_AVANT_PHOTO = 7, JOURS_DE_SIEGE_AVANT_PHOTO = 3;
         // Les vivres d'une levée : de quoi marcher et tenir un long siège, au plus une part du grain libre servi.

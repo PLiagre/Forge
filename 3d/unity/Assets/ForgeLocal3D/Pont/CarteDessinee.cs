@@ -51,7 +51,7 @@ namespace Forge.Pont {
         private const int TAILLE_NOM = 16; private const float TAILLE_CARACTERE = 25f; // une ligne de nom : environ 40 km, dessinée près de sa taille à l'écran
         private static readonly Color MER = new Color(0.08f, 0.16f, 0.3f), RIVAGE = new Color(0.2f, 0.3f, 0.42f), PAPIER = new Color(0.85f, 0.83f, 0.78f), BORD = new Color(0.1f, 0.08f, 0.06f), EAUX = new Color(0.5f, 0.6f, 0.7f);
         private static readonly Quaternion VERS_LE_BAS = Quaternion.Euler(90, 0, 0);
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [System.NonSerialized] public int port = PortDuService.Valeur;
         public new Camera camera;
         private Text texte; private Canvas toile; private ClientCarte client; private ClientFormes lecteurDesFormes; private ClientAtlas lecteurDeLAtlas; private ClientPaysage lecteurDuPaysage;
         private byte[] fichierDuRelief, fichierDesBatis; // les octets du relief et des bâtiments livrés, lus sur le fil principal, décodés hors de lui

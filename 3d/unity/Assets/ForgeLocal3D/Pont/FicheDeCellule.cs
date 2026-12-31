@@ -22,7 +22,7 @@ namespace Forge.Pont {
         private static readonly Color FOND = new Color(0.05f, 0.05f, 0.07f, 0.78f);
         private const float ECART_PLAN = 0.2f, MARGE = 16f; private const int RETRAIT = 14, TAILLE_POLICE = 24;
 
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
 
         private CarteDessinee carte; private ClientMonde client; private Task<Lecture<MondeAvecMaisonLu>> enCours; private double prochaineLecture;
         private Lecture<MondeAvecMaisonLu> monde; private NomsDesTerres noms; private double dernierPas;
