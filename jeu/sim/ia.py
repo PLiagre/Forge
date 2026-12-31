@@ -1213,10 +1213,10 @@ def decider_intentions(monde, releve, maisons=None):
     if getattr(monde, 'liens_des_maisons', None) and (pleine or getattr(monde, 'demandes', None)):
         from sim import diplomatie_ia
         guerre_ = lire_la_guerre() if guerre_ is None else guerre_
-        propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # L'économie des pays qui traitent, après leurs promesses.
         from sim import economie_ia
-        propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Ses vassaux ensuite : ceux qu'il faut ménager, presser ou reprendre.
         from sim import vassalite_ia
         propositions.extend(vassalite_ia.decider(guerre_[-1], maisons, choix, pleine))

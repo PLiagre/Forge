@@ -233,18 +233,21 @@ def grain_libre(monde, maison):
     return reste
 
 
+def _pieces_d_un_geste(monde, geste) -> float:
+    """Les pièces que ce geste prendra au trésor de sa maison."""
+    from sim import batiments
+    if isinstance(geste, BatirDansUneProvince):
+        return batiments.cout_pieces(monde, batiments.charger_types()[geste.nature], geste.cell_id)
+    if isinstance(geste, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, _requetes.RepondreAUneRequete, *_GESTES_A_DOT)):
+        return geste.florins
+    return _economie.florins_engages(geste)
+
+
 def pieces_engagees(monde) -> dict:
     """maison → les pièces que ses gestes déjà déposés pour le tick prendront à son trésor."""
-    from sim import batiments
-    types, engagees = None, {}
+    engagees = {}
     for depose in monde.intentions_en_attente:
-        if isinstance(depose, BatirDansUneProvince):
-            types = batiments.charger_types() if types is None else types
-            prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
-            engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
-        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, _requetes.RepondreAUneRequete, *_GESTES_A_DOT)):
-            engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
-        elif florins := _economie.florins_engages(depose):
+        if florins := _pieces_d_un_geste(monde, depose):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + florins
     return engagees
 
@@ -911,6 +914,23 @@ def points_pris(monde, propositions) -> dict:
             siens = pris.setdefault(intention["maison"], {})
             siens[reserve] = siens.get(reserve, 0) + points
     return pris
+
+
+def pieces_prises(monde, propositions, lecture=None) -> dict:
+    """maison → les pièces qu'y prendront les gestes que l'IA a déjà décidés ce jour-là, chacun lu par le juge de son dépôt."""
+    from sim import batiments
+    prises = {}
+    for intention in (p["intention"] for p in propositions):
+        sorte, maison = intention["type"], intention["maison"]
+        if sorte == TYPE_BATIR_DANS_UNE_PROVINCE:
+            florins = batiments.cout_pieces(monde, batiments.charger_types()[intention["nature"]], intention["cell"])
+        else:
+            juger = next((juge for types, juge in ((TYPES_DE_DIPLOMATIE, verifier_diplomatie), (_economie.CHAMPS, _economie.verifier),
+                                                   (_requetes.CHAMPS, _requetes.verifier)) if sorte in types), None)
+            florins = 0 if juger is None else _pieces_d_un_geste(monde, juger(monde, intention, lecture)[1])
+        if florins:
+            prises[maison] = prises.get(maison, 0) + florins
+    return prises
 
 
 def sceau_libre(monde, maison) -> float:

@@ -19,15 +19,16 @@ from sim.ia import _jour_de_la_part
 
 
 class _Prince:
-    """Un pays devant sa requête, le jour où il y répond. `pris` : les points que ses autres gestes du jour prennent."""
+    """Un pays devant sa requête, le jour où il y répond. `pris` et `florins` : les points et les pièces que ses autres
+    gestes du jour prennent."""
 
-    def __init__(self, lecture, maison, pris):
+    def __init__(self, lecture, maison, pris, florins=0):
         self.lecture, self.monde, self.maison = lecture, lecture.monde, maison
         self.requete = _requetes.requete_de(self.monde, maison)
         self.regles = _requetes.charger_regles().ia
         self.seuils = _ordres.charger_regles().seuils
         self.gens = max(1, lecture.habitants(maison))
-        self.mois = _intentions.pieces_libres(self.monde, maison) / self.requete.mois
+        self.mois = (_intentions.pieces_libres(self.monde, maison) - florins) / self.requete.mois
         chef = _famille.chef_de(self.monde, maison)
         self.traits = frozenset() if chef is None else chef.traits
         self._pris = pris
@@ -93,9 +94,9 @@ class _Prince:
             *(points for trait, points in choix.penchant.items() if trait in self.traits)))
 
 
-def reponse(lecture, maison, pris) -> tuple:
+def reponse(lecture, maison, pris, florins=0) -> tuple:
     """`(choix, poids)` : la réponse la plus lourde de celles que ce pays peut donner ; celle par défaut l'emporte à égalité."""
-    prince = _Prince(lecture, maison, pris)
+    prince = _Prince(lecture, maison, pris, florins)
     sorte = _requetes.charger_regles().requetes[prince.requete.identifiant]
     permis = {i: prince.poids(choix) for i, choix in sorte.choix.items() if i == sorte.par_defaut or prince.permet(choix)}
     choisi = max(permis, key=lambda i: (permis[i], i == sorte.par_defaut, i))
@@ -109,11 +110,11 @@ def decider(lecture, maisons, joueur, pleine, propositions=()) -> list:
     if not pleine or etat is None or not etat.ouvertes or _monnaie.monnaie_de(monde) is None:
         return []
     fiches, decisions = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}, []
-    pris = _intentions.points_pris(monde, propositions)
+    pris, florins = _intentions.points_pris(monde, propositions), _intentions.pieces_prises(monde, propositions, lecture)
     for maison, requete in sorted(etat.ouvertes.items()):
         if maison == joueur or not _jour_de_la_part(maison, monde.ticks_ecoules) or not _requetes.tient(lecture, maison, requete):
             continue
-        choix, poids = reponse(lecture, maison, pris.get(maison, {}))
+        choix, poids = reponse(lecture, maison, pris.get(maison, {}), florins.get(maison, 0))
         decisions.append({"maison": dict(fiches.get(maison) or {"sorte": lecture.par_id[maison].sorte, "id": maison}),
                           "intention": {"type": _requetes.REPONDRE, "maison": maison, "choix": choix},
                           "raison": {"regle": "elle_repond_a_ses_gens", "requete": requete.identifiant, "poids": poids}})

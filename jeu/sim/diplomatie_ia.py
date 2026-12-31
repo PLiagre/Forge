@@ -20,7 +20,8 @@ from sim import vassalite as _vassalite
 from sim.capitales import cle_du_registre
 from sim.ia import _jour_de_la_part, _paix_assez_longue, _pieces_au_dela_de_la_reserve
 from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_ENVOYER_UN_CADEAU, TYPE_GARANTIR, TYPE_PROPOSER_ALLIANCE,
-                            TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_ROMPRE_ALLIANCE, TYPE_SE_RETIRER, verifier_diplomatie)
+                            TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_ROMPRE_ALLIANCE, TYPE_SE_RETIRER, pieces_prises,
+                            verifier_diplomatie)
 from sim.raisons import REGLE_REVENDICATION, camps, treve_entre
 
 
@@ -170,7 +171,7 @@ def _appeler(lecture, guerre, maison, joueur):
     return None
 
 
-def _rompre(lecture, maison, _joueur, _comptes):
+def _rompre(lecture, maison, _joueur):
     """Elle rompt avec l'allié ou le protégé dont elle ne pense plus que du mal, le moins aimé d'abord."""
     seuil = lecture.regles.ia["opinion_pour_rompre"]
     lies = sorted(lecture.allies(maison) | lecture.proteges(maison), key=lambda m: (lecture.opinion(maison, m), m))
@@ -182,7 +183,7 @@ def _rompre(lecture, maison, _joueur, _comptes):
     return None
 
 
-def _quitter_une_guerre(lecture, maison, _joueur, _comptes):
+def _quitter_une_guerre(lecture, maison, _joueur):
     """Elle quitte la guerre d'un allié où elle ne viendrait plus du tout si on l'y appelait aujourd'hui."""
     seuil = lecture.regles.ia["appel_pour_quitter"]
     for guerre in lecture.monde.guerres:
@@ -222,7 +223,7 @@ def _allies_possibles(lecture, maison) -> list:
     return trouves
 
 
-def _proposer(lecture, maison, joueur, _comptes):
+def _proposer(lecture, maison, joueur):
     """Parmi ceux avec qui les deux voudraient s'allier, le pays qui a le plus d'hommes."""
     if len(lecture.allies(maison)) >= lecture.regles.ia["alliances_au_plus"]:
         return None
@@ -239,7 +240,7 @@ def _proposer(lecture, maison, joueur, _comptes):
     return None
 
 
-def _garantir(lecture, maison, _joueur, _comptes):
+def _garantir(lecture, maison, _joueur):
     """Elle garantit un pays plus faible, qu'elle aime et que menace un pays qui la menace ou qu'elle combat."""
     seuils = lecture.regles.ia
     if len(lecture.proteges(maison)) >= seuils["garanties_au_plus"]:
@@ -258,11 +259,13 @@ def _garantir(lecture, maison, _joueur, _comptes):
     return None
 
 
-def _offrir(lecture, maison, _joueur, comptes):
+def _offrir(lecture, maison, comptes, pris=0):
     """Un cadeau à qui il ferait changer d'avis : d'abord le pays dont l'alliance ne lui manque que d'estime, le plus
-    fort, puis le pays qui la menace et qu'une meilleure opinion retiendrait, le plus fort."""
+    fort, puis le pays qui la menace et qu'une meilleure opinion retiendrait, le plus fort. `pris` : les pièces que ses
+    autres gestes du jour prennent."""
     seuils, cadeau = lecture.regles.ia, lecture.regles.souvenirs[_diplomatie.CADEAU]
     pieces = _pieces_au_dela_de_la_reserve(lecture.monde, maison, comptes)
+    pieces = None if pieces is None else pieces - pris
     if pieces is None or pieces <= 0:
         return None
 
@@ -290,14 +293,14 @@ def _offrir(lecture, maison, _joueur, comptes):
     return None
 
 
-# Au plus un par mois, le premier qui a une raison.
-_GESTES_DU_MOIS = (_rompre, _quitter_une_guerre, _garantir, _proposer, _offrir)
+# Au plus un par mois, le premier qui a une raison ; à défaut, un cadeau.
+_GESTES_DU_MOIS = (_rompre, _quitter_une_guerre, _garantir, _proposer)
 
 
-def decider(lecture, maisons, joueur, pleine=True) -> list:
+def decider(lecture, maisons, joueur, pleine=True, propositions=()) -> list:
     """Les gestes de diplomatie du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie. Avant, un pays ne fait
-    que répondre."""
+    que répondre. `propositions` : ce que l'IA a déjà décidé ce jour."""
     monde, faits, gestes = lecture.monde, set(), []
     fiches = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}
     comptes = _monnaie.charger_regles()
@@ -321,7 +324,9 @@ def decider(lecture, maisons, joueur, pleine=True) -> list:
         for maison in (guerre.agresseur, guerre.defenseur):
             if maison != joueur and lecture.traite(maison):
                 noter(maison, _appeler(lecture, guerre, maison, joueur))
+    prises = pieces_prises(monde, propositions, lecture)
     for maison in (m.id for m in monde.maisons if _jour_de_la_part(m.id, monde.ticks_ecoules)):
         if maison != joueur and maison in lecture.pays:
-            noter(maison, next(filter(None, (geste(lecture, maison, joueur, comptes) for geste in _GESTES_DU_MOIS)), None))
+            noter(maison, next(filter(None, (geste(lecture, maison, joueur) for geste in _GESTES_DU_MOIS)), None)
+                  or _offrir(lecture, maison, comptes, prises.get(maison, 0)))
     return gestes

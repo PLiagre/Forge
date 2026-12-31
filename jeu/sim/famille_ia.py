@@ -78,9 +78,9 @@ def _proposition(monde, maison) -> tuple | None:
 
 # ---------- La succession ----------
 
-def reponse_a_la_succession(monde, maison) -> tuple | None:
+def reponse_a_la_succession(monde, maison, pris=0) -> tuple | None:
     """`(intention, raison)` pour la succession contestée qui attend la maison : une terre quand elle en tient assez, des
-    florins quand son trésor le permet largement, sinon l'exil."""
+    florins quand son trésor le permet largement, sinon l'exil. `pris` : les pièces que ses autres gestes du jour prennent."""
     from sim import intentions
 
     attente = monde.evenements.get(maison)
@@ -94,7 +94,7 @@ def reponse_a_la_succession(monde, maison) -> tuple | None:
     choix = {c.pretendant: c.identifiant for c in definition.choix}
     chiffres = _heritage.regles()["pretendant"]
     lieux, prix = _heritage.lieux_detachables(monde, maison), _heritage.prix_du_silence(monde, maison)
-    libres = intentions.pieces_libres(monde, maison)
+    libres = intentions.pieces_libres(monde, maison) - pris
 
     def permis(action):
         return action in choix and intentions.verifier_reponse(monde, maison, choix[action])[0] is None
@@ -176,8 +176,13 @@ def _reponses(examen, joueur) -> list:
                 or demande.identifiant in deposees):
             continue
         pesee = _mariage.peser(monde, examen.lecture, demande, examen)
-        accepte = pesee["accepte"] and _mariage.verifier_reponse(
-            monde, demande.a, demande.identifiant, True, examen)[0] is None
+        accepte = pesee["accepte"]
+        if accepte:
+            refus, florins, _kg = _mariage.verifier_reponse(monde, demande.a, demande.identifiant, True, examen)
+            accepte = refus is None
+            if accepte and florins:
+                # Deux dots promises le même jour ne sortent pas des mêmes pièces.
+                examen.prises[demande.a] = examen.prises.get(demande.a, 0) + florins
         reponses.append((demande.a, {"type": _gestes.REPONDRE_A_UN_MARIAGE, "maison": demande.a,
                                      "demande": demande.identifiant, "accepte": accepte},
                          {"regle": REGLE_DE_LA_REPONSE, "total": pesee["total"]}))
@@ -343,7 +348,7 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
     répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue ; `propositions` : ce que l'IA a déjà décidé ce jour."""
-    from sim.intentions import points_pris
+    from sim.intentions import pieces_prises, points_pris
 
     famille = _famille.famille_de(monde)
     armees = getattr(monde, "armees", ())
@@ -352,11 +357,11 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
     fiches = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}
     trouves = []
     if pleine or famille.demandes:
-        examen = _mariage.Examen(monde, lecture)
+        examen = _mariage.Examen(monde, lecture, pieces_prises(monde, propositions, lecture))
         trouves = _reponses(examen, joueur)
         du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
         for maison in du_jour:
-            reponse = reponse_a_la_succession(monde, maison)
+            reponse = reponse_a_la_succession(monde, maison, examen.prises.get(maison, 0))
             if reponse is not None:
                 trouves.append((maison, *reponse))
         if pleine:

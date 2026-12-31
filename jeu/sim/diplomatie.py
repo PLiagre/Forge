@@ -13,6 +13,7 @@ module dit pourquoi il se refuse et ce qu'il écrit au monde. Les chiffres viven
 Seuls traitent les pays que le registre nomme (`Lecture.traite`) : un vassal suit son suzerain, et une maison
 plausible n'a pas de chancellerie. Ce qu'un vassal pense de son suzerain est l'affaire de `sim.vassalite`.
 """
+from collections.abc import KeysView
 from dataclasses import dataclass, replace
 import functools
 import math
@@ -379,9 +380,9 @@ class Lecture:
         """Ses gens et ceux de ses vassaux, chacun pour ce qu'il compte dans les hommes qu'elle peut tenir."""
         return self._servent.get(maison, 0)
 
-    def cellules(self, maison) -> set:
-        """Les cellules où le pays tient un lieu."""
-        return self._terres.cellules.get(maison, set())
+    def cellules(self, maison) -> KeysView:
+        """Les cellules où le pays tient un lieu, dans l'ordre de la carte."""
+        return self._terres.cellules.get(maison, {}).keys()
 
     @une_fois
     def credit(self, maison):

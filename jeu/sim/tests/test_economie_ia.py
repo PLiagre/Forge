@@ -242,6 +242,40 @@ def test_le_joueur_decide_seul_de_ses_marches(monde):
     assert not monde.foncier.ventes and [d.a for d in monde.demandes if d.etat == D.EN_ATTENTE] == [SAVOIE]
 
 
+# --- Un trésor ne paie pas deux fois -------------------------------------------------------------------------
+
+CHANTIER = {"type": I.TYPE_BATIR_DANS_UNE_PROVINCE, "maison": SAVOIE, "cell": CHAMBERY, "nature": "marche"}
+
+
+def test_ce_que_ses_gestes_prendront_est_ce_que_leur_depot_engage(monde):
+    _donner(monde, SAVOIE, 100_000)
+    _grenier(monde, 12)
+    gestes = [CHANTIER, {"type": I.TYPE_ENVOYER_UN_CADEAU, "maison": SAVOIE, "cible": GENEVE},
+              {"type": GE.TENIR_UNE_FOIRE, "maison": SAVOIE, "cell": CHAMBERY, "ouvre": True},
+              {"type": I.TYPE_FIXER_IMPOT, "maison": SAVOIE, "niveau": "leger"}]
+    prises = [I.pieces_prises(monde, [{"intention": geste}]) for geste in gestes]
+    assert [bool(p.get(SAVOIE)) for p in prises] == [True, True, True, False]
+    ensemble = I.pieces_prises(monde, [{"intention": geste} for geste in gestes])
+    for geste in gestes:
+        I.recevoir_intention(monde, geste)
+    assert ensemble == I.pieces_engagees(monde) == {SAVOIE: sum(p.get(SAVOIE, 0) for p in prises)}
+
+
+def test_un_chantier_du_jour_prend_ses_pieces_avant_la_foire(monde, monkeypatch):
+    while not IA._jour_de_la_part(SAVOIE, monde.ticks_ecoules):
+        monde.ticks_ecoules += 1
+    _mois(monde, SAVOIE, "foire")
+    monkeypatch.setattr(N.Prevision, "foire", lambda self, cid: (1e6, 100.0, 2))
+    _donner(monde, SAVOIE, N.charger_regles().foires["ouverture_florins"]
+            + MO.charger_regles().ia["mois_de_reserve"] * _depenses(monde, SAVOIE))
+
+    def foires(propositions):
+        gestes = E.decider(D.Lecture(monde), toutes_les_maisons_de_l_ia(monde), None, True, propositions)
+        return [g for g in gestes if g["intention"]["maison"] == SAVOIE and g["intention"]["type"] == GE.TENIR_UNE_FOIRE]
+
+    assert foires([]) and not foires([{"intention": CHANTIER}])
+
+
 # --- Un an du monde livré ----------------------------------------------------------------------------------
 
 @pytest.mark.longue
