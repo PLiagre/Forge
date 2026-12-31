@@ -7,11 +7,12 @@
 import copy
 import math
 import tomllib
+from types import SimpleNamespace
 
 import pytest
 
 import sim.constants as c
-from sim import dette as DE, diplomatie as D, foncier as F, guerre as G, intentions as I, jauges as J, monnaie as MO
+from sim import dette as DE, diplomatie as D, foncier as F, guerre as G, intentions as I, jauges as J, monnaie as MO, raisons as R
 from sim.world import World
 
 SAVOIE, FRANCE, BOURGOGNE, GENEVE, MILAN, MONTFERRAT = "grande-12", "grande-3", "grande-27", "grande-71", "grande-10", "grande-73"
@@ -350,6 +351,23 @@ def test_un_gage_s_eteint_au_terme_ou_quand_la_terre_est_prise(monde, regles):
     F.avancer(monde)
     assert monde.foncier.gages == [] and {_maitres(monde, cid)[rang] for rang in gage.rangs} == {pays}
     assert gage.fin - gage.debut == math.ceil(regles.gage["annees"] * c.CALENDAR_DAYS_PER_YEAR)
+
+
+@pytest.mark.parametrize("vendeur, acheteur, cid, en_ouvre", [
+    (SAVOIE, MILAN, CHAMBERY, True), (GENEVE, FRANCE, TERRE_DE_GENEVE, True), (GENEVE, SAVOIE, TERRE_DE_GENEVE, False)])
+def test_un_marche_annonce_la_dispute_qu_il_ouvre(monde, regles, vendeur, acheteur, cid, en_ouvre):
+    """Qui garde un lieu à côté de l'acheteur aura contre lui une raison de guerre, et lui aussi : c'est ce que le moteur des raisons
+    lit une fois la terre passée. Acheter ce qui restait d'une province où l'on est déjà n'en ouvre aucune."""
+    fiche = next(m for m in monde.maisons if m.id == vendeur)
+    rangs = F.lot_a_vendre(monde, fiche, cid, regles)
+    ici = SimpleNamespace(cells={cid: monde.cells[cid]})
+    disputees = lambda: set(R._lire_les_terres(ici, R.index_des_maisons(monde), acheteur)[0])
+    avant = disputees()
+    annoncees = F.disputes_ouvertes(D.Lecture(monde), acheteur, cid, rangs)
+    G.transmettre(monde, cid, vendeur, acheteur, rangs)
+    assert rangs and disputees() - avant == set(annoncees) and (vendeur in annoncees) == en_ouvre == bool(annoncees)
+    for pays in annoncees:
+        assert R.raison_de_guerre(monde, pays, acheteur).regle == R.raison_de_guerre(monde, acheteur, pays).regle == R.REGLE_TERRE_DISPUTEE
 
 
 # --- Ce que l'autre en pense ---------------------------------------------------------------------------------

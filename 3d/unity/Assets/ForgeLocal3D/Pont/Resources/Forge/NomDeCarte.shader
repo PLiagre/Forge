@@ -5,7 +5,7 @@
 // le papier jusqu'à son rayon : ce que trois anneaux lus autour du point couvrent d'elle. Le carré d'une lettre déborde de son dessin pour
 // porter ce halo ; `cadre` borne ce qui est lu à la lettre elle-même, sans quoi ses voisines dans l'atlas
 // baveraient dans son halo. Par sommet : l'opacité du nom (alpha) et la force de son halo (rouge), et le rayon du
-// halo en texels de l'atlas. Le nom est imprimé sur le terrain : dessiné juste après lui et avant tout objet posé
+// halo en texels de l'atlas. Le nom est imprimé sur le terrain : dessiné après lui et les routes, et avant tout objet posé
 // sur la carte, sans lire ni écrire la profondeur. Aucun pli du relief ne le coupe, et une ville ou une armée passe
 // devant lui.
 Shader "Forge/NomDeCarte"
@@ -18,7 +18,7 @@ Shader "Forge/NomDeCarte"
     }
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry-5" "IgnoreProjector" = "True" }
+        Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry-1" "IgnoreProjector" = "True" }
         Pass
         {
             Name "Nom" Tags { "LightMode" = "UniversalForward" }

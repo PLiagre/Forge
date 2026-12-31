@@ -3298,9 +3298,9 @@
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "5 routes",
-        "ton": "sourd"
+        "icone": "ModesDeCarte/population",
+        "texte": "+97",
+        "ton": "bon"
        },
        {
         "icone": null,
@@ -3387,6 +3387,11 @@
        "titre": "Une foire, Turin"
       },
       "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+70",
+        "ton": "bon"
+       },
        {
         "icone": null,
         "texte": "−60",
@@ -3482,6 +3487,11 @@
        "titre": "Une foire, Aoste"
       },
       "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+37",
+        "ton": "bon"
+       },
        {
         "icone": null,
         "texte": "−57",
@@ -4353,7 +4363,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "par Gênes",
+        "texte": "Constantinople – Gênes",
         "ton": "sourd"
        }
       ],
@@ -6148,6 +6158,11 @@
          "valeur": "−4 %"
         },
         {
+         "libelle": "Terre disputée avec",
+         "ton": "mauvais",
+         "valeur": "Milan"
+        },
+        {
          "libelle": "Prix",
          "ton": "titre",
          "valeur": "17 000 florins"
@@ -6186,6 +6201,11 @@
            "valeur": "−4 %"
           },
           {
+           "libelle": "Terre disputée avec",
+           "ton": "mauvais",
+           "valeur": "Milan"
+          },
+          {
            "libelle": "Prix",
            "ton": "titre",
            "valeur": "17 000 florins"
@@ -6219,6 +6239,11 @@
            "libelle": "Son opinion de vous",
            "ton": "sourd",
            "valeur": "−4 %"
+          },
+          {
+           "libelle": "Terre disputée avec",
+           "ton": "mauvais",
+           "valeur": "Milan"
           },
           {
            "libelle": "Prix",

@@ -16,8 +16,8 @@ from sim.pages import (ATTENTION, BON, MAUVAIS, SOURD, TITRE, UNE_PAGE, UNE_TERR
 from sim.phrases import accorde, sujet
 
 I_TERRE, I_ACHETER, I_VENDRE, I_GAGE = "Cabinet/terres", "Cabinet/recevoir", "Cabinet/ceder", "Commerce/gage"
-_I_FLORINS, _I_HABITANTS, _I_TRESOR, _I_NON, _I_PRET = ("BarreDuPays/tresor", "ModesDeCarte/population", "Cabinet/coffre", "Cabinet/croix",
-                                                        "Commerce/pret")
+_I_FLORINS, _I_TRESOR, _I_NON, _I_PRET, _I_DISPUTE = ("BarreDuPays/tresor", "Cabinet/coffre", "Cabinet/croix", "Commerce/pret",
+                                                      "AlertesEtOrdres/defi")
 _POUR_CENT = 100
 _LIEUX_NOMMES = 1
 
@@ -46,9 +46,18 @@ def _raisons_du_prix(estimation) -> list:
     return [ligne(nom, f"{dire_signe(part * _POUR_CENT)} %", SOURD) for nom, part in estimation.raisons]
 
 
-def _bulle_du_marche(c, titre, cell_id, rangs, estimation) -> dict:
+def disputee_avec(c, vendeur, acheteur, cell_id, rangs) -> list:
+    """Avec qui le joueur se disputerait la province, ces lieux vendus : la raison de guerre qu'il ouvre, des deux côtés."""
+    ouvertes = _foncier.disputes_ouvertes(c.lecture, acheteur, cell_id, rangs)
+    autres = ouvertes if c.maison == acheteur else (acheteur,) if vendeur in ouvertes else ()
+    return [c.nom(autre) for autre in autres if autre in c.releve.par_id]
+
+
+def _bulle_du_marche(c, titre, vendeur, acheteur, cell_id, rangs, estimation) -> dict:
+    disputee = ", ".join(disputee_avec(c, vendeur, acheteur, cell_id, rangs))
     return bulle(titre, *(ligne(nom, _nombre(habitants)) for nom, habitants in lieux_du_lot(c, cell_id, rangs)),
                  ligne("Rapporte par an", _monnaie.dire_florins(estimation.revenu)), *_raisons_du_prix(estimation),
+                 *([ligne("Terre disputée avec", disputee, MAUVAIS)] if disputee else ()),
                  ligne("Prix", _monnaie.dire_florins(estimation.florins), TITRE))
 
 
@@ -62,7 +71,7 @@ def _terre(c, eux, vendeur, cell_id, rangs, regles) -> dict:
             (True, "Prendre en gage" if achete else "Mettre en gage", I_GAGE, None)):
         estimation = lire(c.lecture, eux, c.maison, cell_id, rachat, regles)
         intention = {"type": sorte, "maison": c.maison, "cible": eux, "cell": cell_id, "rachat": rachat}
-        bulles.append((estimation, _bulle_du_marche(c, dit, cell_id, rangs, estimation)))
+        bulles.append((estimation, _bulle_du_marche(c, dit, vendeur, c.maison if achete else eux, cell_id, rangs, estimation)))
         gestes.append(geste(f"{dit} {lieux}", icone, intention, libelle=libelle, engage=True, infobulle=bulles[-1][1],
                             refus=verifier(c.monde, intention, c.lecture)[0]))
     prix, infobulle = bulles[0]
@@ -137,6 +146,8 @@ def decision_du_marche(c, demande, jours) -> dict:
         rangee("revenu", "Rapporte par an", case(_nombre(revenu)), icone=_I_FLORINS),
         rangee("prix", "Prix", case(f"{_nombre(prix / revenu)} ans de revenu" if revenu else None, SOURD), case(_nombre(prix), TITRE), icone=_I_FLORINS),
         rangee("tresor", "Votre trésor", case(_nombre(libres), MAUVAIS if j_achete and libres < prix else BON), icone=_I_TRESOR)]
+    rangees += [rangee(f"disputee:{rang}", "Terre disputée avec", case(autre, MAUVAIS), icone=_I_DISPUTE)
+                for rang, autre in enumerate(disputee_avec(c, vendeur, acheteur, cid, rangs))]
     choix = [(_reponse(c, demande, True, *(("Acheter", I_ACHETER) if j_achete else ("Vendre", I_VENDRE)),
                        compte("Trésor", -prix if j_achete else prix), compte("Impôt par an", revenu if j_achete else -revenu), engage=True),
               [signe(-prix if j_achete else prix, _I_FLORINS)])]

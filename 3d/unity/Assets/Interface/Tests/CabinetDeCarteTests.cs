@@ -241,7 +241,7 @@ namespace Forge.Interface.Tests
                 Survoler(bouton.Clic, point); Rect avec = DefautsDeLEcran.Place(Feuillets().Single()); Assert.That(avec.Overlaps(zone), Is.False, mode + " : l'infobulle " + avec + " recouvre la légende " + zone); Quitter(bouton.Clic, point);
                 bouton.Bulle.eviter = null; Survoler(bouton.Clic, point); Rect sans = DefautsDeLEcran.Place(Feuillets().Single()); Assert.That(sans.Overlaps(zone), Is.True, mode + " : contre-épreuve, sans zone l'infobulle " + sans + " ne recouvre pas la légende " + zone); Quitter(bouton.Clic, point); bouton.Bulle.eviter = legende.Cadre; jugees++;
             }
-            Assert.That(jugees, Is.EqualTo(5), "boutons jugés");
+            Assert.That(jugees, Is.EqualTo(6), "boutons jugés");
         }
         [Test] public void Les_fleches_ne_se_montrent_qu_en_mode_Vivres()
         {
@@ -250,7 +250,7 @@ namespace Forge.Interface.Tests
             Servir(cell => LectureLieu.De(cell == 10 ? Cellule(10, 5, new LieuPlace(0, new PointCarte(1, 2), JOUEUR, new FluxDeLieu(1234.4, 0, 0), nom: NomDe(10, 0)), new LieuPlace(1, new PointCarte(30001, 2), JOUEUR, new FluxDeLieu(a, 0, 0), nom: NomDe(10, 1)), new LieuPlace(2, new PointCarte(-29999, 2), B, new FluxDeLieu(90000, 0, 0), nom: NomDe(10, 2)))
                 : Cellule(20, 5, new LieuPlace(0, new PointCarte(1, 40002), JOUEUR, new FluxDeLieu(b, 0, 0), nom: NomDe(20, 0)))));
             var noms = new[] { "Flèche 10-1", "Flèche 20-0" }; var tige = racine.transform.Find(FlechesDeCarte.RACINE); Assert.That(Fleches(), Is.EquivalentTo(noms)); Assert.That(tige.gameObject.activeSelf, Is.False, "le cabinet s'ouvre sur la carte politique : flèches cachées");
-            foreach (var (mode, visibles) in new[] { (ModeDeCarte.Vivres, true), (ModeDeCarte.Population, false), (ModeDeCarte.Relief, false), (ModeDeCarte.Guerres, false), (ModeDeCarte.Politique, false), (ModeDeCarte.Vivres, true) }) { calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); fleches.Pas(horloge); Assert.That(tige.gameObject.activeSelf, Is.EqualTo(visibles), mode.ToString()); Assert.That(Fleches(), Is.EquivalentTo(noms), mode.ToString()); }
+            foreach (var (mode, visibles) in new[] { (ModeDeCarte.Vivres, true), (ModeDeCarte.Population, false), (ModeDeCarte.Relief, false), (ModeDeCarte.Commerce, false), (ModeDeCarte.Guerres, false), (ModeDeCarte.Politique, false), (ModeDeCarte.Vivres, true) }) { calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); fleches.Pas(horloge); Assert.That(tige.gameObject.activeSelf, Is.EqualTo(visibles), mode.ToString()); Assert.That(Fleches(), Is.EquivalentTo(noms), mode.ToString()); }
             // Leurs couleurs se disent au survol du mode, et seulement quand il se montre.
             string vivres = calques.Dire(ModeDeCarte.Vivres).EnTexte; Assert.That(vivres, Does.Contain("Flèche orange : prélevé pour votre siège").And.Contain("Flèche violette : dû à votre suzerain")); calques.Choisir(ModeDeCarte.Politique); Assert.That(calques.Dire(ModeDeCarte.Vivres).EnTexte, Does.Not.Contain("Flèche"));
         }
@@ -604,33 +604,33 @@ namespace Forge.Interface.Tests
         // La bande des modes et sa légende : une icône par mode, sans texte ; au-dessus, l'échelle du mode montré, dont les étiquettes tiennent côte à côte.
         [Test] public void La_bande_des_modes_et_sa_legende_restent_a_leur_place()
         {
-            var legende = racine.GetComponent<CalquesCarte>().Legende; var cinq = (ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte)); Canvas.ForceUpdateCanvases(); Rect ecran = cabinet.Ecran.Toile.pixelRect;
-            foreach (var mode in cinq)
+            var legende = racine.GetComponent<CalquesCarte>().Legende; var modes = (ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte)); Canvas.ForceUpdateCanvases(); Rect ecran = cabinet.Ecran.Toile.pixelRect;
+            foreach (var mode in modes)
             {
                 var bouton = legende.BoutonDu(mode); Assert.That(bouton.Cadre.parent, Is.SameAs(legende.Bande)); Assert.That(bouton.Cadre.GetComponentsInChildren<Text>(), Is.Empty, mode + " écrit son nom"); Assert.That(bouton.Icone.texture, Is.Not.Null.And.SameAs(SocleInterface.Planche(LegendeDeCarte.Planche(mode))), mode + " sans son icône");
                 Assert.That(bouton.Bulle.Phrase, Does.StartWith(mode + "\n").And.StartWith(CalquesCarte.DuMode(mode).EnTexte));
             }
-            Assert.That(cinq.Length, Is.EqualTo(5)); Assert.That(legende.Bande.childCount, Is.EqualTo(5)); Assert.That(cinq.Select(m => legende.BoutonDu(m).Icone.texture).Distinct().Count(), Is.EqualTo(5), "deux modes ont la même icône");
+            Assert.That(modes.Length, Is.EqualTo(6)); Assert.That(legende.Bande.childCount, Is.EqualTo(6)); Assert.That(modes.Select(m => legende.BoutonDu(m).Icone.texture).Distinct().Count(), Is.EqualTo(6), "deux modes ont la même icône");
             var servis = new LieuxLus(364, new DateDuMonde(1400, 365), 2, new[] { new CelluleServie(10, new[] { new LieuServi(0, 1, 7400, 0) }), new CelluleServie(20, new[] { new LieuServi(0, 275000, 900, 12345), new LieuServi(1, 3, 28000, -40) }) });
             var terres = new TerresDeLaCarte(364, new DateDuMonde(1400, 365), new[] { new PaysDeLaCarte("pays-a", "Avalon") }, new[] { new TerreLue(10, "m10", "pays-a") });
             var guerres = new GuerresLues(364, new DateDuMonde(1400, 365), new[] { new GuerreLue(1, "m10", "m20", 3) }, new[] { new ArmeeLue(0, "m10", 10, 0, 1200, 500, 10, null, new long[0], new PointCarte(0, 0), new PointCarte[0]) }, new PriseLue[0], 0);
             var carteLue = new CarteLue(2, new[] { new CelluleDeCarte(10, new PolygoneDeCarte[0], null, null, new VilleDeCarte[0], "marais", 7400), new CelluleDeCarte(20, new PolygoneDeCarte[0], null, null, new VilleDeCarte[0], null, 28900) }); int jugees = 0;
-            foreach (var mode in cinq)
+            foreach (var mode in modes)
             {
-                var lecture = new LectureDuMode(mode, servis, carteLue, terres, guerres); var echelle = lecture.Echelle; legende.Ecrire(mode, echelle, lecture.Message); if (mode == ModeDeCarte.Politique) { Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "la carte politique garde une légende"); continue; }
+                var lecture = new LectureDuMode(mode, servis, carteLue, terres, guerres, commerce: Forge.Pont.Tests.EuropeDeTest.CommerceEurope); var echelle = lecture.Echelle; legende.Ecrire(mode, echelle, lecture.Message); if (mode == ModeDeCarte.Politique) { Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "la carte politique garde une légende"); continue; }
                 Assert.That(legende.Cadre.gameObject.activeSelf, Is.True, mode + " sans légende"); Assert.That(legende.Titre.text, Is.EqualTo(mode.ToString())); Assert.That(legende.EchelleMontree, Is.Not.Null.And.SameAs(echelle)); Assert.That(legende.Etiquettes, Is.Not.Empty); Assert.That(legende.Tient(), Is.True, mode + " : " + string.Join(" | ", legende.Etiquettes.Select(e => e.text)));
                 Rect cadre = DefautsDeLEcran.Place(legende.Cadre), bande = DefautsDeLEcran.Place(legende.Bande); Assert.That(cadre.Overlaps(bande), Is.False, mode + " : la légende couvre les modes"); foreach (var r in new[] { cadre, bande }) Assert.That(r.xMin >= ecran.xMin && r.yMin >= ecran.yMin && r.xMax <= ecran.xMax && r.yMax <= ecran.yMax, Is.True, mode + " : " + r + " sort de " + ecran); jugees++;
             }
-            Assert.That(jugees, Is.EqualTo(4)); legende.Ecrire(ModeDeCarte.Relief, new EchelleDuMode(true, ReliefDesTerres.Paliers, "Une étiquette beaucoup trop longue", "Moyen", "Haut"), null); Assert.That(legende.Tient(), Is.False, "contre-épreuve : une étiquette trop longue passe");
+            Assert.That(jugees, Is.EqualTo(5)); legende.Ecrire(ModeDeCarte.Relief, new EchelleDuMode(true, ReliefDesTerres.Paliers, "Une étiquette beaucoup trop longue", "Moyen", "Haut"), null); Assert.That(legende.Tient(), Is.False, "contre-épreuve : une étiquette trop longue passe");
         }
         // Le bouton du mode en cours est tenu, et lui seul ; en changer ne bouge ni la vue, ni la caméra, ni la terre gardée.
         [Test] public void Le_mode_en_cours_est_tenu_et_en_changer_ne_bouge_ni_la_vue_ni_la_terre_gardee()
         {
             Preparer(); Jouer(); var sept = Terre(7, "Ville test"); cabinet.Garder(sept); cabinet.Afficher();
-            var calques = racine.GetComponent<CalquesCarte>(); var cinq = (ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte)); ModeDeCarte[] Tenus() => cinq.Where(m => calques.Legende.BoutonDu(m).Geste.Choisi).ToArray();
+            var calques = racine.GetComponent<CalquesCarte>(); var modes = (ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte)); ModeDeCarte[] Tenus() => modes.Where(m => calques.Legende.BoutonDu(m).Geste.Choisi).ToArray();
             Assert.That(Tenus(), Is.EqualTo(new[] { ModeDeCarte.Politique }), "le cabinet ne s'ouvre pas sur la carte politique");
             Vector2 centre = carte.Vue.Centre; float demi = carte.Vue.Demi; Vector3 place = camera.transform.position;
-            foreach (var mode in new[] { ModeDeCarte.Relief, ModeDeCarte.Guerres, ModeDeCarte.Vivres, ModeDeCarte.Population, ModeDeCarte.Politique, ModeDeCarte.Vivres })
+            foreach (var mode in new[] { ModeDeCarte.Relief, ModeDeCarte.Guerres, ModeDeCarte.Vivres, ModeDeCarte.Commerce, ModeDeCarte.Population, ModeDeCarte.Politique, ModeDeCarte.Vivres })
             {
                 calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); Peindre(calques); cabinet.Afficher();
                 Assert.That(calques.Mode, Is.EqualTo(mode)); Assert.That(Tenus(), Is.EqualTo(new[] { mode }), "un seul bouton tenu, celui du mode cliqué");
@@ -647,7 +647,7 @@ namespace Forge.Interface.Tests
             int appels = 0; partie = new LecturePartie(() => { appels++; porte.Wait(5000); return Lecture<MondeAvecMaisonLu>.Absent("lecture témoin"); }, _ => { appels++; return null; }, () => { appels++; return null; }, _ => { appels++; return null; }); cabinet.Partie = partie;
             var monde = Lecture<MondeAvecMaisonLu>.De(new MondeAvecMaisonLu(new MondeLu(1, new DateDuMonde(1400, 1), 0, new CelluleDuMonde[0]), null)); Poser(partie, "Monde", monde);
             var horlogeDeCarte = racine.GetComponent<HorlogeDeCarte>(); var lue = new HorlogeLue(7, new DateDuMonde(1400, 8), 2); Poser(horlogeDeCarte, "Lue", lue); var calques = racine.GetComponent<CalquesCarte>();
-            foreach (var mode in new[] { ModeDeCarte.Vivres, ModeDeCarte.Population, ModeDeCarte.Relief, ModeDeCarte.Guerres, ModeDeCarte.Politique }) { calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); }
+            foreach (var mode in new[] { ModeDeCarte.Vivres, ModeDeCarte.Population, ModeDeCarte.Relief, ModeDeCarte.Commerce, ModeDeCarte.Guerres, ModeDeCarte.Politique }) { calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); }
             Assert.That(appels == 0 && !partie.Occupee && ReferenceEquals(partie.Monde, monde) && !horlogeDeCarte.RequeteEnVol && ReferenceEquals(horlogeDeCarte.Lue, lue), Is.True, appels + " lecture(s), occupée " + partie.Occupee);
             _ = partie.Actualiser(); Assert.That(partie.Occupee, Is.True, "contre-épreuve : une lecture lancée occupe la partie"); porte.Set();
         }

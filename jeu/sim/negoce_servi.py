@@ -20,7 +20,7 @@ from sim.tresor_servi import DECIMALES, reglage
 
 COMMERCE = "commerce"
 _POUR_CENT = 100
-I_BALANCE, I_PEAGE, I_FOIRE, I_GRAIN = "Commerce/balance", "Commerce/peage", "Commerce/foire", "BarreDuPays/grain"
+I_BALANCE, I_PEAGE, I_FOIRE, I_GRAIN, I_GENS = "Commerce/balance", "Commerce/peage", "Commerce/foire", "BarreDuPays/grain", "ModesDeCarte/population"
 _ICONES_DES_SORTES = {
     "draps": "Matieres/drap", "epices": "Commerce/epices", "laine": "Matieres/laine", "metaux": "Matieres/fer", "sel": "Commerce/sel",
     "cuirs": "Matieres/cuir", "vin": "Commerce/vin", "poisson": "Commerce/poisson", "bois": "Matieres/bois", "betail": "Commerce/betail"}
@@ -133,14 +133,14 @@ def _foires(c, regles, previsions) -> dict:
         y_passent = [p for p in c.monde.negoce.passages.values() if cid in p.chemin]
         vendu = math.fsum(p.florins for p in y_passent) * regles.foires["ventes"]
         lignes = (compte("À ses gens, par mois", vendu), compte("Au trésor, par mois", -par_mois), ligne("Routes qui s'y arrêtent", _nombre(len(y_passent))))
-        rangees.append(rangee(f"foire:{cid}", nommer_la_place(c, cid), case(_dire_routes(len(y_passent)), SOURD), signe(-par_mois), icone=I_FOIRE,
+        rangees.append(rangee(f"foire:{cid}", nommer_la_place(c, cid), signe(vendu, I_GENS), signe(-par_mois), icone=I_FOIRE,
                               mene=vers(UNE_TERRE, cid), infobulle=bulle(f"Foire, {nommer_la_place(c, cid)}", *lignes),
                               gestes=[_foire(c, cid, False, "Fermer la foire à", "Cabinet/croix", *lignes, engage=True)]))
     prix = _negoce.prix_d_une_foire(c.lecture, c.maison, regles)
     for cid, (peages, au_bourg, gagnees) in previsions.foires.items():
         lignes = (compte("Péages, par mois", peages), compte("À ses gens, par mois", au_bourg), compte("Au trésor, par mois", -par_mois),
                   ligne("Routes gagnées", _nombre(gagnees), BON if gagnees else SOURD), ligne("Coûte", _monnaie.dire_florins(prix)))
-        rangees.append(rangee(f"ouvrir:{cid}", nommer_la_place(c, cid), signe(peages - par_mois), icone="Cabinet/bourg", ton=SOURD,
+        rangees.append(rangee(f"ouvrir:{cid}", nommer_la_place(c, cid), signe(au_bourg, I_GENS), signe(peages - par_mois), icone="Cabinet/bourg", ton=SOURD,
                               mene=vers(UNE_TERRE, cid), infobulle=bulle(f"Une foire, {nommer_la_place(c, cid)}", *lignes),
                               gestes=[_foire(c, cid, True, "Ouvrir une foire à", I_FOIRE, *lignes, libelle=_nombre(prix))]))
     return section("Foires", rangees, droite="florins par mois")
@@ -171,7 +171,7 @@ def _routes(c, routes) -> dict:
 
 
 def _routes_parties(c) -> dict:
-    rangees = [_rangee_d_une_route(c, f"partie:{courant.id}", courant, passage, case(f"par {_passe_par(c, passage)}", SOURD), ton=SOURD,
+    rangees = [_rangee_d_une_route(c, f"partie:{courant.id}", courant, passage, case(dire_le_trajet(courant), SOURD), ton=SOURD,
                                    lignes=[ligne("Vous évite depuis", dire_date(passage.change_le))])
                for courant, passage in routes_deplacees(c.monde, c.maison, _JOURS_D_UN_DEPART)[1]]
     return section("Celles qui vous évitent", rangees, droite="depuis un an")

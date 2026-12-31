@@ -89,12 +89,13 @@ def test_les_routes_du_pays_et_celles_qui_l_evitent(monde, lus):
     laisses = [_nombre(r["cases"][-1]["texte"]) for r in chez_moi.values()]
     assert laisses == sorted(laisses, reverse=True) and sum(laisses) == pytest.approx(N.recettes_du_mois(monde, SAVOIE), abs=len(laisses))
     assert not _rangees(page, "Celles qui vous évitent")
-    # Une route qui quitte le pays se lit là où elle passe désormais.
+    # Une route qui quitte le pays dit son trajet, et son infobulle par où elle passe désormais.
     partie = sorted(attendues)[0].removeprefix("route:")
     passage = monde.negoce.passages[partie]
     passage.pays, passage.avant, passage.change_le = (GENEVE,), (SAVOIE,), 0
     (evitee,) = _rangees(_page(monde, "commerce", lus), "Celles qui vous évitent").values()
-    assert evitee["cle"] == f"partie:{partie}" and "Genève" in evitee["cases"][0]["texte"]
+    assert evitee["cle"] == f"partie:{partie}" and " – " in evitee["cases"][0]["texte"]
+    assert (_bulle(evitee)["Traverse"], _bulle(evitee)["Vous évite depuis"]) == ("Comté de Genève", "1er janvier 1400")
 
 
 def test_une_place_de_marchands_garde_son_nom(monde, lus):
@@ -172,6 +173,14 @@ def test_une_terre_a_acheter_dit_le_prix_que_le_depot_retient(monde, lus):
     assert envoyee["nom"] == "Comté de Genève"
     (r,) = [r for cle, r in _rangees(_page(monde, "pays", lus, GENEVE), "Terres à acheter").items() if cle.endswith(GENEVE)]
     assert "attend déjà" in r["gestes"][0]["refus"]
+
+
+def test_une_terre_vendue_dit_la_dispute_qu_elle_ouvre(monde, lus):
+    page = _page(monde, "pays", lus, GENEVE)
+    (a_vendre,), (a_acheter,) = (_rangees(page, titre).values() for titre in ("Terres à lui vendre", "Terres à acheter"))
+    # Chambéry garde son bourg : le comte de Genève s'installerait à côté. Lui n'a plus rien une fois sa terre vendue.
+    assert [ligne["valeur"] for g in a_vendre["gestes"] for ligne in g["bulle"]["lignes"] if ligne["libelle"] == "Terre disputée avec"] == ["Comté de Genève"] * 2
+    assert "Terre disputée avec" not in _bulle(a_acheter)
 
 
 def _offrir(monde, tresor):

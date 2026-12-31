@@ -1,8 +1,8 @@
 // Les routes des marchands sur la carte (`RoutesDesMarchands`) : des rubans couchés sur le sol, dont la largeur se compte en pixels, de loin comme de près. Le maillage n'en
 // porte que le milieu : chaque sommet s'en écarte ici, le long de son travers, et se pose sur le sol dessiné. Une première passe tire l'encre du bord pour toutes les routes,
 // une seconde leur couleur par-dessus : là où deux routes se joignent, aucun bord ne coupe l'autre. En mer, la route est en tirets, assez longs pour se lire à toute distance.
-// Elles se peignent après le terrain et les noms imprimés sur lui, et avant les villes, les bourgs et les armées, qui passent devant elles. Une route se compte plus près de la
-// caméra qu'elle n'est, de `AVANCE_KM` : un versant qui monte à côté d'elle ne la coupe pas.
+// Elles se peignent après le terrain et ses frontières, et avant les noms, les villes et les armées, qui passent devant elles. Une route se compte plus près de la caméra
+// qu'elle n'est, de `AVANCE_KM` : un versant qui monte à côté d'elle ne la coupe pas.
 Shader "Forge/RouteMarchande"
 {
     Properties
@@ -14,7 +14,7 @@ Shader "Forge/RouteMarchande"
     }
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry-3" "IgnoreProjector" = "True" }
+        Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry-4" "IgnoreProjector" = "True" }
         Cull Off ZWrite Off ZTest LEqual Blend SrcAlpha OneMinusSrcAlpha
         HLSLINCLUDE
         #pragma target 4.5

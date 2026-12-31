@@ -47,6 +47,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "03-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03(Camera c) => Page(PagesDuPays.PAYS);
         [ScenarioDeCapture(GROUPE, "04-economie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.RESERVES);
         [ScenarioDeCapture(GROUPE, "04-tresor", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04b(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.TRESOR);
+        [ScenarioDeCapture(GROUPE, "04-commerce", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04c(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.COMMERCE);
+        [ScenarioDeCapture(GROUPE, "04-dettes", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04d(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.DETTES);
         [ScenarioDeCapture(GROUPE, "05-terres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P05(Camera c) => Page(PagesDuPays.TERRES, "Vos terres");
         [ScenarioDeCapture(GROUPE, "06-vassaux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P06(Camera c) => Page(PagesDuPays.TERRES, "Vos vassaux");
         [ScenarioDeCapture(GROUPE, "07-armees", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P07(Camera c) => Page(PagesDuPays.ARMEES);
@@ -173,6 +175,16 @@ namespace ForgeLocal3D.Captures
             // L'hommage prêté lie les deux pays, la carte et la page le disent ; le vassal entre alors dans les guerres de son suzerain.
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Suzerain?.Maison == adverse, () => "l'hommage prêté ne donne pas de suzerain : " + Etat().Suzerain); a.MoveNext();) yield return null;
             for (var p = Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES); p.MoveNext();) yield return p.Current;
+        }
+
+        // La carte des marchands autour du pays, à côté de sa page du commerce : les routes qui le paient y sont dorées.
+        [ScenarioDeCapture(GROUPE, "29-commerce-sur-la-carte", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator CommerceSurLaCarte(Camera camera)
+        {
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var calques = carte.GetComponent<CalquesCarte>(); while (cabinet.Ecran.Fenetre.Ouverte) { cabinet.Ecran.Fenetre.Fermer(); yield return null; }
+            Cliquer(calques.Legende.BoutonDu(ModeDeCarte.Commerce).Clic); if (!cabinet.Mener(Etat().Siege.Value)) throw Faux("la carte ne mène pas au siège du pays"); ScenarioAccueil.PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
+            for (var a = AttentesDeCapture.Jusqua(() => calques.Routes.Montrees && calques.Routes.Dessinees.chezVous > 0 && calques.Foires.Places.Count > 0, () => "aucune route ne paie le pays : " + calques.Dire(ModeDeCarte.Commerce).EnTexte); a.MoveNext();) yield return null;
+            for (var p = Page(PagesDuPays.ECONOMIE, PagesDuPays.COMMERCE); p.MoveNext();) yield return p.Current;
         }
         static string Avis(PageDePaix paix) => paix.Devis.Accepte + ", " + paix.Devis.Total.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " points, refus « " + paix.Devis.Refus + " »";
 

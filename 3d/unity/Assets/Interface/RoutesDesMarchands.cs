@@ -119,12 +119,12 @@ namespace Forge.Interface
         }
     }
 
-    // Les foires sur la carte du commerce : une petite plaque au-dessus de chacune, de la même taille à toute distance. Deux qui se toucheraient de loin n'en montrent qu'une, celle
-    // où passe le plus de marchandises. Un nom de la carte ne s'écrit pas dessus.
+    // Les foires sur la carte du commerce : une enseigne plantée sur chacune, de la même taille à toute distance, assez haute pour laisser voir la ville dessous. Deux qui se
+    // toucheraient de loin n'en montrent qu'une, celle où passe le plus de marchandises. Un nom de la carte ne s'écrit pas dessus.
     public sealed class SignesDesFoires
     {
-        public const string NOM = "Foire", ICONE = "Commerce/foire"; public const float COTE = 24, DESSIN = 18, AU_DESSUS = 9;
-        sealed class Signe { internal RectTransform Cadre; internal RawImage Icone; }
+        public const string NOM = "Foire", ICONE = "Commerce/foire"; public const float COTE = 24, DESSIN = 18, AU_DESSUS = 44, MAT = 3;
+        sealed class Signe { internal RectTransform Cadre, Mat; internal RawImage Icone; }
         readonly List<Signe> signes = new List<Signe>(); readonly List<PointCarte> foires = new List<PointCarte>(); readonly List<Rect> montrees = new List<Rect>();
         // Leurs places à la dernière image, en pixels de l'écran.
         public IReadOnlyList<Rect> Places => montrees;
@@ -140,7 +140,7 @@ namespace Forge.Interface
             {
                 if (!(carte.PositionSurLaCarte(foire, 0f) is Vector3 sol)) continue; Vector3 ici = camera.WorldToScreenPoint(carte.transform.TransformPoint(sol)); if (ici.z <= camera.nearClipPlane) continue;
                 var place = new Rect(Mathf.Round(ici.x - COTE * k / 2f), Mathf.Round(ici.y + AU_DESSUS * k), COTE * k, COTE * k); if (!ecran.Overlaps(place) || prises.Any(p => p.Overlaps(place))) continue;
-                Signe s = Prendre(toile, montrees.Count); s.Cadre.anchoredPosition = place.center - ecran.min; s.Cadre.sizeDelta = place.size; s.Icone.rectTransform.sizeDelta = new Vector2(DESSIN * k, DESSIN * k); montrees.Add(place); prises.Add(place);
+                Signe s = Prendre(toile, montrees.Count); s.Cadre.anchoredPosition = place.center - ecran.min; s.Cadre.sizeDelta = place.size; s.Icone.rectTransform.sizeDelta = new Vector2(DESSIN * k, DESSIN * k); s.Mat.sizeDelta = new Vector2(MAT * k, AU_DESSUS * k); montrees.Add(place); prises.Add(place);
             }
             for (int i = montrees.Count; i < signes.Count; i++) if (signes[i].Cadre.gameObject.activeSelf) signes[i].Cadre.gameObject.SetActive(false);
         }
@@ -149,6 +149,7 @@ namespace Forge.Interface
             if (i == signes.Count)
             {
                 var s = new Signe { Cadre = SocleInterface.Cadre(toile(), NOM, 0, 0, 0, 0) }; s.Cadre.anchorMin = s.Cadre.anchorMax = Vector2.zero; s.Cadre.pivot = Pieces.CENTRE; Pieces.Habiller(s.Cadre, Plaque.Infobulle).raycastTarget = false;
+                s.Mat = SocleInterface.Cadre(s.Cadre, "Mât", 0, 0, 0, 0); s.Mat.anchorMin = s.Mat.anchorMax = new Vector2(.5f, 0f); s.Mat.pivot = new Vector2(.5f, 1f); s.Mat.anchoredPosition = Vector2.zero; var bois = s.Mat.gameObject.AddComponent<Image>(); bois.color = SocleInterface.Couleur("bois-brule"); bois.raycastTarget = false;
                 s.Icone = SocleInterface.Icone(s.Cadre, ICONE, 0, 0, DESSIN); s.Icone.raycastTarget = false; s.Icone.rectTransform.anchorMin = s.Icone.rectTransform.anchorMax = s.Icone.rectTransform.pivot = Pieces.CENTRE; s.Icone.rectTransform.anchoredPosition = Vector2.zero; signes.Add(s);
             }
             if (!signes[i].Cadre.gameObject.activeSelf) signes[i].Cadre.gameObject.SetActive(true); return signes[i];

@@ -195,6 +195,15 @@ def _arrondi(florins) -> int:
     return int(round(florins / pas) * pas)
 
 
+def disputes_ouvertes(lecture, acheteur, cell_id, rangs) -> tuple:
+    """Les pays qui garderaient un lieu de la province à côté de l'acheteur, quand il n'y tenait rien : ces lieux vendus, chacun
+    des deux aurait contre l'autre la raison de guerre d'une terre disputée (`sim/raisons.py`)."""
+    tetes = {lieu.rang: lecture.tete(lieu.maitre) for lieu in lecture.monde.cells[cell_id].lieux if lieu.maitre is not None}
+    if acheteur in tetes.values():
+        return ()
+    return tuple(sorted({tete for rang, tete in tetes.items() if rang not in rangs}))
+
+
 def _estimer(revenu, annees, parts, bornes, gage, refus) -> Estimation:
     facteur = 1 + math.fsum(part for _nom, part in parts)
     if bornes is not None:

@@ -156,12 +156,12 @@ namespace Forge.Interface
     }
 
     // Ce qui traverse chaque terre servie (`/commerce`) en un mois, en milliers de florins de marchandises : des paliers fixes (`BORNES`), du papier d'une terre que les
-    // marchands évitent au vert sombre d'un grand carrefour, les mêmes d'une lecture à l'autre. Les routes elles-mêmes se dessinent par-dessus (`RoutesDesMarchands`).
+    // marchands évitent au cuivre sombre d'un grand carrefour, les mêmes d'une lecture à l'autre. Les routes elles-mêmes se dessinent par-dessus (`RoutesDesMarchands`).
     public sealed class CommerceDesTerres
     {
         public static readonly IReadOnlyList<double> BORNES = new[] { 2d, 5, 10, 20, 40 };
         public const double MILLE = 1000; public const string UNITE = "milliers de florins";
-        public static readonly Color CLAIRE = SocleInterface.Couleur("papier"), FONCEE = Color.Lerp(SocleInterface.Couleur("vert-de-gris"), SocleInterface.Couleur("encre"), .45f);
+        public static readonly Color CLAIRE = SocleInterface.Couleur("papier"), FONCEE = Color.Lerp(SocleInterface.Couleur("cuivre"), SocleInterface.Couleur("encre"), .35f); // un cuivre : ni le bleu de la mer, ni l'or des routes
         public static readonly IReadOnlyList<Color> PALIERS = EchelleDuMode.Pas(CLAIRE, FONCEE, BORNES.Count + 1);
         static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
         public CommerceLu Lu { get; }
@@ -496,8 +496,9 @@ namespace Forge.Interface
             float pres = carte.camera.nearClipPlane; if (toileDesEtiquettes != null) toileDesEtiquettes.planeDistance = pres * 1.5f;
             nombres.Clear(); villes.Clear(); capitales.Clear();
             // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
-            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
-            Foires.Poser(() => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes);
+            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); }
+            // Les foires passent avant les noms des pays : une seule lettre en ferait disparaître une.
+            Foires.Poser(() => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre?.ReserverLesNoms(carte.camera, etiquettes);
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
             int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_VILLE_PX * regard.Hauteur / ECRAN_DE_REFERENCE_PX)); float encre = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms;
             foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);
