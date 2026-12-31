@@ -182,8 +182,9 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   ne font rien une fois achevés ; un bâtiment posé se bâtit à la journée.
 - **décrire un calendrier complet.** La date dérivée ne dit que l'année et le
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
-- **s'allier.** Une maison lève, déclare, marche, assiège, se bat, monte à l'assaut, prend une
-  place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
+- **se marier ni se liguer.** Les pays s'estiment, s'allient et se défendent (« L'opinion et
+  les alliances »), mais aucun mariage ne les lie et aucune ligue n'en réunit
+  plusieurs contre un seul.
 - **vivre le temps qu'il fait.** Le service dit la neige et l'orage (« La saison
   et le temps qu'il fait »), mais ils ne gâtent ni une récolte ni une marche, et
   le sol d'un champ de bataille se tire à part.

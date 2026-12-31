@@ -169,8 +169,8 @@ namespace ForgeLocal3D.Captures
             var (_, cabinet, _) = ScenarioAccueil.Lire(); string adverse = cabinet.Paix.Adverse; for (var o = Ordonner(cabinet.Volet.Cadre, PageDePaix.PROPOSER); o.MoveNext();) yield return o.Current;
             // La paix part le lendemain, l'autre y répond le jour d'après, et sa réponse vaut le suivant.
             for (var p = Passer(3); p.MoveNext();) yield return p.Current;
-            for (var a = AttentesDeCapture.Jusqua(() => !Etat().Guerres.Any() && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : " + Etat().Guerres.Count() + " guerre"); a.MoveNext();) yield return null;
-            // L'hommage prêté lie les deux pays : la carte et la page le disent.
+            for (var a = AttentesDeCapture.Jusqua(() => Etat().GuerreAvec(adverse) == null && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : la guerre avec " + adverse + " dure"); a.MoveNext();) yield return null;
+            // L'hommage prêté lie les deux pays, la carte et la page le disent ; le vassal entre alors dans les guerres de son suzerain.
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Suzerain?.Maison == adverse, () => "l'hommage prêté ne donne pas de suzerain : " + Etat().Suzerain); a.MoveNext();) yield return null;
             for (var p = Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES); p.MoveNext();) yield return p.Current;
         }

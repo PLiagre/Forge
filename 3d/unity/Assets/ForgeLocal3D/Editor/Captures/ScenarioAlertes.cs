@@ -10,7 +10,7 @@ using static ForgeLocal3D.Captures.ScenarioInterface;
 namespace ForgeLocal3D.Captures
 {
     // Ce que le monde annonce à un pays en guerre, branché au vrai service et mené à la souris, en 1920 × 1080, avec l'IA (-forgeServiceIa) :
-    //   1 l'événement à trancher, ouvert de lui-même dès le pays pris, après les décisions plus pressées ; 2 tranché : les alertes en fanions, et ce que dit la plus grave ;
+    //   1 l'événement à trancher, ouvert de lui-même dès le pays pris, après les décisions plus pressées ; 2 tranché, la décision suivante remise à plus tard : les alertes en fanions, et ce que dit la plus grave ;
     //   3 un clic sur celle d'une terre : la carte y est, sa province ouverte ; 4 l'offre de paix, ouverte d'un clic ; 5 acceptée : la guerre finit.
     // Le pays n'est pas écrit : c'est le premier qu'une paix proposée et un événement attendent, cherché jour après jour à partir de JOUR. Un pas part de ce
     // que le précédent a laissé : le groupe se joue entier.
@@ -50,7 +50,7 @@ namespace ForgeLocal3D.Captures
         {
             var (_, cabinet, _) = ScenarioAccueil.Lire(); var x = Decision(EVENEMENT); var choix = x.Choix.Select(c => c.Geste).FirstOrDefault(g => g.Refus == null) ?? throw Faux("« " + x.Titre + " » n'offre aucun choix");
             for (var o = Ordonner(cabinet.Ecran.Fenetre.Cadre, choix.Nom); o.MoveNext();) yield return o.Current; for (var p = Passer(1); p.MoveNext();) yield return p.Current; var rangee = cabinet.Ecran.Alertes;
-            for (var a = AttentesDeCapture.Jusqua(() => Decision(EVENEMENT) == null && !cabinet.Ecran.Fenetre.Ouverte && rangee.Montrees.Count > 1 && rangee.Montrees.All(m => m.Sorte != EVENEMENT),
+            for (var a = AttentesDeCapture.Jusqua(() => Decision(EVENEMENT) == null && RienNEstOuvert(cabinet.Ecran.Fenetre, x.Cle) && rangee.Montrees.Count > 1 && rangee.Montrees.All(m => m.Sorte != EVENEMENT),
                 () => "« " + choix.Nom + " » ne tranche pas : les alertes sont " + string.Join(", ", rangee.Montrees.Select(m => m.Nom))); a.MoveNext();) yield return null;
             ScenarioAccueil.MontrerLInfobulle(cabinet, Fanion(cabinet, rangee.Montrees[0])); for (var f = Finir("les alertes"); f.MoveNext();) yield return f.Current;
         }
@@ -78,6 +78,9 @@ namespace ForgeLocal3D.Captures
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Treves.Count() > treves && Etat().Guerres.Count() < guerres.Length && Etat().Decisions?.De(offre) == null, () => "la paix acceptée ne finit pas la guerre"); a.MoveNext();) yield return null;
             for (var p = Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES); p.MoveNext();) yield return p.Current;
         }
+
+        // Vrai quand aucune décision n'est ouverte. Une décision tranchée laisse la suivante s'ouvrir d'elle-même : remise à plus tard, celle-ci attend parmi les alertes.
+        static bool RienNEstOuvert(FenetreAChoix fenetre, string tranchee) { if (fenetre.Ouverte && fenetre.Cle != tranchee) Cliquer(Bouton(fenetre.Cadre, FenetreAChoix.PLUS_TARD)); return !fenetre.Ouverte; }
 
         static RectTransform Fanion(CabinetDeCarte cabinet, AlerteLue a) => (RectTransform)cabinet.Ecran.Alertes.Cadre.Find(a.Nom) ?? throw Faux("l'alerte « " + a.Nom + " » n'a pas de fanion");
 
