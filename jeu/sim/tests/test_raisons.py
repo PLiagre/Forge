@@ -165,7 +165,7 @@ def test_table_de_1400_le_monde_s_ouvre_avec_ses_guerres_et_ses_treves(depart):
 def test_la_treve_de_france_et_d_angleterre_refuse_puis_expire(depart):
     monde = copy.deepcopy(depart)
     fin = monde.treves[0].fin
-    refus = "une trêve vous lie à cette maison jusqu'au jour 271 de 1426"
+    refus = "une trêve vous lie à cette maison jusqu'au 28 septembre 1426"
     assert _illisible(refus) is None
     for maison, cible in ((FRANCE, ANGLETERRE), (ANGLETERRE, FRANCE), (BAR, ANGLETERRE)):
         assert _refus(monde, maison, cible) == refus

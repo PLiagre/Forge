@@ -22,6 +22,7 @@ from types import SimpleNamespace
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.model import _NoBadSpatialField
+from sim.raisons import PAS_SUR_VOS_TERRES
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "peste.toml"
 ROUTE, COMMERCE, CONVOI, ARMEE = "route", "commerce", "convoi", "armee"
@@ -360,7 +361,7 @@ def verifier_fermeture(monde, maison, cell_id, fermee) -> str | None:
         return f"cellule absente : {cell_id!r}"
     bourg = next((l for l in monde.cells[cell_id].lieux if l.rang == 0), None)
     if getattr(bourg, "maitre", None) != maison:
-        return f"ce lieu n'est pas à toi : {getattr(bourg, 'maitre', None)}"
+        return PAS_SUR_VOS_TERRES
     if cell_id in provinces_fermees(monde):
         return "la province est déjà fermée" if fermee else None
     if not fermee:

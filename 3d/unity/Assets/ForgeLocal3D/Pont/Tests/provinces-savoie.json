@@ -12,62 +12,14 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "il manque 2,1 t de grain à votre grenier",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": null,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "bati",
-    "jours": null,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": null,
-    "travail_fourni": 400,
-    "travail_requis": 400
-   },
-   {
-    "cout_kg": null,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "commande",
-    "jours": null,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": null,
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": null,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -79,12 +31,354 @@
      }
     ],
     "etat": "chantier",
+    "florins": null,
+    "groupe": null,
     "jours": null,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": null,
-    "travail_fourni": 140,
-    "travail_requis": 600
+    "travail_fourni": 160,
+    "travail_requis": 600,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "commande",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 637,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "il manque 2,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 981,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "il manque 5,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 836,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "il manque 4,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 1376,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "il manque 17,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 638,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 688,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 490,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "il manque 6,9 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 395,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "il manque 3,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "il manque 8,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 385.255405,
+     "florins_par_an": 12920.43615,
+     "marche": "Berne"
+    }
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": 7500,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2157,
+    "groupe": "specialite",
+    "jours": 84,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": "il manque 7,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 349.258613,
+     "florins_par_an": 11713.2,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1962,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "il manque 6,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 246.882931,
+     "florins_par_an": 8279.793379,
+     "marche": "Milan"
+    }
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "il manque 10,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 436.573266,
+     "florins_par_an": 14641.5,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2747,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "il manque 11,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 509.335477,
+     "florins_par_an": 17081.75,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3143,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "il faut une halle aux marchands et un bourg de 10 000 habitants",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10433,
@@ -100,8 +394,8 @@
    "preleve_par_jour_kg": 4432.010601,
    "recolte_par_jour_kg": 82992.900565,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.179473,
-   "reserve_kg": 15899166.286737
+   "reserve_jours": 217.180293,
+   "reserve_kg": 15899226.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -110,7 +404,7 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.685913
+    "reserve_jours": 220.693232
    },
    {
     "habitants": 10835,
@@ -288,6 +582,10 @@
    "recolte": -0.05,
    "refus": null
   },
+  "places": {
+   "prises": 3,
+   "toutes": 6
+  },
   "seigneur": {
    "id": "grande-12",
    "nom": "Savoie",
@@ -311,62 +609,14 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "il manque 2,1 t de grain à votre grenier",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": null,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "bati",
-    "jours": null,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": null,
-    "travail_fourni": 400,
-    "travail_requis": 400
-   },
-   {
-    "cout_kg": null,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "commande",
-    "jours": null,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": null,
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": null,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -378,12 +628,354 @@
      }
     ],
     "etat": "chantier",
+    "florins": null,
+    "groupe": null,
     "jours": null,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": null,
-    "travail_fourni": 140,
-    "travail_requis": 600
+    "travail_fourni": 160,
+    "travail_requis": 600,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "commande",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 637,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "il manque 2,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 981,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "il manque 5,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 836,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "il manque 4,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 1376,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "il manque 17,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 638,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 688,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 490,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "il manque 6,9 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 395,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "il manque 3,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "il manque 8,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 385.255405,
+     "florins_par_an": 12920.43615,
+     "marche": "Berne"
+    }
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": 7500,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2157,
+    "groupe": "specialite",
+    "jours": 84,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": "il manque 7,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 349.258613,
+     "florins_par_an": 11713.2,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1962,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "il manque 6,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 246.882931,
+     "florins_par_an": 8279.793379,
+     "marche": "Milan"
+    }
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "il manque 10,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 436.573266,
+     "florins_par_an": 14641.5,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2747,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "il manque 11,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 509.335477,
+     "florins_par_an": 17081.75,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3143,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "il faut une halle aux marchands et un bourg de 10 000 habitants",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10433,
@@ -399,8 +991,8 @@
    "preleve_par_jour_kg": 4630.46578,
    "recolte_par_jour_kg": 86960.003354,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.179473,
-   "reserve_kg": 15899166.286737
+   "reserve_jours": 217.180293,
+   "reserve_kg": 15899226.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -409,7 +1001,7 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.685913
+    "reserve_jours": 220.693232
    },
    {
     "habitants": 10835,
@@ -578,6 +1170,10 @@
   ],
   "nom": "Chambéry",
   "peste": null,
+  "places": {
+   "prises": 3,
+   "toutes": 6
+  },
   "seigneur": {
    "id": "grande-12",
    "nom": "Savoie",
@@ -601,62 +1197,14 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "il manque 2,1 t de grain à votre grenier",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": null,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "bati",
-    "jours": null,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": null,
-    "travail_fourni": 400,
-    "travail_requis": 400
-   },
-   {
-    "cout_kg": null,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "commande",
-    "jours": null,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": null,
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": null,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -668,12 +1216,354 @@
      }
     ],
     "etat": "chantier",
+    "florins": null,
+    "groupe": null,
     "jours": null,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": null,
-    "travail_fourni": 140,
-    "travail_requis": 600
+    "travail_fourni": 160,
+    "travail_requis": 600,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "commande",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 637,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "il manque 2,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 981,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "il manque 5,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 836,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "il manque 4,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 1376,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "il manque 17,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 638,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 688,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 490,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "il manque 6,9 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 395,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "il manque 3,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "il manque 8,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 385.255405,
+     "florins_par_an": 12920.43615,
+     "marche": "Berne"
+    }
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": 7500,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2157,
+    "groupe": "specialite",
+    "jours": 84,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": "il manque 7,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 349.258613,
+     "florins_par_an": 11713.2,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1962,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "il manque 6,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 246.882931,
+     "florins_par_an": 8279.793379,
+     "marche": "Milan"
+    }
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2452,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "il manque 10,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 436.573266,
+     "florins_par_an": 14641.5,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2747,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "il manque 11,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": {
+     "au_tresor": 509.335477,
+     "florins_par_an": 17081.75,
+     "marche": "Genève"
+    }
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3143,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "il faut une halle aux marchands et un bourg de 10 000 habitants",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10433,
@@ -689,8 +1579,8 @@
    "preleve_par_jour_kg": 4432.010601,
    "recolte_par_jour_kg": 82992.900565,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.179473,
-   "reserve_kg": 15899166.286737
+   "reserve_jours": 217.180293,
+   "reserve_kg": 15899226.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -699,7 +1589,7 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.685913
+    "reserve_jours": 220.693232
    },
    {
     "habitants": 10835,
@@ -891,6 +1781,10 @@
    "recolte": -0.05,
    "refus": null
   },
+  "places": {
+   "prises": 3,
+   "toutes": 6
+  },
   "seigneur": {
    "id": "grande-12",
    "nom": "Savoie",
@@ -914,62 +1808,14 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": "ce bourg n'est pas à vous",
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 1200,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "absent",
-    "jours": 20,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 2700,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "absent",
-    "jours": 30,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": 1800,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -981,12 +1827,334 @@
      }
     ],
     "etat": "absent",
+    "florins": 905,
+    "groupe": null,
     "jours": 30,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": "ce bourg n'est pas à vous",
     "travail_fourni": null,
-    "travail_requis": null
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2700,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "florins": 2075,
+    "groupe": null,
+    "jours": 30,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 1200,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 600,
+    "groupe": null,
+    "jours": 20,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1613,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 2400,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 1900,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 3150,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 1525,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 1575,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 1200,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 750,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 6001,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": 7500,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 5351,
+    "groupe": "specialite",
+    "jours": 84,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 4801,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 6001,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 6651,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 7401,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10322,
@@ -1064,6 +2232,10 @@
   "modificateurs": [],
   "nom": "Paris",
   "peste": null,
+  "places": {
+   "prises": 0,
+   "toutes": 5
+  },
   "seigneur": {
    "id": "grande-3",
    "nom": "Valois",
@@ -1087,62 +2259,14 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": "ce bourg n'est pas à vous",
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 1200,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "absent",
-    "jours": 20,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 2700,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "absent",
-    "jours": 30,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": "ce bourg n'est pas à vous",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": 1800,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -1154,12 +2278,334 @@
      }
     ],
     "etat": "absent",
+    "florins": 634,
+    "groupe": null,
     "jours": 30,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": "ce bourg n'est pas à vous",
     "travail_fourni": null,
-    "travail_requis": null
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2700,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "florins": 1443,
+    "groupe": null,
+    "jours": 30,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 1200,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 419,
+    "groupe": null,
+    "jours": 20,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1116,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 1677,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 1358,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 2246,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 1073,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 1123,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 839,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 569,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 4193,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": 7500,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3724,
+    "groupe": "specialite",
+    "jours": 84,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3354,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 4193,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 4662,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 5232,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10422,
@@ -1282,6 +2728,10 @@
    "recolte": -0.05,
    "refus": "ce bourg n'est pas à vous"
   },
+  "places": {
+   "prises": 0,
+   "toutes": 5
+  },
   "seigneur": {
    "id": "plausible-10422-0",
    "nom": "Seigneur de Montélimar",
@@ -1296,56 +2746,7 @@
   "amelioration": null,
   "batiments": [
    {
-    "cout_kg": null,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": null,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": null,
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": null,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "bati",
-    "jours": null,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": null,
-    "travail_fourni": 400,
-    "travail_requis": 400
-   },
-   {
-    "cout_kg": null,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "absent",
-    "jours": null,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": null,
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": null,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -1357,12 +2758,334 @@
      }
     ],
     "etat": "chantier",
+    "florins": null,
+    "groupe": null,
     "jours": null,
     "nature": "moulin",
     "nom": "Moulin",
     "refus": null,
-    "travail_fourni": 140,
-    "travail_requis": 600
+    "travail_fourni": 160,
+    "travail_requis": 600,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": null,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": null,
+    "groupe": null,
+    "jours": null,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": null,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": null,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": null,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": null,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": null,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": null,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10433,
@@ -1378,8 +3101,8 @@
    "preleve_par_jour_kg": 4630.46578,
    "recolte_par_jour_kg": 86960.003354,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.179473,
-   "reserve_kg": 15899166.286737
+   "reserve_jours": 217.180293,
+   "reserve_kg": 15899226.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -1388,7 +3111,7 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.685913
+    "reserve_jours": 220.693232
    },
    {
     "habitants": 10835,
@@ -1557,6 +3280,10 @@
   ],
   "nom": "Chambéry",
   "peste": null,
+  "places": {
+   "prises": 2,
+   "toutes": 6
+  },
   "seigneur": {
    "id": "grande-12",
    "nom": "Savoie",
@@ -1580,62 +3307,14 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
-   "refus": "ce bourg est à votre vassal : lui seul y commande",
+   "places": 1,
+   "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
   },
   "batiments": [
    {
-    "cout_kg": 2400,
-    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
-    "effets": [],
-    "etat": "absent",
-    "jours": 32,
-    "nature": "caserne",
-    "nom": "Caserne",
-    "refus": "ce bourg est à votre vassal : lui seul y commande",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 1200,
-    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
-    "effets": [
-     {
-      "grandeur": "departs",
-      "grandeur_nom": "Départs",
-      "nom": "Grange",
-      "valeur": -0.25
-     }
-    ],
-    "etat": "absent",
-    "jours": 20,
-    "nature": "grange",
-    "nom": "Grange",
-    "refus": "ce bourg est à votre vassal : lui seul y commande",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
-    "cout_kg": 2700,
-    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
-    "effets": [
-     {
-      "grandeur": "commerce",
-      "grandeur_nom": "Commerce",
-      "nom": "Marché",
-      "valeur": 0.2
-     }
-    ],
-    "etat": "absent",
-    "jours": 30,
-    "nature": "marche",
-    "nom": "Marché",
-    "refus": "ce bourg est à votre vassal : lui seul y commande",
-    "travail_fourni": null,
-    "travail_requis": null
-   },
-   {
+    "bien": null,
     "cout_kg": 1800,
     "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
     "effets": [
@@ -1647,12 +3326,338 @@
      }
     ],
     "etat": "absent",
+    "florins": 356,
+    "groupe": null,
     "jours": 30,
     "nature": "moulin",
     "nom": "Moulin",
-    "refus": "ce bourg est à votre vassal : lui seul y commande",
+    "refus": "il manque 1,5 t de grain à votre grenier",
     "travail_fourni": null,
-    "travail_requis": null
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2700,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "florins": 794,
+    "groupe": null,
+    "jours": 30,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": "il manque 2,4 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 1200,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 234,
+    "groupe": null,
+    "jours": 20,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": "il manque 900 kg de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "florins": 606,
+    "groupe": null,
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "il manque 2,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 6000,
+    "dit": "ses marchands vendent plus au loin, sur chaque route qui part de son bourg",
+    "effets": [
+     {
+      "grandeur": "ventes",
+      "grandeur_nom": "Ventes au loin",
+      "nom": "Halle aux marchands",
+      "valeur": 0.15
+     }
+    ],
+    "etat": "absent",
+    "florins": 936,
+    "groupe": null,
+    "jours": 58,
+    "nature": "halle",
+    "nom": "Halle aux marchands",
+    "refus": "il manque 5,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 4500,
+    "dit": "un châtelain lève et compte les revenus du prince dans chaque lieu",
+    "effets": [
+     {
+      "grandeur": "impot",
+      "grandeur_nom": "Impôt",
+      "nom": "Châtellenie",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 802,
+    "groupe": null,
+    "jours": 60,
+    "nature": "chatellenie",
+    "nom": "Châtellenie",
+    "refus": "il manque 4,2 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 18000,
+    "dit": "un château et des tours neuves : la place assiégée tient plus longtemps",
+    "effets": [
+     {
+      "grandeur": "siege",
+      "grandeur_nom": "Tenue d'un siège",
+      "nom": "Forteresse",
+      "valeur": 0.3
+     }
+    ],
+    "etat": "absent",
+    "florins": 1320,
+    "groupe": null,
+    "jours": 120,
+    "nature": "forteresse",
+    "nom": "Forteresse",
+    "refus": "il manque 17,7 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "soigne les pauvres et les malades : moins de gens meurent",
+    "effets": [
+     {
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire",
+      "nom": "Hôtel-Dieu",
+      "valeur": -0.05
+     }
+    ],
+    "etat": "absent",
+    "florins": 610,
+    "groupe": null,
+    "jours": 72,
+    "nature": "hotel_dieu",
+    "nom": "Hôtel-Dieu",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 5400,
+    "dit": "garde arcs, piques et armures : plus d'hommes à lever dans la province",
+    "effets": [
+     {
+      "grandeur": "levee",
+      "grandeur_nom": "Levée",
+      "nom": "Arsenal",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "florins": 660,
+    "groupe": null,
+    "jours": 60,
+    "nature": "arsenal",
+    "nom": "Arsenal",
+    "refus": "il manque 5,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 7200,
+    "dit": "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Canal d'arrosage",
+      "valeur": 0.08
+     }
+    ],
+    "etat": "absent",
+    "florins": 468,
+    "groupe": null,
+    "jours": 80,
+    "nature": "canal",
+    "nom": "Canal d'arrosage",
+    "refus": "il manque 6,9 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": null,
+    "cout_kg": 3600,
+    "dit": "loge les marchands au passage : traverser la province leur coûte moins",
+    "effets": [
+     {
+      "grandeur": "voyage",
+      "grandeur_nom": "Journées de route",
+      "nom": "Hospice de col",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "florins": 384,
+    "groupe": null,
+    "jours": 60,
+    "nature": "hospice",
+    "nom": "Hospice de col",
+    "refus": "il manque 3,3 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Vin",
+    "cout_kg": 9000,
+    "dit": "des vignobles et des pressoirs : le vin de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2341,
+    "groupe": "specialite",
+    "jours": 86,
+    "nature": "vignoble",
+    "nom": "Vignoble",
+    "refus": "une seule spécialité par province ; alpage : déjà en place",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Fromages",
+    "cout_kg": null,
+    "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
+    "effets": [],
+    "etat": "bati",
+    "florins": null,
+    "groupe": "specialite",
+    "jours": null,
+    "nature": "alpage",
+    "nom": "Alpage",
+    "refus": null,
+    "travail_fourni": 2500,
+    "travail_requis": 2500,
+    "vente": {
+     "au_tresor": 76.129107,
+     "florins_par_an": 10212.666782,
+     "marche": "Lyon"
+    }
+   },
+   {
+    "bien": "Laine",
+    "cout_kg": 6600,
+    "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 1873,
+    "groupe": "specialite",
+    "jours": 74,
+    "nature": "bergerie",
+    "nom": "Bergerie",
+    "refus": "une seule spécialité par province ; alpage : déjà en place",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Sel",
+    "cout_kg": 10500,
+    "dit": "des bassins ou des chaudières à sel : le sel de la province part au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2341,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "saline",
+    "nom": "Saline",
+    "refus": "une seule spécialité par province ; alpage : déjà en place",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Métaux",
+    "cout_kg": 12000,
+    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 2625,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "mine",
+    "nom": "Mine",
+    "refus": "une seule spécialité par province ; alpage : déjà en place",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
+   },
+   {
+    "bien": "Draps",
+    "cout_kg": 12000,
+    "dit": "des métiers, des foulons et des teinturiers : les draps de la province partent au loin",
+    "effets": [],
+    "etat": "absent",
+    "florins": 3009,
+    "groupe": "specialite",
+    "jours": 100,
+    "nature": "draperie",
+    "nom": "Draperie",
+    "refus": "une seule spécialité par province ; alpage : déjà en place",
+    "travail_fourni": null,
+    "travail_requis": null,
+    "vente": null
    }
   ],
   "cell_id": 10434,
@@ -1668,8 +3673,8 @@
    "preleve_par_jour_kg": 4254.835697,
    "recolte_par_jour_kg": 85096.713949,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 189.187503,
-   "reserve_kg": 13058478.241054
+   "reserve_jours": 189.187547,
+   "reserve_kg": 13058481.241054
   },
   "habitants": 92032,
   "lieux": [
@@ -1678,7 +3683,7 @@
     "maitre": "plausible-10434-0",
     "nom": "Bourg-en-Bresse",
     "rang": 0,
-    "reserve_jours": 2.8e-05
+    "reserve_jours": 0.000374
    },
    {
     "habitants": 11496,
@@ -1734,6 +3739,10 @@
   "modificateurs": [],
   "nom": "Bourg-en-Bresse",
   "peste": null,
+  "places": {
+   "prises": 1,
+   "toutes": 5
+  },
   "seigneur": {
    "id": "plausible-10434-0",
    "nom": "Seigneur de Bourg-en-Bresse",

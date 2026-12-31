@@ -20,7 +20,7 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Bandeau (`BandeauDuMonde`) | en haut, 44 de haut | l’écu et le nom du pays, puis le trésor, le grain, les hommes, les habitants, la concorde, le renom et les points, chacun avec sa tendance |
 | Bloc du temps (`BlocDuTemps`) | en haut à droite, 536 × 80 | la date, la saison, le temps qu’il fait, la température ; la pause et les vitesses ; la frise de l’année, ses douze mois, le jour courant et les échéances |
 | Alertes (`RangeeDAlertes`) | sous le bandeau, au milieu | un fanion par sorte de danger, de la plus grave à la moins grave, avec son compte ; dessous, quelques secondes, ce qui vient d’arriver |
-| Rail (`Volet`) | bord gauche, 46 de large | une icône par page : pays, économie, terres, armées, diplomatie, chantiers, chronique (F1 à F7) |
+| Rail (`Volet`) | bord gauche, 46 de large | une icône par page : pays, économie, terres, armées, diplomatie, chantiers, chronique, missions (F1 à F8) |
 | Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, la province choisie ou un autre pays ; ses onglets sous son titre |
 | Affaires en cours (`ListeDesAffaires`) | à droite, 278 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
@@ -33,7 +33,9 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 
 **Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’ivoire, car l’or y dit le liseré du Saint-Empire. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait d’or bordé d’encre, lisible sur la neige comme sur le pavé, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
 
-**Une province** tient dans le volet sur une seule page, sans onglet, et sans défiler à 1920 × 1080 quand on y joue. En tête, une vue de son bourg prise dans la carte elle-même, à la saison du jour, avec ses armes et la maison qui la tient. Puis ses chiffres en une rangée d’icônes, ses lieux en petites cartes (ce qui y est bâti, son nom, ses habitants, sa réserve, les armes de son maître s’il est d’un autre pays), ses bâtiments en cases, son grain en deux barres, ce qui la modifie en petites icônes. Un lieu survolé ou choisi dans le volet s’entoure sur la carte, et l’inverse.
+**Une province** tient dans le volet sur une seule page, sans onglet, et sans défiler à 1920 × 1080 quand on y joue. En tête, une vue de son bourg prise dans la carte elle-même, à la saison du jour, avec ses armes et la maison qui la tient. Puis ses chiffres en une rangée d’icônes, ses lieux en petites cartes (ce qui y est bâti, son nom, ses habitants, sa réserve, les armes de son maître s’il est d’un autre pays), ses bâtiments en cases, une par place qu’elle a, son grain en deux barres, ce qui la modifie en petites icônes. La première place libre s’appelle « Bâtir » : ce qu’on peut y mettre prend alors le bas de la page, une ligne par bâtiment avec ce qu’il coûte, et les spécialités à part, avec le marché où elles iraient et ce qu’elles rapporteraient au trésor. Un lieu survolé ou choisi dans le volet s’entoure sur la carte, et l’inverse.
+
+**Les missions** tiennent dans le volet en un seul arbre, à lire de haut en bas : une icône par mission, un trait vers celles qui la suivent, un petit rail qui dit où elle en est. Accomplie, elle est cernée d’or ; prête, un clic la prend ; fermée, elle s’éteint. Son infobulle dit chaque but avec sa mesure, puis ce qu’elle donne. Une mission prête se signale par un fanion de bonne nouvelle, jamais par une fenêtre.
 
 **Un autre pays** s’ouvre dans le même volet, sous ses armes : ce qu’il pense du joueur et pourquoi, ce qu’on peut lui demander ou lui faire, ses forces, ses liens. Son nom y mène partout où il est écrit. **Une décision** dit d’une ligne ce qui se passe, combien de jours il reste, puis chaque réponse avec ce qu’elle change en icônes et en nombres ; aucune n’est choisie d’avance, et une réponse impossible reste là, éteinte, avec sa raison.
 
@@ -149,7 +151,7 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
 - **Le papier est à l’encre.** Un dessin a un trait franc et un lavis d’ombre, jamais un aplat gris ; il laisse la place aux noms et aux villes. Un trait sombre posé sur le papier est opaque : à demi transparent, il devient gris.
 - **Ce que le joueur choisit passe par-dessus le dessin.** Le contour de la terre choisie, le cercle d’un lieu, la bande du pays désigné et la clarté du survol couvrent les montagnes et les bois de la feuille ; une frontière s’y devine, sans les rayer.
-- **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays.
+- **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays. Ce qu’une province a de particulier se dessine au pied de son bourg, à l’est de la ville : sa vigne, ses fromages, ses moutons, son sel, sa mine ou ses draps, puis sa forteresse. Le dessin s’efface plutôt que de couvrir un nom ou une ville.
 - **Les cinq autres modes** (relief, population, vivres, commerce, guerres) posent leur teinte sur la même terre et le même papier. Le mode du commerce y trace les routes des marchands, d’autant plus larges qu’elles portent plus, à l’or quand elles passent chez le joueur, et une tente là où se tient une foire ; les noms s’écrivent par-dessus.
 - **Avant la carte, une feuille.** Le temps que la carte se lise, l’écran montre une feuille de parchemin, ses rhumbs, une rose des vents qui cherche le nord et une ligne qui dit ce qu’on attend, jamais un fond nu ; elle s’efface quand la terre est coloriée. Au retour de la ville, la carte se rouvre là où le joueur l’avait laissée.
 
@@ -179,6 +181,12 @@ Dessinées pour le jeu, une par idée : une silhouette pleine, éclairée d’en
 ## Interdits
 
 Tableur à cellules vides, fenêtres génériques empilées, mode d’emploi à l’écran, néon, dorure partout, texture sous un petit texte, couleur seule pour distinguer un état, portrait fictif présenté comme historique, nombre remplacé par zéro quand la donnée manque. Crânes, aigles bicéphales, comètes, marteaux ou épées en emblème, lettrages qui imitent le logo d’une licence ; pointes, chaînes et rivets autour de chaque commande ; noir pur ; rouge à tout faire ; sang, flammes ou fumées animées ; tout fichier, police ou motif d’une licence tierce.
+
+## Juger un écran
+
+- **La galerie** (`GalerieDuCabinet.Photographier`) photographie les pièces et les volets sur un fond de carte, sans service : elle montre une matière, un état, un texte trop long.
+- **La relecture** (`RelectureDuMonde.Relire`) relit et dessine ce qu’un monde qui a vécu répond, jour après jour, et compte ce qui n’y tient pas : une réponse que l’écran refuse, un texte coupé, une raison tue au joueur. Ses réponses viennent de `jeu/joueur_au_hasard.py --reponses`, un joueur qui fait au hasard ce que les pages offrent. Une page neuve passe par là avant d’être livrée : les réponses figées des tests ne disent que ce qu’on y a mis.
+- **Le build joué** a le dernier mot : un texte y est un peu plus large que sur une capture, et un clic y répond ou non.
 
 ## Références du corpus
 

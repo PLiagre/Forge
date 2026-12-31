@@ -275,7 +275,7 @@ def test_elle_se_rouvre_seule_quand_la_peste_s_en_va(monde):
 
 
 @pytest.mark.parametrize("change, raison", [
-    ({"maison": "x"}, "maison inconnue"), ({"cell": 1}, "cellule absente"), ({"maison": "grande-3"}, "ce lieu n'est pas à toi"),
+    ({"maison": "x"}, "maison inconnue"), ({"cell": 1}, "cellule absente"), ({"maison": "grande-3"}, "pas sur vos terres"),
     ({"fermee": 1}, "vrai ou faux"), ({"fermee": False}, "déjà ouverte"), ({"foyers": 3}, "champ inconnu : foyers"),
 ])
 def test_un_geste_impossible_est_refuse_sans_rien_changer(monde, change, raison):

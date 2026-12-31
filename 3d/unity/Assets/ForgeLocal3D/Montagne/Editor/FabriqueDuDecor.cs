@@ -13,7 +13,7 @@ namespace Forge.Montagne
     public static class FabriqueDuDecor
     {
         const string DOSSIER = "Assets/ForgeLocal3D/Pont/Resources/Forge/", DECOR = DOSSIER + "DecorDeCarte.asset", ARBRES = DOSSIER + "arbres-de-carte.png", LUMIERES = DOSSIER + "arbres-de-carte-lumiere.png",
-            ENCRES = DOSSIER + "encres-de-carte.png", VILLES = DOSSIER + "villes-de-carte.png", ORNEMENTS = DOSSIER + "ornements-de-carte.png", FICHE_DES_ENCRES = FabriqueDeMontagne.RACINE + "Modeles/encres-de-carte.json";
+            ENCRES = DOSSIER + "encres-de-carte.png", VILLES = DOSSIER + "villes-de-carte.png", ORNEMENTS = DOSSIER + "ornements-de-carte.png", TERROIRS = DOSSIER + "terroirs-de-carte.png", FICHE_DES_ENCRES = FabriqueDeMontagne.RACINE + "Modeles/encres-de-carte.json";
         const string FICHE = FabriqueDeMontagne.RACINE + "Modeles/arbres-de-carte.json";
         [Serializable] class Fiche { public int cote, colonnes, rangees; public float[] elevations; public float soleil, ciel; public Forme[] silhouettes; }
         [Serializable] class Forme { public string essence; public bool nue; public int @case; public float milieu, demi; }
@@ -45,7 +45,7 @@ namespace Forge.Montagne
         }
         static void Dessiner(DecorDeCarte decor)
         {
-            FicheDesEncres f = JsonUtility.FromJson<FicheDesEncres>(File.ReadAllText(FICHE_DES_ENCRES)); decor.encres = Importer(ENCRES, false); decor.villes = Importer(VILLES, true); decor.ornements = Importer(ORNEMENTS, true);
+            FicheDesEncres f = JsonUtility.FromJson<FicheDesEncres>(File.ReadAllText(FICHE_DES_ENCRES)); decor.encres = Importer(ENCRES, false); decor.villes = Importer(VILLES, true); decor.ornements = Importer(ORNEMENTS, true); Importer(TERROIRS, true);
             decor.colonnesDesEncres = f.encres.colonnes; decor.rangeesDesEncres = f.encres.rangees; decor.pied = f.encres.pied / (float)f.encres.@case; decor.sortes = f.encres.dessins;
             decor.colonnesDesVilles = f.villes.colonnes; decor.rangeesDesVilles = f.villes.rangees; decor.variantes = f.villes.variantes; decor.facons = f.villes.facons;
         }

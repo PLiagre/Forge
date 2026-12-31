@@ -140,5 +140,18 @@
    "serpent",
    "baleine"
   ]
+ },
+ "terroirs": {
+  "case": 256,
+  "pied": 26,
+  "dessins": [
+   "vignoble",
+   "alpage",
+   "bergerie",
+   "saline",
+   "mine",
+   "draperie",
+   "forteresse"
+  ]
  }
 }

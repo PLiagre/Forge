@@ -33,6 +33,7 @@ CIBLES = {
     "page_bandeau": f"/page?maison={SAVOIE}&nom=bandeau",
     "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
     "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
+    "page_missions": f"/page?maison={SAVOIE}&nom=missions",
 }
 
 

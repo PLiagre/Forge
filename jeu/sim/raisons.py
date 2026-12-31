@@ -42,6 +42,8 @@ REGLE_PLACE_PERDUE = "place_perdue"
 REGLE_TERRE_DISPUTEE = "terre_disputee"
 _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
+# Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.
+PAS_SUR_VOS_TERRES = "pas sur vos terres : ce bourg a un autre maître"
 
 
 class GuerreInvalide(ValueError):
@@ -312,6 +314,14 @@ def tete_du_pays(par_id, maison) -> str:
     """La première seigneurie de la chaîne du registre, sinon sa racine : une terre de départ est son
     propre pays, comme dans `sim.pays_servis`."""
     return _tete(par_id, lignee_du_registre(par_id, maison))
+
+
+def gouverne(monde, maison, cell_id, par_id=None) -> bool:
+    """Vrai si cette maison commande la province : elle en tient le bourg, ou son vassal, elle étant à la tête du pays."""
+    maitre = next((lieu.maitre for lieu in monde.cells[cell_id].lieux if lieu.rang == 0), None)
+    if maitre is None or maison is None:
+        return False
+    return maitre == maison or tete_du_pays(index_des_maisons(monde) if par_id is None else par_id, maitre) == maison
 
 
 def camps(guerre) -> tuple:

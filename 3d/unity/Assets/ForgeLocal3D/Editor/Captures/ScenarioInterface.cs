@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace ForgeLocal3D.Captures
 {
     // Toute l'interface de la carte, branchée au vrai service et menée à la souris, en 1920 × 1080, la Savoie jouée (avec l'IA : -forgeServiceIa) :
-    //   01 l'accueil ; 02 le pays pris ; 03 à 12 chaque page du volet et ses onglets ; 13 à 16 la province de la capitale, celle qui a le plus de lieux, celle d'un vassal
+    //   01 l'accueil ; 02 le pays pris ; 03 à 12 chaque page du volet et ses onglets ; 13 à 16 la province de la capitale et ce qui s'y bâtit, celle qui a le plus de lieux, celle d'un vassal
     //   et celle du voisin le plus proche ; 17 le plan du bourg ; 18 une caserne commandée ; 19 une infobulle ; 20 le menu ; 21 la guerre au voisin, à
     //   confirmer ; 22 la levée, la caserne bâtie ; 23 l'armée tenue ; 24 la marche visée au clic droit, sa route et ses jours ; 25 le siège ; 26 la paix
     //   blanche, que l'autre refuserait ; 27 celle que le joueur compose, qu'il accepterait ; 28 la paix signée, la guerre finie.
@@ -58,7 +58,16 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "11-chronique-chez-vous", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P11(Camera c) => Page(PagesDuPays.CHRONIQUE, "Chez vous");
         [ScenarioDeCapture(GROUPE, "12-chronique-le-monde", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P12(Camera c) => Page(PagesDuPays.CHRONIQUE, "Le monde");
 
+        [ScenarioDeCapture(GROUPE, "12-missions", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P12b(Camera c) => Page(PagesDuPays.MISSIONS);
+
         [ScenarioDeCapture(GROUPE, "13-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P13(Camera c) => Province(() => Etat().Siege ?? throw Faux("le siège du pays n'est pas servi"), "la province de la capitale", null);
+        // Ce qui peut s'y bâtir, puis les spécialités qu'elle peut prendre : chaque liste s'ouvre à la place du reste de la page.
+        [ScenarioDeCapture(GROUPE, "13-province-batir", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P13b(Camera c) => Liste(PageDeProvince.BATIR);
+        [ScenarioDeCapture(GROUPE, "13-province-specialites", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P13c(Camera c) => Liste(PageDeProvince.SPECIALITE);
+        static IEnumerator Liste(string nom)
+        {
+            var volet = ScenarioAccueil.Lire().Item2.Volet; Cliquer(Bouton(volet.Cadre, nom)); yield return null; if (!volet.Cadre.GetComponentsInChildren<Button>().Any(b => b.name == PageDeProvince.RETOUR)) throw Faux("la liste « " + nom + " » ne s'ouvre pas"); for (var f = Finir("la liste « " + nom + " »"); f.MoveNext();) yield return f.Current;
+        }
         [ScenarioDeCapture(GROUPE, "14-ses-lieux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P14(Camera c) => Province(LaPlusPeuplee, "la province qui a le plus de lieux", null);
         [ScenarioDeCapture(GROUPE, "15-vassal", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P15(Camera c) =>
             Province(() => Etat().Registre.Vassaux.Select(v => v.CellId).Where(v => v != Etat().Siege).DefaultIfEmpty(-1).First(), "la province d'un vassal", "La province");
@@ -77,7 +86,7 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Caserne(Camera camera)
         {
             var (_, cabinet, _) = ScenarioAccueil.Lire(); if (cabinet.Bourg.Ouvert) { Cliquer(Bouton(cabinet.Bourg.Cadre, FERMER)); yield return null; } for (var t = Terre(Etat().Siege.Value); t.MoveNext();) yield return t.Current;
-            for (var o = Ordonner(cabinet.Volet.Cadre, "Caserne"); o.MoveNext();) yield return o.Current; for (var p = Passer(1); p.MoveNext();) yield return p.Current;
+            Cliquer(Bouton(cabinet.Volet.Cadre, PageDeProvince.BATIR)); yield return null; for (var o = Ordonner(cabinet.Volet.Cadre, "Caserne"); o.MoveNext();) yield return o.Current; for (var p = Passer(1); p.MoveNext();) yield return p.Current;
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Registre?.Chantiers.Count > 0 && cabinet.Affaires.Cadre.gameObject.activeInHierarchy, () => "le chantier de la caserne ne paraît pas parmi les affaires"); a.MoveNext();) yield return null;
             for (var f = Finir("la caserne commandée"); f.MoveNext();) yield return f.Current;
         }

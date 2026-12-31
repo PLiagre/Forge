@@ -18,8 +18,8 @@ namespace Forge.Interface.Tests
         [OneTimeSetUp] public void Poser() { europe = new EuropeDeCarte(paysage: Paysage); europe.Guerre.LecteurDuJoueur = () => "grande-12"; calques = (Action)Delegate.CreateDelegate(typeof(Action), europe.Calques, typeof(CalquesCarte).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic)); }
         [OneTimeTearDown] public void Fermer() => europe?.Dispose();
 
-        // Un lieu par cellule, nommé là où la carte a une ville : de près, il se bâtit, son nom s'écrit et ceux des pays s'effacent, comme dans le jeu.
-        static PaysageLu Paysage(CarteLue lue) => PaysageDeTest.De(lue.Cellules.Select(c => { VilleDeCarte ville = c.Villes.FirstOrDefault(); PointCarte ici = ville != null ? ville.Position : c.Contour[0].Exterieur[0]; return new PaysageDeTest.Lieu(c.CellId, ici.X, ici.Y, ville?.Nom, ville != null ? PaysageLu.VILLE : PaysageLu.VILLAGE, maisons: ville != null ? 60 : 12); }).ToArray());
+        // Un lieu par cellule, nommé là où la carte a une ville : de près, il se bâtit, son nom s'écrit et ceux des pays s'effacent, comme dans le jeu. Sa province y a sa vigne et sa forteresse.
+        static PaysageLu Paysage(CarteLue lue) => PaysageDeTest.De(lue.Cellules.Select(c => { VilleDeCarte ville = c.Villes.FirstOrDefault(); PointCarte ici = ville != null ? ville.Position : c.Contour[0].Exterieur[0]; return new PaysageDeTest.Lieu(c.CellId, ici.X, ici.Y, ville?.Nom, ville != null ? PaysageLu.VILLE : PaysageLu.VILLAGE, maisons: ville != null ? 60 : 12).Avec(ville != null ? new[] { "vignoble", "forteresse" } : new string[0]); }).ToArray());
 
         [Test] public void Suivre_la_vue_ne_laisse_rien_au_ramasse_miettes([Values(1820f, 900f, 455f, 60f, 12f)] float demi)
         {

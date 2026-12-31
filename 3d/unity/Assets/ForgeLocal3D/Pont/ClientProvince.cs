@@ -16,7 +16,7 @@ namespace Forge.Pont
     public sealed class ProvinceLue
     {
         public long CellId, Tick, Habitants; public DateDuMonde Date; public string Nom, Maison; public TenueDuBourg Tenue; public double SurfaceKm2;
-        public SeigneurLu Seigneur; public GrainDeProvince Grain; public AmeliorationLue Amelioration; public DeclarationLue Declaration; public PesteLue Peste;
+        public SeigneurLu Seigneur; public GrainDeProvince Grain; public AmeliorationLue Amelioration; public DeclarationLue Declaration; public PesteLue Peste; public PlacesABatir Places;
         public List<LieuDeProvince> Lieux = new List<LieuDeProvince>(); public List<ModificateurDeProvince> Modificateurs = new List<ModificateurDeProvince>(); public List<BatimentServi> Batiments = new List<BatimentServi>();
     }
     public sealed class SeigneurLu { public string Id, Nom, Sorte; }
@@ -25,13 +25,24 @@ namespace Forge.Pont
     // Des moyennes par jour sur les `Jours` observés, nulles avant le premier jour joué ; `Mange` est le besoin des habitants d'aujourd'hui.
     public sealed class GrainDeProvince { public long Jours; public double MangeKg, ReserveKg; public double? RecolteKg, PreleveKg, RecuKg, EnvoyeKg, ReserveJours; }
     // Un effet du monde sur une grandeur, tel qu'une donnée le déclare.
-    public sealed class EffetServi { public string Nom, Grandeur; public double Valeur; }
+    public sealed class EffetServi { public string Nom, Cle, Grandeur; public double Valeur; }
     // Ce qu'un modificateur fait à une grandeur, au bourg et autour de lui ; nul là où il ne touche pas.
     public sealed class EffetDeProvince { public string Cle, Grandeur; public double? Bourg, AilleursMin, AilleursMax; }
     public sealed class ModificateurDeProvince { public string Nom, Source; public long? ResteJours; public List<EffetDeProvince> Effets = new List<EffetDeProvince>(); }
-    // `CoutKg` et `Jours` ne sont servis que d'un bâtiment absent, à la maison du joueur ; le travail, que d'un chantier ou d'un bâtiment bâti.
-    public sealed class BatimentServi { public string Nature, Nom, Dit, Refus; public EtatDuBatiment Etat; public List<EffetServi> Effets = new List<EffetServi>(); public long? TravailRequis, TravailFourni, Jours; public double? CoutKg; }
-    public sealed class AmeliorationLue { public string Nom, Dit, Reserve, Refus; public long Niveau, Commandees; public double Cout; public EffetServi Effet; }
+    // Ce que la province peut porter de bâtiments, et ce qu'elle en porte déjà.
+    public sealed class PlacesABatir { public long Prises, Toutes; }
+    // Où part ce que fait une spécialité, et ce que ses marchands en vendent.
+    public sealed class VenteLue { public string Marche; public double FlorinsParAn, AuTresor; }
+    // `CoutKg`, `Florins` et `Jours` ne sont servis que d'un bâtiment absent, à la maison du joueur ; le travail, que d'un chantier ou d'un bâtiment bâti. `Groupe` : nul d'un bâtiment
+    // ordinaire ; `Bien` : ce que fait une spécialité ; `Vente` : nulle tant que rien ne s'en vendrait.
+    public sealed class BatimentServi
+    {
+        public const string SPECIALITE = "specialite";
+        public string Nature, Nom, Dit, Refus, Groupe, Bien; public EtatDuBatiment Etat; public List<EffetServi> Effets = new List<EffetServi>(); public long? TravailRequis, TravailFourni, Jours; public double? CoutKg, Florins; public VenteLue Vente;
+        public bool Specialite => Groupe == SPECIALITE;
+    }
+    // `Places` : celles à bâtir que l'amélioration suivante ouvre.
+    public sealed class AmeliorationLue { public string Nom, Dit, Reserve, Refus; public long Niveau, Commandees, Places; public double Cout; public EffetServi Effet; }
     // La guerre au pays qui tient le bourg : son refus, ou sa raison.
     public sealed class DeclarationLue { public string Refus, Raison; }
 
@@ -77,17 +88,19 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "modificateurs"))
                 p.Modificateurs.Add(new ModificateurDeProvince { Nom = Texte(o, c + ".nom"), Source = Texte(o, c + ".source_dite"), ResteJours = CompteOuNul(o, c + ".reste_jours"), Effets = Objets(o, c + ".effets").Select(e => new EffetDeProvince
                     { Cle = Texte(e.objet, e.chemin + ".grandeur"), Grandeur = Texte(e.objet, e.chemin + ".grandeur_nom"), Bourg = NombreOuNul(e.objet, e.chemin + ".bourg"), AilleursMin = NombreOuNul(e.objet, e.chemin + ".ailleurs_min"), AilleursMax = NombreOuNul(e.objet, e.chemin + ".ailleurs_max") }).ToList() });
+            var places = Objet(r, "places"); p.Places = new PlacesABatir { Prises = Compte(places, "places.prises"), Toutes = Compte(places, "places.toutes") };
             foreach (var (o, c) in Objets(r, "batiments"))
                 p.Batiments.Add(new BatimentServi
                 {
                     Nature = Texte(o, c + ".nature"), Nom = Texte(o, c + ".nom"), Dit = Texte(o, c + ".dit"), Refus = TexteOuNul(o, c + ".refus"), Effets = Objets(o, c + ".effets").Select(e => Effet(e.objet, e.chemin)).ToList(),
                     Etat = Choix(o, c + ".etat", ("absent", EtatDuBatiment.Absent), ("commande", EtatDuBatiment.Commande), ("chantier", EtatDuBatiment.Chantier), ("bati", EtatDuBatiment.Bati)),
-                    TravailRequis = CompteOuNul(o, c + ".travail_requis"), TravailFourni = CompteOuNul(o, c + ".travail_fourni"), Jours = CompteOuNul(o, c + ".jours"), CoutKg = NombreOuNul(o, c + ".cout_kg"),
+                    TravailRequis = CompteOuNul(o, c + ".travail_requis"), TravailFourni = CompteOuNul(o, c + ".travail_fourni"), Jours = CompteOuNul(o, c + ".jours"), CoutKg = NombreOuNul(o, c + ".cout_kg"), Florins = NombreOuNul(o, c + ".florins"),
+                    Groupe = TexteOuNul(o, c + ".groupe"), Bien = TexteOuNul(o, c + ".bien"), Vente = Nul(o, c + ".vente") ? null : Vente(Objet(o, c + ".vente"), c + ".vente"),
                 });
             if (!Nul(r, "amelioration"))
             {
                 const string A = "amelioration"; var a = Objet(r, A);
-                p.Amelioration = new AmeliorationLue { Nom = Texte(a, A + ".nom"), Dit = Texte(a, A + ".dit"), Reserve = Texte(a, A + ".reserve_nom"), Refus = TexteOuNul(a, A + ".refus"), Niveau = Compte(a, A + ".niveau"), Commandees = Compte(a, A + ".commandees"),
+                p.Amelioration = new AmeliorationLue { Nom = Texte(a, A + ".nom"), Dit = Texte(a, A + ".dit"), Reserve = Texte(a, A + ".reserve_nom"), Refus = TexteOuNul(a, A + ".refus"), Niveau = Compte(a, A + ".niveau"), Commandees = Compte(a, A + ".commandees"), Places = Compte(a, A + ".places"),
                     Cout = Kilos(a, A + ".cout"), Effet = Effet(Objet(a, A + ".effet"), A + ".effet") };
             }
             if (!Nul(r, "declaration")) { var d = Objet(r, "declaration"); p.Declaration = new DeclarationLue { Refus = TexteOuNul(d, "declaration.refus"), Raison = TexteOuNul(d, "declaration.raison") }; }
@@ -100,7 +113,8 @@ namespace Forge.Pont
             return p;
         }
 
-        static EffetServi Effet(Dictionary<string, object> o, string c) => new EffetServi { Nom = Texte(o, c + ".nom"), Grandeur = Texte(o, c + ".grandeur_nom"), Valeur = Nombre(o, c + ".valeur") };
+        static VenteLue Vente(Dictionary<string, object> o, string c) => new VenteLue { Marche = Texte(o, c + ".marche"), FlorinsParAn = Kilos(o, c + ".florins_par_an"), AuTresor = Kilos(o, c + ".au_tresor") };
+        static EffetServi Effet(Dictionary<string, object> o, string c) => new EffetServi { Nom = Texte(o, c + ".nom"), Cle = Texte(o, c + ".grandeur"), Grandeur = Texte(o, c + ".grandeur_nom"), Valeur = Nombre(o, c + ".valeur") };
         static long Compte(Dictionary<string, object> o, string chemin) => ServiceLocal.Entier(o, chemin, 0);
         static long? CompteOuNul(Dictionary<string, object> o, string chemin) => Nul(o, chemin) ? (long?)null : Compte(o, chemin);
         static double? NombreOuNul(Dictionary<string, object> o, string chemin) => Nul(o, chemin) ? (double?)null : Nombre(o, chemin);

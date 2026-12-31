@@ -348,6 +348,8 @@ namespace Forge.Interface
         public ModeDeCarte Mode { get; private set; }
         // Les batailles du monde, au-dessus des armées et avant tout nom.
         public SignesDeBataille Batailles { get; } = new SignesDeBataille();
+        // Ce que les provinces ont bâti, tant que le mode laisse voir leurs villes et leur terre.
+        public SignesDesTerroirs Terroirs { get; } = new SignesDesTerroirs();
         // Les routes des marchands et leurs foires, en mode Commerce seulement.
         public RoutesDesMarchands Routes { get; private set; } public SignesDesFoires Foires { get; } = new SignesDesFoires();
         public LegendeDeCarte Legende { get; private set; }
@@ -499,7 +501,7 @@ namespace Forge.Interface
             float pres = carte.camera.nearClipPlane; if (toileDesEtiquettes != null) toileDesEtiquettes.planeDistance = pres * 1.5f;
             nombres.Clear(); villes.Clear(); capitales.Clear();
             // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
-            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); }
+            var regard = new Regard(carte.camera, null); var regardDeLaCarte = new Regard(carte.camera, carte.transform); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); }
             // Les foires passent avant les noms des pays : une seule lettre en ferait disparaître une.
             Foires.Poser(ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre?.ReserverLesNoms(carte.camera, etiquettes);
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
@@ -507,6 +509,8 @@ namespace Forge.Interface
             foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (TextePose nom in noms) if (!nom.Capitale) Espacer(regard, pres, nom, points, encre);
+            // Ce que les provinces ont bâti passe après tous les noms : un dessin n'en fait disparaître aucun.
+            Terroirs.Poser(ouPoser, carte, villesDeCarte, Mode == ModeDeCarte.Politique || Mode == ModeDeCarte.Relief || Mode == ModeDeCarte.Commerce, regardDeLaCarte, regard.Hauteur / ECRAN_DE_REFERENCE_PX, etiquettes);
             // De près, chaque lieu nommé dit son nom sous son bourg.
             desLieux ??= new NomsDesLieux(carte, ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
         }

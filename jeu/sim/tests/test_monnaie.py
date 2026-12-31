@@ -397,7 +397,7 @@ def test_un_batiment_se_paie_en_pieces_le_jour_ou_il_s_ouvre(monde):
     etat.tresors[SAVOIE] = prix - 0.5
     devis = B.devis(monde, SAVOIE, cid, "moulin")
     assert devis["florins"] == prix and devis["manque_florins"] == 0.5
-    assert devis["refus"] == f"le trésor ne suffit pas : {prix} florins, il en a {prix - 1}"
+    assert devis["refus"] == f"le trésor ne suffit pas : {MO.dire_florins(prix)} à payer, {MO.dire_florins(prix - 1)} dans vos coffres"
     with pytest.raises(IntentionRefusee, match="le trésor ne suffit pas"):
         recevoir_intention(monde, moulin)
     etat.tresors[SAVOIE] = prix + celui_de_la_grange - 1.0

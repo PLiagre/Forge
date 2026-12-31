@@ -11,7 +11,7 @@ les eaux dans `jeu/data/`.
 | `py sources.py` | télécharge les tuiles d'altitude et les couches d'eau qui manquent au cache | `sorties/cache/`, hors de git |
 | `py fabriquer.py` | le vrai relief, et les cours d'eau ramenés au fond de leur vallée, tissés en un réseau où l'eau va toujours à la mer ; `grille.py` et `reseau.py` sont ses outils | `relief.bytes`, `jeu/data/eaux-1400.json` |
 | `blender -b -Y -P silhouettes.py` | les arbres : chaque essence sous quatre hauteurs de vue | `arbres-de-carte*.png`, `Montagne/Modeles/arbres-de-carte.json` |
-| `py encres.py` | les montagnes, les bois, en feuilles et nus, les champs et les villages à la plume, les villes en miniature, les nefs et la rose des vents | `encres-de-carte.png`, `villes-de-carte.png`, `ornements-de-carte.png`, `Montagne/Modeles/encres-de-carte.json` |
+| `py encres.py` | les montagnes, les bois, en feuilles et nus, les champs et les villages à la plume, les villes en miniature, ce que les provinces ont bâti, les nefs et la rose des vents | `encres-de-carte.png`, `villes-de-carte.png`, `terroirs-de-carte.png`, `ornements-de-carte.png`, `Montagne/Modeles/encres-de-carte.json` |
 | `py blasons.py` | les meubles des écus : lions, aigles, châteaux, clefs… | `meubles-de-blason.bytes` |
 | `blender -b -Y -P armees.py` | les soldats, les tentes et les engins, puis leurs dessins à la plume | `armees-de-carte.bytes`, `armees-de-carte.png` |
 

@@ -131,7 +131,7 @@ namespace Forge.Interface
     // choisi, éteint, ou d'engagement. `Regler` lui donne son geste ; il peut le recevoir de nouveau à chaque lecture du monde sans perdre un clic en cours.
     public sealed class BoutonIcone
     {
-        const float ETEINTE = .38f;
+        internal const float ETEINTE = .38f;
         public readonly RectTransform Cadre; public readonly Button Clic; public readonly Infobulle Bulle; public readonly RawImage Icone; public readonly Text Libelle;
         readonly Image fond; float cote; string chemin; Geste geste; int etat = -1;
         public Geste Geste => geste;

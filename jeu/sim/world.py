@@ -229,8 +229,11 @@ class World:
                      au chargement, puis les déclarées ; dans to_dict s'il y en a une.
         treves     : les trêves (`sim.raisons.Treve`), posées au chargement ; une trêve échue
                      reste dans la liste et ne lie plus ; dans to_dict s'il y en a une.
-        revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées
-                     de la table au chargement, hors de to_dict ; () pour un monde construit à la main.
+        revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées de la table au
+                     chargement, puis les droits que les missions donnent, que to_dict écrit sous
+                     `droits_gagnes` ; () pour un monde construit à la main.
+        missions   : maison → les missions que son pays a accomplies (`sim.missions`), chacune et son jour ;
+                     dans to_dict s'il y en a une.
         liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
                      ses puissances), dérivé au chargement, hors de to_dict ; {} à la main. Un
                      hommage y ajoute son suzerain.
@@ -330,6 +333,7 @@ class World:
         self.guerres = []
         self.treves = []
         self.revendications = ()
+        self.missions = {}
         self.liens_des_maisons = {}
         self.alliances = []
         self.alliances_finies = []
@@ -582,6 +586,12 @@ class World:
         for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
+        if self.missions:
+            document["missions"] = {maison: dict(sorted(prises.items())) for maison, prises in sorted(self.missions.items())}
+        from sim.missions import SOURCE as _mission
+        gagnes = [r for r in self.revendications if r.raison.source == _mission]
+        if gagnes:
+            document["droits_gagnes"] = [{"maison": r.maison, "cible": r.cible, "raison": r.raison.en_document()} for r in gagnes]
         if self.convois:
             from sim import prelevement
             document["convois"] = prelevement.charges_en_route(self)

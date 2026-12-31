@@ -8,7 +8,8 @@ froid lui laissent, moins ce que les gens en ont abattu ; la lande est le reste.
 
 Ce qui est bâti : la sorte du lieu (village, bourg, ville close), les maisons que l'on en dessine, selon ses habitants, le
 château où une maison a son siège, et le culte de la terre, celui de la puissance qui la tient en 1400 : une conquête n'abat ni
-ses églises ni ses mosquées. Un siège, un chantier ou un incendie s'y lisent le jour où ils ont lieu.
+ses églises ni ses mosquées. Un siège, un chantier ou un incendie s'y lisent le jour où ils ont lieu, et ce que la province a
+bâti (`sim.batiments`), dès que c'est achevé.
 
 Les chiffres sont ceux de `data/paysage.toml` (niveau 2). Rien ici ne s'écrit sur le monde, et le tick ne le lit pas.
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import sim.constants as _constantes
-from sim import chantiers as _chantiers, engine
+from sim import batiments as _batiments, chantiers as _chantiers, engine
 from sim.champ import RELIEFS
 from sim.lecture_toml import lire_toml
 from sim.lieux import surfaces_des_lieux
@@ -261,6 +262,18 @@ def etats_du_monde(monde) -> dict[int, tuple]:
     return {cell_id: tuple(sorted(faits)) for cell_id, faits in etats.items()}
 
 
+def batis_du_monde(monde) -> dict[int, tuple]:
+    """cell_id → les bâtiments achevés de la province, dans l'ordre de leurs données : ce que la carte dessine près de son bourg."""
+    achevees = {}
+    for batiment in getattr(monde, "batiments_de_province", ()):
+        if not batiment.en_chantier:
+            achevees.setdefault(batiment.cell_id, set()).add(batiment.nature)
+    if not achevees:
+        return {}
+    ordre = sorted(_batiments.charger_types().items(), key=lambda paire: paire[1].rang)
+    return {cell_id: tuple(nature for nature, _type in ordre if nature in natures) for cell_id, natures in achevees.items()}
+
+
 @dataclass(frozen=True)
 class Publie(_NoBadSpatialField):
     """Ce que le paysage lit du monde au tick publié : des copies, ou ce qui ne change plus."""
@@ -272,11 +285,13 @@ class Publie(_NoBadSpatialField):
     etats: dict         # cell_id → ce qui arrive à son bourg
     tick: int
     date: dict
+    batis: dict         # cell_id → les bâtiments achevés de sa province
 
 
 def document_du_paysage(publie: Publie, regles=None) -> dict:
-    """`GET /paysage` : par cellule, sa pluie, sa température ordinaire au fil de l'année et son culte ; par lieu, sa place, son
-    vrai nom ou rien, sa sorte, son château, ses maisons, les six parts de sa terre en millièmes, et ce qui y arrive ce jour."""
+    """`GET /paysage` : par cellule, sa pluie, sa température ordinaire au fil de l'année, son culte et ce que sa province a bâti ;
+    par lieu, sa place, son vrai nom ou rien, sa sorte, son château, ses maisons, les six parts de sa terre en millièmes, et ce
+    qui y arrive ce jour."""
     regles = charger_regles() if regles is None else regles
     cellules = []
     for cell_id in sorted(publie.lieux):
@@ -286,6 +301,7 @@ def document_du_paysage(publie: Publie, regles=None) -> dict:
         cellules.append({
             "cell_id": cell_id, "pluie_mm_par_an": terre.pluie_mm_par_an,
             "temperatures_c": list(terre.temperatures_c), "temperature_moyenne_c": terre.temperature_moyenne_c, "culte": terre.culte,
+            "batis": list(publie.batis.get(cell_id, ())),
             "lieux": [{
                 "rang": rang, "x_m": places[rang].x_m, "y_m": places[rang].y_m,
                 "nom": bati[rang].nom, "sorte": bati[rang].sorte, "chateau": bati[rang].chateau,

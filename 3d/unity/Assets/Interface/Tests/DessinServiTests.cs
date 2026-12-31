@@ -55,11 +55,45 @@ namespace Forge.Interface.Tests
             var tenue = Rangee("Tenue", "−807"); tenue.Choisie = true; Dessiner(true, Rangee("Modeste", "−485"), tenue); Assert.That(Places("Tenue")[0].fin, Is.EqualTo(Places("Modeste")[0].fin).Within(.01f)); var coche = SocleInterface.Planche("AlertesEtOrdres/coche"); bool Cochee(string nom) => objet.GetComponentsInChildren<RawImage>(false).Any(i => i.texture == coche && i.transform.parent.name == nom);
             Assert.That((Cochee("Tenue"), Cochee("Modeste")), Is.EqualTo((true, false)));
         }
+        // Un arbre de cinq : une accomplie et une ouverte en haut ; dessous, une qui les attend toutes les deux, une à prendre, et une qui n'attend que l'ouverte.
+        RangeeServie Mission(string cle, int colonne, int ligne, params string[] apres) { var r = Rangee(cle); r.Place = new PlaceServie { Colonne = colonne, Ligne = ligne, Apres = apres.ToList() }; return r; }
+        PageServie UnArbre()
+        {
+            GesteServi Prendre(string nom, string refus) { var g = Geste("Prendre " + nom); g.Refus = refus; return g; } var faite = Mission("Faite", 0, 0); faite.Choisie = true; var ouverte = Mission("Ouverte", 2, 0); ouverte.Part = .4; ouverte.Vers = new Destination { Ou = Destination.TERRE, Quoi = "10433" };
+            var fermee = Mission("Fermée", 1, 1, "Faite", "Ouverte"); fermee.Agir = Prendre("Fermée", "il faut d'abord « Ouverte »"); var prete = Mission("Prête", 0, 1, "Faite"); prete.Agir = Prendre("Prête", null); prete.Cases.Add(new CaseServie { Texte = "à prendre", Ton = TonServi.Bon }); var loin = Mission("Loin", 2, 1, "Ouverte"); loin.Agir = Prendre("Loin", "il faut d'abord « Ouverte »");
+            return new PageServie { Sections = { new SectionServie { Titre = "L'arbre", Forme = FormeServie.Arbre, Rangees = { faite, ouverte, fermee, prete, loin } } } };
+        }
+        void Dessiner(PageServie page) { feuille.Commencer(); dessin.Ecrire(feuille, page); feuille.Finir(); }
+        Button Noeud(string nom) => objet.GetComponentsInChildren<Button>(false).Single(b => b.name == nom); Rect Place(string nom) { var t = (RectTransform)Noeud(nom).transform; return new Rect(t.anchoredPosition.x, -t.anchoredPosition.y, t.sizeDelta.x, t.sizeDelta.y); }
+        // La couleur du trait qui passe là, le dernier posé sur les autres ; nulle où il n'en passe pas.
+        Color? Trait(float x, float y) { Color? ici = null; foreach (var t in objet.GetComponentsInChildren<Image>(false).Where(i => i.name == "Trait")) { var r = t.rectTransform; if (x >= r.anchoredPosition.x - .01f && x <= r.anchoredPosition.x + r.sizeDelta.x + .01f && y >= -r.anchoredPosition.y - .01f && y <= -r.anchoredPosition.y + r.sizeDelta.y + .01f) ici = t.color; } return ici; }
+
+        // Chaque rangée a sa place, sans en toucher une autre ; un clic prend ce qui est à prendre, mène là où une mission ouverte se joue, et celle qui attend dit pourquoi.
+        [Test] public void Un_arbre_pose_chaque_rangee_a_sa_place_et_son_clic_au_monde()
+        {
+            string parti = null; main.Depot = new Depot(json => { parti = json; return RecuIntention.Absente("contrôle"); }, () => "grande-12"); Dessiner(UnArbre()); string[] noms = { "Faite", "Ouverte", "Prendre Fermée", "Prendre Prête", "Prendre Loin" }; var places = noms.Select(Place).ToArray();
+            for (int i = 0; i < places.Length; i++) { Assert.That(places[i].xMin >= -.01f && places[i].xMax <= feuille.Largeur + .01f, Is.True, noms[i] + " sort de la page"); for (int j = i + 1; j < places.Length; j++) Assert.That(places[i].Overlaps(places[j]), Is.False, noms[i] + " touche " + noms[j]); }
+            Assert.That((places[0].y, places[2].y, places[2].y), Is.EqualTo((places[1].y, places[3].y, places[4].y))); Assert.That(places[2].yMin, Is.GreaterThan(places[0].yMax)); Assert.That((places[0].x, places[1].x), Is.EqualTo((places[3].x, places[4].x)), "une colonne n'est pas droite");
+            Assert.That(Noeud("Prendre Fermée").interactable || Noeud("Prendre Loin").interactable, Is.False); Assert.That(Noeud("Prendre Fermée").GetComponent<Infobulle>().Phrase, Does.Contain("Il faut d'abord « Ouverte »")); Noeud("Ouverte").onClick.Invoke(); Assert.That(menes, Is.EqualTo(new[] { "terre 10433" })); Noeud("Prendre Prête").onClick.Invoke(); for (int k = 0; k < 200 && parti == null; k++) System.Threading.Thread.Sleep(10); Assert.That(parti, Is.EqualTo("{}"));
+            // La coche est à l'accomplie, le cerne à celle qui est à prendre, la jauge à l'ouverte.
+            string[] Portent(string piece) => noms.Where(n => Noeud(n).GetComponentsInChildren<Transform>(false).Any(t => t.name == piece)).ToArray(); Assert.That(Portent("Accomplie"), Is.EqualTo(new[] { "Faite" })); Assert.That(Portent("À prendre"), Is.EqualTo(new[] { "Prendre Prête" })); Assert.That(Noeud("Prendre Prête").GetComponentsInChildren<Text>(false).Select(t => t.text), Does.Contain("à prendre"));
+        }
+
+        // Un trait descend de chaque rangée vers celles qui la suivent. Doré sous une accomplie, il n'entre doré chez la suivante que si rien d'autre ne lui manque.
+        [Test] public void Les_traits_d_un_arbre_se_dorent_sous_ce_qui_est_accompli()
+        {
+            Dessiner(UnArbre()); Color or = SocleInterface.Couleur("or-clair"), metal = SocleInterface.Couleur("metal"); float Milieu(string nom) => Place(nom).center.x; const float PRES = 3; float pied = Place("Faite").yMax + PRES, tete = Place("Prendre Fermée").yMin - PRES;
+            Assert.That((Trait(Milieu("Faite"), pied), Trait(Milieu("Ouverte"), pied)), Is.EqualTo(((Color?)or, (Color?)metal))); Assert.That((Trait(Milieu("Prendre Prête"), tete), Trait(Milieu("Prendre Fermée"), tete), Trait(Milieu("Prendre Loin"), tete)), Is.EqualTo(((Color?)or, (Color?)metal, (Color?)metal)));
+            Assert.That(Trait((Milieu("Faite") + Milieu("Prendre Fermée")) / 2, (pied + tete) / 2), Is.EqualTo((Color?)or), "de l'accomplie vers celle du milieu"); Assert.That(Trait((Milieu("Ouverte") + Milieu("Prendre Fermée")) / 2, (pied + tete) / 2), Is.EqualTo((Color?)metal), "de l'ouverte vers celle du milieu"); Assert.That(Trait(Milieu("Prendre Fermée"), pied), Is.Null, "un trait sort de rien");
+            // Une page plus courte ne garde ni rangée ni trait de la précédente.
+            var courte = UnArbre(); courte.Sections[0].Rangees.RemoveRange(1, 4); Dessiner(courte); Assert.That(objet.GetComponentsInChildren<Image>(false).Count(i => i.name == "Trait"), Is.Zero); Assert.That(objet.GetComponentsInChildren<Button>(false).Length, Is.EqualTo(1));
+        }
+
         [Test] public void Chaque_ton_et_chaque_destination_ont_leur_ecran()
         {
             var tons = ((TonServi[])Enum.GetValues(typeof(TonServi))).Select(DessinServi.De).ToArray(); Assert.That(tons.Distinct().Count(), Is.EqualTo(tons.Length), "deux tons du monde se ressemblent"); void Mener(string ou, string quoi, string sujet = null) => dessin.Mener(new Destination { Ou = ou, Quoi = quoi, Sujet = sujet });
-            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE);
-            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "pays grande-10", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
+            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE, PageServie.MISSIONS }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE); Mener(Destination.VOLET, Destination.GOUVERNEMENT);
+            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "Missions / Missions", "pays grande-10", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / ", "Pays / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
             // Chaque onglet où le monde mène existe au volet.
             var pages = new PagesDuPays(etat, main).Pages; foreach (string page in servies) { var (ou, onglet) = PagesDuPays.OuSeMontre(page); Assert.That(pages.Single(p => p.Nom == ou).Onglets.Select(o => o.Nom), Does.Contain(onglet)); }
         }

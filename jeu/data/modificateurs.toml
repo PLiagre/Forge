@@ -12,12 +12,13 @@
 
 # Ce qui peut poser un modificateur. Une pose sans l'une de ces sources est
 # refusée : un modificateur qui ne dit pas d'où il vient n'existe pas.
-sources = ["batiment", "loi", "idee", "conseiller", "evenement", "jauge", "impot", "atelier", "incendie", "maladie", "plan"]
+sources = ["batiment", "mission", "loi", "idee", "conseiller", "evenement", "jauge", "impot", "atelier", "incendie", "maladie", "plan"]
 
 # Le mot de chaque sorte de source, que l'infobulle dit au joueur (« Moulin ·
 # bâtiment · … ») : chaque source admise en a un, et seulement elles. Niveau 2.
 [mots_des_sources]
 batiment = "bâtiment"
+mission = "mission"
 loi = "loi"
 idee = "idée"
 conseiller = "conseiller"
@@ -49,6 +50,11 @@ lue = true
 [grandeurs.voyage]
 nom = "Journées de route"
 dit = "ce que coûte au marchand une journée de route sur la terre (les courants du négoce)"
+lue = true
+
+[grandeurs.ventes]
+nom = "Ventes au loin"
+dit = "ce que les marchands d'un bourg vendent au loin, sur chaque courant qui en part"
 lue = true
 
 [grandeurs.natalite]
@@ -123,6 +129,62 @@ valeur = -0.25
 portee = "cellule"
 duree_jours = 0
 
+# La halle : les marchands de son bourg vendent plus sur chaque courant qui en part ; les acheteurs du loin paient.
+[modificateurs.halle]
+nom = "Halle aux marchands"
+grandeur = "ventes"
+valeur = 0.15
+portee = "cellule"
+duree_jours = 0
+
+# La châtellenie : le châtelain laisse moins de pièces lui échapper, dans la limite de la bourse de chaque lieu.
+[modificateurs.chatellenie]
+nom = "Châtellenie"
+grandeur = "impot"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 0
+
+# La forteresse : la place assiégée endure la faim plus longtemps.
+[modificateurs.forteresse]
+nom = "Forteresse"
+grandeur = "siege"
+valeur = 0.30
+portee = "cellule"
+duree_jours = 0
+
+# L'hôtel-Dieu : moins de morts de l'âge, du froid et de la maladie.
+[modificateurs.hotel_dieu]
+nom = "Hôtel-Dieu"
+grandeur = "mort_ordinaire"
+valeur = -0.05
+portee = "cellule"
+duree_jours = 0
+
+# L'arsenal : plus d'hommes équipés à lever.
+[modificateurs.arsenal]
+nom = "Arsenal"
+grandeur = "levee"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 0
+
+# Les canaux d'arrosage : plus de grain et de foin sur les terres de pente.
+[modificateurs.canal]
+nom = "Canal d'arrosage"
+grandeur = "recolte"
+valeur = 0.08
+portee = "cellule"
+duree_jours = 0
+
+# L'hospice de col : la journée de route coûte moins au marchand qui traverse la province.
+[modificateurs.hospice]
+nom = "Hospice de col"
+grandeur = "voyage"
+valeur = -0.25
+portee = "cellule"
+duree_jours = 0
+
 # La famine, premier événement du monde (`sim/evenements.py`, MODELE.md « La
 # famine, premier événement du monde »). Posée au lieu dont la faim dépasse
 # FAIM_AVANT_SECOURS_JOURS (`sim/constants.py`), prolongée chaque jour de faim :
@@ -156,3 +218,89 @@ grandeur = "prelevement"
 valeur = 0.25
 portee = "pays"
 duree_jours = 90
+
+# --- Les récompenses des missions (data/missions.toml) : posées sur des provinces, pour un temps. ---
+
+[modificateurs.mission_geneve]
+nom = "Comté de Genève"
+grandeur = "commerce"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_duche]
+nom = "La dignité ducale"
+grandeur = "impot"
+valeur = 0.05
+portee = "cellule"
+duree_jours = 7300
+
+[modificateurs.mission_statuts]
+nom = "Les Statuts de Savoie"
+grandeur = "prelevement"
+valeur = 0.05
+portee = "cellule"
+duree_jours = 7300
+
+[modificateurs.mission_royaume]
+nom = "Le royaume des Alpes"
+grandeur = "levee"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 0
+
+[modificateurs.mission_cols]
+nom = "Gardiens des cols"
+grandeur = "voyage"
+valeur = -0.10
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_foires]
+nom = "Les foires de Genève"
+grandeur = "ventes"
+valeur = 0.20
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_vallees]
+nom = "Des vallées qui travaillent"
+grandeur = "ventes"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_batir]
+nom = "Maîtres d'œuvre savoyards"
+grandeur = "duree_chantier"
+valeur = -0.15
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_tresor]
+nom = "Un trésor bien tenu"
+grandeur = "cout_chantier"
+valeur = -0.10
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_turin]
+nom = "Les hommes du Piémont"
+grandeur = "levee"
+valeur = 0.15
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_mer]
+nom = "Une porte sur la mer"
+grandeur = "commerce"
+valeur = 0.10
+portee = "cellule"
+duree_jours = 3650
+
+[modificateurs.mission_vassaux]
+nom = "Des vassaux fidèles"
+grandeur = "levee"
+valeur = 0.05
+portee = "cellule"
+duree_jours = 3650

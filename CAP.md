@@ -30,7 +30,7 @@ guerre, une bataille et un siège en 3D
 | le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
 | la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
 | des voisins à sa taille | Genève, Sion, Saluces et le Montferrat sont là, avec trois vassaux qui ont un nom | S8 |
-| un pays à gouverner | ni argent, ni alliés, ni vassal qui ait une humeur ; en quatre ans la Savoie amasse 240 points de Plume et 168 d'Épée, et rien ne dépense l'Épée | S15, menée en direct |
+| un pays à gouverner | un trésor, un impôt, une cour, des péages, des foires, des prêts et des terres à vendre ; des voisins qui estiment ou craignent la Savoie, des alliances et des garanties ; un arbre de missions, du comté au royaume, et des provinces qui se bâtissent et se spécialisent ; ses vassaux n'ont pas encore d'humeur, et rien ne dépense l'Épée | S15, menée en direct |
 | une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, la bataille que l'on mène ou que l'on confie à son capitaine, le siège, la paix que l'on compose ou que l'on reçoit ; en quatre ans, une seule bataille se livre | S4 |
 | la bataille et le siège en 3D | une armée se mène en rase campagne, troupe par troupe, et chaque homme se voit ; Chambéry voit l'ennemi camper dans sa vallée, se défend sur ses murs, à ses portes et dans ses rues, et garde ses plaies jusqu'à ce qu'on les répare ; une ville ennemie se prend par ses brèches, ses portes et ses échelles ; il y manque l'avis du propriétaire | la bataille, menée en direct |
 | une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
@@ -452,7 +452,7 @@ ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune joua
 2. le commerce, les prix et la dette : les routes des marchands et leurs péages, un prix du
    grain par lieu, les foires, l'emprunt, le gage, l'achat d'une terre (**livrée**) ;
 3. les missions et les provinces : l'arbre de la Savoie, du comté au duché d'abord ; plus de
-   bâtiments, et des terres qui se spécialisent ;
+   bâtiments, et des terres qui se spécialisent (**livrée**) ;
 4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6 ;
 5. les revendications et l'intrigue ;
 6. l'empereur, le pape et les titres.

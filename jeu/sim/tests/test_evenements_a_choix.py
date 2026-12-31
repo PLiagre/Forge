@@ -473,7 +473,7 @@ def test_exactement_les_refus_mot_pour_mot(W30):
 def test_exactement_le_grenier_vide_refuse_l_ouverture(W30):
     monde = _copie(W30.monde)
     monde.greniers[MAISON][NOURRITURE] = 0
-    assert _refus_de(monde, _reponse(OUVRIR)) == f"grenier vide : rien à ouvrir pour {MAISON}"
+    assert _refus_de(monde, _reponse(OUVRIR)) == "votre grenier est vide : rien à ouvrir"
     # Les autres choix ne touchent pas au grain : ils restent payables.
     recevoir_intention(monde, _reponse(TAXE))
 
@@ -513,7 +513,7 @@ def test_exactement_le_grenier_ne_paie_jamais_deux_fois(W30):
     # Un grenier tout engagé ne laisse rien à ouvrir.
     monde = _copie(W30.monde)
     recevoir_intention(monde, {"type": "ouvrir_grenier", "maison": MAISON, "kg": g})
-    assert _refus_de(monde, _reponse(OUVRIR)) == f"grenier vide : rien à ouvrir pour {MAISON}"
+    assert _refus_de(monde, _reponse(OUVRIR)) == "votre grenier est vide : rien à ouvrir"
     # Le total versé aux lieux ne dépasse jamais le grenier.
     monde = _copie(W30.monde)
     recevoir_intention(monde, {"type": "ouvrir_grenier", "maison": MAISON, "kg": 0.8 * g})

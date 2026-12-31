@@ -8,11 +8,13 @@ import math
 from typing import NamedTuple
 
 import sim.constants as _constantes
+from sim import batiments as _batiments
 from sim import marche as _marche
 from sim import monnaie as _monnaie
 from sim import negoce as _negoce
 from sim.gestes_d_economie import FIXER_PEAGE, REGLER_LE_GRAIN, TENIR_UNE_FOIRE, verifier
 from sim.guerre import ecrire_nombre
+from sim.phrases import de
 from sim.pages import (BON, MESURE, SOURD, TITRE, UNE_TERRE, bulle, case, compte, dire_date, dire_jours, geste, jauge, ligne, rangee,
                        section, signe, vers)
 from sim.province_servie import ecrire_masse
@@ -23,7 +25,8 @@ _POUR_CENT = 100
 I_BALANCE, I_PEAGE, I_FOIRE, I_GRAIN, I_GENS = "Commerce/balance", "Commerce/peage", "Commerce/foire", "BarreDuPays/grain", "ModesDeCarte/population"
 _ICONES_DES_SORTES = {
     "draps": "Matieres/drap", "epices": "Commerce/epices", "laine": "Matieres/laine", "metaux": "Matieres/fer", "sel": "Commerce/sel",
-    "cuirs": "Matieres/cuir", "vin": "Commerce/vin", "poisson": "Commerce/poisson", "bois": "Matieres/bois", "betail": "Commerce/betail"}
+    "cuirs": "Matieres/cuir", "vin": "Commerce/vin", "poisson": "Commerce/poisson", "bois": "Matieres/bois", "betail": "Commerce/betail",
+    "fromages": "Commerce/fromage"}
 # Les bourgs où une foire se propose, du plus passant au moins peuplé.
 _FOIRES_PROPOSEES = 4
 # Une route qui a quitté le pays, ou qui y est venue, se lit encore tant de jours.
@@ -62,7 +65,7 @@ def _previsions(c, regles) -> _Previsions:
 def routes_du_pays(monde, maison) -> list:
     """Les courants qui laissent un péage au pays, le plus payant d'abord : `(courant, passage)`."""
     regles = _negoce.charger_regles()
-    siennes = [(courant, monde.negoce.passages[courant.id]) for courant in regles.courants
+    siennes = [(courant, monde.negoce.passages[courant.id]) for courant in _negoce.courants_du_monde(monde, regles)
                if maison in monde.negoce.passages[courant.id].pays]
     return sorted(siennes, key=lambda r: (-r[1].peages.get(maison, 0.0), r[0].id))
 
@@ -70,7 +73,7 @@ def routes_du_pays(monde, maison) -> list:
 def routes_deplacees(monde, maison, jours) -> tuple:
     """`(les routes venues au pays, celles qui l'ont quitté)` depuis tant de jours, la plus récente d'abord."""
     venues, parties = [], []
-    for courant in _negoce.charger_regles().courants:
+    for courant in _negoce.courants_du_monde(monde, _negoce.charger_regles()):
         passage = monde.negoce.passages[courant.id]
         ici, avant = maison in passage.pays, maison in passage.avant
         if ici != avant and passage.change_le >= 0 and (monde.ticks_ecoules - passage.change_le) * _constantes.TICK_DURATION_DAYS < jours:
@@ -78,15 +81,23 @@ def routes_deplacees(monde, maison, jours) -> tuple:
     return tuple(sorted(routes, key=lambda r: (-r[1].change_le, r[0].id)) for routes in (venues, parties))
 
 
-def nommer_la_place(c, cell_id) -> str:
+def _place(releve, cell_id) -> str:
     """Le nom que les marchands donnent à la place d'une province, sinon celui de son bourg."""
     place = _negoce.charger_regles().par_terre.get(cell_id)
-    return c.releve.lieu(cell_id) if place is None else place.nom
+    return releve.lieu(cell_id) if place is None else place.nom
 
 
-def dire_le_trajet(courant) -> str:
-    places = _negoce.charger_regles().par_terre
-    return f"{places[courant.de].nom} – {places[courant.a].nom}"
+def nommer_la_place(c, cell_id) -> str:
+    return _place(c.releve, cell_id)
+
+
+def dire_le_trajet(releve, courant) -> str:
+    return f"{_place(releve, courant.de)} – {_place(releve, courant.a)}"
+
+
+def nommer_le_courant(releve, courant) -> str:
+    """« Draps de Flandre », ou « Vin de Chambéry » pour un bien qu'une province s'est mise à vendre."""
+    return f"{courant.nom} {de(_place(releve, courant.de))}" if courant.id.startswith(_batiments.SOURCE) else courant.nom
 
 
 def _passe_par(c, passage) -> str:
@@ -152,9 +163,10 @@ def _entree(c, passage) -> dict | None:
 
 
 def _rangee_d_une_route(c, cle, courant, passage, *cases, ton="normal", lignes=()) -> dict:
-    infobulle = bulle(courant.nom, ligne(dire_le_trajet(courant), dire_jours(math.ceil(passage.jours))), *lignes,
+    nom = nommer_le_courant(c.releve, courant)
+    infobulle = bulle(nom, ligne(dire_le_trajet(c.releve, courant), dire_jours(math.ceil(passage.jours))), *lignes,
                       ligne("Marchandises par mois", _monnaie.dire_florins(passage.florins)), ligne("Traverse", _passe_par(c, passage)))
-    return rangee(cle, courant.nom, *cases, icone=_ICONES_DES_SORTES[courant.sorte], infobulle=infobulle, mene=_entree(c, passage), ton=ton)
+    return rangee(cle, nom, *cases, icone=_ICONES_DES_SORTES[courant.sorte], infobulle=infobulle, mene=_entree(c, passage), ton=ton)
 
 
 def _routes(c, routes) -> dict:
@@ -165,13 +177,13 @@ def _routes(c, routes) -> dict:
         lignes = [ligne("Vous laisse par mois", _monnaie.dire_florins(florins), TITRE)]
         if neuve:
             lignes.append(ligne("Passe chez vous depuis", dire_date(passage.change_le), BON))
-        rangees.append(_rangee_d_une_route(c, f"route:{courant.id}", courant, passage, case(dire_le_trajet(courant), SOURD),
+        rangees.append(_rangee_d_une_route(c, f"route:{courant.id}", courant, passage, case(dire_le_trajet(c.releve, courant), SOURD),
                                            case(_nombre(florins), BON if neuve else TITRE), lignes=lignes))
     return section("Les routes chez vous", rangees, droite="péage par mois", vide="Aucun marchand ne traverse vos terres.")
 
 
 def _routes_parties(c) -> dict:
-    rangees = [_rangee_d_une_route(c, f"partie:{courant.id}", courant, passage, case(dire_le_trajet(courant), SOURD), ton=SOURD,
+    rangees = [_rangee_d_une_route(c, f"partie:{courant.id}", courant, passage, case(dire_le_trajet(c.releve, courant), SOURD), ton=SOURD,
                                    lignes=[ligne("Vous évite depuis", dire_date(passage.change_le))])
                for courant, passage in routes_deplacees(c.monde, c.maison, _JOURS_D_UN_DEPART)[1]]
     return section("Celles qui vous évitent", rangees, droite="depuis un an")

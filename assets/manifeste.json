@@ -281,6 +281,25 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/arsenal.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/canal.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/chatellenie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/halle.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/hospice.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Batiments/hotel_dieu.png"
+      ],
+      "id": "icones-batiments",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/couronne.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ecu.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/coffre.png",
@@ -347,7 +366,8 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/pret.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/refonte.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/sel.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/vin.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/vin.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/fromage.png"
       ],
       "id": "icones-commerce",
       "raccordable": false,
@@ -412,6 +432,31 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/planches.png"
       ],
       "id": "icones-matieres",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/arbre.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/cols.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/duche.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/eglise.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/empereur.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/geneve.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/mer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/milan.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/royaume.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/saluces.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/turin.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Missions/vallees.png"
+      ],
+      "id": "icones-missions",
       "raccordable": false,
       "references_da": [
         "docs/interface/DA.md",

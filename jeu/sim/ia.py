@@ -1,13 +1,15 @@
 """Décisions pures et dépôts des maisons, hors du moteur et de son état."""
+from collections import Counter
 from copy import deepcopy
+import math
 import zlib
 
 import sim.constants as _constantes
 from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
-    BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
-    TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
+    BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_ACCOMPLIR_MISSION, TYPE_AGRANDIR_LA_VILLE,
+    TYPE_AMELIORER_UNE_MAISON, TYPE_AMELIORER_UNE_PROVINCE, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_L_ASSAUT, TYPE_DONNER_UNE_CONSIGNE,
     TYPE_FIXER_IMPOT, TYPE_FIXER_PART, TYPE_LEVER_ARMEE, TYPE_TENIR_LA_COUR,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
@@ -288,6 +290,35 @@ def _proposition_de_jauge(monde, maison, cle, regles):
     return None
 
 
+def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
+    """Un niveau de plus à une de ses provinces, de la Plume qui dépasse le plus cher des gestes de jauge.
+
+    D'abord là où il n'y a plus de place pour bâtir et où un niveau en ouvre une ; sinon la province la moins
+    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un seigneur chez lui.
+    """
+    from sim import batiments, jauges
+    reserve = regles.amelioration['reserve']
+    plume = jauges.etat(monde, cle, regles)[reserve]
+    libre = plume - max((geste['cout'].get(reserve, 0) for geste in regles.gestes.values()), default=0)
+    if libre < regles.amelioration['cout_premier_niveau']:
+        return None
+    siennes = ([cid for cid, pays in lecture.tenants.items() if pays == cle] if lecture.tete(cle) == cle
+               else [cid for cid, rang, _jours in _lieux_de_la_maison(monde, cle) if rang == 0])
+    poses, places = Counter(b.cell_id for b in monde.batiments_de_province), batiments.charger_places()
+    au_choix = []
+    for cid in siennes:
+        niveau = jauges.niveau_de_province(monde, cid)
+        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre:
+            ouvre = poses[cid] >= places.dans(niveau) < places.dans(niveau + 1)
+            au_choix.append((not ouvre, niveau, -monde.cells[cid].population, cid))
+    if not au_choix:
+        return None
+    sans_ouvrir, niveau, _population, cid = min(au_choix)
+    return _proposition(maison, {'type': TYPE_AMELIORER_UNE_PROVINCE, 'maison': cle, 'cell': cid},
+                        {'regle': 'plume_de_reste' if sans_ouvrir else 'place_a_ouvrir', 'cell': cid, 'niveau': niveau,
+                         'plume': plume, 'cout': jauges.cout_du_niveau_suivant(monde, cid, regles)})
+
+
 def _proposition_de_reponse(monde, maison, cle, regles):
     """Répond à l'événement à choix de la maison : le premier choix qui tient, avec sa raison.
 
@@ -522,6 +553,12 @@ def _place_de_guerre(monde, maison, cle, regles, par_id, lecture=None, barree=No
             'maitre': maitre, 'cible': cible, 'raison': None if rivaux is None else rivaux[cible]}
 
 
+def _batit_deja(monde, cle) -> bool:
+    """Un chantier de province à la fois : elle en a un en cours, ou déposé pour demain."""
+    return (any(b.en_chantier and b.maison == cle for b in getattr(monde, 'batiments_de_province', ()))
+            or any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente))
+
+
 def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
@@ -536,9 +573,7 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     from sim import batiments
     if maison.cell_id is None:
         return None
-    if any(b.en_chantier and b.maison == cle for b in getattr(monde, 'batiments_de_province', ())):
-        return None
-    if any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente):
+    if _batit_deja(monde, cle):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
     from sim import monnaie
@@ -582,6 +617,85 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
             'raison': raison,
         }
     return None
+
+
+def _proposition_du_royaume(monde, maison, cle, types, guerre_):
+    """Ce que la tête d'un pays bâtit au-delà de sa capitale, dans ses provinces et celles de ses vassaux, un chantier à la fois."""
+    from sim import monnaie
+    if maison.cell_id is None or _batit_deja(monde, cle):
+        return None
+    return _batiment_du_royaume(monde, maison, cle, types, guerre_, _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles()),
+                                monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0), None)
+
+
+# Ce qu'un prince bâtit dans les provinces de son pays, dans cet ordre, et pourquoi ; `None` : la spécialité qui se vend le mieux.
+_BATIMENTS_DU_ROYAUME = ((None, 'specialite_pour_vendre_au_loin'), ('chatellenie', 'chatellenie_pour_l_impot'),
+                         ('halle', 'halle_ou_partent_les_marchands'), ('moulin', 'moulin_dans_le_royaume'),
+                         ('canal', 'canal_sur_les_pentes'), ('hospice', 'hospice_ou_passent_les_marchands'),
+                         ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'))
+# Il garde au trésor autant qu'il dépense : un bâtiment de province n'est pas une urgence.
+_FOIS_LE_PRIX = 2
+
+
+def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, reserve):
+    """Le premier besoin de la liste qui a sa province, la plus peuplée d'abord. Un seigneur, et un monde sans monnaie,
+    n'en décident pas."""
+    from sim import batiments, negoce, raisons
+    if pieces is None or guerre_ is None or negoce.negoce_de(monde) is None:
+        return None
+    _regles, par_id, lecture = guerre_
+    if raisons.tete_du_pays(par_id, cle) != cle:
+        return None
+    provinces = sorted((cid for cid, pays in lecture.tenants.items() if pays == cle and cid in monde.cells),
+                       key=lambda cid: (-monde.cells[cid].population, cid))
+    if reserve is None:
+        reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
+    partent = {c.de for c in negoce.courants_du_monde(monde, negoce.charger_regles())}
+    passages = monde.negoce.passages.values()
+
+    def payable(nature, cid):
+        return (pieces >= _FOIS_LE_PRIX * batiments.cout_pieces(monde, types[nature], cid)
+                and grenier > reserve + batiments.cout_kg(monde, types[nature], cid))
+
+    def a_besoin(nature, cid):
+        if nature == 'halle':
+            return cid in partent
+        return nature != 'hospice' or any(cid in p.chemin for p in passages)
+
+    for nature, regle in _BATIMENTS_DU_ROYAUME:
+        if nature is not None and nature not in types:
+            continue
+        for cid in provinces:
+            if nature is None:
+                choisie = _specialite_a_ouvrir(monde, cle, cid, types, payable)
+            else:
+                choisie = (nature, {}) if (a_besoin(nature, cid) and payable(nature, cid)
+                                           and batiments.verifier(monde, cle, cid, nature, types) is None) else None
+            if choisie is None:
+                continue
+            nature_, plus = choisie
+            return {'maison': {'sorte': maison.sorte, 'id': maison.id},
+                    'intention': {'type': TYPE_BATIR_DANS_UNE_PROVINCE, 'maison': cle, 'cell': cid, 'nature': nature_},
+                    'raison': {'regle': regle, 'cell': cid, **plus, 'grenier_nourriture_kg': grenier,
+                               'reserve_voulue_kg': reserve, 'cout_kg': batiments.cout_kg(monde, types[nature_], cid)}}
+    return None
+
+
+def _specialite_a_ouvrir(monde, cle, cid, types, payable):
+    """`(nature, raison)` de la spécialité qui rapporterait le plus à cette province aux prix du jour, ou None : elle en a
+    une, sa terre n'en permet aucune ou le trésor ne la paie pas."""
+    from sim import batiments, negoce
+    if batiments.specialite_de_la_province(monde, cid, types) is not None:
+        return None
+    jour, meilleure = None, None
+    for nature, type_ in types.items():
+        if type_.courant is None or not payable(nature, cid) or batiments.verifier(monde, cle, cid, nature, types) is not None:
+            continue
+        jour = negoce.Jour(monde, negoce.charger_regles()) if jour is None else jour
+        _marche, par_an = negoce.debouche(jour, cid, type_.courant) or (None, 0.0)
+        if par_an > 0 and (meilleure is None or par_an > meilleure[1]):
+            meilleure = nature, par_an
+    return None if meilleure is None else (meilleure[0], {'florins_par_an': meilleure[1]})
 
 
 def _villes_tenues(monde, cle):
@@ -1012,23 +1126,30 @@ def decider_intentions(monde, releve, maisons=None):
             # Un chantier à la fois : pas de bâtiment le jour où la maison trace une
             # route ou ouvre son grenier (le grenier ne paie pas deux projets).
             guerre_ = lire_la_guerre() if guerre_ is None else guerre_
-            batiment = None if route is not None or secours is not None else _proposition_de_batiment(
-                monde, maison, cle, types, guerre_)
+            libre = route is None and secours is None
+            batiment = _proposition_de_batiment(monde, maison, cle, types, guerre_) if libre else None
+            # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre ; elle passe avant ce que
+            # la maison bâtirait dans ses autres provinces et dans ses villes.
+            campagne = (_propositions_de_guerre(monde, maison, cle, *guerre_)
+                        if libre and reponse is None and batiment is None else [])
+            if libre and batiment is None and not campagne:
+                batiment = _proposition_du_royaume(monde, maison, cle, types, guerre_)
             if batiment is not None:
                 propositions.append(batiment)
+            amelioration = _proposition_d_amelioration(monde, maison, cle, regles, guerre_[-1])
+            if amelioration is not None:
+                propositions.append(amelioration)
             # Ses villes dessinées : le métier à servir d'abord, puis un chantier, quand la province ne lui coûte rien ce jour.
             cite = None
             for cell_id in _villes_tenues(monde, cle):
                 consigne = _proposition_de_consigne(monde, maison, cle, cell_id)
                 if consigne is not None:
                     propositions.append(consigne)
-                if cite is None and route is None and secours is None and batiment is None:
+                if cite is None and libre and batiment is None and not campagne:
                     cite = _proposition_de_cite(monde, maison, cle, cell_id, consignes.CONFIES)
             if cite is not None:
                 propositions.append(cite)
-            # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre.
-            if route is None and secours is None and reponse is None and batiment is None and cite is None:
-                propositions.extend(_propositions_de_guerre(monde, maison, cle, *guerre_))
+            propositions.extend(campagne)
         elif pleine and (cle in percees or cle in brulees) and route is None and secours is None:
             # Les autres jours, elle répare les murs de sa ville, puis relève ses maisons brûlées.
             relevee = _proposition_de_reparer(monde, maison, cle, percees[cle]) if cle in percees else None
@@ -1052,6 +1173,25 @@ def decider_intentions(monde, releve, maisons=None):
         # L'économie des pays qui traitent, après leurs promesses.
         from sim import economie_ia
         propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
+        propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
+    return propositions
+
+
+def _missions_accomplies(lecture, maisons, joueur, pleine) -> list:
+    """Chaque pays de l'IA qui a un arbre prend ses missions prêtes, le jour de sa part."""
+    from sim import missions
+    if not pleine:
+        return []
+    fiches = {cle_du_registre(m): {'sorte': m.sorte, 'id': m.id} for m in maisons}
+    propositions = []
+    for maison in missions.charger_arbres():
+        if maison == joueur or maison not in lecture.par_id or not _jour_de_la_part(maison, lecture.monde.ticks_ecoules):
+            continue
+        for mission in missions.pretes(lecture, maison):
+            propositions.append({'maison': dict(fiches.get(maison) or {'sorte': lecture.par_id[maison].sorte, 'id': maison}),
+                                 'intention': {'type': TYPE_ACCOMPLIR_MISSION, 'maison': maison, 'mission': mission.id},
+                                 'raison': {'regle': 'mission_accomplie', 'mission': mission.id}})
     return propositions
 
 

@@ -408,7 +408,7 @@ def test_la_treve_de_piemont_retient_la_savoie_jusqu_a_son_terme(depart):
     treve = R.treve_entre(depart, SAVOIE, MONTFERRAT)
     assert treve.raison.nom == "Trêve de Piémont"
     monde = copy.copy(depart)
-    refus = "une trêve vous lie à cette maison jusqu'au jour 365 de 1402"
+    refus = "une trêve vous lie à cette maison jusqu'au 31 décembre 1402"
     for jour in (0, treve.fin - 1):
         monde.ticks_ecoules = jour
         assert G.verifier_declaration(monde, SAVOIE, MONTFERRAT) == refus

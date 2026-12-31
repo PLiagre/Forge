@@ -441,9 +441,7 @@ def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
         return paix, None
     treve = treve_entre(monde, maison, adversaire, par_id)
     if treve is not None:
-        fin = _constantes.date_de_tick(treve.fin)
-        return (f"une trêve vous lie à cette maison jusqu'au jour {fin['jour_de_l_annee']} de {fin['annee']}",
-                None)
+        return f"une trêve vous lie à cette maison jusqu'au {_constantes.dire_date(treve.fin)}", None
     tient, raison = lire_le_dossier(monde, maison, adversaire, par_id)
     if not tient:
         return "cette maison ne tient aucun lieu : rien à prendre", None
@@ -960,10 +958,12 @@ def transmettre(monde, cell_id, ancien, maison, rangs=None) -> list:
     for rang in rangs:
         ecrire_maitre(cellule.lieux[rang], maison)
     changer_de_maitre(monde, cell_id, rangs, maison)
-    # Les bâtiments et chantiers de province de l'ancien maître dans la cellule passent au nouveau.
+    # Les bâtiments et chantiers de province suivent le bourg, même payés par un autre ; sinon, ceux de l'ancien maître
+    # passent au nouveau quand il ne garde rien.
     if avec_le_bourg or rangs == siens:
-        monde.batiments_de_province = [replace(b, maison=maison) if b.cell_id == cell_id and b.maison == ancien
-                                       else b for b in monde.batiments_de_province]
+        monde.batiments_de_province = [replace(b, maison=maison)
+                                       if b.cell_id == cell_id and (avec_le_bourg or b.maison == ancien) else b
+                                       for b in monde.batiments_de_province]
     if avec_le_bourg:
         from sim.cite import changer_de_maitre as remettre_la_cite
         from sim.consignes import oublier

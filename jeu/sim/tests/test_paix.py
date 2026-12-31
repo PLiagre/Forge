@@ -372,7 +372,7 @@ def test_la_paix_signee_cede_les_terres_finit_la_guerre_pose_la_treve_et_leve_le
     assert monde.to_dict()["paix"] == monde.paix and monde.to_dict()["propositions_deposees"] == 1
     for maison, cible in ((PORTUGAL, CASTILLE), (CASTILLE, PORTUGAL)):
         refus = _refus(monde, {"type": "declarer_guerre", "maison": maison, "cible": cible})
-        assert refus == f"une trêve vous lie à cette maison jusqu'au jour 1 de {c.ANNEE_INITIALE + 5}"
+        assert refus == f"une trêve vous lie à cette maison jusqu'au 1er janvier {c.ANNEE_INITIALE + 5}"
 
     # Le siège se lève au maillon de la guerre ; sans la paix, il tient.
     for m in (monde, temoin):

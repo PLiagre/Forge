@@ -574,8 +574,12 @@ def test_les_raisons_d_un_geste_s_ecrivent_en_points(depart, regles):
         monde, _ = _monde_au_mois(depart, regles, bar, **valeurs)
         texte = J.verifier_geste(monde, bar, geste, regles, engages)
         assert texte == attendu
-        if not engages:  # `/pays` ne compte pas les gestes déjà déposés
-            assert J.document_des_jauges(monde, bar, regles)["gestes"][geste]["refus"] == attendu
+        for depose in engages:
+            recevoir_intention(monde, {"type": "depenser_jauge", "maison": bar, "geste": depose})
+        # Ce que `/pays` éteint est ce que le dépôt refuse, les gestes déjà déposés compris.
+        assert J.document_des_jauges(monde, bar, regles)["gestes"][geste]["refus"] == attendu
+        with pytest.raises(IntentionRefusee, match=re.escape(attendu)):
+            recevoir_intention(monde, {"type": "depenser_jauge", "maison": bar, "geste": geste})
         nombres = list(re.finditer(r"(?<![\d,])\d+(?:,\d+)?(?![\d,])", texte))
         assert nombres
         assert all(texte[n.end():].startswith((" point", " points")) for n in nombres), texte
@@ -814,7 +818,7 @@ def test_amelioration_refus_chaque_raison_mot_pour_mot(depart):
         (_ameliorer(bar, True), "cell invalide : entier attendu, reçu True"),
         (_ameliorer(bar, "10"), "cell invalide : entier attendu, reçu '10'"),
         (_ameliorer(bar, -1), "cellule inconnue : -1"),
-        (_ameliorer(bar, autre), f"pas sur vos terres : le bourg de la cellule {autre} est à {maitre!r}"),
+        (_ameliorer(bar, autre), "pas sur vos terres : ce bourg a un autre maître"),
         (_ameliorer(bar, cid), "pas assez de points de Plume : 6 points demandés, 5 points disponibles"),
     ]
     avant = _octets(monde)
@@ -979,6 +983,43 @@ def _maison_de_l_ia_a_sa_capitale(monde):
     pytest.fail("aucune maison de l'IA ne tient le bourg de sa capitale : l'échantillon est vide")
 
 
+def test_l_ia_ameliore_une_province_de_la_plume_qui_lui_reste(depart, regles):
+    """Elle garde le prix du plus cher de ses gestes de jauge ; une province pleine passe d'abord, puis la moins
+    améliorée, la plus peuplée à égalité. Un seigneur n'améliore que ses terres."""
+    from sim import batiments as B, ia
+    from sim.diplomatie import Lecture
+    savoie, chambery, aoste = "grande-12", 10433, 10444
+    garde, premier = regles.gestes["affermir_la_concorde"]["cout"]["plume"], regles.amelioration["cout_premier_niveau"]
+    monde = copy.deepcopy(depart)
+    maison = next(m for m in ia.maisons_de_l_ia(monde) if ia._cle_du_grenier(m) == savoie)
+
+    def proposee(plume, cle=savoie):
+        riche = _avec_plume(monde, cle, plume)
+        geste = ia._proposition_d_amelioration(riche, maison, cle, regles, Lecture(riche))
+        if geste is not None:
+            recevoir_intention(riche, geste["intention"])
+        return geste and (geste["intention"]["cell"], geste["raison"]["regle"])
+
+    siennes = [cid for cid, pays in Lecture(monde).tenants.items() if pays == savoie]
+    assert len(siennes) > 1 and chambery in siennes and aoste in siennes, "échantillon vide"
+    par_habitants = sorted(siennes, key=lambda cid: -monde.cells[cid].population)
+    assert proposee(garde + premier - 0.1) is None
+    for cid in par_habitants:
+        assert proposee(garde + premier) == (cid, "plume_de_reste")
+        monde.niveaux_de_province[cid] = 1
+    # Toutes au même niveau : il faut le prix du suivant.
+    assert proposee(garde + premier) is None
+    monde.niveaux_de_province = {par_habitants[0]: 1}
+    natures = list(B.charger_types())[:B.charger_places().dans(1)]
+    monde.batiments_de_province = [B.BatimentDeProvince(i, nature, chambery, savoie, 1, 1, False, 0, 0) for i, nature in enumerate(natures)]
+    monde.niveaux_de_province[chambery] = 1
+    assert proposee(garde + 2 * premier) == (chambery, "place_a_ouvrir")
+    assert proposee(garde + premier)[1] == "plume_de_reste", "la province pleine coûte plus cher"
+    # Un seigneur ne choisit que là où le bourg est à lui.
+    seigneur = monde.cells[aoste].lieux[0].maitre
+    assert seigneur != savoie and proposee(garde + premier, seigneur) == (aoste, "plume_de_reste")
+
+
 def test_amelioration_meme_monde_l_ia_et_le_joueur(depart, regles, monkeypatch):
     from sim import ia
     maisons, maison, cle = _maison_de_l_ia_a_sa_capitale(depart)
@@ -1065,7 +1106,7 @@ def test_amelioration_service_pays_et_intention(regles):
             # La province d'un autre maître n'est pas servie, et son dépôt est refusé.
             assert autre not in [p["cell_id"] for p in amelioration["provinces"]]
             statut, refus, _ = requete_service(port, "/intention", "POST", json.dumps(_ameliorer(bar, autre)).encode())
-            assert statut == 400 and refus["erreur"] == f"pas sur vos terres : le bourg de la cellule {autre} est à {maitre!r}"
+            assert statut == 400 and refus["erreur"] == "pas sur vos terres : ce bourg a un autre maître"
             # Payable : acceptée, puis un tick plus tard `/pays` sert le niveau 1 et le coût de 9.
             with serveur.verrou_tick:
                 serveur.world.jauges[bar] = J.etat(serveur.world, bar, regles) | {"plume": 6.0}

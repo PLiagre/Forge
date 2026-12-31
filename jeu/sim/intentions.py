@@ -30,6 +30,7 @@ TYPE_TRACER_ENCEINTE = "tracer_enceinte"
 TYPE_DEPENSER_JAUGE = "depenser_jauge"
 TYPE_BATIR_DANS_UNE_PROVINCE = "batir_dans_une_province"
 TYPE_AMELIORER_UNE_PROVINCE = "ameliorer_une_province"
+TYPE_ACCOMPLIR_MISSION = "accomplir_mission"
 TYPE_FERMER_UNE_PROVINCE = "fermer_une_province"
 TYPE_REPONDRE_EVENEMENT = "repondre_evenement"
 TYPE_DECLARER_GUERRE = "declarer_guerre"
@@ -106,6 +107,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_SE_DEROBER: ("type", "maison", "bataille"),
     TYPE_ORDONNER_AUX_TROUPES: ("type", "maison", "bataille", "ordres"),
     TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
+    TYPE_ACCOMPLIR_MISSION: ("type", "maison", "mission"),
     **_economie.CHAMPS,
 }
 
@@ -277,10 +279,10 @@ class DepenserJauge:
         jauges.appliquer_geste(monde, self.maison, self.geste)
 
 
-def _depenser_jauge(monde, intention):
-    """Le geste qui dépense une jauge, refusé avec sa raison s'il n'est pas payable au dépôt."""
+def refus_d_une_depense(monde, maison, geste, regles=None) -> str | None:
+    """Pourquoi la maison ne peut pas faire maintenant ce geste payé en points, ce qu'elle a déjà déposé pour le tick compris :
+    le dépôt et l'écran le jugent à l'identique."""
     from sim import jauges
-    maison, geste = intention["maison"], intention["geste"]
     engages, effets = [], []
     for i in monde.intentions_en_attente:
         if isinstance(i, DepenserJauge) and i.maison == maison:
@@ -290,9 +292,15 @@ def _depenser_jauge(monde, intention):
             effets.append((len(engages), dict(_evenements.choix_attendu(monde, maison, i.choix).jauges)))
     ameliorations = [i.cell_id for i in monde.intentions_en_attente
                      if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    raison = jauges.verifier_geste(monde, maison, geste, jauges.charger_regles(), engages,
-                                   ameliorations=ameliorations, effets=effets,
-                                   depenses=points_de_la_diplomatie(monde, maison))
+    return jauges.verifier_geste(monde, maison, geste, jauges.charger_regles() if regles is None else regles, engages,
+                                 ameliorations=ameliorations, effets=effets,
+                                 depenses=points_de_la_diplomatie(monde, maison))
+
+
+def _depenser_jauge(monde, intention):
+    """Le geste qui dépense une jauge, refusé avec sa raison s'il n'est pas payable au dépôt."""
+    maison, geste = intention["maison"], intention["geste"]
+    raison = refus_d_une_depense(monde, maison, geste)
     if raison is not None:
         raise IntentionRefusee(raison)
     depense = DepenserJauge(maison, geste)
@@ -338,7 +346,7 @@ def verifier_reponse(monde, maison, choix):
         except IntentionRefusee as refus:
             return str(refus), 0
         if kg <= 0:
-            return f"grenier vide : rien à ouvrir pour {maison}", kg
+            return "votre grenier est vide : rien à ouvrir", kg
     if retenu.jauges and retenu.identifiant != definition.par_defaut:
         engages = [i.geste for i in monde.intentions_en_attente
                    if isinstance(i, DepenserJauge) and i.maison == maison]
@@ -370,15 +378,48 @@ class AmeliorerUneProvince:
         jauges.appliquer_amelioration(monde, self.maison, self.cell_id)
 
 
-def _ameliorer_une_province(monde, intention):
-    """Une province de plus au niveau suivant, refusée avec sa raison si elle n'est pas à la maison ou pas payable."""
+@dataclass(frozen=True)
+class AccomplirMission:
+    maison: str
+    mission: str
+
+    def appliquer(self, monde):
+        """Prend la mission et donne sa récompense (sim.missions), si ses buts tiennent encore ce jour-là."""
+        from sim import missions
+        missions.accomplir(monde, self.maison, self.mission)
+
+
+def _accomplir_mission(monde, intention):
+    """Une mission dont les buts sont atteints, refusée avec sa raison sinon ; un seul dépôt par mission."""
+    from sim import missions
+    from sim.diplomatie import Lecture
+    maison, mission = intention["maison"], intention["mission"]
+    raison = missions.verifier(Lecture(monde), maison, mission)
+    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
+                              for i in monde.intentions_en_attente):
+        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    if raison is not None:
+        raise IntentionRefusee(raison)
+    prise = AccomplirMission(maison, mission)
+    monde.intentions_en_attente.append(prise)
+    return prise
+
+
+def refus_d_une_amelioration(monde, maison, cell_id, regles=None) -> str | None:
+    """Pourquoi la maison ne peut pas améliorer maintenant cette province, ce qu'elle a déjà déposé pour le tick compris :
+    le dépôt et l'écran le jugent à l'identique."""
     from sim import jauges
-    maison, cell_id = intention["maison"], intention["cell"]
     engages = [i.geste for i in monde.intentions_en_attente
                if isinstance(i, DepenserJauge) and i.maison == maison]
     cellules = [i.cell_id for i in monde.intentions_en_attente
                 if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    raison = jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles(), engages, cellules)
+    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages, cellules)
+
+
+def _ameliorer_une_province(monde, intention):
+    """Une province de plus au niveau suivant, refusée avec sa raison si elle n'est pas à la maison ou pas payable."""
+    maison, cell_id = intention["maison"], intention["cell"]
+    raison = refus_d_une_amelioration(monde, maison, cell_id)
     if raison is not None:
         raise IntentionRefusee(raison)
     amelioration = AmeliorerUneProvince(maison, cell_id)
@@ -1356,6 +1397,8 @@ def recevoir_intention(monde, intention):
         return _batir_dans_une_province(monde, intention)
     if type_intention == TYPE_AMELIORER_UNE_PROVINCE:
         return _ameliorer_une_province(monde, intention)
+    if type_intention == TYPE_ACCOMPLIR_MISSION:
+        return _accomplir_mission(monde, intention)
     if type_intention == TYPE_FERMER_UNE_PROVINCE:
         return _fermer_une_province(monde, intention)
     if type_intention in _TYPES_DE_GUERRE:

@@ -22,7 +22,7 @@ from sim.tests.test_monde import requete_service
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
-SAVOIE, CHAMBERY = "grande-12", 10433
+SAVOIE, CHAMBERY, TERRE_DE_GENEVE = "grande-12", 10433, 10434
 FIGEES = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
 FIGEE = "provinces-savoie.json"
 JOURS = 12
@@ -178,10 +178,21 @@ def test_les_modificateurs_rendent_les_totaux_du_moteur(joue, noms):
 def test_l_amelioration_compte_celles_deja_deposees(joue, noms):
     monde = _riche(joue, plume=6.0)
     avant = _lire(monde, noms, CHAMBERY)["amelioration"]
-    assert (avant["niveau"], avant["commandees"], avant["cout"], avant["refus"]) == (0, 0, 6, None)
+    assert (avant["niveau"], avant["commandees"], avant["cout"], avant["refus"], avant["places"]) == (0, 0, 6, None, 1)
     recevoir_intention(monde, _ameliorer(CHAMBERY))
     apres = _lire(monde, noms, CHAMBERY)["amelioration"]
     assert (apres["commandees"], apres["cout"]) == (1, 9) and apres["refus"].startswith("pas assez de points de Plume")
+
+
+def test_une_amelioration_dit_les_places_qu_elle_ouvre(joue, noms):
+    """Une par niveau, jusqu'au plafond des données : au-delà, elle n'en ouvre plus."""
+    regle, dites = B.charger_places(), []
+    for niveau in range(regle.au_plus - regle.de_base + 1):
+        monde = _riche(joue, plume=1.0)
+        monde.niveaux_de_province = {CHAMBERY: niveau}
+        lue = _lire(monde, noms, CHAMBERY)
+        dites.append((lue["amelioration"]["niveau"], lue["amelioration"]["places"], lue["places"]["toutes"]))
+    assert dites == [(n, int(regle.de_base + n < regle.au_plus), regle.de_base + n) for n in range(len(dites))] and len(dites) > 1
 
 
 def test_lire_ne_change_pas_le_monde_et_le_service_sert_la_province(joue, noms):
@@ -197,7 +208,8 @@ def test_lire_ne_change_pas_le_monde_et_le_service_sert_la_province(joue, noms):
         # Sans maison, la province se lit sans prix ni geste.
         _, nue, _ = requete_service(port, f"/province?cell={CHAMBERY}")
         assert (nue["tenue"], nue["maison"], nue["amelioration"], nue["declaration"]) == ("autre", None, None, None)
-        assert [b["nature"] for b in nue["batiments"]] == sorted(B.charger_types()) and all(b["cout_kg"] is None for b in nue["batiments"])
+        types = B.charger_types()
+        assert [b["nature"] for b in nue["batiments"]] == sorted(types, key=lambda n: types[n].rang) and all(b["cout_kg"] is None for b in nue["batiments"])
         for chemin, attendu, mot in (
                 ("/province", 400, "cell"), (f"/province?cell={CHAMBERY}&maison=", 400, "maison"),
                 ("/province?cell=1", 404, "cell"), (f"/province?cell={CHAMBERY}&maison=x", 404, "maison")):
@@ -214,10 +226,22 @@ def _arrondi(valeur):
     return round(valeur, 6) if isinstance(valeur, float) else valeur
 
 
+def _achever(monde, cell_id, nature):
+    """Un bâtiment de la Savoie dans cette province, dont il ne manquait qu'une journée la veille."""
+    grenier = dict(monde.greniers[SAVOIE])
+    pose = B.poser(monde, SAVOIE, cell_id, nature)
+    monde.batiments_de_province = [B.replace(b, travail_fourni=b.travail_requis - 1) if b.identifiant == pose.identifiant else b
+                                   for b in monde.batiments_de_province]
+    B.avancer(monde)
+    monde.greniers[SAVOIE] = grenier
+    assert next(b for b in monde.batiments_de_province if b.identifiant == pose.identifiant).en_chantier is False
+
+
 def reponse_figee():
     """La Savoie où tout arrive à la fois : une grange bâtie, un moulin en chantier, un marché commandé, une caserne qui
-    manque de grain, une amélioration payée et une autre à payer ; puis Genève, à un vassal, Paris, et Chambéry sans maison ; enfin, la peste
-    venue, Chambéry qui l'a à ses portes, la même fermée, et la voisine malade."""
+    manque de grain, une amélioration payée et une autre à payer, aucune spécialité encore ; puis Genève, à un vassal, où le
+    prince fait du fromage, Paris, et Chambéry sans maison ; enfin, la peste venue, Chambéry qui l'a à ses portes, la même
+    fermée, et la voisine malade."""
     monde, rng = _riche(World.charger(rng_seed=0), plume=20.0), random.Random(0)
     monde.greniers[SAVOIE][NOURRITURE] = 40000.0
     recevoir_intention(monde, _batir(CHAMBERY, "grange"))
@@ -232,6 +256,7 @@ def reponse_figee():
     noms = noms_depuis_monde(monde)
     france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
     geneve = next(cid for cid in sorted(monde.cells) if P.tenue_du_bourg(monde, SAVOIE, cid) == P.A_UN_VASSAL)
+    _achever(monde, geneve, "alpage")
     figees = {"chambery": _lire(monde, noms, CHAMBERY), "vassal": _lire(monde, noms, geneve),
                      "france": _lire(monde, noms, france), "sans_maison": _lire(monde, noms, CHAMBERY, None)}
     voisine = X._voisines(monde, CHAMBERY)[0]
@@ -247,8 +272,12 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_province_servie import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
     batiments = {b["nature"]: b for b in reponse["chambery"]["batiments"]}
-    assert {n: b["etat"] for n, b in batiments.items()} == {
-        "grange": P.BATI, "moulin": P.EN_CHANTIER, "marche": P.COMMANDE, "caserne": P.ABSENT}
+    assert set(batiments) == set(B.charger_types())
+    assert {n: b["etat"] for n, b in batiments.items() if b["etat"] != P.ABSENT} == {
+        "grange": P.BATI, "moulin": P.EN_CHANTIER, "marche": P.COMMANDE}
+    assert reponse["chambery"]["places"] == {"prises": 3, "toutes": B.charger_places().dans(1)}
+    fromages = next(b for b in reponse["vassal"]["batiments"] if b["nature"] == "alpage")
+    assert (fromages["etat"], fromages["bien"]) == (P.BATI, "Fromages") and fromages["vente"]["florins_par_an"] > 0
     assert batiments["caserne"]["refus"].startswith("il manque") and reponse["chambery"]["amelioration"]["niveau"] == 1
     assert (reponse["vassal"]["tenue"], reponse["france"]["tenue"]) == (P.A_UN_VASSAL, P.A_UN_AUTRE)
     assert reponse["france"]["declaration"]["raison"]
@@ -260,3 +289,43 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
 def figer():
     (FIGEES / FIGEE).write_text(json.dumps(reponse_figee(), ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                                 encoding="utf-8", newline="\n")
+
+
+def test_une_specialite_dit_ou_elle_se_vendrait_et_ce_qu_elle_rapporterait(joue, noms):
+    from sim import monnaie as O, negoce as N
+    monde, types = _riche(copy.deepcopy(joue)), B.charger_types()
+
+    def ventes(cell_id=CHAMBERY, maison=SAVOIE):
+        return {b["nature"]: b["vente"] for b in _lire(monde, noms, cell_id, maison)["batiments"]}
+
+    lues, jour = ventes(), N.Jour(monde, N.charger_regles())
+    offertes = {n for n, t in types.items() if t.courant is not None and B.manque_a_la_terre(monde, t, CHAMBERY) is None}
+    assert offertes and {n for n, vente in lues.items() if vente is not None} == offertes
+    for nature in offertes:
+        marche, florins = N.debouche(jour, CHAMBERY, types[nature].courant)
+        assert (lues[nature]["marche"], lues[nature]["florins_par_an"]) == (N.charger_regles().par_terre[marche].nom, florins) and florins > 0
+    # Chez un autre, ou sans maison, rien ne se propose.
+    france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
+    assert not any(ventes(france).values()) and not any(ventes(CHAMBERY, None).values())
+    # Le trésor n'en touche que l'impôt : rien sans impôt, moins du double quand il double, jamais plus que ce que les vendeurs gardent.
+    niveaux, au_tresor = O.charger_regles().niveaux, {}
+    for niveau in niveaux.values():
+        monde.monnaie.impots[SAVOIE] = niveau.id
+        au_tresor[niveau.par_mois] = {nature: vente["au_tresor"] for nature, vente in ventes().items() if vente}
+    monde.monnaie.impots.clear()
+    leger = min(taux for taux in au_tresor if taux)
+    assert set(au_tresor[0].values()) == {0} and 2 * leger in au_tresor
+    for nature, florins in au_tresor[leger].items():
+        assert 0 < florins < au_tresor[2 * leger][nature] < 2 * florins < lues[nature]["florins_par_an"] * (1 - N.charger_regles().commerce["retour"])
+    # Chez un vassal, l'impôt est à lui, et le prince en a sa part ; un étranger n'en a rien.
+    maitre = monde.cells[TERRE_DE_GENEVE].lieux[0].maitre
+    assert maitre != SAVOIE
+    rente = {maison: O.impot_d_une_rente(monde, maison, TERRE_DE_GENEVE, 0, 1000) for maison in (maitre, SAVOIE, "grande-3")}
+    assert rente[maitre] > 0 == rente["grande-3"]
+    assert rente[SAVOIE] == pytest.approx(rente[maitre] * O.charger_regles().impot["part_due_au_suzerain"])
+    # Bâtie, elle dit ce qu'elle vend ; les autres, que la province ne peut plus avoir, ne disent plus rien.
+    promis = lues["vignoble"]
+    _achever(monde, CHAMBERY, "vignoble")
+    lues = ventes()
+    assert {n for n, vente in lues.items() if vente is not None} == {"vignoble"}
+    assert lues["vignoble"]["marche"] == promis["marche"] and lues["vignoble"]["florins_par_an"] == pytest.approx(promis["florins_par_an"], rel=0.02)

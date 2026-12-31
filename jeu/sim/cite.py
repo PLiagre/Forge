@@ -33,6 +33,7 @@ from sim.flux import jour_courant
 from sim.foyers import ranger_en_foyers
 from sim.model import _NoBadSpatialField, lire_habitants_par_metier
 from sim.plan import aire_du_contour
+from sim.raisons import PAS_SUR_VOS_TERRES
 from sim.site1400 import site_de
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "cite.toml"
@@ -577,7 +578,7 @@ def juger(monde, maison, cell_id, ouvrage, lot=None, usage=None, geste=BATIR, de
         return f"aucune ville dessinée dans la cellule {cell_id!r} : elle ne se bâtit pas lot par lot", None
     bourg = next((l for l in monde.cells[cell_id].lieux if l.rang == 0), None)
     if bourg is None or bourg.maitre != maison:
-        return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}", None
+        return PAS_SUR_VOS_TERRES, None
     ici = [d for d in deposes if d.cell_id == cell_id]
     refus = _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, {(d.ouvrage, d.lot) for d in ici}, geste)
     if refus is not None:

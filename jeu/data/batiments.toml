@@ -17,8 +17,28 @@
 # tant par millier d'habitants de la province, que le bâtiment sert tous ; ils
 # passent de son trésor à la bourse du bourg (data/monnaie.toml).
 #
+# `groupe` : une province n'en porte qu'un du même groupe. `exige` : ce que la
+# terre doit offrir, en listes de conditions dont une au moins tient toute
+# entière ; `faute` dit au joueur ce qui manque. Une condition nomme un `relief`,
+# des `gisements`, des `terres` (cell_id) où l'histoire atteste la chose, un
+# `littoral`, une `insolation_min` (MJ/m² par an), un bourg d'au moins
+# `habitants_du_bourg` habitants, un `batiment` déjà bâti.
+#
+# `courant` : achevé, il ouvre un courant de marchands (data/negoce.toml) qui
+# part du bourg avec son bien, `florins_par_millier` par an et par millier
+# d'habitants de la province ce jour-là, vers le marché du bien où il en coûte le
+# moins d'arriver : une des places de `marches`, sinon une de celles qui
+# reçoivent déjà ce bien.
+#
 # Ce fichier se modifie sans toucher au code (`jeu/sim/batiments.py`, MODELE.md
 # « Les bâtiments de province »). Valeurs de niveau 2.
+
+# Combien de bâtiments une province porte : tant au départ, un de plus par niveau
+# où on l'améliore (data/jauges.toml, « amelioration_de_province »), jamais plus.
+[places]
+de_base = 5
+par_amelioration = 1
+au_plus = 10
 
 [batiments.moulin]
 nom = "Moulin"
@@ -64,3 +84,177 @@ pieces_par_millier = 5.5
 # Aucun modificateur : la caserne ne change aucun taux, elle ouvre un geste.
 modificateurs = []
 un_par_cellule = true
+
+[batiments.halle]
+nom = "Halle aux marchands"
+dit = "ses marchands vendent plus au loin, sur chaque route qui part de son bourg"
+genre = "f"
+journees = 2000
+bras_par_jour = 35
+pieces = 200
+pieces_par_millier = 8
+modificateurs = ["halle"]
+un_par_cellule = true
+
+# La châtellenie, l'unité de l'administration savoyarde : un châtelain lève et compte
+# les revenus du prince (les comptes des châtelains remontent au XIIIe siècle).
+[batiments.chatellenie]
+nom = "Châtellenie"
+dit = "un châtelain lève et compte les revenus du prince dans chaque lieu"
+genre = "f"
+journees = 1500
+bras_par_jour = 25
+pieces = 250
+pieces_par_millier = 6
+modificateurs = ["chatellenie"]
+un_par_cellule = true
+
+[batiments.forteresse]
+nom = "Forteresse"
+dit = "un château et des tours neuves : la place assiégée tient plus longtemps"
+genre = "f"
+journees = 6000
+bras_par_jour = 50
+pieces = 400
+pieces_par_millier = 10
+modificateurs = ["forteresse"]
+un_par_cellule = true
+
+[batiments.hotel_dieu]
+nom = "Hôtel-Dieu"
+dit = "soigne les pauvres et les malades : moins de gens meurent"
+journees = 1800
+bras_par_jour = 25
+pieces = 150
+pieces_par_millier = 5
+modificateurs = ["hotel_dieu"]
+un_par_cellule = true
+
+[batiments.arsenal]
+nom = "Arsenal"
+dit = "garde arcs, piques et armures : plus d'hommes à lever dans la province"
+journees = 1800
+bras_par_jour = 30
+pieces = 200
+pieces_par_millier = 5
+modificateurs = ["arsenal"]
+un_par_cellule = true
+
+# Les rus de la vallée d'Aoste et les bisses du Valais : des canaux creusés à flanc de
+# montagne, dont beaucoup datent des XIIIe et XIVe siècles.
+[batiments.canal]
+nom = "Canal d'arrosage"
+dit = "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté"
+journees = 2400
+bras_par_jour = 30
+pieces = 100
+pieces_par_millier = 4
+modificateurs = ["canal"]
+un_par_cellule = true
+faute = "il faut une terre de montagne ou de collines"
+exige = [{ relief = ["colline", "montagne", "haute_montagne"] }]
+
+# L'hospice où dormaient marchands et pèlerins au sommet d'un col.
+[batiments.hospice]
+nom = "Hospice de col"
+dit = "loge les marchands au passage : traverser la province leur coûte moins"
+journees = 1200
+bras_par_jour = 20
+pieces = 200
+pieces_par_millier = 2
+modificateurs = ["hospice"]
+un_par_cellule = true
+faute = "il faut une terre de montagne"
+exige = [{ relief = ["montagne", "haute_montagne"] }]
+
+# --- Les spécialités : une seule par province, un courant de marchands qui en part. ---
+
+[batiments.vignoble]
+nom = "Vignoble"
+dit = "des vignobles et des pressoirs : le vin de la province part au loin"
+journees = 3000
+bras_par_jour = 35
+pieces = 500
+pieces_par_millier = 20
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut du soleil, et ni marais ni haute montagne"
+exige = [{ insolation_min = 9000, relief = ["plaine", "colline", "montagne"] }]
+courant = { sorte = "vin", florins_par_millier = 145 }
+
+[batiments.alpage]
+nom = "Alpage"
+dit = "des fruitières où l'on fait les fromages de garde : ils partent au loin"
+journees = 2500
+bras_par_jour = 30
+pieces = 400
+pieces_par_millier = 18
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut une terre de montagne"
+exige = [{ relief = ["montagne", "haute_montagne"] }]
+courant = { sorte = "fromages", florins_par_millier = 120, marches = ["geneve", "lyon", "milan", "genes", "venise", "avignon", "paris", "bruges"] }
+
+[batiments.bergerie]
+nom = "Bergerie"
+dit = "de grands troupeaux et leurs tondeurs : la laine de la province part au loin"
+genre = "f"
+journees = 2200
+bras_par_jour = 30
+pieces = 400
+pieces_par_millier = 16
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut une terre ferme, hors de la haute montagne"
+exige = [{ relief = ["plaine", "colline", "montagne"] }]
+courant = { sorte = "laine", florins_par_millier = 105 }
+
+[batiments.saline]
+nom = "Saline"
+dit = "des bassins ou des chaudières à sel : le sel de la province part au loin"
+genre = "f"
+journees = 3500
+bras_par_jour = 35
+pieces = 500
+pieces_par_millier = 20
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut une source salée, une mine de sel ou une côte chaude"
+# Les sources salées de Salins, près de Moûtiers, étaient aux comtes de Savoie.
+exige = [{ gisements = ["sel"] }, { terres = [10433] }, { littoral = true, insolation_min = 9400 }]
+courant = { sorte = "sel", florins_par_millier = 150 }
+
+[batiments.mine]
+nom = "Mine"
+dit = "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin"
+genre = "f"
+journees = 4000
+bras_par_jour = 40
+pieces = 600
+pieces_par_millier = 22
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut un gisement de métal"
+# Les mines des Hurtières, en Maurienne, et celles de Cogne, en vallée d'Aoste.
+exige = [{ gisements = ["alun", "argent", "cuivre", "etain", "fer", "mercure", "or", "plomb"] }, { terres = [10433, 10444] }]
+courant = { sorte = "metaux", florins_par_millier = 175 }
+
+[batiments.draperie]
+nom = "Draperie"
+dit = "des métiers, des foulons et des teinturiers : les draps de la province partent au loin"
+genre = "f"
+journees = 4000
+bras_par_jour = 40
+pieces = 800
+pieces_par_millier = 24
+modificateurs = []
+un_par_cellule = true
+groupe = "specialite"
+faute = "il faut une halle aux marchands et un bourg de 10 000 habitants"
+exige = [{ batiment = "halle", habitants_du_bourg = 10000 }]
+courant = { sorte = "draps", florins_par_millier = 210 }

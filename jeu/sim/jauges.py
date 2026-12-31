@@ -40,6 +40,7 @@ from sim.lecture_toml import lire_toml
 _CHEMIN = Path(__file__).parents[1] / "data" / "jauges.toml"
 SOURCE = "jauge"
 PROVINCE = "province"  # « jauge:province:<cell_id>-<niveau> » : la source d'un niveau de province, jamais le nom d'une jauge
+DECIMALES_DE_L_ETAT = 2  # la valeur d'une jauge à côté de son nom, là où elle pose un modificateur
 PLURIEL_A_PARTIR_DE = 2  # un point, 1,5 point, puis 2 points : le pluriel commence à deux, comme `TexteDuMonde.Points`
 
 
@@ -272,6 +273,12 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     poser_les_modificateurs(monde, regles)
 
 
+def _ecrire_l_etat(valeur) -> str:
+    """La valeur d'une jauge à côté de son nom, telle que le joueur la lit : « +52,5 », « −0,02 »."""
+    from sim.guerre import ecrire_nombre
+    return f"{'−' if valeur < 0 else '+'}{ecrire_nombre(abs(valeur), DECIMALES_DE_L_ETAT)}"
+
+
 def modificateurs_de(maison_id, valeurs, regles, tick) -> list:
     """Les poses qu'un état de jauges donne à son pays : une par jauge et par grandeur, hors du neutre."""
     poses = []
@@ -281,7 +288,7 @@ def modificateurs_de(maison_id, valeurs, regles, tick) -> list:
             valeur = ecart * par_point
             if valeur:
                 poses.append(_modificateurs.Pose(
-                    f"jauge-{nom}", f"{jauge['nom']} ({valeurs[nom]:+g})", grandeur, valeur,
+                    f"jauge-{nom}", f"{jauge['nom']} ({_ecrire_l_etat(valeurs[nom])})", grandeur, valeur,
                     f"{SOURCE}:{nom}:{maison_id}", ("pays", maison_id), tick, None))
     return poses
 
@@ -335,6 +342,14 @@ def depenser(monde, maison_id, points, regles):
     valeurs = etat(monde, maison_id, regles)
     for nom, cout in points.items():
         valeurs[nom] -= cout
+    _ecrire(monde, maison_id, valeurs, regles)
+
+
+def recevoir_des_points(monde, maison_id, points, regles):
+    """Ajoute des points aux réserves d'une maison (`{réserve: points}`), chacune jusqu'à son plafond."""
+    valeurs = etat(monde, maison_id, regles)
+    for nom, gagnes in points.items():
+        valeurs[nom] = min(regles.points[nom]["plafond"], valeurs[nom] + gagnes)
     _ecrire(monde, maison_id, valeurs, regles)
 
 
@@ -455,9 +470,9 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     if cellule is None:
         return f"cellule inconnue : {cell_id!r}"
     if registre:
-        bourg = next((lieu for lieu in cellule.lieux if lieu.rang == 0), None)
-        if bourg is None or bourg.maitre != maison_id:
-            return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}"
+        from sim.raisons import PAS_SUR_VOS_TERRES, gouverne
+        if not gouverne(monde, maison_id, cell_id):
+            return PAS_SUR_VOS_TERRES
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
                   - sum(regles.gestes[g]["cout"].get(reserve, 0) for g in gestes)
@@ -484,6 +499,7 @@ def appliquer_amelioration(monde, maison_id, cell_id, regles=None):
 
 
 def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
+    from sim.intentions import refus_d_une_amelioration
     table = regles.amelioration
     definition = donnees.definitions[table["modificateur"]]
     provinces = []
@@ -492,7 +508,7 @@ def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
         if bourg is not None and bourg.maitre == maison_id:
             provinces.append({"cell_id": cell_id, "niveau": niveau_de_province(monde, cell_id),
                               "cout": cout_du_niveau_suivant(monde, cell_id, regles),
-                              "refus": verifier_amelioration(monde, maison_id, cell_id, regles)})
+                              "refus": refus_d_une_amelioration(monde, maison_id, cell_id, regles)})
     return {"nom": table["nom"], "dit": table["dit"], "reserve": table["reserve"],
             "modificateur": {"nom": definition.nom, "grandeur": definition.grandeur,
                              "grandeur_nom": donnees.grandeurs[definition.grandeur].nom, "valeur": definition.valeur},
@@ -501,6 +517,7 @@ def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
 
 def document_des_jauges(monde, maison_id, regles=None) -> dict:
     """Pour le service et le panneau du pays : les valeurs, leurs bornes, les compétences, les poses, et les mots des données."""
+    from sim.intentions import refus_d_une_depense
     regles = charger_regles() if regles is None else regles
     valeurs = etat(monde, maison_id, regles)
     comp = competences(monde, maison_id, regles)
@@ -516,7 +533,7 @@ def document_des_jauges(monde, maison_id, regles=None) -> dict:
         "competences": comp,
         "absents": {} if comp is not None else {"competences": f"chef de la maison {maison_id} non connu : aucun point"},
         "gestes": {nom: {"nom": g["nom"], "cout": g["cout"], "effet": g["effet"],
-                         "refus": verifier_geste(monde, maison_id, nom, regles)} for nom, g in sorted(regles.gestes.items())},
+                         "refus": refus_d_une_depense(monde, maison_id, nom, regles)} for nom, g in sorted(regles.gestes.items())},
         "modificateurs": [p.en_document() for p in modificateurs_de(maison_id, valeurs, regles, monde.ticks_ecoules)],
         "amelioration": _document_de_l_amelioration(monde, maison_id, regles, donnees),
     }

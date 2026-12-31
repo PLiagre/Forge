@@ -20,7 +20,7 @@ namespace Forge.Pont.Tests {
             var cellules = Liste(brut["cells"]).Select(Objet).ToArray(); Assert.AreEqual(cellules.Length, lu.Cellules.Count); Assert.AreEqual((double)brut["cell_count"], lu.Cellules.Count);
             for (int i = 0; i < cellules.Length; i++) {
                 CelluleDuPaysage c = lu.Cellules[i]; var b = cellules[i]; string ici = "cells[" + i + "]"; Assert.AreEqual((double)b["cell_id"], c.CellId, ici); Assert.AreSame(c, lu.De(c.CellId));
-                Assert.AreEqual((double)b["pluie_mm_par_an"], c.PluieMm, ici); Assert.AreEqual((double)b["temperature_moyenne_c"], c.TemperatureMoyenneC, ici); Assert.AreEqual((string)b["culte"], c.Culte, ici); CollectionAssert.AreEqual(Nombres(b["temperatures_c"]), c.TemperaturesC, ici);
+                Assert.AreEqual((double)b["pluie_mm_par_an"], c.PluieMm, ici); Assert.AreEqual((double)b["temperature_moyenne_c"], c.TemperatureMoyenneC, ici); Assert.AreEqual((string)b["culte"], c.Culte, ici); CollectionAssert.AreEqual(Liste(b["batis"]), c.Batis, ici); CollectionAssert.AreEqual(Nombres(b["temperatures_c"]), c.TemperaturesC, ici);
                 var bruts = Liste(b["lieux"]).Select(Objet).ToArray(); Assert.AreEqual(bruts.Length, c.Lieux.Count, ici);
                 for (int k = 0; k < bruts.Length; k++) {
                     LieuDuPaysage p = c.Lieux[k]; var s = bruts[k]; string la = ici + ".lieux[" + k + "]"; lieux++; Assert.AreEqual(k, p.Rang, la);
@@ -32,9 +32,12 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(tous.Any(p => p.Nom == null) && tous.Any(p => p.Nom != null) && tous.Any(p => p.Chateau) && PaysageLu.SORTES.All(s => tous.Any(p => p.Sorte == s)), "échantillon vide : ni lieu sans nom, ni château, ni les trois sortes de lieux");
         }
 
+        // Ce qu'une province a bâti se lit dans l'ordre servi.
+        [Test] public void Ce_qu_une_province_a_bati_se_lit_dans_l_ordre_servi() => CollectionAssert.AreEqual(new[] { "forteresse", "alpage" }, ClientPaysage.Relire(Muter("\"batis\":[]", "\"batis\":[\"forteresse\",\"alpage\"]")).Donnees.Cellules[0].Batis);
+
         // Une clé absente refuse toute la réponse et nomme son chemin.
         [TestCase("tick", "tick")] [TestCase("date", "date")] [TestCase("couverts", "couverts")] [TestCase("jours_des_temperatures", "jours_des_temperatures")] [TestCase("cells", "cells")] [TestCase("cell_count", "cell_count")]
-        [TestCase("cell_id", "cells[0].cell_id")] [TestCase("pluie_mm_par_an", "cells[0].pluie_mm_par_an")] [TestCase("temperatures_c", "cells[0].temperatures_c")] [TestCase("temperature_moyenne_c", "cells[0].temperature_moyenne_c")] [TestCase("culte", "cells[0].culte")] [TestCase("lieux", "cells[0].lieux")]
+        [TestCase("cell_id", "cells[0].cell_id")] [TestCase("pluie_mm_par_an", "cells[0].pluie_mm_par_an")] [TestCase("temperatures_c", "cells[0].temperatures_c")] [TestCase("temperature_moyenne_c", "cells[0].temperature_moyenne_c")] [TestCase("culte", "cells[0].culte")] [TestCase("batis", "cells[0].batis")] [TestCase("lieux", "cells[0].lieux")]
         [TestCase("rang", "cells[0].lieux[0].rang")] [TestCase("x_m", "cells[0].lieux[0].x_m")] [TestCase("y_m", "cells[0].lieux[0].y_m")] [TestCase("nom", "cells[0].lieux[0].nom")] [TestCase("sorte", "cells[0].lieux[0].sorte")] [TestCase("chateau", "cells[0].lieux[0].chateau")]
         [TestCase("maisons", "cells[0].lieux[0].maisons")] [TestCase("couvert", "cells[0].lieux[0].couvert")] [TestCase("etats", "cells[0].lieux[0].etats")]
         public void Une_cle_absente_refuse_la_reponse_et_nomme_son_chemin(string cle, string chemin) => Refuse(Muter("\"" + cle + "\":", "\"" + cle + "_\":"), "clé absente : " + chemin);
@@ -45,6 +48,7 @@ namespace Forge.Pont.Tests {
             foreach (var (ancien, nouveau, dit) in new[] {
                 (couvert, Parts(p.Take(5).ToArray()), "cells[0].lieux[0].couvert"), (couvert, Parts(p[0] + 1, p[1], p[2], p[3], p[4], p[5]), "des parts qui font 1000 attendues, reçu 1001"), (couvert, Parts(-1, p[1] + p[0] + 1, p[2], p[3], p[4], p[5]), "cells[0].lieux[0].couvert[0]"),
                 ("\"couverts\":[\"champs\",\"pres\"", "\"couverts\":[\"pres\",\"champs\"", "clé couverts"), ("\"sorte\":\"", "\"sorte\":\"hameau ", "cells[0].lieux[0].sorte"), ("\"culte\":\"catholique\"", "\"culte\":\"soleil\"", "cells[0].culte"), ("\"etats\":[]", "\"etats\":[\"fete\"]", "cells[0].lieux[0].etats[0]"),
+                ("\"batis\":[]", "\"batis\":[7]", "cells[0].batis[0]"), ("\"batis\":[]", "\"batis\":[\"moulin\",\"moulin\"]", "cells[0].batis[1]"),
                 ("\"rang\":0", "\"rang\":1", "rang 0 attendu, reçu 1"), ("\"chateau\":false", "\"chateau\":0", "chateau"), ("\"lieux\":[{", "\"lieux\":[3,{", "cells[0].lieux[0]"), ("\"cells\":[{", "\"cells\":[7,{", "cells[0]"), ("\"cell_count\":", "\"cell_count\":1", "annoncées"),
                 ("\"temperatures_c\":[", "\"temperatures_c\":[4,", "une température par jour servi attendue"), ("\"jours_des_temperatures\":[", "\"jours_des_temperatures\":[400,", "jours_des_temperatures[1]"), ("\"maisons\":", "\"maisons\":-", "cells[0].lieux[0].maisons"),
             }) Refuse(Muter(ancien, nouveau), dit);
