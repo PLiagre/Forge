@@ -312,10 +312,10 @@ def facteurs_du_monde(monde, grandeurs=None) -> dict:
     sortes = {p.cible[0] for p in poses}
     maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if sortes & DES_MAITRES else None
     registre = monde.maisons if sortes & _DU_ROYAUME else None
-    garde = vars(monde).get("_facteurs_des_poses")
-    if garde is None or garde[0] is not poses or garde[1] is not registre or garde[2] != maitres:
-        garde = vars(monde)["_facteurs_des_poses"] = (poses, registre, maitres, _calculer_les_facteurs(monde, poses))
-    facteurs = garde[-1]
+    vues, vu_au_registre, vus, facteurs = vars(monde).get("_facteurs_des_poses") or (None, None, None, None)
+    if vues is not poses or vu_au_registre is not registre or vus != maitres:
+        facteurs = _calculer_les_facteurs(monde, poses)
+        vars(monde)["_facteurs_des_poses"] = (poses, registre, maitres, facteurs)
     return {grandeur: par_lieu for grandeur, par_lieu in facteurs.items() if grandeurs is None or grandeur in grandeurs}
 
 

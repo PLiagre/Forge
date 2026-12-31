@@ -278,12 +278,28 @@ def facteurs(monde, sorte) -> dict:
     return lus[sorte]
 
 
+def _ecarts_de_la_levee(monde) -> dict:
+    """maître → les gens que les modificateurs de la levée ajoutent à ceux de ses lieux, ou leur ôtent, soldats compris."""
+    from sim.guerre import GRANDEUR_LEVEE
+    from sim.modificateurs import facteurs_du_monde
+    facteurs_des_lieux, parts = facteurs_du_monde(monde, (GRANDEUR_LEVEE,)).get(GRANDEUR_LEVEE), {}
+    if not facteurs_des_lieux:
+        return {}
+    chez_eux = [(cid, rang, monde.cells[cid].lieux[rang].population) for cid, rang in facteurs_des_lieux]
+    for cid, rang, gens in (*chez_eux, *(effectif for armee in monde.armees for effectif in armee.effectifs)):
+        maitre, facteur = monde.cells[cid].lieux[rang].maitre, facteurs_des_lieux.get((cid, rang), 1)
+        if maitre is not None and facteur != 1:
+            parts.setdefault(maitre, []).append(gens * (facteur - 1))
+    return {maitre: math.fsum(gens) for maitre, gens in parts.items()}
+
+
 def gens_qui_servent(monde, lignees, par_maitre) -> dict:
     """maison → ceux de ses gens, et des gens de ses vassaux, qui comptent dans les hommes qu'elle tient. `par_maitre` :
-    maison → les gens de ses propres lieux ; `lignees` : maison → elle, puis ses suzerains. La somme ne dépend pas de
-    l'ordre."""
-    servent, parts = facteurs(monde, HOMMES), {}
+    maison → les gens de ses propres lieux, chacun comptant d'après les modificateurs de la levée chez lui ; `lignees` :
+    maison → elle, puis ses suzerains. La somme ne dépend pas de l'ordre."""
+    servent, ecarts, parts = facteurs(monde, HOMMES), _ecarts_de_la_levee(monde), {}
     for maitre, gens in par_maitre.items():
+        gens = max(0, gens + ecarts.get(maitre, 0))
         for maison in lignees.get(maitre, (maitre,)):
             parts.setdefault(maison, []).append(gens)
             gens *= servent.get(maison, 1)

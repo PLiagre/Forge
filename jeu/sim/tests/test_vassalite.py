@@ -19,7 +19,7 @@ import pytest
 
 import sim.constants as c
 from sim import (alertes as A, batiments as B, convois as CV, diplomatie as D, engine, famille as FA, gestes_d_etat as GE, guerre as G, ia as IA, intentions as I,
-                 jauges as J, monnaie as MO, pages as PG, raisons as R, sauvegarde, vassalite as V, vassalite_ia as VI)
+                 jauges as J, modificateurs as M, monnaie as MO, pages as PG, raisons as R, sauvegarde, vassalite as V, vassalite_ia as VI)
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.model import ecrire_maitre
 from sim.noms import noms_depuis_monde
@@ -857,6 +857,20 @@ def test_ce_que_la_page_d_un_vassal_annonce_est_ce_qu_il_fait(monde, lus, vassal
     assert (len(choix[niveau]["cases"]) == 3) == (V.vassal_de(monde, vassal).refuse is not None) == ((vassal, niveau) == (NICE, "presses"))
     apres = _page(monde, "vassal", lus, vassal)
     assert [cle for cle, r in _section(apres, "Ses devoirs").items() if r["choisie"]] == [niveau]
+
+
+@pytest.mark.parametrize("portee, du_domaine, des_vassaux", [("pays", 1, 0), ("fiefs", 0, 1), ("royaume", 1, 1)])
+def test_les_modificateurs_de_la_levee_comptent_dans_les_hommes_du_pays(monde, portee, du_domaine, des_vassaux):
+    regles, avant = G.charger_regles(), D.Lecture(monde)
+    domaine, tous = avant.propres(SAVOIE), avant.habitants(SAVOIE)
+    M.poser(monde, "epreuve", "loi:epreuve", {portee: SAVOIE}, M.Donnees(
+        ("loi",), M.charger_donnees().grandeurs, {"epreuve": M.Definition("epreuve", "Épreuve", "levee", 0.2, portee, 0)}))
+    touches = domaine * du_domaine + (tous - domaine) * des_vassaux
+    hommes = G.hommes_du_pays_maximum(monde, SAVOIE, regles)
+    # Chaque compte s'arrondit à l'homme : l'écart ne se juge qu'à un homme près.
+    gagnes = regles.part_du_pays * 0.2 * touches
+    assert 0 < domaine < tous and gagnes > 10 and hommes - avant.hommes(SAVOIE) == pytest.approx(gagnes, abs=1)
+    assert D.Lecture(monde).hommes(SAVOIE) == hommes
 
 
 def test_un_geste_deja_parti_ne_s_offre_plus_le_meme_jour(monde, lus):

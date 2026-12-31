@@ -15,6 +15,7 @@ Ce que ces épreuves prouvent, et ce qui les fait échouer :
   l'ordre des poses, et le service et la photographie le servent.
 """
 import copy
+import dataclasses
 import hashlib
 import json
 import math
@@ -26,6 +27,7 @@ import pytest
 import sim.constants as c
 from sim import chantiers, engine, modificateurs as M
 from sim.model import ecrire_maitre
+from sim.raisons import index_des_maisons, pays_du_registre
 from sim.snapshot_export import build_snapshot_document, serialize_snapshot
 from sim.tests.amorcage_d_avant import couper_la_famine, garder_le_commerce_d_avant
 from sim.world import World
@@ -202,7 +204,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     ({"valeur": -1}, "−100 %"),
     ({"valeur": True}, "nombre fini"),
     ({"valeur": float("nan")}, "nombre fini"),
-    ({"portee": "royaume"}, "portee"),
+    ({"portee": "empire"}, "portee"),
     ({"duree_jours": -3}, "duree_jours"),
 ])
 def test_une_definition_qui_n_est_pas_un_taux_est_refusee(champs, motif):
@@ -304,6 +306,44 @@ def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depar
     assert (paris, 0) not in lus()
     M.retirer(monde, "evenement:famine")
     assert lus() == avant
+
+
+SAVOIE, FRANCE = "grande-12", "grande-3"
+
+
+def _lieux_du_pays(monde, garder):
+    """Les lieux du pays de la Savoie que `garder` retient, lus en descendant du suzerain vers ses vassaux."""
+    pays = pays_du_registre(index_des_maisons(monde), SAVOIE)
+    return {(cid, lieu.rang) for cid, cellule in monde.cells.items() for lieu in cellule.lieux
+            if lieu.maitre in pays and garder(lieu)}
+
+
+@pytest.mark.parametrize("portee, garder", [
+    ("pays", lambda lieu: lieu.maitre == SAVOIE), ("royaume", lambda lieu: True), ("bourgs", lambda lieu: lieu.rang == 0),
+    ("fiefs", lambda lieu: lieu.maitre != SAVOIE)])
+def test_un_royaume_ses_bourgs_et_ses_fiefs_se_touchent_chacun_a_part(depart, donnees, portee, garder):
+    monde = copy.deepcopy(depart)
+    M.poser(monde, "epreuve", "loi:epreuve", {portee: SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.5, portee=portee))
+    touches, attendus = M.facteurs_du_monde(monde).get("ventes", {}), _lieux_du_pays(monde, garder)
+    assert len(attendus) > 1 and set(touches) == attendus and set(touches.values()) == {1.5}
+    # Le détail d'un lieu et le document servi disent la même cible que le facteur.
+    cid, rang = min(attendus)
+    assert [ligne["cible"] for ligne in M.detail(monde, cid, rang)["ventes"]["lignes"]] == [{portee: SAVOIE}]
+    assert {(l["cell_id"], l["rang"]) for l in M.document_des_modificateurs(monde)["lieux"] if "ventes" in l["grandeurs"]} == attendus
+
+
+def test_un_vassal_qui_change_de_maitre_emporte_ses_lieux(depart, donnees):
+    monde = copy.deepcopy(depart)
+    for portee in ("royaume", "fiefs"):
+        M.poser(monde, "epreuve", f"loi:{portee}", {portee: SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.1, portee=portee))
+    parti = next(m.id for m in monde.maisons if m.suzerain == SAVOIE and any(
+        lieu.maitre == m.id for cellule in monde.cells.values() for lieu in cellule.lieux))
+    siens = {(cid, lieu.rang) for cid, cellule in monde.cells.items() for lieu in cellule.lieux if lieu.maitre == parti}
+    avant = M.facteurs_du_monde(monde)["ventes"]
+    assert siens and all(avant[cle] == pytest.approx(1.2) for cle in siens)
+    monde.maisons = [dataclasses.replace(m, suzerain=FRANCE) if m.id == parti else m for m in monde.maisons]
+    apres = M.facteurs_du_monde(monde)["ventes"]
+    assert set(avant) - set(apres) == siens and all(apres[cle] == avant[cle] for cle in apres)
 
 
 def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
@@ -716,9 +756,9 @@ def test_le_document_lit_les_maitres_une_fois(depart, donnees, monkeypatch):
     appels = []
     lire = M._tenus
 
-    def compte(m):
+    def compte(*arguments):
         appels.append(1)
-        return lire(m)
+        return lire(*arguments)
 
     monkeypatch.setattr(M, "_tenus", compte)
     document = M.document_des_modificateurs(monde)
