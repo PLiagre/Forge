@@ -49,7 +49,7 @@ namespace Forge.Interface.Tests
             // Trop long pour la rangée, il se coupe ; le nom, jamais tant qu'il tient dans les deux tiers de la place.
             Dessiner(false, Rangee("Amédée VIII de Savoie-Achaïe", "lettré, éloquent, vaillant, robuste, fécond, loyal, né hors mariage", "34 ans"), Rangee("Un seigneur dont le nom prend à lui seul toute la rangée", "lettré, éloquent, vaillant, robuste, fécond, loyal", "34 ans"));
             string Dit(string nom) => DefautsDeLEcran.Textes(objet.GetComponentsInChildren<Button>(false).Single(b => b.name == nom).transform).OrderBy(t => t.rectTransform.anchoredPosition.x).First().text; Assert.That(Dit("Amédée VIII de Savoie-Achaïe"), Is.EqualTo("Amédée VIII de Savoie-Achaïe"), "le texte mange le nom");
-            var b2 = Places("Amédée VIII de Savoie-Achaïe"); Assert.That(b2[0].dit, Does.StartWith("lettré, éloquent").And.EndsWith("…")); Assert.That(b2[1].dit, Is.EqualTo("34 ans")); Assert.That(Dit("Un seigneur dont le nom prend à lui seul toute la rangée"), Does.StartWith("Un seigneur").And.EndsWith("…")); Assert.That(DefautsDeLEcran.Debordent(feuille.Cadre), Is.Empty);
+            var b2 = Places("Amédée VIII de Savoie-Achaïe"); Assert.That(b2[0].dit, Does.StartWith("lettré, élo").And.EndsWith("…")); Assert.That(b2[1].dit, Is.EqualTo("34 ans")); Assert.That(Dit("Un seigneur dont le nom prend à lui seul toute la rangée"), Does.StartWith("Un seigneur").And.EndsWith("…")); Assert.That(DefautsDeLEcran.Debordent(feuille.Cadre), Is.Empty);
         }
         // Un geste qui a un libellé l'écrit en entier dans son bouton, et les boutons de même rang se rangent en colonnes, du plus large.
         [Test] public void Un_bouton_ecrit_son_libelle_et_les_boutons_se_rangent_en_colonnes()

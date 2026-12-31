@@ -5935,6 +5935,11 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "En gage chez",
+         "ton": "normal",
+         "valeur": "Milan"
+        },
+        {
          "libelle": "Prêté dessus",
          "ton": "normal",
          "valeur": "900 florins"
@@ -5951,22 +5956,22 @@
       "cases": [
        {
         "icone": null,
-        "texte": "chez Milan",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
         "texte": "7 mars 1419",
         "ton": "normal"
        }
       ],
       "choisie": false,
       "cle": "gage:0",
-      "ecu": null,
+      "ecu": "puissance-14",
       "gestes": [
        {
         "bulle": {
          "lignes": [
+          {
+           "libelle": "En gage chez",
+           "ton": "normal",
+           "valeur": "Milan"
+          },
           {
            "libelle": "Prêté dessus",
            "ton": "normal",
@@ -5990,7 +5995,7 @@
         "vers": null
        }
       ],
-      "icone": "Commerce/gage",
+      "icone": null,
       "nom": "campagne d'Aoste, à 69 km au nord-ouest",
       "part": null,
       "place": null,
@@ -6002,7 +6007,7 @@
       }
      }
     ],
-    "titre": "Terres en gage",
+    "titre": "Vos terres en gage",
     "vide": null
    },
    {
@@ -6823,7 +6828,7 @@
   "page": "lois",
   "sections": [
    {
-    "droite": "162 points de Plume",
+    "droite": "162 points de Plume · prix",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -6982,7 +6987,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/plume",
+        "icone": null,
         "texte": "140",
         "ton": "titre"
        }
@@ -7117,7 +7122,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/plume",
+        "icone": null,
         "texte": "140",
         "ton": "titre"
        }
@@ -7227,7 +7232,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/plume",
+        "icone": null,
         "texte": "180",
         "ton": "sourd"
        }
@@ -7332,7 +7337,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/plume",
+        "icone": null,
         "texte": "240",
         "ton": "sourd"
        }
@@ -7353,7 +7358,7 @@
     "vide": null
    },
    {
-    "droite": "64 points de Sceau",
+    "droite": "64 points de Sceau · prix",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -7436,7 +7441,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/sceau",
+        "icone": null,
         "texte": "40",
         "ton": "titre"
        }
@@ -7566,7 +7571,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/sceau",
+        "icone": null,
         "texte": "80",
         "ton": "sourd"
        }
@@ -7671,7 +7676,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/sceau",
+        "icone": null,
         "texte": "80",
         "ton": "sourd"
        }
@@ -7736,7 +7741,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/sceau",
+        "icone": null,
         "texte": "100",
         "ton": "sourd"
        }
@@ -7836,7 +7841,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/sceau",
+        "icone": null,
         "texte": "130",
         "ton": "sourd"
        }
@@ -7857,7 +7862,7 @@
     "vide": null
    },
    {
-    "droite": "18 points d'Épée",
+    "droite": "18 points d'Épée · prix",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -7930,7 +7935,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/epee",
+        "icone": null,
         "texte": "80",
         "ton": "sourd"
        }
@@ -7978,7 +7983,7 @@
          {
           "libelle": "Exclut",
           "ton": "mauvais",
-          "valeur": "Compagnies soldées"
+          "valeur": "Soldats à gages"
          },
          {
           "libelle": "Coûte",
@@ -8027,7 +8032,7 @@
         {
          "libelle": "Exclut",
          "ton": "mauvais",
-         "valeur": "Compagnies soldées"
+         "valeur": "Soldats à gages"
         },
         {
          "libelle": "Coûte",
@@ -8050,7 +8055,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/epee",
+        "icone": null,
         "texte": "140",
         "ton": "sourd"
        }
@@ -8107,13 +8112,13 @@
          }
         ],
         "phrase": "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs.",
-        "titre": "Compagnies soldées"
+        "titre": "Soldats à gages"
        },
        "engage": true,
        "icone": "Etat/marechal",
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"compagnies\"}",
        "libelle": null,
-       "nom": "Loi : compagnies soldées",
+       "nom": "Loi : soldats à gages",
        "refus": "il faut d'abord : Montres d'armes",
        "vers": null
       },
@@ -8156,7 +8161,7 @@
         }
        ],
        "phrase": "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs.",
-       "titre": "Compagnies soldées"
+       "titre": "Soldats à gages"
       },
       "cases": [
        {
@@ -8175,7 +8180,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/epee",
+        "icone": null,
         "texte": "140",
         "ton": "sourd"
        }
@@ -8185,7 +8190,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Etat/marechal",
-      "nom": "Compagnies soldées",
+      "nom": "Soldats à gages",
       "part": null,
       "place": null,
       "ton": "sourd",
@@ -8255,7 +8260,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/epee",
+        "icone": null,
         "texte": "180",
         "ton": "sourd"
        }
@@ -8365,7 +8370,7 @@
         "ton": "bon"
        },
        {
-        "icone": "BarreDuPays/epee",
+        "icone": null,
         "texte": "240",
         "ton": "sourd"
        }

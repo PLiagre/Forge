@@ -171,7 +171,7 @@ def _une_loi(c, loi, donnees, libres) -> dict:
         cases.append(case(None, BON, I_DONNEE))
     else:
         lignes.append(ligne("Coûte", f"{ecrire_nombre(cout, 0)} points {de(reserve)}", NORMAL if libres[loi.domaine] >= cout else MAUVAIS))
-        cases.append(case(ecrire_nombre(cout, 0), TITRE if libres[loi.domaine] >= cout else SOURD, f"BarreDuPays/{loi.domaine}"))
+        cases.append(case(ecrire_nombre(cout, 0), TITRE if libres[loi.domaine] >= cout else SOURD))
     infobulle = bulle(loi.nom, *lignes, phrase=loi.dit)
     intention = {"type": _gestes.DONNER_UNE_LOI, "maison": c.maison, "loi": loi.identifiant}
     fermee = not donnee and (loi.contre in donnees or loi.apres is not None and loi.apres not in donnees)
@@ -181,7 +181,7 @@ def _une_loi(c, loi, donnees, libres) -> dict:
 
 
 def page_des_lois(c) -> dict:
-    """Une section par domaine, avec les points qui le paient."""
+    """Une section par domaine, avec les points qui le paient ; la dernière colonne est le prix."""
     from sim.intentions import points_libres
     entete, regles = {"titre": "Les lois du pays", "icone": I_LOIS}, _lois.charger_regles()
     if _lois.lois_de(c.monde) is None:
@@ -189,7 +189,7 @@ def page_des_lois(c) -> dict:
     donnees, libres, noms = _lois.donnees_par(c.monde, c.maison), points_libres(c.monde, c.maison), _jauges.charger_regles().points
     return entete | {"sections": [
         section(nom, [_une_loi(c, loi, donnees, libres) for loi in regles.lois.values() if loi.domaine == domaine],
-                droite=dire_la_reserve(libres[domaine], noms[domaine]["nom"])) for domaine, nom in regles.domaines.items()]}
+                droite=f"{dire_la_reserve(libres[domaine], noms[domaine]['nom'])} · prix") for domaine, nom in regles.domaines.items()]}
 
 
 PAGES = {ORDRES: page_des_ordres, LOIS: page_des_lois}

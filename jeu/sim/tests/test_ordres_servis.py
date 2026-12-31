@@ -143,8 +143,8 @@ def test_une_loi_dit_tout_ce_qu_elle_change_et_ce_qu_elle_coute_puis_se_donne_d_
     rangee = _rangee(_page(monde, OS.LOIS, lus), loi)
     dites = _valeurs_dites(lue.effets, lue.facteurs) + [PG.dire_signe(v, OS.decimales(v)) for v in lue.points.values()]
     dites += [PG.dire_signe(lue.metier)] if lue.metier else []
-    assert sorted(c["texte"] for c in rangee["cases"][:-1]) == sorted(dites) and dites and all(c["icone"] for c in rangee["cases"])
-    assert (rangee["cases"][-1]["texte"], rangee["cases"][-1]["icone"]) == (ecrire_nombre(lue.cout, 0), f"BarreDuPays/{lue.domaine}")
+    assert sorted(c["texte"] for c in rangee["cases"][:-1]) == sorted(dites) and dites and all(c["icone"] for c in rangee["cases"][:-1])
+    assert (rangee["cases"][-1]["texte"], rangee["cases"][-1]["icone"]) == (ecrire_nombre(lue.cout, 0), None)
     lignes = _lignes(rangee)
     assert {REGLES.ordres[o].nom: PG.dire_signe(p) for o, p in lue.loyaute.items()}.items() <= lignes.items()
     assert lignes.get("Exclut") == (None if lue.contre is None else LOIS[lue.contre].nom) and ("On s'y fait en" in lignes) is bool(lue.loyaute)
@@ -161,12 +161,12 @@ def test_une_loi_dit_tout_ce_qu_elle_change_et_ce_qu_elle_coute_puis_se_donne_d_
 def test_chaque_domaine_dit_les_points_qui_le_paient(monde, lus):
     page = _page(monde, OS.LOIS, lus)
     assert [(s["titre"], s["droite"]) for s in page["sections"]] == [
-        ("Administration", "900 points de Plume"), ("Cour et justice", "900 points de Sceau"), ("Armes", "900 points d'Épée")]
+        ("Administration", "900 points de Plume · prix"), ("Cour et justice", "900 points de Sceau · prix"), ("Armes", "900 points d'Épée · prix")]
     assert sorted(r["cle"] for s in page["sections"] for r in s["rangees"]) == sorted(LOIS)
     for reserve, points in (("plume", 79.9), ("sceau", 1.5), ("epee", 0.4)):
         _jauge(monde, reserve, points)
     page = _page(monde, OS.LOIS, lus)
-    assert [s["droite"] for s in page["sections"]] == ["79 points de Plume", "1 point de Sceau", "0 point d'Épée"]
+    assert [s["droite"] for s in page["sections"]] == ["79 points de Plume · prix", "1 point de Sceau · prix", "0 point d'Épée · prix"]
     comptes = _rangee(page, "comptes")
     assert comptes["cases"][-1]["ton"] == "sourd" and comptes["agir"]["refus"].startswith("pas assez de points de Plume")
     assert _rangee(page, "montres")["agir"]["refus"].startswith("pas assez de points d'Épée")

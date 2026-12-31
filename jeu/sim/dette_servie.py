@@ -88,23 +88,26 @@ def _banquiers(c, credit) -> dict:
     return section("Qui vous prêterait", rangees, droite=f"à {dire_taux(credit.taux)} par an", vide="Aucune place ne vous prête aujourd'hui.")
 
 
-def _gages(c) -> dict:
-    """Les terres que le pays a engagées et peut reprendre, puis celles qu'il tient en gage."""
-    rangees = []
+def _gages(c) -> list:
+    """Les terres que le pays a engagées et peut reprendre, et celles qu'il tient en gage : deux sections, et chaque rangée porte
+    les armes de l'autre."""
+    siennes, tenues = [], []
     for gage in sorted(c.monde.foncier.gages, key=lambda g: (g.fin, g.identifiant)):
         if c.maison not in (gage.de, gage.a):
             continue
         sienne, lieux = gage.de == c.maison, nommer_les_lieux(c, gage.cell_id, gage.rangs)
-        autre = c.nom(gage.a if sienne else gage.de)
-        lignes = [ligne("Prêté dessus", _monnaie.dire_florins(gage.florins)), ligne("Jusqu'au", dire_date(gage.fin))]
+        eux = gage.a if sienne else gage.de
+        ecu = c.ecus.get(eux)
+        lignes = [ligne("En gage chez" if sienne else "Engagée par", c.nom(eux)), ligne("Prêté dessus", _monnaie.dire_florins(gage.florins)), ligne("Jusqu'au", dire_date(gage.fin))]
         gestes = []
         if sienne:
             intention = {"type": REPRENDRE_UNE_TERRE, "maison": c.maison, "gage": gage.identifiant}
             gestes.append(geste(f"Gage repris, {lieux}", "Cabinet/recevoir", intention, libelle=_nombre(gage.florins),
                                 refus=verifier(c.monde, intention, c.lecture)[0], infobulle=bulle("Reprendre la terre", *lignes)))
-        rangees.append(rangee(f"gage:{gage.identifiant}", lieux, case(f"{'chez' if sienne else 'pour'} {autre}", SOURD), case(dire_date(gage.fin), NORMAL),
-                              icone=I_GAGE, mene=vers(UNE_TERRE, gage.cell_id), infobulle=bulle(lieux, *lignes), gestes=gestes))
-    return section("Terres en gage", rangees, droite="jusqu'au")
+        (siennes if sienne else tenues).append(rangee(
+            f"gage:{gage.identifiant}", lieux, case(dire_date(gage.fin), NORMAL), icone=I_GAGE if ecu is None else None, ecu=ecu,
+            mene=vers(UNE_TERRE, gage.cell_id), infobulle=bulle(lieux, *lignes), gestes=gestes))
+    return [section(titre, rangees, droite="jusqu'au") for titre, rangees in (("Vos terres en gage", siennes), ("Gages que vous tenez", tenues)) if rangees]
 
 
 def _monnaie_du_pays(c) -> dict:
@@ -131,7 +134,7 @@ def page_des_dettes(c) -> dict:
     if None in (_dette.dettes_de(c.monde), _foncier.foncier_de(c.monde), _monnaie.monnaie_de(c.monde)):
         return entete | {"sections": [section(None, vide="Ce monde n'a pas de banquiers.")]}
     credit = c.lecture.credit(c.maison)
-    return entete | {"sections": [section(None, [_mesure(c, credit)], forme=MESURE), _prets(c), _gages(c), _banquiers(c, credit), _monnaie_du_pays(c)]}
+    return entete | {"sections": [section(None, [_mesure(c, credit)], forme=MESURE), _prets(c), *_gages(c), _banquiers(c, credit), _monnaie_du_pays(c)]}
 
 
 PAGES = {DETTES: page_des_dettes}

@@ -162,7 +162,7 @@ loyaute = { noblesse = -10, villes = 5 }
 royaume = { levee = 0.15, siege = 0.10 }
 
 [lois.compagnies]
-nom = "Compagnies soldées"
+nom = "Soldats à gages"
 dit = "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs."
 icone = "Etat/marechal"
 domaine = "epee"
