@@ -17,7 +17,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import bataille as B, batiments, engine, guerre as G, ia, jauges, rencontres as R
+from sim import bataille as B, batiments, conseil, engine, famille, guerre as G, ia, jauges, rencontres as R
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre, lire_habitants_par_metier
@@ -780,7 +780,10 @@ def _gens(monde):
 
 def _monter_la_guerre(depart):
     """Un mois du monde, puis la veille du jour de la part de `ASSAILLANT` : sa guerre avec `SECOURANT`, à chacun
-    sa caserne et du grain. Aucun geste n'est écrit."""
+    sa caserne et du grain. Aucun geste n'est écrit.
+
+    `SECOURANT` a donné la charge de maréchal, pour un an, au moins bon soldat de ses gens : son duc commande. L'IA y
+    mettrait un vassal bien meilleur, et l'assaillant, dont on ne connaît pas le chef, se déroberait sans combattre."""
     monde, rng = copy.deepcopy(depart), random.Random(0)
     for _ in range(c.FENETRE_FLUX_TICKS + zlib.crc32(ASSAILLANT.encode()) % c.FENETRE_FLUX_TICKS):
         engine.tick(monde, rng, monde.ticks_ecoules)
@@ -791,6 +794,10 @@ def _monter_la_guerre(depart):
         monde.batiments_de_province = [*monde.batiments_de_province, batiments.BatimentDeProvince(
             numero + rang, "caserne", cid, maison, journees, journees, False, 0, 0)]
         monde.greniers[maison][NOURRITURE] = GRENIERS_DE_LA_PREUVE
+    regles_des_jauges = jauges.charger_regles()
+    pire = min(conseil.libres(monde, SECOURANT),
+               key=lambda p: (famille.competences(p, monde.ticks_ecoules, regles_des_jauges)["guerre"], p.id))
+    conseil.nommer(monde, SECOURANT, "marechal", pire.id)
     monde.guerres = [*monde.guerres, G.Guerre(LA_GUERRE, ASSAILLANT, SECOURANT, monde.ticks_ecoules)]
     return monde, rng
 

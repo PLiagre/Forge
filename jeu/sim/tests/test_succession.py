@@ -832,6 +832,9 @@ def test_l_ia_quitte_le_partage_quand_son_droit_le_permet(monde):
     _poser(monde, SAVOIE, droit=55)
     geste, = [g for g in _gestes_de(monde, SAVOIE) if g["intention"]["type"] == "changer_la_loi"]
     assert geste["intention"]["loi"] == "males" and geste["raison"]["regle"] == IAF.REGLE_DE_LA_LOI
+    # Le jour où son pays dépense déjà sa Plume, la loi attend : la réserve ne paierait pas les deux.
+    concorde = {"intention": {"type": "depenser_jauge", "maison": SAVOIE, "geste": "affermir_la_concorde"}}
+    assert not [g for g in IAF.decider(monde, [], None, propositions=[concorde]) if g["intention"]["type"] == "changer_la_loi"]
     I.recevoir_intention(monde, geste["intention"])
     engine._appliquer_intentions(monde)
     assert SU.loi(monde, SAVOIE) == "males"
