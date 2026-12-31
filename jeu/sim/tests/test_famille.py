@@ -216,7 +216,8 @@ def test_la_famille_servie(depart, noms):
     assert list(personnes) == sorted(personnes) and {AMEDEE, BONNE, MARIE, "personne-amedee-vii"} <= set(personnes)
     assert personnes[AMEDEE]["charge"] == {"id": "chef", "nom": "Chef de la maison"}
     assert personnes[AMEDEE]["naissance"]["valeur"] == "1383-09-04" and personnes[AMEDEE]["age"] == 16
-    assert personnes["personne-amedee-vii"]["mort"] == {"date": {"annee": 1391, "jour_de_l_annee": 305}, "cause": None}
+    assert personnes["personne-amedee-vii"]["mort"] == {"date": {"annee": 1391, "jour_de_l_annee": 305}, "cause": None,
+                                                       "cause_nom": None}
     assert [p["place"] for p in lu["conseil"]] == ["tresorier", "chancelier", "marechal"]
     assert all(p["personne"] is None for p in lu["conseil"])
     bretagne = S.document_de_la_famille(depart, BRETAGNE, noms)
@@ -227,7 +228,7 @@ def test_la_famille_servie(depart, noms):
     assert (vide["chef"], vide["suivie"]) == (None, False) and vide["absents"]["chef"]
     # Une mort que les données ne datent pas ne sert ni date ni âge.
     morte = S.document_de_la_personne(depart, "personne-marie-bohun", noms)
-    assert (morte["vivante"], morte["age"], morte["mort"]) == (False, None, {"date": None, "cause": None})
+    assert (morte["vivante"], morte["age"], morte["mort"]) == (False, None, {"date": None, "cause": None, "cause_nom": None})
 
 
 def test_les_partis_de_bonne_de_savoie(monde, noms):

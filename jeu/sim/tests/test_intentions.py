@@ -1971,7 +1971,8 @@ def test_terres_ia(request, monkeypatch, regle):
         assert {'tracer_route', 'fixer_part', 'ouvrir_grenier'} <= {e['intention']['type'] for e in entrees}
         for e in entrees:
             # Une institution signe de son propre nom : elle traite et compte, mais ne bâtit pas.
-            identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[e['maison']['sorte']] + str(e['maison']['id'])
+            identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': '', 'vassal': ''}[
+                e['maison']['sorte']] + str(e['maison']['id'])
             assert e['intention']['maison'] == identite
             assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE)
     def faux_de(entrees):

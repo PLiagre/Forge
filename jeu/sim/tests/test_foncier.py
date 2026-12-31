@@ -7,12 +7,13 @@
 import copy
 import math
 import tomllib
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 import sim.constants as c
-from sim import dette as DE, diplomatie as D, foncier as F, guerre as G, intentions as I, jauges as J, monnaie as MO, raisons as R
+from sim import dette as DE, diplomatie as D, famille as FA, foncier as F, guerre as G, intentions as I, jauges as J, monnaie as MO, raisons as R
 from sim.world import World
 
 SAVOIE, FRANCE, BOURGOGNE, GENEVE, MILAN, MONTFERRAT = "grande-12", "grande-3", "grande-27", "grande-71", "grande-10", "grande-73"
@@ -178,6 +179,12 @@ def test_un_siege_ne_se_vend_pas_sauf_celui_d_un_prince_sans_heritier(monde, reg
     assert fiche.rang in F.lot_a_vendre(monde, fiche, TERRE_DE_GENEVE, regles) and F.sans_heritier(monde, GENEVE, regles) is not None
     raisons = dict(F.prix_demande(D.Lecture(monde), GENEVE, SAVOIE, TERRE_DE_GENEVE).raisons)
     assert F._NOMS["rien_ne_presse"] not in raisons
+    # Contre-épreuve : un fils lui naît, il a un héritier direct et ne vend plus son siège.
+    comte = FA.chef_de(monde, GENEVE)
+    FA.ecrire(monde.famille, replace(comte, id="personne-fils-du-comte", naissance=monde.ticks_ecoules - 1, pere=comte.id,
+                                     mere=None, conjoints=()))
+    assert F.sans_heritier(monde, GENEVE, regles) is None
+    assert fiche.rang not in F.lot_a_vendre(monde, fiche, TERRE_DE_GENEVE, regles)
 
 
 # --- Ce qui empêche un marché -----------------------------------------------------------------------

@@ -56,10 +56,14 @@ _PREMIERS_MOTS_LIES = ("Abu", "Abd")  # « Abu Muhammad », « Abd al-Rahman » 
 
 _TITRES = ("fils", "petit_enfant", "frere", "neveu", "parent")
 _LOIS_ATTENDUES = ("males", "ainesse", "partage", "aptitude", "election")
+_TITRES_DU_REGNE = ("fondateur", "lointain", "elu")
 _CHAMPS_DES_REGLES = ("ages", "familles_plausibles", "naissances_estimees", "mariage", "competences", "traits",
-                      "conseil", "lois", "charges", "titres")
+                      "conseil", "lois", "charges", "titres", "titres_du_regne", "vie", "maux", "naissances", "education",
+                      "inconnus")
+_EFFETS_DES_TRAITS = ("mortalite", "fecondite")  # les facteurs qu'un trait peut porter
+_CHAMPS_D_UN_MAL = {"nom", "dit", "poids", "ages", "guerison", "mort", "affaiblit"}
 _CHAMPS_DES_DONNEES = {"date", "fidelite", "maisons", "femmes", "batards", "sans_famille", "liens", "unions",
-                       "complements", "prenoms"}
+                       "complements", "prenoms", "institutions"}
 _CHAMPS_D_UN_COMPLEMENT = {"id", "maison", "nom", "sexe", "naissance", "pere", "mere", "mort", "source"}
 
 
@@ -87,6 +91,7 @@ class Personne(_NoBadSpatialField):
     mal: str | None = None
     mal_depuis: int | None = None
     terme: int | None = None  # tick de l'accouchement attendu
+    pere_attendu: str | None = None  # le père de l'enfant attendu, même mort depuis
     mort: int | None = None
     cause: str | None = None
 
@@ -108,7 +113,9 @@ class Famille:
     suivies: tuple  # les maisons dont la famille entière vit
     conseils: dict  # maison → {place: id}
     chronique: list
-    jour: int | None = None
+    jour: int | None = None  # le dernier tick dont la vie est jouée
+    regnes: dict = dataclasses.field(default_factory=dict)  # maison → {depuis, titre, avant} du chef qui a succédé
+    nes: int = 0  # les personnes venues au monde depuis 1400, pour leur identifiant
 
     def en_document(self) -> dict:
         return {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
@@ -116,7 +123,9 @@ class Famille:
                 "suivies": list(self.suivies),
                 "conseils": {m: dict(sorted(places.items())) for m, places in sorted(self.conseils.items())},
                 "chronique": [dict(ligne) for ligne in self.chronique],
-                "jour": self.jour}
+                "jour": self.jour,
+                "regnes": {m: dict(regne) for m, regne in sorted(self.regnes.items())},
+                "nes": self.nes}
 
 
 def ecrire(famille, personne):
@@ -156,6 +165,60 @@ def _accords(valeur) -> bool:
     return isinstance(valeur, dict) and set(valeur) == set(SEXES) and all(_texte(v) for v in valeur.values())
 
 
+def _bornes(valeur) -> bool:
+    return isinstance(valeur, list) and len(valeur) == len(SEXES) and all(map(_entier, valeur)) and 0 < valeur[0] <= valeur[-1]
+
+
+def _croissants(valeur) -> bool:
+    return (isinstance(valeur, list) and bool(valeur) and all(map(_entier, valeur))
+            and all(un < autre for un, autre in zip(valeur, valeur[1:])))
+
+
+def _parts_par_age(table, champ, nom):
+    """Une table d'âges : des bornes croissantes, et une part par tranche."""
+    _exiger(_croissants(table.get("jusqu_a")), f"{nom}.jusqu_a")
+    parts = table.get(champ)
+    _exiger(isinstance(parts, list) and len(parts) == len(table["jusqu_a"]) and all(map(_part, parts)), f"{nom}.{champ}")
+
+
+def _lire_la_vie(document):
+    """Les maux, la mortalité, les naissances, l'éducation et les inconnus qui prennent une maison."""
+    vie, maux, majorite = document["vie"], document["maux"], document["ages"]["majorite"]
+    _parts_par_age(vie, "meurent_par_an", "vie")
+    for champ in ("peste_par_mois", "part_des_couches"):
+        _exiger(_part(vie.get(champ)), f"vie.{champ}")
+    _exiger(_entier(vie.get("chronique_au_plus")) and vie["chronique_au_plus"] > 0, "vie.chronique_au_plus")
+    for champ in ("mal_des_couches", "mal_de_la_peste"):
+        _exiger(vie.get(champ) in maux, f"vie.{champ}")
+    for nom, mal in maux.items():
+        _exiger(set(mal) == _CHAMPS_D_UN_MAL, f"maux.{nom} : ses clés")
+        _exiger(_texte(mal["nom"]) and _texte(mal["dit"]), f"maux.{nom}.nom")
+        _exiger(_entier(mal["poids"]), f"maux.{nom}.poids")
+        ages = mal["ages"]
+        _exiger(isinstance(ages, list) and len(ages) == len(SEXES) and all(map(_entier, ages)) and ages[0] <= ages[-1],
+                f"maux.{nom}.ages")
+        for champ in ("guerison", "mort", "affaiblit"):
+            _exiger(_part(mal[champ]), f"maux.{nom}.{champ}")
+        _exiger(mal["guerison"] + mal["mort"] <= 1, f"maux.{nom}.mort")
+    # À chaque âge, un mal qui vient de lui-même et peut tuer : sans lui, la table de mortalité ne se tiendrait pas.
+    for age in range(vie["jusqu_a"][-1]):
+        _exiger(any(m["poids"] and m["mort"] and m["ages"][0] <= age <= m["ages"][-1] for m in maux.values()),
+                f"maux.ages : aucun mal mortel à {age} ans")
+    naissances = document["naissances"]
+    _parts_par_age(naissances, "par_mois", "naissances")
+    for champ in ("des", "age_du_pere", "jours"):
+        _exiger(_entier(naissances.get(champ)) and naissances[champ] > 0, f"naissances.{champ}")
+    for champ in ("mort_nes", "trait_par_parent", "part_des_parents", "part_des_prenoms_repris"):
+        _exiger(_part(naissances.get(champ)), f"naissances.{champ}")
+    education = document["education"]
+    _exiger(_entier(education.get("des")) and 0 < education["des"] < majorite, "education.des")
+    _exiger(_part(education.get("par_mois")), "education.par_mois")
+    for champ in ("eleves_au_plus", "tuteurs_proposes"):
+        _exiger(_entier(education.get(champ)) and education[champ] > 0, f"education.{champ}")
+    for champ in ("age_du_cousin", "age_de_l_elu", "age_du_fils_d_un_petit_seigneur"):
+        _exiger(_bornes(document["inconnus"].get(champ)), f"inconnus.{champ}")
+
+
 def lire_regles(document) -> dict:
     """Valide les règles déjà lues et les rend telles quelles."""
     _exiger(set(document) == set(_CHAMPS_DES_REGLES), "famille.toml : ses tables")
@@ -185,6 +248,9 @@ def lire_regles(document) -> dict:
                 f"traits.{nom}.domaine")
         _exiger("part" not in trait or _part(trait["part"]), f"traits.{nom}.part")
         _exiger("contraire" not in trait or trait["contraire"] in traits, f"traits.{nom}.contraire")
+        for effet in _EFFETS_DES_TRAITS:
+            valeur = trait.get(effet, 1)
+            _exiger(isinstance(valeur, (int, float)) and not isinstance(valeur, bool) and valeur > 0, f"traits.{nom}.{effet}")
     for place, fiche in document["conseil"].items():
         _exiger(all(_texte(fiche.get(k)) for k in ("nom", "dit", "reserve")), f"conseil.{place}")
     _exiger(set(document["lois"]) == set(_LOIS_ATTENDUES), "lois")
@@ -193,6 +259,9 @@ def lire_regles(document) -> dict:
                 and isinstance(loi.get("partage"), bool), f"lois.{nom}")
     _exiger(all(_accords(document["charges"].get(k)) for k in ("chef", "regent")), "charges")
     _exiger(set(document["titres"]) == set(_TITRES) and all(map(_accords, document["titres"].values())), "titres")
+    regne = document["titres_du_regne"]
+    _exiger(set(regne) == set(_TITRES_DU_REGNE) and all(map(_accords, regne.values())), "titres_du_regne")
+    _lire_la_vie(document)
     return document
 
 
@@ -273,6 +342,12 @@ def valider_donnees(document, personnages, maisons, regles) -> dict:
         _exiger(maison["loi"] in regles["lois"], f"maisons.{i}.loi")
         _exiger(maison["culture"] in document["prenoms"], f"maisons.{i}.culture")
     _exiger(set(document["sans_famille"]) <= set(document["maisons"]), "sans_famille : maison inconnue")
+    institutions = document["institutions"]
+    # Chaque institution du registre dit comment son élu se titre et de quelle culture il est.
+    _exiger(set(institutions) == {m.id for m in maisons if m.sorte == INSTITUTION}, "institutions : le registre")
+    for i, fiche in institutions.items():
+        _exiger(set(fiche) == {"titre", "culture"} and _texte(fiche["titre"]), f"institutions.{i}.titre")
+        _exiger(fiche["culture"] in document["prenoms"], f"institutions.{i}.culture")
     fiches = _fiches_de_1400(document, personnages)
     for c in document["complements"]:
         _exiger(c["maison"] in connues, f"complements.maison : {c['id']}")
@@ -407,20 +482,38 @@ def _talents(identifiant, jauges) -> tuple:
                  for domaine in jauges.domaines)
 
 
-def _traits(identifiant, batard, talents, domaines, regles) -> tuple:
+def traits_de_competence(talents, domaines, regles) -> list:
+    """Les traits que les talents montrent, haut ou bas."""
     haut, bas = regles["competences"]["trait_a_partir_de"], regles["competences"]["defaut_jusqu_a"]
     montres = {(t["domaine"], t["sens"]): nom for nom, t in regles["traits"].items() if "domaine" in t}
-    traits = [BATARD] if batard else []
+    traits = []
     for domaine, talent in zip(domaines, talents):
         sens = 1 if talent >= haut else -1 if talent <= bas else 0
         if (domaine, sens) in montres:
             traits.append(montres[domaine, sens])
+    return traits
+
+
+def _traits(identifiant, batard, talents, domaines, regles) -> tuple:
+    traits = ([BATARD] if batard else []) + traits_de_competence(talents, domaines, regles)
     for nom, trait in regles["traits"].items():
         if "part" not in trait or trait.get("contraire") in traits:
             continue
         if tirage(GRAINE_DE_1400, "trait", identifiant, nom) < trait["part"]:
             traits.append(nom)
     return tuple(traits)
+
+
+def nom_d_enfant(donnees, maison, sexe, prenom, pere) -> str:
+    """Le nom qu'on porte dans une maison de `familles-1400.json` : son nom de famille, sinon l'usage de sa culture."""
+    fiche = donnees["maisons"][maison]
+    if fiche["nom"] is not None:
+        return f"{prenom} {fiche['nom']}"
+    if fiche["culture"] in _CULTURES_TURQUES:
+        return f"{prenom} {_SURNOMS_TURCS[sexe]}"
+    if fiche["culture"] in _CULTURES_A_FILIATION and pere is not None:
+        return f"{prenom} {_FILIATIONS[sexe]} {pere.prenom}"
+    return prenom
 
 
 class _Installation:
@@ -443,16 +536,6 @@ class _Installation:
         liste = self.donnees["prenoms"][self.donnees["maisons"][maison]["culture"]][sexe]
         libres = [p for p in liste if p not in pris] or liste
         return libres[_entre(0, len(libres) - 1, "prenom", *cles)]
-
-    def nom_d_enfant(self, maison, sexe, prenom, pere) -> str:
-        fiche = self.donnees["maisons"][maison]
-        if fiche["nom"] is not None:
-            return f"{prenom} {fiche['nom']}"
-        if fiche["culture"] in _CULTURES_TURQUES:
-            return f"{prenom} {_SURNOMS_TURCS[sexe]}"
-        if fiche["culture"] in _CULTURES_A_FILIATION and pere is not None:
-            return f"{prenom} {_FILIATIONS[sexe]} {pere.prenom}"
-        return prenom
 
     def completer(self, maison, chef_id, etat, enfants_connus):
         """La famille plausible d'une maison dont le chef est un homme : une épouse et des enfants là où les
@@ -499,7 +582,7 @@ class _Installation:
             sexe = SEXES[_entre(0, len(SEXES) - 1, "sexe", identifiant)]
             prenom = self.prenom(maison, sexe, pris, identifiant)
             pris.add(prenom)
-            self.personne(identifiant, self.nom_d_enfant(maison, sexe, prenom, pere), maison, maison, sexe,
+            self.personne(identifiant, nom_d_enfant(self.donnees, maison, sexe, prenom, pere), maison, maison, sexe,
                           naissance, ESTIMEE, PLAUSIBLE, pere=pere.id, mere=mere.id, prenom=prenom)
 
     def _frere(self, maison, chef):
@@ -517,7 +600,7 @@ class _Installation:
             ne = chef.naissance - _entre(_annees(ecart[0]), _annees(ecart[-1]), "naissance", du_pere)
             prenom = self.prenom(maison, HOMME, pris, du_pere)
             pris.add(prenom)
-            pere = self.personne(du_pere, self.nom_d_enfant(maison, HOMME, prenom, None), maison, maison, HOMME, ne,
+            pere = self.personne(du_pere, nom_d_enfant(self.donnees, maison, HOMME, prenom, None), maison, maison, HOMME, ne,
                                  ESTIMEE, PLAUSIBLE, mort=MORT_SANS_DATE, prenom=prenom)
             chef = dataclasses.replace(chef, pere=du_pere)
             ecrire(self.famille, chef)
@@ -527,7 +610,7 @@ class _Installation:
         if mere is not None and not AGE_MATERNEL_MIN <= annees_entre(mere.naissance, naissance) < AGE_MATERNEL_MAX_EXCLU:
             mere = None
         prenom = self.prenom(maison, HOMME, pris, identifiant)
-        self.personne(identifiant, self.nom_d_enfant(maison, HOMME, prenom, pere), maison, pere.maison, HOMME,
+        self.personne(identifiant, nom_d_enfant(self.donnees, maison, HOMME, prenom, pere), maison, pere.maison, HOMME,
                       naissance, ESTIMEE, PLAUSIBLE, pere=pere.id, mere=None if mere is None else mere.id,
                       prenom=prenom)
 
@@ -610,7 +693,9 @@ def vivants(monde, maison) -> list:
 def index_des_enfants(famille) -> dict:
     """parent → ses enfants, morts compris, de l'aîné au plus jeune."""
     index = {}
-    for p in sorted(famille.personnes.values(), key=lambda p: (p.naissance, p.id)):
+    # Seuls se trient ceux qui ont un parent connu : les milliers de chefs sans parents n'y sont pour rien.
+    nes = (p for p in famille.personnes.values() if p.pere is not None or p.mere is not None)
+    for p in sorted(nes, key=lambda p: (p.naissance, p.id)):
         for parent in (p.pere, p.mere):
             if parent is not None:
                 index.setdefault(parent, []).append(p.id)
@@ -639,8 +724,12 @@ def gouvernant(monde, maison):
 
 
 def competences(individu, tick, regles_jauges) -> dict:
-    """domaine → entier : le talent, réduit à la part de la majorité atteinte, dans les bornes des jauges."""
-    majorite = regles_de_la_famille()["ages"]["majorite"]
+    """domaine → entier : le talent, réduit à la part de la majorité atteinte et à ce que son mal lui laisse, dans les
+    bornes des jauges."""
+    regles = regles_de_la_famille()
+    majorite = regles["ages"]["majorite"]
     part = min(age(individu, tick), majorite) / majorite
+    if individu.mal is not None:
+        part *= 1 - regles["maux"][individu.mal]["affaiblit"]
     return {domaine: int(min(regles_jauges.competence_max, max(regles_jauges.competence_min, round(talent * part))))
             for domaine, talent in zip(regles_jauges.domaines, individu.talents)}

@@ -122,6 +122,12 @@ def aire_de_cellule(cid, cellule, puissance, table, noms):
                 and all(r[c][0] <= position[c] <= r[c][-1] for c in ('lat', 'lon'))):
             return r['aire']
     raise ValueError(f'cellule {cid} : aucune règle de noms (puissance={puissance}, religion={religion})')
+def aires_des_terres(monde, sources):
+    """cell_id → aire de noms des terres que tient un petit seigneur, où ses héritiers prendront leur prénom.
+    `sources` : `sources_des_noms(monde)`."""
+    noms, table, vue = sources
+    return {cid: aire_de_cellule(cid, monde.carte[cid], vue[cid], table, noms)
+            for cid in sorted({m.cell_id for m in monde.maisons if m.sorte == 'plausible'})}
 _DERNIERE_PLACE_DES_CHEFS_LIEUX = {}
 def _chefs_lieux_dans_leur_cellule(chefs, carte):
     """Les cellules de la carte dont le chef-lieu tombe dans le polygone. Le fichier et la carte figée ne

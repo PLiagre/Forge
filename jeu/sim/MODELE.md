@@ -2484,7 +2484,7 @@ que le monde évolue. Les anciennes vues et la sélection de l'IA gardent leur c
 
 Après les maîtres et leurs références aux suzerains, `World.charger` construit `personnages` (tuple trié par identifiant) et `chefs` (un lien par maison). L'identifiant initial `personne-<maison>` appartient à la personne, jamais automatiquement à son successeur. Aucun emplacement n'est ajouté : le siège reste celui de la maison.
 Les identités, naissances, précisions, sources et lacunes historiques restent de **niveau 1**, sans interprétation. Une identité absente garde un lien nul motivé ; un titulaire institutionnel ne crée aucune dynastie. Le chef d'une maison plausible se nomme « <prénom>, seigneur de … » (**niveau 2**) : le prénom de la vue existante, une virgule, puis le nom de sa maison (« Seigneur de <lieu de son siège> ») avec l'initiale en minuscule (« Jean, seigneur de Saint-Dizier »), sans naissance ni source inventées et sans tirage aléatoire.
-Un monde manuel garde `personnages=()` et `chefs={}`. `to_dict()` copie toujours ces deux ajouts en profondeur, sans lecteur ni constructeur. Ces deux tables sont les identités de 1400 et ne changent pas ; l'état vivant des mêmes personnes, leurs âges et leurs familles sont dans « La famille ». Le tick ne consulte pas ces tables : habitants, économie et générateur restent indépendants.
+Un monde manuel garde `personnages=()` et `chefs={}`. `to_dict()` copie toujours ces deux ajouts en profondeur, sans lecteur ni constructeur. `personnages` est la table des identités de 1400 et ne change pas ; `chefs` change quand un chef a un successeur (« La famille »). L'état vivant des mêmes personnes, leurs âges et leurs familles sont dans « La famille ». Le tick ne consulte pas ces tables : habitants, économie et générateur restent indépendants.
 
 Le catalogue fermé conserve intégralement `chefs` et ajoute `familles` (cent quatre fiches), `liens` (compléments aux trente-deux chefs réutilisés) et `etats` (trente-quatre états, triés par maison ; Théodore Ier de Morée et le chef du Zab ont un état sans complément). **Niveau 1**, France (`grande-3`), Bretagne (`grande-28`) et Bohême (`grande-9`) : Isabeau de Bavière, Isabelle, Jeanne, Charles, Marie, Michelle, Louis et Jean de France. Les sept enfants ont pour parents Charles VI (`personne-grande-3`) et Isabeau ; Jeanne (`personne-jeanne`) reste une seule personne, épouse de Jean V (`personne-grande-28`). Sophie de Bavière (`personne-sophie-baviere`), née en 1376 (précision `annee`), épouse Venceslas depuis le 2 mai 1389. Les trois mariages sont réciproques ; aucun enfant de Jean V n'est né au départ (le premier naît en 1409).
 Angleterre (`grande-1`) : Henri IV est veuf de Marie de Bohun (vers 1369/1370, morte le 4 juin 1394), mère référencée décédée sans conjoint actif. Leurs six enfants vivants sont Henri de Monmouth, Thomas, Jean et Humphrey de Lancastre, Blanche et Philippa d’Angleterre. Monmouth conserve exactement `1386 ou 1387`, précision `intervalle` ; les saisons et approximations des autres naissances restent déclarées. Jeanne de Navarre n’est pas épouse active avant le 7 février 1403 ; Edmund Leborde, né en 1401, est exclu du départ.
@@ -2529,7 +2529,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 ## La famille
 
-`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. **Rien ne naît, ne meurt ni ne se marie encore** : l'état, sa lecture et le contrat seuls. `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, ne sert pas encore.
+`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. Les personnes tombent malades, meurent, naissent, grandissent et sont élevées, et un chef mort a son successeur (ci-dessous). **Rien ne les marie encore**, aucune terre ne se partage et personne ne prétend à une succession. `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, est la graine de leur hasard.
 
 **Niveau 1** : les identités, les dates et les liens sourcés (`data/personnages-1400.json`, complété sans le changer par `data/familles-1400.json`), et, dans les grandes lignes, la loi de succession de chaque maison. **Niveau 2**, plausible, jamais sourcé : les naissances que rien ne dit, les familles que les sources taisent, les talents, les traits, le nom que portent les enfants. Les chiffres sont dans `data/famille.toml`.
 
@@ -2542,7 +2542,9 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 - **Familles plausibles.** Seules les maisons **suivies** (celles de `familles-1400.json` dont le chef est connu) en reçoivent, jamais une institution, une maison de `sans_famille` ni celle d'un chef femme. Un chef d'au moins 18 ans, sans conjoint connu et non veuf, a une épouse neuf fois sur dix. Des enfants n'y naissent que là où les sources se taisent (`enfants = lacune`, ou ni état ni enfant connu) : un tous les trois ans dès les 21 ans du père, cinq au plus, vivants six fois sur dix, d'une mère de 15 à 45 ans. Quand le chef est le seul membre connu de sa maison, il a un frère cadet une fois sur trois ; sans père connu, les deux reçoivent un père plausible, déjà mort.
 - Les maisons plausibles hors des sources n'ont que leur chef.
 
-**Qui gouverne.** Le chef s'il a 16 ans, sinon son régent : sa mère si elle vit dans la maison, sinon le plus âgé des majeurs de la maison, sinon lui-même. Une compétence est le talent, réduit pour un mineur à la part de sa majorité (âge / 16). `jauges.competences`, et par elle les points du mois et les batailles, lit celles de qui gouverne : un chef majeur de 1400 garde les siennes, la maison d'un mineur a celles de son régent.
+**Une personne née en partie** a `origine = "jeu"` et pour identifiant `personne-<maison>-n<numéro>`, le numéro venant d'un compteur de `Famille`.
+
+**Qui gouverne.** Le chef s'il a 16 ans, sinon son régent : sa mère si elle vit dans la maison, sinon le plus âgé des majeurs de la maison, sinon lui-même. Une compétence est le talent, réduit pour un mineur à la part de sa majorité (âge / 16) et, pour un malade, de la part que son mal lui ôte (`× (1 − affaiblit)`). `jauges.competences`, et par elle les points du mois et les batailles, lit celles de qui gouverne : un chef majeur de 1400 garde les siennes, la maison d'un mineur a celles de son régent.
 
 **La succession** (`sim.succession`) ne retient que des vivants qui vivent dans la maison et sont de son sang (nés de la maison, ou descendant par les pères d'un aïeul du chef) ; jamais un bâtard ni sa descendance. `familles-1400.json` donne la loi ; ailleurs, l'élection pour une institution, les mâles pour les autres.
 
@@ -2555,13 +2557,39 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Les partis** (`sim.mariage`) : les vivants des autres maisons suivies, sans conjoint, de l'autre sexe, en âge (12 ans pour une fille, 14 pour un garçon), de même foi (un vassal sans foi déclarée prie comme son suzerain), sans aïeul commun à deux générations ou moins, jamais une femme chef ; au plus trente, par écart d'âge. Une personne mariée n'en a pas, sauf un musulman de moins de quatre épouses. Une personne trop jeune les lit déjà : seul le refus dit qu'elle ne peut pas encore.
 
-**Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
+### La vie, mois par mois
 
-- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne}], competences, personnes, absents}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints et leurs enfants, chacun une fois, triés par identifiant. Le conseil a ses trois places vides.
+`sim/famille_vie.py`, chiffres dans les tables `vie`, `maux`, `naissances`, `education` et `inconnus` de `data/famille.toml`. **Niveau 2** tout entier : aucune mort de l'histoire n'est programmée.
+
+**Quand.** `famille_vie.avancer` est appelé chaque jour par `jauges.avant_le_tick`, avant le mois des jauges, donc hors du tick : le tick nu ne lit ni le registre ni les personnes. Il joue les maisons dont c'est le jour du mois (`crc32(maison) % 30 == tick % 30`, le jour de leur part), et dans chacune ses vivants par identifiant ; un nouveau-né ou un nouveau chef commencent le mois suivant. `Famille.jour` garde le dernier tick joué : un jour rejoué (l'IA qui échoue après lui) ne compte pas deux fois. `python3 -m sim` le joue avant de rejouer les gestes du jour (`--gestes`), que l'IA avait choisis en le voyant. Rien au tick 0, rien dans un monde sans famille. Tout le hasard vient de `famille.tirage(graine_de_la_famille, mot, personne, tick)`, jamais du générateur du monde : une naissance ne change pas la récolte.
+
+**Les maux.** Chaque mal a un nom, une phrase, un `poids` (0 : il ne vient que de sa cause), les âges qu'il prend, la part des malades qui guérit ou meurt en un mois et la part des compétences qu'il ôte. En un mois, un seul tirage partage un malade entre mort, guérison et rechute. Un bien portant tombe malade avec la chance `meurent_par_an(âge) / 12 × Π mortalite des traits / (Σ poids × mort / (mort + guerison) / Σ poids)`, sur les maux de son âge, bornée à 1 ; le mal se tire par poids. La mortalité obtenue suit la table à moins de 15 % jusqu'à 70 ans ; au-delà elle reste en dessous, parce qu'un malade ne retombe pas malade.
+
+**La peste.** Quand un foyer est actif dans la cellule du siège, chaque membre a `peste_par_mois` de chances de la prendre ; elle remplace un autre mal.
+
+**La mort** (`famille_vie.mourir(monde, personne, cause)`, pour un mal ou toute autre cause) pose `mort` et `cause`, retire les conjoints des deux côtés (seuls les vivants en ont), les places du conseil et les élèves ; un chef mort a aussitôt son successeur.
+
+**Les naissances** (maisons suivies). Une femme mariée dont un époux d'au moins 14 ans vit dans la maison, de 16 à 45 ans et sans `terme`, conçoit avec la chance de son âge (`naissances.par_mois`) × la `fecondite` des traits des deux ; `terme = tick + 270`, `pere_attendu` garde le père. Au premier jour de sa maison à partir du terme elle accouche, même veuve (enfant posthume), et prend la fièvre des couches avec `part_des_couches`. L'enfant est mort-né avec `mort_nes` ; sinon fille ou fils à parts égales. Son prénom est, une fois sur trois, celui d'un parent ou d'un aïeul du même sexe, sinon un de la culture de la maison, jamais celui d'un frère ou d'une sœur en vie ; son nom suit la règle des enfants de 1400, `nee` est la maison de son père. Chaque talent tient pour moitié de la moyenne des parents, pour moitié d'un tirage entre les bornes des jauges ; chaque trait à `part` se tire à sa part, plus `trait_par_parent` par parent qui l'a, jamais avec son contraire. Aucun trait de compétence avant la majorité.
+
+**L'éducation.** De 6 ans à la majorité, chaque mois, chaque talent se rapproche de la compétence de qui élève l'enfant, de `par_mois` de l'écart : son `tuteur` s'il vit, sinon son père, sinon sa mère, s'ils vivent dans sa maison, sinon personne et le talent ne bouge pas. À la majorité, le tuteur s'efface et les traits de compétence se relisent des talents.
+
+**La succession.** `famille_vie.succeder` prend le premier de `succession.ordre`, lu avant d'effacer le mort. À défaut : une institution élit un homme de 40 à 60 ans, nommé « <prénom>, <titre> » d'après la table `institutions` de `familles-1400.json` (titre `elu`) ; une maison des sources reçoit un parent éloigné de 20 à 45 ans, de son sang et de son nom (`lointain`) ; un petit seigneur a un fils de 18 à 35 ans (`fils`), au prénom de l'aire de sa terre (`World.aires_des_terres`, lue de la carte au chargement) et au même « , seigneur de … », sans père inscrit ni chronique : le mort sort de `Famille.personnes`, sauf s'il était tuteur. Dans les autres maisons, un chef qui porte un prénom que sa maison a numéroté prend le numéro suivant (« Amédée IX de Savoie ») ; sans numéro connu, ou s'il en a déjà un, son nom ne change pas. `World.chefs[maison]` est remplacé, `Famille.regnes[maison] = {depuis, titre, avant}` le note. Droit, Concorde et terres ne changent pas.
+
+**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`) et `majorite`.
+
+### Confier un enfant
+
+`confier_l_education` `{maison, personne, tuteur}` (`sim/gestes_de_la_famille.py`) ; `tuteur: null` rend l'enfant à ses parents. Le tuteur vit dans la maison ou est le chef d'un vassal direct du registre, il est majeur et élève moins de trois enfants. Refus en clair : maison inconnue ou sans chef, enfant pas de la maison ou déjà majeur, tuteur inconnu, mort, mineur, hors de portée, déjà à trois élèves ou déjà celui de l'enfant. Redonné pour le même enfant avant le tick, le geste remplace celui qui attend ; il s'applique au tick, sans effet si l'enfant ou le tuteur ne sont plus là. HTTP ne l'accepte que pour `maison_du_joueur`.
+
+**L'IA** (`sim/famille_ia.py`), au jour du mois de chaque maison suivie, sauf celle du joueur, confie un enfant de 6 ans ou plus sans tuteur au maître le plus compétent à portée, s'il dépasse (somme des compétences) le parent qui l'élève, ou les talents de l'enfant que personne n'élève ; l'enfant qui y gagne le plus, un geste par maison et par mois (`un_maitre_meilleur_que_le_parent`). Comme les autres décisions, elle attend la fenêtre des flux pleine.
+
+**Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause, cause_nom}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, dit, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
+
+- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne}], competences, personnes, regne, chronique, tuteurs, absents}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints, leurs enfants et le chef d'avant, chacun une fois, triés par identifiant. Le conseil a ses trois places vides. `regne` : `{depuis, titre, titre_nom, avant}`, `depuis` nul et titre `fondateur` pour un chef de 1400, `null` sans chef. `chronique` : les vingt derniers faits de la maison, du plus récent au plus ancien, chacun avec `date` et `dit`, une phrase sans identifiant. `tuteurs` : `[{personne, eleves, refus: null}]`, au plus huit parmi ceux que l'intention accepterait, les plus compétents d'abord.
 - `GET /famille/partis?maison=M&personne=P` : `{maison, personne, tick, date, refus, partis: [{personne, refus}]}`.
 - `GET /famille/personne?id=P` : la personne, avec `tick` et `date`.
 
-Un paramètre absent ou vide est refusé par 400, une maison ou une personne inconnue par 404. `/maison` sert le chef de la table de 1400 ; un chef qu'elle ne porte pas se lit dans la famille, sans source.
+Un paramètre absent ou vide est refusé par 400, une maison ou une personne inconnue par 404. `/maison` sert le chef de la table de 1400 ; un chef qu'elle ne porte pas se lit dans la famille, sans source ; le nom servi est toujours celui que la personne porte aujourd'hui (son nom de règne).
 
 ## Le grenier d'une maison
 
@@ -3039,7 +3067,8 @@ contre l'autre une raison de guerre (`terre_disputee`). `disputes_ouvertes` l'an
 **Un gage** (`rachat`) : la terre passe contre 65 % de son prix, et `reprendre_une_terre` (`maison`, `gage`) la
 rend au même prix, pendant vingt ans. Au terme, ou quand un autre la prend, le gage s'éteint et la terre reste.
 
-**Un prince sans héritier** (`[[sans_heritier]]`) cherche un acheteur à partir de son année : il vend jusqu'à son
+**Un prince sans héritier** (`[[sans_heritier]]`) cherche un acheteur à partir de son année, et tant que sa succession
+ne compte ni fils ni petit-fils (« La famille ») : il vend jusqu'à son
 siège, au plus offrant de ses voisins. Le fait est posé, pas l'acheteur : la Savoie l'emporte si elle y met le
 prix.
 
@@ -3070,6 +3099,8 @@ Maison mal formée/inconnue, cellule, bourg ou maître absent, maître inconnu :
 Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maître> ».
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
+
+`confier_l_education` (« La famille ») ne s'accepte en HTTP que pour `maison_du_joueur`, après un départ appliqué.
 
 Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
 gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
@@ -3343,8 +3374,8 @@ matière de maisons n'est calculée. Une maison absente du registre lève
 aucun calcul de maisons IA ni nouvelle clé, mêmes octets et même version.
 Une liste, même vide, ajoute seulement `ia = {maisons, maisons_actives_30j}`.
 Les maisons suivent exactement `maisons_de_l_ia` au tick photographié, sans
-la seigneurie choisie, puis viennent les institutions qui ont fait un geste : elles traitent
-sans bâtir ; leurs sept champs sont complétés par `population` et `gestes`.
+la seigneurie choisie, puis viennent les institutions et les vassaux nommés qui ont fait un geste : les premières
+traitent sans bâtir, les seconds élèvent les leurs ; leurs sept champs sont complétés par `population` et `gestes`.
 Les gestes copient l'entrée entière du relevé (donc `raison`, et `refus` s'il est noté), filtrent le couple (`sorte`, `id`),
 gardent l'ordre du relevé, sans tri, déduplication ni arrondi, en copies profondes.
 `simulation.ia` de `forge`, dans le résumé et le JSON affiché, reprend exactement
@@ -4236,7 +4267,7 @@ Toutes les propositions sont décidées avant le premier dépôt, route, puis se
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
-déposés pendant les trente derniers jours, refus et gestes de syndics ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
+déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, qui ne fait rien pour le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
 (les gestes sont notés avant le tick, avec le tick écoulé). Avant trente jours, −1, même à zéro tick. À 30 ticks, la fenêtre égale l'ancienne (ticks 0 à 29).
 Niveau 1 : maisons et capitales inchangées. Niveau 2 : faim du mois, budget mensuel, géométrie, coût en grain et bras retirés aux champs sans compensation.
 Niveau 3 : efficacité alimentaire, richesse, autres gestes et personnes. La route ne lit pas les départs ; la part, elle, les compte. Tick économique inchangé ; sans option, aucune décision ni sortie IA, y compris dans le service.
@@ -7317,8 +7348,8 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 
 | attribut | d'où il revient |
 |---|---|
-| `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses` | caches que le moteur et ses vues refont à la demande |
+| `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables`, `aires_des_terres` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.

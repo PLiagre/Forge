@@ -48,6 +48,7 @@ DERIVES = {
     "attribution_villes": _DE_LA_CARTE,
     "parts_cultivees": _DE_LA_CARTE,
     "populations_soutenables": _DE_LA_CARTE,
+    "aires_des_terres": _DE_LA_CARTE,
     "_topologie_de_la_carte": _CACHE,
     "_index_aretes_par_cellule": _CACHE,
     "_jours_de_marche": _CACHE,
@@ -56,6 +57,7 @@ DERIVES = {
     "_reseau_des_marchands": _CACHE,
     "_previsions_du_negoce": _CACHE,
     "_facteurs_des_poses": _CACHE,
+    "_maisons_par_jour": _CACHE,
 }
 
 _MARQUE = b"FORGE-PARTIE"

@@ -2188,5 +2188,99 @@
     "Malik"
    ]
   }
+ },
+ "institutions": {
+  "institution-101": {
+   "titre": "évêque de Sion",
+   "culture": "oïl"
+  },
+  "institution-11": {
+   "titre": "archevêque de Trèves",
+   "culture": "germanique"
+  },
+  "institution-12": {
+   "titre": "avoyer des Cantons",
+   "culture": "germanique"
+  },
+  "institution-13": {
+   "titre": "doge de Venise",
+   "culture": "italienne"
+  },
+  "institution-15": {
+   "titre": "gonfalonier de Florence",
+   "culture": "italienne"
+  },
+  "institution-16": {
+   "titre": "gouverneur de Gênes",
+   "culture": "italienne"
+  },
+  "institution-17": {
+   "titre": "pape",
+   "culture": "italienne"
+  },
+  "institution-22": {
+   "titre": "grand maître teutonique",
+   "culture": "germanique"
+  },
+  "institution-31": {
+   "titre": "possadnik de Novgorod",
+   "culture": "slave de l’Est"
+  },
+  "institution-32": {
+   "titre": "possadnik de Pskov",
+   "culture": "slave de l’Est"
+  },
+  "institution-39": {
+   "titre": "grand maître des Hospitaliers",
+   "culture": "oïl"
+  },
+  "institution-70": {
+   "titre": "archevêque de Cologne",
+   "culture": "germanique"
+  },
+  "institution-71": {
+   "titre": "archevêque de Mayence",
+   "culture": "germanique"
+  },
+  "institution-72": {
+   "titre": "archevêque de Brême",
+   "culture": "germanique"
+  },
+  "institution-73": {
+   "titre": "archevêque de Magdebourg",
+   "culture": "germanique"
+  },
+  "institution-74": {
+   "titre": "archevêque de Salzbourg",
+   "culture": "germanique"
+  },
+  "institution-75": {
+   "titre": "évêque d'Utrecht",
+   "culture": "germanique"
+  },
+  "institution-76": {
+   "titre": "prince-évêque de Liège",
+   "culture": "oïl"
+  },
+  "institution-77": {
+   "titre": "évêque de Münster",
+   "culture": "germanique"
+  },
+  "institution-78": {
+   "titre": "évêque d'Osnabrück",
+   "culture": "germanique"
+  },
+  "institution-81": {
+   "titre": "patriarche d'Aquilée",
+   "culture": "italienne"
+  },
+  "institution-84": {
+   "titre": "gonfalonier de Bologne",
+   "culture": "italienne"
+  },
+  "institution-88": {
+   "titre": "recteur de Raguse",
+   "culture": "slave du Sud"
+  }
  }
 }

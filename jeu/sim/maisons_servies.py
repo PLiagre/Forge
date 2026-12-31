@@ -244,7 +244,8 @@ def avec_les_sources(document, matiere, sources) -> dict:
         absents['chef'] = lien.get('lacune') or 'aucun chef connu pour cette maison'
     else:
         naissance, identite = personne['naissance'], personne['sources']['identite']
-        chef = {'nom': personne['nom'],
+        # La personne vivante porte le nom de règne qu'elle a pris depuis 1400.
+        chef = {'nom': personne['nom'] if vivante is None else vivante.nom,
                 'naissance': None if naissance is None else dict(naissance),
                 'source': None if identite is None else dict(identite)}
     lieux = [lieu | {'source': _source_du_lieu(lieu['cell_id'], lieu['rang'], matiere, sources)}

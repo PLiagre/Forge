@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from sim.constants import DEFAULT_CLI_SEED, DEFAULT_CLI_TICKS, MARCHANDISE_NOURRITURE
+from sim import famille_vie
 from sim.engine import tick
 from sim.ia import jouer_ia, maisons_actives_30j
 from sim.capitales import toutes_les_maisons_de_l_ia
@@ -71,6 +72,8 @@ def _simulate(ticks: int, seed: int, gestes=None, ia=False) -> tuple[dict, World
     # La liste des maisons de l'IA ne change pas d'un tick à l'autre : une fois.
     maisons_ia = toutes_les_maisons_de_l_ia(world) if ia else None
     for _ in range(ticks):
+        # La vie des familles du jour avant les gestes rejoués : l'IA les avait choisis en la voyant.
+        famille_vie.avancer(world)
         while rang < len(gestes) and gestes[rang]["tick"] == world.ticks_ecoules:
             try:
                 recevoir_intention(world, gestes[rang]["intention"])

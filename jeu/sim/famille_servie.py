@@ -1,9 +1,12 @@
 """La famille servie : `GET /famille`, `/famille/partis` et `/famille/personne`, vues dérivées sans écriture.
 
 Aucune mort à venir n'est servie. Une mort d'avant 1400 dont les données ne disent pas la date n'en sert aucune, et
-son âge se déclare absent (`None`).
+son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
 """
+import sim.constants as _constantes
 from sim import famille as _famille
+from sim import famille_vie as _vie
+from sim import gestes_de_la_famille as _gestes
 from sim import jauges as _jauges
 from sim import mariage as _mariage
 from sim import succession as _succession
@@ -13,7 +16,7 @@ from sim.pays_servis import noms_des_pays_tenus
 from sim.raisons import index_des_maisons
 from sim.registre import nom_ecrit
 
-SANTE_BONNE = "bonne"
+SANTE_BONNE, SANTE_MALADE = "bonne", "malade"
 
 
 class PersonneInconnue(KeyError):
@@ -68,11 +71,60 @@ class _Lecture:
                 return {"id": place, "nom": self.regles["conseil"][place]["nom"]}
         return None
 
+    def cause(self, cle) -> str | None:
+        """Le nom d'une cause de mort : celui du mal, sinon le texte tel quel."""
+        mal = self.regles["maux"].get(cle)
+        return cle if mal is None else mal["nom"]
+
+    def sante(self, individu) -> dict:
+        if individu.mal is None:
+            return {"etat": SANTE_BONNE, "nom": None, "dit": None, "depuis_jours": None}
+        mal = self.regles["maux"][individu.mal]
+        return {"etat": SANTE_MALADE, "nom": mal["nom"], "dit": mal["dit"],
+                "depuis_jours": (self.tick - individu.mal_depuis) * _constantes.TICK_DURATION_DAYS}
+
+    def phrase(self, fait) -> str:
+        """Ce qu'un fait de la chronique raconte, avec les noms d'aujourd'hui."""
+        personnes = self.famille.personnes
+        qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
+        sorte = fait["sorte"]
+        if sorte == _vie.NAISSANCE:
+            enfant = "une fille" if qui.sexe == _famille.FEMME else "un fils"
+            return f"{autre.nom} met au monde {enfant}, {qui.prenom}."
+        if sorte == _vie.MORT_NE:
+            return f"{autre.nom} accouche d'un enfant mort-né."
+        if sorte == _vie.MORT:
+            return f"{qui.nom} meurt : {self.cause(fait['cause']).lower()}."
+        if sorte == _vie.MAJORITE:
+            return f"{qui.nom} atteint sa majorité."
+        return f"{qui.nom} succède à {autre.nom}."
+
+    def chronique(self, maison) -> list:
+        """Les faits de la maison, du plus récent au plus ancien."""
+        faits = [fait for fait in reversed(self.famille.chronique) if fait["maison"] == maison]
+        return [dict(fait) | {"date": _famille.date_de(fait["tick"]), "dit": self.phrase(fait)}
+                for fait in faits[:self.regles["vie"]["chronique_au_plus"]]]
+
+    def regne(self, maison, chef) -> dict | None:
+        """Depuis quand le chef gouverne, à quel titre et après qui ; None pour une maison sans chef."""
+        if chef is None:
+            return None
+        regne = self.famille.regnes.get(maison, {"depuis": None, "titre": _vie.FONDATEUR, "avant": None})
+        noms = self.regles["titres_du_regne"] | self.regles["titres"]
+        return {"depuis": None if regne["depuis"] is None else _famille.date_de(regne["depuis"]),
+                "titre": regne["titre"], "titre_nom": noms[regne["titre"]][chef.sexe], "avant": regne["avant"]}
+
+    def tuteurs(self, maison) -> list:
+        au_plus = self.regles["education"]["tuteurs_proposes"]
+        return [{"personne": self.personne(p.id), "eleves": eleves, "refus": None}
+                for p, eleves in _gestes.tuteurs_possibles(self.monde, maison, self.jauges)[:au_plus]]
+
     def personne(self, identifiant) -> dict:
         p = self.personne_connue(identifiant)
         valeur, source = self._sources(p.id)
         datee = p.mort != _famille.MORT_SANS_DATE
-        mort = None if p.mort is None else {"date": _famille.date_de(p.mort) if datee else None, "cause": p.cause}
+        mort = None if p.mort is None else {"date": _famille.date_de(p.mort) if datee else None, "cause": p.cause,
+                                            "cause_nom": self.cause(p.cause)}
         return {
             "id": p.id, "nom": p.nom, "maison": p.maison, "maison_nom": self.nom_de_maison(p.maison), "sexe": p.sexe,
             "vivante": p.mort is None, "age": _famille.age(p, self.tick) if datee else None,
@@ -82,7 +134,7 @@ class _Lecture:
             "traits": [{"id": t, "nom": self.regles["traits"][t]["noms"][p.sexe], "dit": self.regles["traits"][t]["dit"]}
                        for t in p.traits],
             "competences": _famille.competences(p, self.tick, self.jauges),
-            "sante": {"etat": SANTE_BONNE, "nom": None, "depuis_jours": None},  # personne ne tombe encore malade
+            "sante": self.sante(p),
             "charge": self.charge(p), "tuteur": p.tuteur, "enceinte": p.terme is not None, "origine": p.origine,
             "source": source,
         }
@@ -114,6 +166,9 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
     for identifiant in membres:
         p = famille.personnes[identifiant]
         proches.update(i for i in (p.pere, p.mere, *p.conjoints, *lecture.enfants.get(identifiant, ())) if i is not None)
+    regne = lecture.regne(maison, chef)
+    if regne is not None and regne["avant"] is not None:
+        proches.add(regne["avant"])
     absents = {}
     if chef is None:
         absents["chef"] = (monde.chefs.get(maison) or {}).get("lacune") or "aucun chef connu pour cette maison"
@@ -132,6 +187,7 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
                     for place, fiche in regles["conseil"].items()],
         "competences": dict(regles["competences"]["noms"]),
         "personnes": [lecture.personne(i) for i in sorted(proches)],
+        "regne": regne, "chronique": lecture.chronique(maison), "tuteurs": lecture.tuteurs(maison),
         "absents": absents,
     }
 

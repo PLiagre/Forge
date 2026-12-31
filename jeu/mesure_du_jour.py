@@ -63,6 +63,7 @@ MANCHES = 3
 # une fonction importée par son nom se remplace dans le module qui l'a importée.
 PHASES_DU_TICK = (
     ("sim.service", "avant_le_tick", "jauges du mois"),
+    ("sim.famille_vie", "avancer", "famille"),
     ("sim.service", "jouer_ia", "IA"),
     ("sim.service", "toutes_les_maisons_de_l_ia", "IA"),
     ("sim.service", "tick", "tick : le reste"),

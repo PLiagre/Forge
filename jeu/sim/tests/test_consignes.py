@@ -19,6 +19,7 @@ from sim import cite as C, consignes as K, engine, guerre, ia, metiers as T, qua
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.flux import JourDeFlux
 from sim.gestes_d_economie import CHAMPS as GESTES_D_ECONOMIE
+from sim.gestes_de_la_famille import CHAMPS as GESTES_DE_FAMILLE
 from sim.intentions import TYPES_DE_DIPLOMATIE, DonnerUneConsigne, IntentionRefusee, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.world import World
@@ -380,8 +381,8 @@ def test_les_syndics_batissent_par_le_geste_du_maitre(joue):
     ia.jouer_ia(joue, releve, maisons)
     (geste,) = [g for g in releve if "syndics" in g]
     assert geste["syndics"] == CHAMBERY and geste["tick"] == joue.ticks_ecoules and "refus" not in geste
-    # Les autres pays traitent et comptent le même jour : leurs gestes passent aussi par le dépôt.
-    assert all(g["intention"]["type"] in (*TYPES_DE_DIPLOMATIE, *GESTES_D_ECONOMIE) and g["intention"]["maison"] != SAVOIE
+    # Les autres pays traitent, comptent et élèvent les leurs le même jour : leurs gestes passent aussi par le dépôt.
+    assert all(g["intention"]["type"] in (*TYPES_DE_DIPLOMATIE, *GESTES_D_ECONOMIE, *GESTES_DE_FAMILLE) and g["intention"]["maison"] != SAVOIE
                for g in releve if g is not geste)
     for depose in releve:
         recevoir_intention(maitre, dict(depose["intention"]))
