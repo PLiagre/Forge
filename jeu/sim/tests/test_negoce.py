@@ -179,6 +179,25 @@ def test_la_route_est_la_moins_chere_et_son_cout_est_celui_de_ses_etapes(monde, 
                         assert jour.pas(de, milieu, base) + jour.pas(milieu, a, suite) >= direct - 1e-12
 
 
+def test_un_autre_peage_ou_une_autre_foire_relit_le_cout_de_chaque_terre(monde, regles):
+    """Les coûts des arêtes se gardent le temps d'un jour, jamais d'un choix à l'autre."""
+    jour = N.Jour(monde, regles)
+    courant, chemin, _cout = _chez_la_savoie(monde, regles)
+    lourd = max(regles.niveaux.values(), key=lambda n: n.part).id
+    choix = [jour, jour.autrement(peages={**jour.niveaux, SAVOIE: lourd}), jour.autrement(foires=jour.foires | set(chemin))]
+    couts = []
+    for essai in choix:
+        for a_rebours in (False, True):
+            lus, precedentes = essai.arbre(courant.de, a_rebours=a_rebours)
+            assert len(precedentes) > len(chemin)
+            for cid, venue in precedentes.items():
+                base = min(arete[1] for arete in essai.reseau[venue] if arete[0] == cid)
+                pas = essai.pas(cid, venue, base) if a_rebours else essai.pas(venue, cid, base)
+                assert lus[cid] == pytest.approx(lus[venue] + pas)
+        couts.append(essai.arbre(courant.de)[0][courant.a])
+    assert couts[1] > couts[0] > couts[2]
+
+
 def test_un_peage_plus_lourd_laisse_partir_des_marchands(monde, regles):
     prevision = N.Prevision(monde, SAVOIE)
     entrent = [prevision.niveaux[n.id][1] for n in sorted(regles.niveaux.values(), key=lambda n: n.part)]

@@ -358,8 +358,13 @@ class Jour:
         self.lecture = Lecture(monde) if lecture is None else lecture
         self.reseau, self.tenants = reseau_des_routes(monde, regles), tenants(self.lecture, regles)
         self.foires = frozenset(etat.foires)
-        self._couts_de = {}
+        self._oublier_les_pas()
         self._lever(etat.peages)
+
+    def _oublier_les_pas(self) -> None:
+        """Ce qui dépend des péages et des foires, lu à la demande : les coûts depuis une terre, et ceux de chaque arête, à
+        l'endroit puis à rebours."""
+        self._couts_de, self._aretes = {}, ({}, {})
 
     def _lever(self, niveaux) -> None:
         """`niveaux` : pays → son péage, seulement s'il diffère du défaut ; `peages` : ce qu'on prend en entrant dans chaque
@@ -371,7 +376,7 @@ class Jour:
     def autrement(self, peages=None, foires=None):
         """Le même jour sous d'autres péages ou d'autres foires ; ce qu'on y a lu des routes reste."""
         autre = copy.copy(self)
-        autre._couts_de = {}
+        autre._oublier_les_pas()
         if peages is not None:
             autre._lever(peages)
         if foires is not None:
@@ -434,22 +439,30 @@ class Jour:
             cout += self.peages.get(a, 0.0)
         return max(0.0, cout)
 
+    def _aretes_de(self, ici, a_rebours) -> tuple:
+        """`(voisine, ce qu'il en coûte d'y entrer)` de chaque arête de cette terre ; `a_rebours` : d'en venir."""
+        return tuple((voisine, self.pas(voisine, ici, base) if a_rebours else self.pas(ici, voisine, base))
+                     for voisine, base, _jours, _par_mer in self.reseau.get(ici, ()))
+
     def arbre(self, origine, interdites=frozenset(), a_rebours=False, vers=None) -> tuple:
         """`(cell_id → coût, cell_id → celle d'où on y arrive)` depuis l'origine ; `a_rebours` : de chaque terre à
         l'origine. S'arrête quand `vers` est atteinte."""
         if origine in interdites:
             return {}, {}
-        couts, precedentes, file = {origine: 0.0}, {}, [(0.0, origine)]
+        couts, precedentes, file, lues = {origine: 0.0}, {}, [(0.0, origine)], self._aretes[a_rebours]
         while file:
             cout, ici = heapq.heappop(file)
             if cout > couts[ici]:
                 continue
             if ici == vers:
                 break
-            for voisine, base, _jours, _par_mer in self.reseau.get(ici, ()):
+            aretes = lues.get(ici)
+            if aretes is None:
+                aretes = lues[ici] = self._aretes_de(ici, a_rebours)
+            for voisine, pas in aretes:
                 if voisine in interdites:
                     continue
-                neuf = cout + (self.pas(voisine, ici, base) if a_rebours else self.pas(ici, voisine, base))
+                neuf = cout + pas
                 if neuf < couts.get(voisine, math.inf):
                     couts[voisine], precedentes[voisine] = neuf, ici
                     heapq.heappush(file, (neuf, voisine))

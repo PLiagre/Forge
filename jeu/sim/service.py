@@ -15,6 +15,7 @@ import random
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from typing import NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
@@ -235,6 +236,18 @@ def _cellule_a_photographier(cell_id, cellule, places) -> CelluleCopiee:
         for lieu in cellule.lieux])
 
 
+def _document_des_poses(publies) -> dict:
+    """`/modificateurs` : chaque pose, et le détail de chaque lieu touché, sur les cellules copiées à la publication."""
+    poses, copies, tick, date = publies
+    return document_des_modificateurs(SimpleNamespace(modificateurs=poses, cells=copies, ticks_ecoules=tick)) | {"date": date}
+
+
+def _document_de_l_ia(publies) -> dict:
+    """`/ia` : ce que l'IA a décidé jusqu'au tick publié, et combien de maisons ont agi en trente jours."""
+    tick, date, releve = publies
+    return {"tick": tick, "date": date, "releve": releve, "maisons_actives_30j": maisons_actives_30j(tick, releve)}
+
+
 def _document_des_lieux(publies) -> dict:
     """`/lieux` : les habitants, la surface et la réserve en jours de chaque lieu, sur les cellules
     copiées à la publication, par la lecture même du mieux-vivre (`reserve_en_jours`), sans arrondi.
@@ -398,12 +411,12 @@ class EtatPublie:
     date: dict[str, int]
     jours_par_seconde: float
     duree_dernier_tick_ms: float
-    ia: bytes | None
+    ia: DocumentDiffere | None
     maisons: MatiereMaisons
     octets_maisons: dict[str | None, bytes]
     # Les tables de 1400 du monde servi, lues une fois : les sources des fiches.
     sources: SourcesDesPays
-    modificateurs: bytes = b""
+    modificateurs: DocumentDiffere | None = None
     guerres: DocumentDiffere | None = None
     terres: TerresDifferees | None = None
     # `/lieux` : chaque lieu du monde, fait des cellules copiées pour `/lieu`, à la première lecture.
@@ -805,6 +818,7 @@ class ServeurMonde(ThreadingHTTPServer):
         occupations = OctetsDifferes(documents_occupations)
         matiere = matiere_des_maisons(self.world, noms, places)
         retiennent = rencontres.batailles_qui_retiennent(self.world)
+        copies = {cid: document[1] for cid, document in documents_lieux.items()}
         return EtatPublie(
             epoque=self._epoque,
             bataille=retiennent[0].identifiant if retiennent else None,
@@ -820,18 +834,13 @@ class ServeurMonde(ThreadingHTTPServer):
             date=date,
             jours_par_seconde=jours_par_seconde,
             duree_dernier_tick_ms=duree_dernier_tick_ms,
-            ia=_serialiser({
-                "tick": numero_tick, "date": date, "releve": self.releve,
-                "maisons_actives_30j": maisons_actives_30j(numero_tick, self.releve),
-            }) if self.ia else None,
-            modificateurs=_serialiser(document_des_modificateurs(self.world) | {"date": date}),
+            ia=DocumentDiffere((numero_tick, date, tuple(self.releve)), _document_de_l_ia) if self.ia else None,
+            modificateurs=DocumentDiffere((tuple(self.world.modificateurs), copies, numero_tick, date), _document_des_poses),
             # `document_servi_de_la_guerre` rend des copies : le monde vivant peut changer avant la lecture.
             guerres=DocumentDiffere(document_servi_de_la_guerre(self.world, places)),
-            terres=self._terres_du_tick(matiere, noms, {cid: copies[1].lieux for cid, copies in documents_lieux.items()}),
-            lieux_du_monde=DocumentDiffere(
-                ({cid: document[1] for cid, document in documents_lieux.items()}, numero_tick, date),
-                _document_des_lieux),
-            paysage=self._paysage_du_tick(noms, {cid: document[1] for cid, document in documents_lieux.items()}, places, date),
+            terres=self._terres_du_tick(matiere, noms, {cid: copie.lieux for cid, copie in copies.items()}),
+            lieux_du_monde=DocumentDiffere((copies, numero_tick, date), _document_des_lieux),
+            paysage=self._paysage_du_tick(noms, copies, places, date),
         )
 
     def publier_la_bataille(self, avant) -> None:
@@ -1542,7 +1551,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
             return
         if cible.path == "/modificateurs":
             # L'infobulle : chaque pose, et le détail de chaque lieu touché, au tick publié.
-            self._repondre_octets(HTTPStatus.OK, etat.modificateurs)
+            self._repondre_octets(HTTPStatus.OK, etat.modificateurs.octets())
             return
         if cible.path == "/guerres":
             # Les guerres, les armées et les prises du tick publié ; leurs octets naissent à la première lecture.
@@ -1642,7 +1651,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
             if etat.ia is None:
                 self._refuser(HTTPStatus.NOT_FOUND, "ia désactivée : lancer le service avec --ia")
             else:
-                self._repondre_octets(HTTPStatus.OK, etat.ia)
+                self._repondre_octets(HTTPStatus.OK, etat.ia.octets())
             return
         if cible.path == "/site":
             try:

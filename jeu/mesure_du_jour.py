@@ -191,8 +191,8 @@ def _octets_publies(serveur, etat):
     from sim.ville1400 import BaseAbsente
 
     yield etat.monde
-    yield etat.modificateurs
-    yield etat.ia or b""
+    yield etat.modificateurs.octets()
+    yield b"" if etat.ia is None else etat.ia.octets()
     for cell_id in sorted(etat.lieux):
         yield etat.lieux[cell_id]
         yield etat.lieux_avec_bourg[cell_id]

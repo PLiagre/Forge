@@ -284,19 +284,27 @@ def _tenus_par(monde, pays) -> dict:
     return tenus
 
 
-def facteurs_du_monde(monde, tenus=None, grandeurs=None) -> dict:
-    """grandeur → {(cell_id, rang) → facteur} ; vide sans pose. Le tick le calcule une fois.
+def facteurs_du_monde(monde, grandeurs=None) -> dict:
+    """grandeur → {(cell_id, rang) → facteur}, pour toutes ou pour ces seules `grandeurs` ; vide sans pose.
 
-    `tenus` : les lieux de chaque maître, si l'appelant les a déjà lus ; sans lui, on les lit ici.
-    `grandeurs` : les seules à calculer, ou toutes."""
+    Le moteur, l'impôt et le négoce les lisent plusieurs fois par jour : le monde les garde, hors sauvegarde, tant que
+    ni les poses ni le maître d'un lieu ne changent. La liste des poses se remplace, elle ne se retouche jamais. Sans
+    pose sur un pays, aucun maître ne se lit."""
     poses = getattr(monde, "modificateurs", None)
-    if grandeurs is not None:
-        poses = [p for p in poses or () if p.grandeur in grandeurs]
     if not poses:
         return {}
-    if tenus is None:
-        vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
-        tenus = _tenus_par(monde, vises) if vises else None
+    du_pays = any(p.cible[0] == "pays" for p in poses)
+    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if du_pays else None
+    garde = vars(monde).get("_facteurs_des_poses")
+    if garde is None or garde[0] is not poses or garde[1] != maitres:
+        garde = vars(monde)["_facteurs_des_poses"] = (poses, maitres, _calculer_les_facteurs(monde, poses))
+    _poses, _maitres, facteurs = garde
+    return {grandeur: par_lieu for grandeur, par_lieu in facteurs.items() if grandeurs is None or grandeur in grandeurs}
+
+
+def _calculer_les_facteurs(monde, poses) -> dict:
+    vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
+    tenus = _tenus_par(monde, vises) if vises else None
     valeurs = {}
     for pose in sorted(poses, key=_ordre):
         par_lieu = valeurs.setdefault(pose.grandeur, {})

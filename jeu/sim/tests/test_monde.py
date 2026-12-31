@@ -3818,7 +3818,7 @@ def test_tick_sous_le_budget_du_service(monkeypatch):
 
 def _tout_lire_publie(serveur, etat):
     """Tous les octets d'un état publié, dans un ordre fixé : ce que Unity et l'IA peuvent lire."""
-    lus = [etat.monde, etat.ia, etat.modificateurs, etat.guerres.octets(), etat.terres.octets()]
+    lus = [etat.monde, etat.ia.octets(), etat.modificateurs.octets(), etat.guerres.octets(), etat.terres.octets()]
     for cid in sorted(etat.lieux):
         lus += [etat.lieux[cid], etat.lieux_avec_bourg[cid],
                 serveur.octets_plan(etat, cid), serveur.octets_occupation(etat, cid)]
@@ -3903,9 +3903,9 @@ def test_publication_differee_lit_le_tick_publie(monkeypatch):
     lus_tot, lus_tard, tot, tard, cid = _lire_en_retard(35, alterer=True)
     assert lus_tot == lus_tard
     # Un échantillon vide ne prouve rien : au 35e jour, le monde a des poses, une maison achevée et un relevé de l'IA.
-    assert json.loads(tot.etat_publie.modificateurs)["poses"]
+    assert json.loads(tot.etat_publie.modificateurs.octets())["poses"]
     assert json.loads(tot.octets_occupation(tot.etat_publie, cid))["batiments"]
-    assert json.loads(tot.etat_publie.ia)["releve"]
+    assert json.loads(tot.etat_publie.ia.octets())["releve"]
     # L'altération change bien ce que le monde vivant dirait des guerres : les octets publiés sont ceux du tick.
     from sim.guerre import document_de_la_guerre
     assert tard.etat_publie.guerres.octets() != service._serialiser(document_de_la_guerre(tard.world))

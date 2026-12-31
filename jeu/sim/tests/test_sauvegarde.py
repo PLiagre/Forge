@@ -177,7 +177,7 @@ def _suite(serveur, jours):
 def _publie(serveur) -> dict:
     etat = serveur.etat_publie
     return {
-        "monde": etat.monde, "ia": etat.ia, "modificateurs": etat.modificateurs, "guerres": etat.guerres.octets(),
+        "monde": etat.monde, "ia": etat.ia and etat.ia.octets(), "modificateurs": etat.modificateurs.octets(), "guerres": etat.guerres.octets(),
         "terres": etat.terres.octets(), "lieux": etat.lieux_du_monde.octets(), "paysage": etat.paysage.octets(),
         "lieu": etat.lieux[CHAMBERY], "bourg": etat.lieux_avec_bourg[CHAMBERY],
         "plan": serveur.octets_plan(etat, CHAMBERY), "occupation": serveur.octets_occupation(etat, CHAMBERY),
@@ -359,8 +359,9 @@ def test_un_autre_processus_reprend_la_meme_partie(grande, jouee, tmp_path):
 def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     neuf = copy.copy(autre_socle)
     caches = {nom for nom, raison in S.DERIVES.items() if nom not in vars(World({}, []))}
-    # Les promesses jugées et les prévisions du négoce sont l'état de la partie, sans pareil dans un monde neuf : la partie relue les refait.
-    jugees = {"_promesses_jugees", "_previsions_du_negoce"}
+    # Les promesses jugées, les prévisions du négoce et les facteurs des poses sont l'état de la partie, sans pareil dans un monde neuf :
+    # la partie relue les refait.
+    jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses"}
     assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands"} | jugees
     diplomatie.Lecture(jouee).menaces("grande-12")
     pages.document_de_la_page(jouee, "grande-12", "commerce")
