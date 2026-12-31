@@ -150,7 +150,8 @@ def refus(monde, maison, place, choisi) -> str | None:
         return f"{individu.nom} n'est ni du sang ni de l'alliance de la maison : un exilé ne siège pas chez son hôte"
     if not peut_sieger(monde, maison, individu):
         return f"{individu.nom} n'est pas à portée : ni de la maison, ni chef d'un de ses vassaux"
-    return None
+    from sim import gages
+    return gages.refus_faute_de_gages(monde, maison, individu, place)
 
 
 def nommer(monde, maison, place, choisi) -> None:

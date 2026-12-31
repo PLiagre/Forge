@@ -1042,12 +1042,16 @@
       "cle": "epoux",
       "ecu": null,
       "gestes": [],
-      "icone": "Diplomatie/alliance",
+      "icone": "Famille/garcon",
       "nom": "Gabriele Maria Visconti",
       "part": null,
       "place": null,
       "ton": "normal",
-      "vers": null
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-gabriele-maria"
+      }
      },
      {
       "agir": null,
@@ -1084,6 +1088,31 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
+       "titre": "Guerre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:epee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/epee",
+      "nom": "Guerre",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
        "titre": "Gestion"
       },
       "cases": [
@@ -1094,7 +1123,7 @@
        }
       ],
       "choisie": false,
-      "cle": "competence:gestion",
+      "cle": "competence:plume",
       "ecu": null,
       "gestes": [],
       "icone": "BarreDuPays/plume",
@@ -1119,36 +1148,11 @@
        }
       ],
       "choisie": false,
-      "cle": "competence:diplomatie",
+      "cle": "competence:sceau",
       "ecu": null,
       "gestes": [],
       "icone": "BarreDuPays/sceau",
       "nom": "Diplomatie",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [],
-       "phrase": null,
-       "titre": "Guerre"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "0",
-        "ton": "normal"
-       }
-      ],
-      "choisie": false,
-      "cle": "competence:guerre",
-      "ecu": null,
-      "gestes": [],
-      "icone": "BarreDuPays/epee",
-      "nom": "Guerre",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -5797,6 +5801,303 @@
   "tick": 60,
   "titre": "Commerce"
  },
+ "page_conseil": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Etat/conseil",
+  "maison": "grande-12",
+  "page": "conseil",
+  "sections": [
+   {
+    "droite": "par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Au conseil depuis le",
+         "ton": "normal",
+         "valeur": "1er janvier 1400"
+        },
+        {
+         "libelle": "Plume par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "30 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Aymon de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "tresorier:personne-parent-0",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Reprendre la charge de trésorier"
+        },
+        "engage": true,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"tresorier\",\"personne\":null}",
+        "libelle": null,
+        "nom": "Reprendre la charge de trésorier",
+        "refus": "la charge de trésorier ne se reprend ni ne se redonne que dans 300 jours",
+        "vers": null
+       }
+      ],
+      "icone": "Famille/homme",
+      "nom": "Aymon de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-0"
+      }
+     }
+    ],
+    "titre": "Trésorier",
+    "vide": "Personne à nommer."
+   },
+   {
+    "droite": "par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Au conseil depuis le",
+         "ton": "normal",
+         "valeur": "1er janvier 1400"
+        },
+        {
+         "libelle": "Sceau par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Humbert de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "chancelier:personne-parent-1",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Reprendre la charge de chancelier"
+        },
+        "engage": true,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":null}",
+        "libelle": null,
+        "nom": "Reprendre la charge de chancelier",
+        "refus": "la charge de chancelier ne se reprend ni ne se redonne que dans 300 jours",
+        "vers": null
+       }
+      ],
+      "icone": "Famille/homme",
+      "nom": "Humbert de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-1"
+      }
+     }
+    ],
+    "titre": "Chancelier",
+    "vide": "Personne à nommer."
+   },
+   {
+    "droite": "par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Au conseil depuis le",
+         "ton": "normal",
+         "valeur": "1er janvier 1400"
+        },
+        {
+         "libelle": "Épée par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "32 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pierre de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "marechal:personne-parent-2",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Reprendre la charge de maréchal"
+        },
+        "engage": true,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":null}",
+        "libelle": null,
+        "nom": "Reprendre la charge de maréchal",
+        "refus": "la charge de maréchal ne se reprend ni ne se redonne que dans 300 jours",
+        "vers": null
+       }
+      ],
+      "icone": "Famille/homme",
+      "nom": "Pierre de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-2"
+      }
+     }
+    ],
+    "titre": "Maréchal",
+    "vide": "Personne à nommer."
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Le conseil"
+ },
  "page_dettes": {
   "date": {
    "annee": 1400,
@@ -6838,6 +7139,750 @@
   "sujet": null,
   "tick": 60,
   "titre": "Dettes"
+ },
+ "page_famille": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Famille/lignee",
+  "maison": "grande-12",
+  "page": "famille",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "16 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "10"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        }
+       ],
+       "phrase": null,
+       "titre": "Amédée VIII de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Chef de la maison",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "16 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-grande-12",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée VIII de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-grande-12"
+      }
+     }
+    ],
+    "titre": "Qui gouverne",
+    "vide": null
+   },
+   {
+    "droite": "Aînesse des mâles",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "32 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pierre de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Parent",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "32 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-parent-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pierre de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Humbert de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Parent",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "31 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-parent-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Humbert de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-1"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "30 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Aymon de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Parent",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "30 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-parent-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Aymon de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-0"
+      }
+     }
+    ],
+    "titre": "Qui lui succéderait",
+    "vide": "Aucun des siens."
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "12 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Ambitieuse",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "hors de la succession",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "12 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-bonne-savoie",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/fille",
+      "nom": "Bonne de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-bonne-savoie"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "7 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Ambitieuse",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Jeanne de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "hors de la succession",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "7 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-jeanne-savoie",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/fille",
+      "nom": "Jeanne de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-jeanne-savoie"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "13 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Lettrée",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Cassante",
+         "ton": "mauvais",
+         "valeur": "blesse sans y penser"
+        },
+        {
+         "libelle": "Féconde",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        },
+        {
+         "libelle": "Ambitieuse",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Marie de Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "épouse d'Amédée",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "13 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "personne-marie-bourgogne",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/fille",
+      "nom": "Marie de Bourgogne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-marie-bourgogne"
+      }
+     }
+    ],
+    "titre": "Les autres",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Pierre de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Parent",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "heritier",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pierre de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Droit"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "56 → 37",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "droit",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/droit",
+      "nom": "Droit",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Humbert de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "8 % de le contester",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "contestation",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Humbert de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-1"
+      }
+     }
+    ],
+    "titre": "Si Amédée mourait aujourd'hui",
+    "vide": null
+   },
+   {
+    "droite": "162 points de Plume",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils.",
+       "titre": "Aînesse des mâles"
+      },
+      "cases": [],
+      "choisie": true,
+      "cle": "loi:males",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Aînesse des mâles",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "60 points de Plume"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "−10"
+         }
+        ],
+        "phrase": "Le fils aîné, puis ses frères ; à défaut de fils, la fille aînée.",
+        "titre": "Aînesse"
+       },
+       "engage": true,
+       "icone": "Etat/lois",
+       "intention": "{\"type\":\"changer_la_loi\",\"maison\":\"grande-12\",\"loi\":\"ainesse\"}",
+       "libelle": null,
+       "nom": "Loi de succession : aînesse",
+       "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 305 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "60 points de Plume"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "mauvais",
+         "valeur": "−10"
+        }
+       ],
+       "phrase": "Le fils aîné, puis ses frères ; à défaut de fils, la fille aînée.",
+       "titre": "Aînesse"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "loi:ainesse",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Aînesse",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "60 points de Plume"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "−10"
+         }
+        ],
+        "phrase": "L'aîné gouverne, et chaque frère reçoit des terres.",
+        "titre": "Partage entre les fils"
+       },
+       "engage": true,
+       "icone": "Etat/lois",
+       "intention": "{\"type\":\"changer_la_loi\",\"maison\":\"grande-12\",\"loi\":\"partage\"}",
+       "libelle": null,
+       "nom": "Loi de succession : partage entre les fils",
+       "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 305 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "60 points de Plume"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "mauvais",
+         "valeur": "−10"
+        }
+       ],
+       "phrase": "L'aîné gouverne, et chaque frère reçoit des terres.",
+       "titre": "Partage entre les fils"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "loi:partage",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Partage entre les fils",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "60 points de Plume"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "−10"
+         }
+        ],
+        "phrase": "L'homme de la maison le plus capable de se faire obéir.",
+        "titre": "Au plus fort"
+       },
+       "engage": true,
+       "icone": "Etat/lois",
+       "intention": "{\"type\":\"changer_la_loi\",\"maison\":\"grande-12\",\"loi\":\"aptitude\"}",
+       "libelle": null,
+       "nom": "Loi de succession : au plus fort",
+       "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 305 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "60 points de Plume"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "mauvais",
+         "valeur": "−10"
+        }
+       ],
+       "phrase": "L'homme de la maison le plus capable de se faire obéir.",
+       "titre": "Au plus fort"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "loi:aptitude",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Au plus fort",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Loi de succession",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Votre maison"
  },
  "page_lois": {
   "date": {
@@ -14297,6 +15342,3282 @@
   "sujet": null,
   "tick": 60,
   "titre": "Les pays"
+ },
+ "page_personne": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Famille/fille",
+  "maison": "grande-12",
+  "page": "personne",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Âge"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "12 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "age",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Grandeurs/berceau",
+      "nom": "Âge",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Dans sa maison"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Hors de la succession",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "place",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Dans sa maison",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Guerre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "4",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:epee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/epee",
+      "nom": "Guerre",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Gestion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "2",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:plume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/plume",
+      "nom": "Gestion",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Diplomatie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "4",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:sceau",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/sceau",
+      "nom": "Diplomatie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ambitieuse",
+         "ton": "normal",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Défauts"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "ambitieuse",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "defauts",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/moins",
+      "nom": "Défauts",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Compétences",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par ses parents"
+      },
+      "cases": [],
+      "choisie": true,
+      "cle": "parents",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/lignee",
+      "nom": "Ses parents",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "49 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "3"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Éloquent",
+          "ton": "bon",
+          "valeur": "gagne qui l'écoute"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Rodolphe IV de Gruyère"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-vassal-3\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Rodolphe IV de Gruyère",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "49 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Rodolphe IV de Gruyère"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "3",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "9",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "9",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-vassal-3",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Rodolphe IV de Gruyère",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "16 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "10"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Amédée VIII de Savoie"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-grande-12\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Amédée VIII de Savoie",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "16 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "10"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Amédée VIII de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "7",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "10",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "4",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-grande-12",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée VIII de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "10"
+         },
+         {
+          "libelle": "Éloquent",
+          "ton": "bon",
+          "valeur": "gagne qui l'écoute"
+         },
+         {
+          "libelle": "Fécond",
+          "ton": "bon",
+          "valeur": "aura une grande famille"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-plausible-10444-6\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "10"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "5",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "4",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "10",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-plausible-10444-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "48 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Niccolò, seigneur de la campagne de Saluces, au sud"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-plausible-10447-7\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Niccolò, seigneur de la campagne de Saluces, au sud",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "48 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Niccolò, seigneur de la campagne de Saluces, au sud"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "6",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "7",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "4",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-plausible-10447-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "55 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Vaillant",
+          "ton": "bon",
+          "valeur": "ne craint pas la mêlée"
+         },
+         {
+          "libelle": "Robuste",
+          "ton": "bon",
+          "valeur": "résiste aux maladies"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Pietro, seigneur de Nice"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-plausible-10447-2\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Pietro, seigneur de Nice",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "55 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Vaillant",
+         "ton": "bon",
+         "valeur": "ne craint pas la mêlée"
+        },
+        {
+         "libelle": "Robuste",
+         "ton": "bon",
+         "valeur": "résiste aux maladies"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Pietro, seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "9",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "5",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "2",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pietro, seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "46 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Hugues, seigneur de Bourg-en-Bresse"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-plausible-10434-0\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Hugues, seigneur de Bourg-en-Bresse",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "46 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Hugues, seigneur de Bourg-en-Bresse"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "0",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "9",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "7",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-plausible-10434-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Hugues, seigneur de Bourg-en-Bresse",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "36 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Amédée de Savoie-Achaïe"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-vassal-1\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Amédée de Savoie-Achaïe",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "36 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Amédée de Savoie-Achaïe"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "1",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "8",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "5",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-vassal-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée de Savoie-Achaïe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie : élevée par Arnaut, seigneur d'Aoste"
+       },
+       "engage": false,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"confier_l_education\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"tuteur\":\"personne-plausible-10444-0\"}",
+       "libelle": null,
+       "nom": "Bonne de Savoie : élevée par Arnaut, seigneur d'Aoste",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie : élevée par Arnaut, seigneur d'Aoste"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "5",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/plume",
+        "texte": "2",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "7",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tuteur:personne-plausible-10444-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Arnaut, seigneur d'Aoste",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Son éducation",
+    "vide": null
+   },
+   {
+    "droite": "dot · avis",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Naples"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "23 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−18"
+         },
+         {
+          "libelle": "L'écart d'âge",
+          "ton": "mauvais",
+          "valeur": "−2"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−39"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Ladislas d'Anjou-Durazzo"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-11\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Ladislas d'Anjou-Durazzo",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Naples"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "23 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "L'écart d'âge",
+         "ton": "mauvais",
+         "valeur": "−2"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−39"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Ladislas d'Anjou-Durazzo"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "23 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−39",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-grande-11",
+      "ecu": "puissance-18",
+      "gestes": [],
+      "icone": null,
+      "nom": "Ladislas d'Anjou-Durazzo",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Milan"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "14 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Né hors mariage",
+          "ton": "mauvais",
+          "valeur": "la loi l'écarte de l'héritage"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Éloquent",
+          "ton": "bon",
+          "valeur": "gagne qui l'écoute"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Fécond",
+          "ton": "bon",
+          "valeur": "aura une grande famille"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−7"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−18"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−44"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Gabriele Maria Visconti"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-gabriele-maria\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Gabriele Maria Visconti",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Milan"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "14 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Né hors mariage",
+         "ton": "mauvais",
+         "valeur": "la loi l'écarte de l'héritage"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−7"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−44"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Gabriele Maria Visconti"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−44",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-gabriele-maria",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Gabriele Maria Visconti",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Portugal"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "22 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Né hors mariage",
+          "ton": "mauvais",
+          "valeur": "la loi l'écarte de l'héritage"
+         },
+         {
+          "libelle": "Cassant",
+          "ton": "mauvais",
+          "valeur": "blesse sans y penser"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−16"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−35"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Afonso de Bragance"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-afonso-bragance\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Afonso de Bragance",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Portugal"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "22 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Né hors mariage",
+         "ton": "mauvais",
+         "valeur": "la loi l'écarte de l'héritage"
+        },
+        {
+         "libelle": "Cassant",
+         "ton": "mauvais",
+         "valeur": "blesse sans y penser"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−16"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−35"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Afonso de Bragance"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "22 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−35",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-afonso-bragance",
+      "ecu": "puissance-4",
+      "gestes": [],
+      "icone": null,
+      "nom": "Afonso de Bragance",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Bourgogne"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−40"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Antoine de Bourgogne"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-antoine-bourgogne\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Antoine de Bourgogne",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Bourgogne"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−40"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Antoine de Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "15 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−40",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-antoine-bourgogne",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Antoine de Bourgogne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Écosse"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "21 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Cassant",
+          "ton": "mauvais",
+          "valeur": "blesse sans y penser"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−11"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−30"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et David Stuart"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-david-stuart\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et David Stuart",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Écosse"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "21 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Cassant",
+         "ton": "mauvais",
+         "valeur": "blesse sans y penser"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−30"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et David Stuart"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "21 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−30",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-david-stuart",
+      "ecu": "puissance-2",
+      "gestes": [],
+      "icone": null,
+      "nom": "David Stuart",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Anjou"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "19 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−17"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−47"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Charles d'Anjou"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-charles-tarente\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Charles d'Anjou",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Anjou"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "19 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−17"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−47"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Charles d'Anjou"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "19 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−47",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-charles-tarente",
+      "ecu": "puissance-44",
+      "gestes": [],
+      "icone": null,
+      "nom": "Charles d'Anjou",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Anjou"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "22 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "3"
+         },
+         {
+          "libelle": "Vaillant",
+          "ton": "bon",
+          "valeur": "ne craint pas la mêlée"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−17"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−47"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Louis II d'Anjou"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-33\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Louis II d'Anjou",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Anjou"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "22 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Vaillant",
+         "ton": "bon",
+         "valeur": "ne craint pas la mêlée"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−17"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−47"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Louis II d'Anjou"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "22 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−47",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-grande-33",
+      "ecu": "puissance-44",
+      "gestes": [],
+      "icone": null,
+      "nom": "Louis II d'Anjou",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Misnie"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "19 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Robuste",
+          "ton": "bon",
+          "valeur": "résiste aux maladies"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+2"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−6"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−24"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Albrecht de Misnie"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-40-enfant-5\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Albrecht de Misnie",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Misnie"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "19 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Robuste",
+         "ton": "bon",
+         "valeur": "résiste aux maladies"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−6"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−24"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Albrecht de Misnie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "19 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−24",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-grande-40-enfant-5",
+      "ecu": "puissance-54",
+      "gestes": [],
+      "icone": null,
+      "nom": "Albrecht de Misnie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Holstein"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "20 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "3"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+2"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−1"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−18"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Dietrich de Holstein"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-52-enfant-2\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Dietrich de Holstein",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Holstein"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "20 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−1"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−18"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Dietrich de Holstein"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "20 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−18",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-grande-52-enfant-2",
+      "ecu": "puissance-68",
+      "gestes": [],
+      "icone": null,
+      "nom": "Dietrich de Holstein",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Holstein"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "14 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Vaillant",
+          "ton": "bon",
+          "valeur": "ne craint pas la mêlée"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         },
+         {
+          "libelle": "Ce que sa maison en pense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "On ne marie pas les siens à la légère",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+2"
+         },
+         {
+          "libelle": "Le rang de votre maison",
+          "ton": "mauvais",
+          "valeur": "−1"
+         },
+         {
+          "libelle": "Aucune dot",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Total",
+          "ton": "mauvais",
+          "valeur": "−18"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Ludwig de Holstein"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-52-enfant-4\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Ludwig de Holstein",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Holstein"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "14 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Vaillant",
+         "ton": "bon",
+         "valeur": "ne craint pas la mêlée"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        },
+        {
+         "libelle": "Ce que sa maison en pense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "On ne marie pas les siens à la légère",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Le rang de votre maison",
+         "ton": "mauvais",
+         "valeur": "−1"
+        },
+        {
+         "libelle": "Aucune dot",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−18"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Ludwig de Holstein"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 ans",
+        "ton": "sourd"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−18",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:personne-grande-52-enfant-4",
+      "ecu": "puissance-68",
+      "gestes": [],
+      "icone": null,
+      "nom": "Ludwig de Holstein",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "23 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "3"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Chétif",
+          "ton": "mauvais",
+          "valeur": "tombe malade à chaque hiver"
+         },
+         {
+          "libelle": "Fécond",
+          "ton": "bon",
+          "valeur": "aura une grande famille"
+         },
+         {
+          "libelle": "Loyal",
+          "ton": "bon",
+          "valeur": "ne trahit pas les siens"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Bernat, fils du seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"petit:plausible-10444-6\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Bernat, fils du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "23 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Chétif",
+         "ton": "mauvais",
+         "valeur": "tombe malade à chaque hiver"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        },
+        {
+         "libelle": "Loyal",
+         "ton": "bon",
+         "valeur": "ne trahit pas les siens"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Bernat, fils du seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "23 ans",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:petit:plausible-10444-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Bernat, fils du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Seigneur de la campagne de Saluces, au sud"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "16 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Matteo, fils du seigneur de la campagne de Saluces, au sud"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"petit:plausible-10447-7\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Matteo, fils du seigneur de la campagne de Saluces, au sud",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Seigneur de la campagne de Saluces, au sud"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "16 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Matteo, fils du seigneur de la campagne de Saluces, au sud"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "16 ans",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:petit:plausible-10447-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Matteo, fils du seigneur de la campagne de Saluces, au sud",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Maison",
+          "ton": "normal",
+          "valeur": "Seigneur de Nice"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "16 ans"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Dot",
+          "ton": "sourd",
+          "valeur": "aucune"
+         }
+        ],
+        "phrase": null,
+        "titre": "Bonne de Savoie et Pandolfo, fils du seigneur de Nice"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"petit:plausible-10447-2\",\"dot\":null}",
+       "libelle": null,
+       "nom": "Mariage : Bonne de Savoie et Pandolfo, fils du seigneur de Nice",
+       "refus": "une demande attend déjà pour Bonne de Savoie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Maison",
+         "ton": "normal",
+         "valeur": "Seigneur de Nice"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "16 ans"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Dot",
+         "ton": "sourd",
+         "valeur": "aucune"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bonne de Savoie et Pandolfo, fils du seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "16 ans",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "parti:petit:plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pandolfo, fils du seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "La marier",
+    "vide": "Aucun parti de son âge."
+   }
+  ],
+  "sujet": "personne-bonne-savoie",
+  "tick": 60,
+  "titre": "Bonne de Savoie"
  },
  "page_tresor": {
   "date": {

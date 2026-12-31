@@ -50,6 +50,7 @@
    {
     "candidats": [
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 49,
@@ -117,6 +118,7 @@
       "refus": null
      },
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 46,
@@ -174,6 +176,7 @@
       "refus": null
      },
      {
+      "gages": 105.13446802875839,
       "par_mois": 1.6,
       "personne": {
        "age": 36,
@@ -244,6 +247,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 48,
@@ -290,6 +294,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 69,
@@ -349,6 +354,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 55,
@@ -406,6 +412,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 41,
@@ -452,6 +459,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 55,
@@ -507,6 +515,7 @@
     "depuis": null,
     "dit": "tient les comptes et la justice",
     "domaine": "gestion",
+    "gages": 0.0,
     "nom": "Trésorier",
     "par_mois": 0.0,
     "personne": null,
@@ -518,6 +527,7 @@
    {
     "candidats": [
      {
+      "gages": 109.51507086328998,
       "par_mois": 2.0,
       "personne": {
        "age": 31,
@@ -575,6 +585,7 @@
       "refus": null
      },
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 49,
@@ -642,6 +653,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 46,
@@ -699,6 +711,7 @@
       "refus": null
      },
      {
+      "gages": 53.66238472301208,
       "par_mois": 1.4,
       "personne": {
        "age": 31,
@@ -745,6 +758,7 @@
       "refus": null
      },
      {
+      "gages": 39.425425510784386,
       "par_mois": 1.2,
       "personne": {
        "age": 41,
@@ -791,6 +805,7 @@
       "refus": null
      },
      {
+      "gages": 41.06815157373374,
       "par_mois": 1.0,
       "personne": {
        "age": 36,
@@ -861,6 +876,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 69,
@@ -920,6 +936,7 @@
       "refus": null
      },
      {
+      "gages": 17.5224113381264,
       "par_mois": 0.8,
       "personne": {
        "age": 48,
@@ -969,6 +986,7 @@
     "depuis": null,
     "dit": "écrit aux princes et reçoit leurs envoyés",
     "domaine": "diplomatie",
+    "gages": 0.0,
     "nom": "Chancelier",
     "par_mois": 0.0,
     "personne": null,
@@ -980,6 +998,7 @@
    {
     "candidats": [
      {
+      "gages": 88.7072073992649,
       "par_mois": 1.8,
       "personne": {
        "age": 55,
@@ -1037,6 +1056,7 @@
       "refus": null
      },
      {
+      "gages": 39.425425510784386,
       "par_mois": 1.2,
       "personne": {
        "age": 48,
@@ -1083,6 +1103,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 31,
@@ -1129,6 +1150,7 @@
       "refus": null
      },
      {
+      "gages": 27.378767715822494,
       "par_mois": 1.0,
       "personne": {
        "age": 31,
@@ -1186,6 +1208,7 @@
       "refus": null
      },
      {
+      "gages": 9.856356377696097,
       "par_mois": 0.6,
       "personne": {
        "age": 55,
@@ -1238,6 +1261,7 @@
       "refus": null
      },
      {
+      "gages": 9.856356377696097,
       "par_mois": 0.6,
       "personne": {
        "age": 49,
@@ -1305,6 +1329,7 @@
       "refus": null
      },
      {
+      "gages": 4.3806028345316,
       "par_mois": 0.4,
       "personne": {
        "age": 41,
@@ -1351,6 +1376,7 @@
       "refus": null
      },
      {
+      "gages": 1.0951507086329,
       "par_mois": 0.2,
       "personne": {
        "age": 69,
@@ -1413,6 +1439,7 @@
     "depuis": null,
     "dit": "lève les hommes et mène les armées",
     "domaine": "guerre",
+    "gages": 0.0,
     "nom": "Maréchal",
     "par_mois": 0.0,
     "personne": null,

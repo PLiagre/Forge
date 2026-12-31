@@ -45,6 +45,8 @@ namespace ForgeLocal3D.Captures
         }
 
         [ScenarioDeCapture(GROUPE, "03-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.GOUVERNEMENT);
+        [ScenarioDeCapture(GROUPE, "03-pays-conseil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03d(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.CONSEIL);
+        [ScenarioDeCapture(GROUPE, "03-pays-famille", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03e(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.FAMILLE);
         [ScenarioDeCapture(GROUPE, "03-pays-ordres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03b(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.ORDRES);
         [ScenarioDeCapture(GROUPE, "03-pays-lois", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03c(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.LOIS);
         [ScenarioDeCapture(GROUPE, "04-economie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.RESERVES);

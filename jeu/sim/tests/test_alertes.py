@@ -327,7 +327,7 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage"))
     assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
-                                                   "ordre"))
+                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)

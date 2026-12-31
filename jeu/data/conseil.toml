@@ -1,0 +1,48 @@
+# Ce qu'un conseiller coûte à son prince, et ce que le pays en pense (sim/gages.py, MODELE.md « La famille »). Qui peut
+# siéger et ce qu'il rapporte : `data/famille.toml`, tables `conseil` et `regles_du_conseil`.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+# Chaque mois, un conseiller demande cette part de ce qu'un mois ordinaire rapporte, pour une compétence de dix dans le
+# domaine de sa charge ; moins, au carré : un homme deux fois moins habile coûte quatre fois moins. Impayé, il s'en va.
+[gages]
+des_recettes = 0.05
+# Le prince ne donne une charge que s'il a de quoi la payer tant de mois.
+mois_d_avance = 1
+
+# Ce que son caractère y change : `gages` multiplie ce qu'il demande, `loyaute` est ce qu'un ordre du pays en pense.
+[traits.loyal]
+gages = 0.75
+
+[traits.ambitieux]
+gages = 1.5
+
+[traits.lettre]
+loyaute = { clerge = 5 }
+
+[traits.brouillon]
+loyaute = { villes = -5 }
+
+[traits.eloquent]
+loyaute = { villes = 5 }
+
+[traits.cassant]
+loyaute = { noblesse = -5, villes = -5 }
+
+[traits.vaillant]
+loyaute = { noblesse = 5 }
+
+[traits.craintif]
+loyaute = { noblesse = -5 }
+
+[traits.batard]
+loyaute = { clerge = -5 }
+
+# Un vassal dont le chef siège au conseil de son suzerain lui en sait gré.
+[vassal]
+nom = "Siège à votre conseil"
+humeur = 15
+
+[ia]
+# Elle ne donne une charge que si ses pièces libres paient tant de mois de ces gages.
+mois_d_avance = 12

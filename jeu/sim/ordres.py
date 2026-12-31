@@ -309,14 +309,15 @@ def poids(lecture, maison) -> dict:
 
 
 def raisons_communes(lecture, maison, ordre) -> tuple:
-    """Ce que tout un ordre pense des privilèges, des lois et des gestes de ce prince."""
-    from sim import lois
+    """Ce que tout un ordre pense des privilèges, des lois, du conseil et des gestes de ce prince."""
+    from sim import gages, lois
     regles, etat = charger_regles(), ordres_de(lecture.monde)
     if etat is None:
         return ()
     lues = [_raison(f"{SOURCE_D_UN_PRIVILEGE}:{p}", regles.privileges[p].nom, regles.privileges[p].loyaute[ordre])
             for p in regles.privileges if p in privileges_de(lecture.monde, maison) and ordre in regles.privileges[p].loyaute]
     lues += lois.raisons(lecture.monde, maison, ordre)
+    lues += gages.raisons(lecture.monde, maison, ordre)
     lues += [_raison(s.regle, s.nom, s.reste(lecture.tick), s.fin) for s in etat.memoires.get(maison, ()) if s.ordre == ordre]
     return tuple(r for r in lues if r["points"])
 

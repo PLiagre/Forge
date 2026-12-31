@@ -3,6 +3,7 @@ réponse change. Une vue dérivée : rien n'est décidé ici.
 """
 import sim.constants as _constantes
 from sim import famille as _famille
+from sim import famille_vie as _vie
 from sim import foncier as _foncier
 from sim import mariage as _mariage
 from sim import monnaie as _monnaie
@@ -12,17 +13,43 @@ from sim.diplomatie_servie import I_ALLIANCE, I_NON, I_OPINION
 from sim.famille_servie import dire_la_dot
 from sim.gestes_de_la_famille import REPONDRE_A_UN_MARIAGE
 from sim.intentions import pieces_libres
-from sim.pages import BON, MAUVAIS, SOURD, TITRE, bulle, case, compte, decision, geste, ligne, rangee, signe
+from sim.pages import BON, MAUVAIS, SOURD, TITRE, UNE_PAGE, bulle, case, compte, decision, geste, ligne, rangee, signe, vers
 from sim.phrases import accorde, sujet
 
 _I_AGE, _I_PLACE = "Grandeurs/berceau", "Cabinet/couronne"
 # Ses qualités et ses défauts : la clé de la rangée, son nom, son icône, son ton.
 _CARACTERE = {True: ("qualites", "Qualités", "Cabinet/plus", BON), False: ("defauts", "Défauts", "Cabinet/moins", MAUVAIS)}
 _I_FLORINS, _I_GRAIN, _I_TERRE = "BarreDuPays/tresor", "BarreDuPays/grain", "Cabinet/terres"
+PERSONNE = "personne"
+# L'image de quelqu'un, d'après son sexe et selon qu'il a l'âge de gouverner.
+_VISAGES = {(_famille.HOMME, True): "Famille/homme", (_famille.FEMME, True): "Famille/femme",
+            (_famille.HOMME, False): "Famille/garcon", (_famille.FEMME, False): "Famille/fille"}
 _ICONES_DES_DOTS = {_mariage.FLORINS: _I_FLORINS, _mariage.GRAIN: _I_GRAIN, _mariage.TERRE: _I_TERRE}
 
 
-def _place(c, individu) -> str:
+def visage(individu, tick) -> str:
+    return _VISAGES[individu.sexe, _famille.age(individu, tick) >= _famille.regles_de_la_famille()["ages"]["majorite"]]
+
+
+def sa_page(individu) -> dict:
+    return vers(UNE_PAGE, PERSONNE, individu.id)
+
+
+def competences(individu, tick) -> dict:
+    """réserve → `(le nom de la compétence qui la remplit, sa valeur)`, dans l'ordre du bandeau."""
+    jauges, noms = _vie.regles_des_jauges(), _famille.regles_de_la_famille()["competences"]["noms"]
+    lues = _famille.competences(individu, tick, jauges)
+    return {nom: (noms[reserve["domaine"]], lues[reserve["domaine"]]) for nom, reserve in jauges.points.items()}
+
+
+def ce_qu_il_vaut(individu, tick):
+    """Une rangée par compétence, avec l'icône de la réserve qu'elle remplit, puis ses qualités et ses défauts."""
+    for reserve, (nom, valeur) in competences(individu, tick).items():
+        yield rangee(f"competence:{reserve}", nom, case(str(valeur)), icone=f"BarreDuPays/{reserve}")
+    yield from caractere(individu)
+
+
+def place_dans_sa_maison(c, individu) -> str:
     """Ce qu'il est dans sa maison : son chef, son premier héritier, son rang de parenté, ou simplement des siens."""
     regles = _famille.regles_de_la_famille()
     chef = _famille.chef_de(c.monde, individu.maison)
@@ -85,17 +112,12 @@ def _mariage_propose(c, examen, demande) -> dict:
         dit = f"{sujet(nom)} {accorde(nom, 'demande', 'demandent')} la main de {mien.nom} pour {eux.nom}."
     else:
         dit = f"{sujet(nom)} vous {accorde(nom, 'propose', 'proposent')} {eux.nom} pour {mien.nom}."
-    jauges = c.lecture._regles_des_jauges
-    competences = _famille.competences(eux, c.tick, jauges)
-    reserves = {reserve["domaine"]: nom for nom, reserve in jauges.points.items()}
     rangees = [
-        rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=I_ALLIANCE),
+        rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=visage(eux, c.tick), mene=sa_page(eux)),
         rangee("age", "Âge", case(f"{_famille.age(eux, c.tick)} ans"), case(f"contre {_famille.age(mien, c.tick)} ans", SOURD),
                icone=_I_AGE),
-        *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=f"BarreDuPays/{reserves[domaine]}")
-          for domaine, valeur in competences.items()),
-        *caractere(eux),
-        rangee("place", "Dans sa maison", case(_place(c, eux)), icone=_I_PLACE),
+        *ce_qu_il_vaut(eux, c.tick),
+        rangee("place", "Dans sa maison", case(place_dans_sa_maison(c, eux)), icone=_I_PLACE),
     ]
     epouse = eux if eux.sexe == _famille.FEMME else mien
     epoux = mien if epouse is eux else eux

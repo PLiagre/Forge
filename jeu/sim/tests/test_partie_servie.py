@@ -7,7 +7,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
-from sim import batiments as B, constants as C, diplomatie as D, guerre as G, jauges as J, lois as L, mariage as MA, ordres as O, paix as P, raisons as R, requetes as RQ, vassalite as V
+from sim import batiments as B, conseil as CS, constants as C, diplomatie as D, famille as F, guerre as G, jauges as J, lois as L, mariage as MA, ordres as O, paix as P, raisons as R, requetes as RQ, vassalite as V
 from sim.pages import noms_des_pages
 from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
                                     _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _route, _terre_offerte)
@@ -32,10 +32,13 @@ CIBLES = {
     "page_affaires": f"/page?maison={SAVOIE}&nom=affaires",
     "page_pays_du_monde": f"/page?maison={SAVOIE}&nom=pays_du_monde",
     "page_pays": f"/page?maison={SAVOIE}&nom=pays&sujet={MILAN}",
+    "page_personne": f"/page?maison={SAVOIE}&nom=personne&sujet={BONNE}",
     "page_tresor": f"/page?maison={SAVOIE}&nom=tresor",
     "page_bandeau": f"/page?maison={SAVOIE}&nom=bandeau",
     "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
+    "page_conseil": f"/page?maison={SAVOIE}&nom=conseil",
     "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
+    "page_famille": f"/page?maison={SAVOIE}&nom=famille",
     "page_missions": f"/page?maison={SAVOIE}&nom=missions",
     "page_ordres": f"/page?maison={SAVOIE}&nom=ordres",
     "page_lois": f"/page?maison={SAVOIE}&nom=lois",
@@ -51,7 +54,8 @@ def _partie(depart):
     Chambéry tient sa foire, une route de marchands vient et une autre s'en va. Tous les vassaux sont pressés ; celui de Moudon
     se révolte, celui du Piémont refuse ses devoirs, celui de Gruyère tient deux privilèges, et l'on reprend les terres de Challant.
     Les villes, à qui l'on a repris deux privilèges, sont mécontentes et s'opposent à une loi ; le clergé juge ses clercs ; une loi est
-    donnée ; Chambéry demande une charte. Milan demande la main de Bonne de Savoie, qui vient d'avoir douze ans, et une dot."""
+    donnée ; Chambéry demande une charte. Le comte de Gruyère est trésorier, les deux autres charges attendent quelqu'un. Milan demande
+    la main de Bonne de Savoie, qui vient d'avoir douze ans, et une dot."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
@@ -82,6 +86,7 @@ def _partie(depart):
     V._ecrire(monde, CHALLANT, absorbe=JOUR - 20, reste=2.5)
     _au_jour(monde, 20, lambda: O.accorder(monde, SAVOIE, "juge_des_clercs", True))
     _au_jour(monde, 30, lambda: L.donner(monde, SAVOIE, "comptes", 0.0))
+    _au_jour(monde, 20, lambda: CS.nommer(monde, SAVOIE, "tresorier", F.chef_de(monde, GRUYERE).id))
     _au_jour(monde, 40, lambda: [O.accorder(monde, SAVOIE, privilege, accorde) for privilege in ("milice", "marches_francs") for accorde in (True, False)])
     _au_jour(monde, 45, lambda: O.juger(D.Lecture(monde)))
     monde.requetes.ouvertes = {SAVOIE: RQ.Requete("charte", JOUR - 5, 2200.0, CHAMBERY, 0)}

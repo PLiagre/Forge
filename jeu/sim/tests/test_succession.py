@@ -421,7 +421,8 @@ def test_la_contestation_ouvre_un_evenement_qui_dit_qui_reclame(monde, monkeypat
     assert silence["refus"] is None and silence["florins"] == 6_000 and exil["refus"] is None and exil["hote"]
     decision, = [d for d in document_des_decisions(monde, SAVOIE)["decisions"] if d["cle"].startswith("evenement:succession")]
     mots = _controler(monde, decision["rangees"], [x["geste"] for x in decision["choix"]], ())
-    assert document["personne"]["nom"] in mots and cadet not in str(decision["rangees"])
+    assert document["personne"]["nom"] in mots and not any(cadet in mot for mot in mots)
+    assert decision["rangees"][0]["vers"] == {"ou": "page", "quoi": "personne", "sujet": cadet}
 
 
 def test_sans_village_pas_de_terre_a_donner(monde, monkeypatch):

@@ -13,8 +13,9 @@ import re
 
 import pytest
 
-from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J,
+from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, famille as F, guerre as G, jauges as J, mariage as MA,
                  monnaie as MO, pages as PG, paix as P, province_servie as PS, vassalite as V)
+from sim.famille_servie import _pesee as peser_un_parti
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
 from sim.intentions import IntentionRefusee, recevoir_intention
@@ -85,9 +86,13 @@ def _decisions(monde, lus, maison=SAVOIE):
 
 
 def _toutes(monde, lus, maison=SAVOIE):
-    """Chaque page de la maison : celles sans sujet, puis celle de chaque autre pays et de chacun de ses vassaux."""
+    """Chaque page de la maison : celles sans sujet, puis celle de chaque autre pays, de chacun de ses vassaux, des siens, du
+    chef d'une autre maison et d'un mort."""
     lecture = D.Lecture(monde)
-    sujets = {"pays": [m for m in lecture.pays if m != lecture.tete(maison)], "vassal": lecture.vassaux(maison)}
+    famille, ailleurs = monde.famille, F.chef_de(monde, MILAN if maison != MILAN else FRANCE)
+    mort = next(p.id for p in sorted(famille.personnes.values(), key=lambda p: p.id) if p.mort is not None)
+    sujets = {"pays": [m for m in lecture.pays if m != lecture.tete(maison)], "vassal": lecture.vassaux(maison),
+              "personne": [*(p.id for p in F.vivants(monde, maison)), ailleurs.id, mort]}
     assert set(sujets) == PG.PAGES_D_UN_SUJET
     for nom in PG.noms_des_pages():
         for sujet in sujets.get(nom, (None,)):
@@ -135,7 +140,7 @@ def _controler(monde, rangees, gestes, cles_de_decision):
         assert (ICONES / f"{icone}.png").is_file(), icone
     lecture = D.Lecture(monde)
     traitent = set(lecture.pays)
-    sujets = {"pays": traitent, "vassal": {v for s in lecture.suzerains for v in lecture.vassaux(s)}}
+    sujets = {"pays": traitent, "vassal": {v for s in lecture.suzerains for v in lecture.vassaux(s)}, "personne": set(monde.famille.personnes)}
     for ou in filter(None, destinations):
         assert ou["ou"] in PG.DESTINATIONS
         assert {"page": ou["quoi"] in PG.noms_des_pages() and ou["sujet"] in sujets.get(ou["quoi"], {None}), "volet": ou["quoi"] in PG.VOLETS,
@@ -240,8 +245,9 @@ def _deposer(monde, intention) -> str | None:
 
 
 def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affaire, lus):
-    """Une seule raison n'est qu'à la page : une alliance que l'autre refuserait aujourd'hui ne se propose pas."""
+    """Deux raisons ne sont qu'à la page : une alliance ou un mariage que l'autre refuserait aujourd'hui ne se propose pas."""
     vus, lecture = {}, D.Lecture(affaire)
+    examen, refuses = MA.Examen(affaire, lecture), 0
     gestes = [g for page in _toutes(affaire, lus) for s in page["sections"] for g in _gestes(s["rangees"], s["gestes"])]
     gestes += [g for d in _decisions(affaire, lus).values() for g in (*(c["geste"] for c in d["choix"]), *_gestes(d["rangees"]))]
     for g in gestes:
@@ -253,11 +259,15 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         if attendu == "ce pays refuserait aujourd'hui":
             assert not D.peser_une_alliance(lecture, SAVOIE, intention["cible"])["accepte"]
             attendu = None
+        elif attendu == "cette maison refuserait aujourd'hui":
+            assert not peser_un_parti(examen, SAVOIE, *(affaire.famille.personnes[intention[qui]] for qui in ("personne", "parti")),
+                                      intention["dot"])["accepterait"]
+            refuses, attendu = refuses + 1, None
         assert _deposer(affaire, g["intention"]) == attendu, g
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
                         "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS_D_ECONOMIE,
-                        *CHAMPS_D_ETAT}
+                        *CHAMPS_D_ETAT, "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}
 
