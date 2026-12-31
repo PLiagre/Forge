@@ -5,11 +5,14 @@ cible, une grandeur du moteur, une valeur et une durée. Ses définitions vivent
 dans `data/modificateurs.toml` ; une pose vit dans `World.modificateurs`, et
 rien d'autre ne se garde : la cible est un pays (identifiant de maison), une
 cellule (`cell_id`, la province à l'échelle d'EU4) ou un lieu (`cell_id`,
-`rang`), jamais une seconde clé spatiale.
+`rang`), jamais une seconde clé spatiale. Un pays se vise de quatre façons :
+« pays », les lieux que la maison tient elle-même ; « royaume », tous ceux du
+pays dont elle est la tête, vassaux compris ; « bourgs », les bourgs de ce
+royaume ; « fiefs », les lieux de ses vassaux.
 
 Pour une grandeur, un lieu reçoit un facteur `1 + somme des valeurs` de toutes
-les poses qui le touchent : celles de son pays (la maison qui le tient), de sa
-cellule et du lieu lui-même, additionnées dans un ordre fixé. Le moteur
+les poses qui le touchent : celles de son pays, de sa cellule et du lieu
+lui-même, additionnées dans un ordre fixé. Le moteur
 multiplie son taux par ce facteur ; sans pose sur une grandeur, il ne lit rien
 et calcule exactement comme avant. Un modificateur change un taux, jamais un
 stock : il n'existe pas de grandeur « kilos ».
@@ -22,7 +25,10 @@ import sim.constants as _constantes
 from sim.lecture_toml import lire_toml
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "modificateurs.toml"
-PORTEES = ("pays", "cellule", "lieu")
+ROYAUME, BOURGS, FIEFS = "royaume", "bourgs", "fiefs"
+PORTEES = ("pays", "cellule", "lieu", ROYAUME, BOURGS, FIEFS)
+_DU_ROYAUME = frozenset({ROYAUME, BOURGS, FIEFS})  # leurs lieux se lisent sur les maîtres et sur le registre
+DES_MAITRES = _DU_ROYAUME | {"pays"}               # ... et tous ceux-là, au moins sur les maîtres
 _CHAMPS_DEFINITION = {"nom", "grandeur", "valeur", "portee", "duree_jours"}
 _CHAMPS_GRANDEUR = {"nom", "dit", "lue", "raison"}
 _CHAMPS_D_UN_LIEU = ("cell_id", "rang")
@@ -178,15 +184,16 @@ def cible_en_document(cible: tuple) -> dict:
 
 
 def lire_cible(monde, brute) -> tuple:
-    """Une cible du joueur, de l'IA ou d'une donnée : {"pays": id}, {"cellule": cid} ou {"lieu": [cid, rang]}."""
+    """Une cible du joueur, de l'IA ou d'une donnée : {"pays": id} (ou « royaume », « bourgs », « fiefs »), {"cellule": cid}
+    ou {"lieu": [cid, rang]}."""
     if not isinstance(brute, dict) or len(brute) != 1:
-        raise ModificateurInvalide("cible : une seule clé parmi pays, cellule, lieu attendue")
+        raise ModificateurInvalide(f"cible : une seule clé parmi {', '.join(PORTEES)} attendue")
     (sorte, valeur), = brute.items()
-    if sorte == "pays":
+    if sorte in DES_MAITRES:
         connues = {m.id for m in getattr(monde, "maisons", ())}
         if not isinstance(valeur, str) or valeur not in connues:
-            raise ModificateurInvalide(f"cible pays {valeur!r} : maison inconnue du registre")
-        return ("pays", valeur)
+            raise ModificateurInvalide(f"cible {sorte} {valeur!r} : maison inconnue du registre")
+        return (sorte, valeur)
     if sorte == "cellule":
         if isinstance(valeur, bool) or not isinstance(valeur, int) or valeur not in monde.cells:
             raise ModificateurInvalide(f"cible cellule {valeur!r} : cell_id inconnu")
@@ -200,7 +207,7 @@ def lire_cible(monde, brute) -> tuple:
         if cellule is None or not any(lieu.rang == rang for lieu in cellule.lieux):
             raise ModificateurInvalide(f"cible lieu {valeur!r} : lieu inconnu")
         return ("lieu", cid, rang)
-    raise ModificateurInvalide(f"cible {sorte!r} : pays, cellule ou lieu attendu")
+    raise ModificateurInvalide(f"cible {sorte!r} : {', '.join(PORTEES)} attendu")
 
 
 def poser(monde, identifiant, source, cible, donnees=None) -> Pose:
@@ -256,31 +263,39 @@ def _ordre(pose):
 
 
 def _lieux_touches(monde, cible, tenus=None):
+    """`tenus` : les lieux de chaque cible qui se lit sur les maîtres (`_tenus`)."""
     sorte, *cle = cible
     if sorte == "lieu":
         return [tuple(cle)]
     if sorte == "cellule":
         return [(cible[1], lieu.rang) for lieu in monde.cells[cible[1]].lieux]
-    return list((tenus or {}).get(cible[1], ()))
+    return list((tenus or {}).get(cible, ()))
 
 
-def _tenus(monde):
-    """Les lieux de chaque maître, lus sur les lieux du monde (le maître est porté par le lieu)."""
-    tenus = {}
+def _tenus(monde, poses) -> dict | None:
+    """Les lieux des cibles de ces poses qui se lisent sur les maîtres (le maître est porté par le lieu), en une passe des
+    cellules ; None quand aucune ne s'y lit. La tête d'un pays se lit sur le registre."""
+    visees = {p.cible for p in poses if p.cible[0] in DES_MAITRES}
+    if not visees:
+        return None
+    tetes, fiches, tenus = {}, None, {}
+    if any(sorte in _DU_ROYAUME for sorte, _maison in visees):
+        from sim.raisons import index_des_maisons, tete_du_pays
+        fiches = index_des_maisons(monde)
     for cid in sorted(monde.cells):
         for lieu in monde.cells[cid].lieux:
-            if lieu.maitre is not None:
-                tenus.setdefault(lieu.maitre, []).append((cid, lieu.rang))
-    return tenus
-
-
-def _tenus_par(monde, pays) -> dict:
-    """`_tenus`, pour ces seuls maîtres."""
-    tenus = {}
-    for cid in sorted(monde.cells):
-        for lieu in monde.cells[cid].lieux:
-            if lieu.maitre in pays:
-                tenus.setdefault(lieu.maitre, []).append((cid, lieu.rang))
+            maitre = lieu.maitre
+            if maitre is None:
+                continue
+            siennes = [("pays", maitre)]
+            if fiches is not None:
+                tete = tetes.get(maitre)
+                if tete is None:
+                    tete = tetes[maitre] = tete_du_pays(fiches, maitre)
+                siennes += [(ROYAUME, tete), *([(BOURGS, tete)] if lieu.rang == 0 else ()), *([(FIEFS, tete)] if tete != maitre else ())]
+            for cible in siennes:
+                if cible in visees:
+                    tenus.setdefault(cible, []).append((cid, lieu.rang))
     return tenus
 
 
@@ -288,24 +303,24 @@ def facteurs_du_monde(monde, grandeurs=None) -> dict:
     """grandeur → {(cell_id, rang) → facteur}, pour toutes ou pour ces seules `grandeurs` ; vide sans pose.
 
     Le moteur, l'impôt et le négoce les lisent plusieurs fois par jour : le monde les garde, hors sauvegarde, tant que
-    ni les poses ni le maître d'un lieu ne changent. La liste des poses se remplace, elle ne se retouche jamais. Sans
-    pose sur un pays, aucun maître ne se lit."""
+    ni les poses, ni le maître d'un lieu, ni le registre ne changent. La liste des poses et celle des maisons se
+    remplacent, elles ne se retouchent jamais. Sans pose sur un pays, aucun maître ne se lit, et le registre seulement
+    pour un royaume, ses bourgs ou ses fiefs."""
     poses = getattr(monde, "modificateurs", None)
     if not poses:
         return {}
-    du_pays = any(p.cible[0] == "pays" for p in poses)
-    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if du_pays else None
+    sortes = {p.cible[0] for p in poses}
+    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if sortes & DES_MAITRES else None
+    registre = monde.maisons if sortes & _DU_ROYAUME else None
     garde = vars(monde).get("_facteurs_des_poses")
-    if garde is None or garde[0] is not poses or garde[1] != maitres:
-        garde = vars(monde)["_facteurs_des_poses"] = (poses, maitres, _calculer_les_facteurs(monde, poses))
-    _poses, _maitres, facteurs = garde
+    if garde is None or garde[0] is not poses or garde[1] is not registre or garde[2] != maitres:
+        garde = vars(monde)["_facteurs_des_poses"] = (poses, registre, maitres, _calculer_les_facteurs(monde, poses))
+    facteurs = garde[-1]
     return {grandeur: par_lieu for grandeur, par_lieu in facteurs.items() if grandeurs is None or grandeur in grandeurs}
 
 
 def _calculer_les_facteurs(monde, poses) -> dict:
-    vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
-    tenus = _tenus_par(monde, vises) if vises else None
-    valeurs = {}
+    tenus, valeurs = _tenus(monde, poses), {}
     for pose in sorted(poses, key=_ordre):
         par_lieu = valeurs.setdefault(pose.grandeur, {})
         for cle in _lieux_touches(monde, pose.cible, tenus):
@@ -320,13 +335,8 @@ def cellules_touchees(facteurs) -> frozenset:
 
 
 def facteur(monde, grandeur, cell_id, rang) -> float:
-    """Le facteur d'un lieu pour une grandeur, lu hors du tick (l'IA, une intention) : 1.0 sans pose."""
-    poses = [p for p in getattr(monde, "modificateurs", ()) if p.grandeur == grandeur]
-    if not poses:
-        return 1.0
-    tenus = _tenus(monde) if any(p.cible[0] == "pays" for p in poses) else None
-    valeurs = [p.valeur for p in sorted(poses, key=_ordre) if (cell_id, rang) in _lieux_touches(monde, p.cible, tenus)]
-    return 1 + math.fsum(valeurs) if valeurs else 1.0
+    """Le facteur d'un lieu pour une grandeur : 1.0 sans pose."""
+    return facteurs_du_monde(monde, (grandeur,)).get(grandeur, {}).get((cell_id, rang), 1.0)
 
 
 def ajuster_journees(monde, cell_id, journees):
@@ -340,10 +350,9 @@ def ajuster_journees(monde, cell_id, journees):
 def detail(monde, cell_id, rang, tenus=None) -> dict:
     """L'infobulle d'un lieu : par grandeur, chaque pose qui le touche, dans l'ordre, et le total.
 
-    `tenus` : les lieux de chaque maître, si l'appelant les a déjà lus ; sans lui, on les lit ici."""
+    `tenus` : les lieux des pays visés (`_tenus`), si l'appelant les a déjà lus ; sans lui, on les lit ici."""
     poses = getattr(monde, "modificateurs", ())
-    if tenus is None and any(p.cible[0] == "pays" for p in poses):
-        tenus = _tenus(monde)
+    tenus = _tenus(monde, poses) if tenus is None else tenus
     lignes = {}
     for pose in sorted(poses, key=_ordre):
         if (cell_id, rang) in _lieux_touches(monde, pose.cible, tenus):
@@ -362,8 +371,7 @@ def document_des_modificateurs(monde) -> dict:
     """Pour le service et la photographie : les poses, et le détail de chaque lieu touché."""
     poses = sorted(getattr(monde, "modificateurs", ()), key=_ordre)
     # Les lieux des pays visés se lisent une seule fois, et seulement si une pose en vise un.
-    vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
-    tenus = _tenus_par(monde, vises) if vises else None
+    tenus = _tenus(monde, poses)
     # Une seule passe sur les poses triées : chaque lieu touché reçoit ses lignes dans l'ordre de
     # l'addition, comme `detail` les lui donnerait, sans retrier les poses pour chacun.
     lignes = {}
