@@ -791,6 +791,36 @@ def test_l_ia_assaille_quand_son_capitaine_y_croit_et_pas_avant(murs_battus):
     assert len(_donne_l_assaut(monde)) == 1
 
 
+def test_l_ia_repoussee_et_moins_nombreuse_que_la_garnison_leve_le_camp(repoussee):
+    monde, armee = copy.deepcopy(repoussee)
+    def gestes(ici):
+        return ia._propositions_des_armees(ici, _maison_ia(ici, MILAN), MILAN, G.charger_regles())
+    def avec(hommes, travaux=None):
+        """Le même lendemain, avec tant d'hommes devant les murs."""
+        ici = copy.deepcopy(monde)
+        ((origine, rang, _hommes), *_autres) = _armee(ici, armee).effectifs
+        G._remplacer(ici, replace(_armee(ici, armee), effectifs=((origine, rang, hommes),)))
+        if travaux is not None:
+            _donner_ses_travaux(ici, travaux)
+        return ici
+    garnison = S.garnison(monde, CHAMBERY)
+    peu, assez = avec(garnison - 1), avec(garnison)
+    (renvoi,) = gestes(peu)
+    assert renvoi["intention"] == {"type": "renvoyer_armee", "maison": MILAN, "armee": armee}
+    assert (renvoi["raison"]["regle"], renvoi["raison"]["place"], renvoi["raison"]["garnison"]) == (ia.REGLE_DU_CAMP_LEVE, CHAMBERY, garnison)
+    # Aussi nombreuse qu'elle, ou aussi faible mais sans avoir donné l'assaut, elle reste et l'affame.
+    assert gestes(assez) == gestes(avec(garnison - 1, replace(_travaux(peu), dernier_assaut=None))) == []
+    # Le chantier des murs attendait : le camp levé, les maçons s'y mettent.
+    def chantier():
+        return next(ch for ch in C.lire_cite(peu, CHAMBERY).cite.chantiers if ch.ouvrage == C.REPARATION)
+    recevoir_intention(peu, {"type": "reparer_les_murs", "maison": SAVOIE, "cell": CHAMBERY})
+    _jour(peu)
+    assert chantier().arret == "place_assiegee" and not chantier().bras
+    recevoir_intention(peu, renvoi["intention"])
+    _jour(peu)
+    assert CHAMBERY not in peu.sieges and chantier().arret is None and chantier().bras > 0
+
+
 def test_l_ia_repare_les_murs_de_sa_ville(repoussee):
     monde, armee = copy.deepcopy(repoussee)
     G._dissoudre(monde, _armee(monde, armee))

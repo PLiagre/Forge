@@ -54,7 +54,7 @@ def _texte(valeur, ou):
 
 _AVIS = {"ville_ouverte": nombre, "murs_entiers": nombre, "une_breche": nombre, "deux_breches": nombre, "sans_echelles": nombre,
          "sans_belier": nombre, "chateau_sans_belier": nombre, "porte_entamee": "part", "garnison_ordinaire": entier,
-         "rapport_de_l_ia": nombre}
+         "rapport_de_l_ia": nombre, "hommes_pour_rester": nombre}
 _FORMES = {
     "place": {"habitants_d_une_ville_muree": entier, "habitants_d_une_ville_a_tours": entier, "habitants_au_moins": entier,
               "forteresse_close": entier},
@@ -494,6 +494,18 @@ def avis(monde, armee) -> dict | None:
     _seuil, cle, mot = next(ligne for ligne in reversed(regles.avis["mots"]) if rapport >= ligne[0])
     return {"cle": cle, "mot": mot, "rapport": rapport if defenseurs else None, "hommes": hommes, "garnison": defenseurs,
             "pret": not entree.muree or ouvrage_suivant(travaux, hommes, regles) in (None, MACHINE)}
+
+
+def camp_a_lever(monde, armee) -> bool:
+    """Vrai si le capitaine de l'IA lèverait ce siège : l'assaut a été repoussé, et ceux qui restent devant la place, toutes
+    armées comptées, ne sont plus tant d'hommes pour un défenseur."""
+    if armee.siege is None or armee.siege not in monde.sieges:
+        return False
+    travaux = monde.sieges[armee.siege].travaux
+    if travaux is None or travaux.dernier_assaut is None:
+        return False
+    devant = sum(a.hommes for a in assiegeantes(monde, armee.siege))
+    return devant < charger_regles().avis["hommes_pour_rester"] * garnison(monde, armee.siege)
 
 
 def _passer_le_sac(monde, cell_id, armee, regles) -> float:

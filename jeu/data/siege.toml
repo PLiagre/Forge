@@ -80,6 +80,9 @@ porte_entamee = 0.4
 garnison_ordinaire = 700
 # L'IA donne l'assaut quand ses échelles et ses béliers sont prêts et qu'elle a tant de fois ce qu'il faudrait.
 rapport_de_l_ia = 1.8
+# L'assaut repoussé, elle lève le camp s'il ne lui reste pas tant d'hommes pour un défenseur : moins nombreux que ceux
+# des murs, les siens auraient tout à craindre d'une sortie.
+hommes_pour_rester = 1.0
 # Ce qu'il en dit, à partir de tant de fois ce qu'il faudrait.
 [[avis.mots]]
 a_partir_de = 0.0

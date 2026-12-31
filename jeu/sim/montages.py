@@ -74,6 +74,15 @@ def _ennemie(monde, joueur, hommes, voulue) -> str:
     raise MontageImpossible(f"aucune maison ne peut donner {hommes} hommes")
 
 
+def _armee_d_en_face(monde, joueur, hommes, voulue) -> tuple:
+    """`(maison, lieux)` de l'armée qui vient au-devant du joueur : les hommes de la maison qu'on demande, sinon ceux du
+    seigneur le plus proche sous la bannière de la tête de son pays. L'IA ne joue pas tous les seigneurs : l'armée de l'un
+    d'eux resterait, la bataille finie, là où on l'a posée."""
+    leveur = _ennemie(monde, joueur, hommes, voulue)
+    maison = leveur if voulue is not None else tete_du_pays(index_des_maisons(monde), leveur)
+    return maison, _lever_ou_refuser(monde, leveur, hommes)
+
+
 def _bourgs_de_proche_en_proche(monde, joueur) -> list:
     """`(cellule, maître du bourg)`, par les routes de terre depuis la capitale du joueur."""
     km = _plus_court(monde, _capitale(monde, joueur), facteur=_guerre._allure)
@@ -121,8 +130,8 @@ def monter_une_bataille(monde, hommes, adversaires, role=ASSAILLANT, cell_id=Non
     du joueur dans la bataille ; `cell_id` : le bourg, celui de sa capitale par défaut."""
     joueur = _joueur(monde)
     lieu = _cellule(monde, cell_id, _capitale(monde, joueur))
-    ennemie = _ennemie(monde, joueur, adversaires, ennemie)
-    siens, leurs = _lever_ou_refuser(monde, joueur, hommes), _lever_ou_refuser(monde, ennemie, adversaires)
+    ennemie, leurs = _armee_d_en_face(monde, joueur, adversaires, ennemie)
+    siens = _lever_ou_refuser(monde, joueur, hommes)
     regles = _bataille.charger_regles()
     if (_rencontres.force_d_une_levee(monde, ennemie, adversaires, regles)
             < regles.rencontre["rapport_pour_livrer"] * _rencontres.force_d_une_levee(monde, joueur, hommes, regles)):
@@ -158,7 +167,10 @@ def monter_un_siege(monde, assaillants, jours, role=DEFENSEUR, cell_id=None, def
     joueur = _joueur(monde)
     if jours < 1:
         raise MontageImpossible("un siège a au moins un jour")
-    ennemie = _ennemie(monde, joueur, assaillants if role == DEFENSEUR else 1, ennemie)
+    if role == DEFENSEUR:
+        ennemie, hommes = _armee_d_en_face(monde, joueur, assaillants, ennemie)
+    else:
+        ennemie, hommes = _ennemie(monde, joueur, 1, ennemie), _lever_ou_refuser(monde, joueur, assaillants)
     assiegeant, assiege = (ennemie, joueur) if role == DEFENSEUR else (joueur, ennemie)
     if cell_id is None and role == ASSAILLANT:
         cell_id = next((cid for cid, maitre in _bourgs_de_proche_en_proche(monde, joueur) if maitre == ennemie), None)
@@ -168,7 +180,6 @@ def monter_un_siege(monde, assaillants, jours, role=DEFENSEUR, cell_id=None, def
         raise MontageImpossible(f"le bourg de la cellule {lieu} n'est pas à {assiege}")
     if lieu in monde.sieges:
         raise MontageImpossible("cette place est déjà assiégée")
-    hommes = _lever_ou_refuser(monde, assiegeant, assaillants)
     viennent, donnent = (0, ()) if defenseurs is None else _remplir_le_bourg(monde, lieu, defenseurs)
     bourg.population += viennent
     for hameau, part in zip((l for l in monde.cells[lieu].lieux if l.rang), donnent):

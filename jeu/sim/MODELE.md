@@ -4134,7 +4134,10 @@ plus un geste, la première règle qui tient : elle rentre si elle a pris une
 place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
 si elle a été vaincue ou s'est dérobée à son dernier engagement
 (`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
-relève pas tant que la même armée, plus forte, barre la route. Elle marche au
+relève pas tant que la même armée, plus forte, barre la route. Repoussée d'une
+place, elle lève le camp (`assaut_repousse`) quand ceux qui restent devant, toutes
+armées comptées, sont moins de `[avis] hommes_pour_rester` pour un défenseur ; plus
+nombreux, ils continuent d'affamer la ville. Elle marche au
 secours d'une place (`secours_d_une_place`) ; elle donne l'assaut à la place qu'elle
 assiège (`assaut_d_une_place`), une armée par place, quand ses échelles et ses béliers sont
 prêts et que son capitaine compte au moins `[avis] rapport_de_l_ia` fois ce qui donnerait une

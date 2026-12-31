@@ -56,7 +56,7 @@ AUCUNE_CELLULE = "aucune cellule imposée : le jeu lit la maison du joueur"
 ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
 ARGUMENT_BATAILLE, ARGUMENT_SIEGE, ARGUMENT_PORT = "-forgeBataille", "-forgeSiege", "-forgePort"  # ceux d'EssaiDeBataille.cs
 ARMEES_D_ESSAI = "1500,1400"  # les hommes du joueur, ceux d'en face
-SIEGE_D_ESSAI = "2500,20"  # les assaillants, les jours de siège
+SIEGE_D_ESSAI = "2450,16,defenseur,2300"  # les assaillants, les jours de siège, le rôle du joueur, la garnison
 ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
 # Ce que la carte lit en s'ouvrant : le service calcule chaque réponse une seule fois et la garde.
 LECTURES_DE_LA_CARTE = ("/carte", "/formes", "/atlas", "/armes")

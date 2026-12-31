@@ -77,7 +77,7 @@ namespace Forge.Interface.Tests
 
         [Test] public void La_page_d_une_place_assiegee_dit_ce_qui_la_defend()
         {
-            Ecran("assiegee"); Images(); Ouvrir("chambery", CHAMBERY); JugesDeLEcran.Juger(volet.Cadre, IDENTIFIANTS); Assert.That(Ligne(volet.Cadre, PageDeProvince.ASSIEGEANT), Is.EqualTo(new[] { "Seigneur de Lyon", TexteDuMonde.Nombre(2500) })); var rangees = Chiffres(volet.Cadre); Assert.That(rangees.Length, Is.EqualTo(2)); Assert.That(rangees[1], Is.EqualTo(new[] { TexteDuMonde.Nombre(2200), TexteDuMonde.Nombre(1625) + " m", "2", "125", "1", "2" }));
+            Ecran("assiegee"); Images(); Ouvrir("chambery", CHAMBERY); JugesDeLEcran.Juger(volet.Cadre, IDENTIFIANTS); Assert.That(Ligne(volet.Cadre, PageDeProvince.ASSIEGEANT), Is.EqualTo(new[] { "France", TexteDuMonde.Nombre(2500) })); var rangees = Chiffres(volet.Cadre); Assert.That(rangees.Length, Is.EqualTo(2)); Assert.That(rangees[1], Is.EqualTo(new[] { TexteDuMonde.Nombre(2200), TexteDuMonde.Nombre(1625) + " m", "2", "125", "1", "2" }));
             Assert.That(volet.Cadre.GetComponentsInChildren<UnityEngine.UI.Text>(false).Count(t => t.text.StartsWith("Siège")), Is.EqualTo(1), "le siège se dit deux fois : l'alerte et la page");
         }
         // Du côté de l'assiégeant, la ligne mène à son armée ; sans siège, la page n'en dit rien.

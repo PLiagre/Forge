@@ -43,7 +43,7 @@ namespace Forge.Pont.Tests
             var s = Guerres("travaux").Sieges.Single(x => x.CellId == LYON_CELLULE); Assert.AreEqual((SAVOIE, LYON, true, 2355L, 0L, 2240L), (s.Assiegeant, s.Defenseur, s.Muree, s.MursM, s.Breches, s.Garnison)); Assert.Less(s.Debut, 0, "il s'est ouvert avant le premier jour");
             Assert.AreEqual((200L, 2L, 2L, TravauxDuSiege.MACHINE, 200L, 5L), (s.Travaux.Echelles, s.Travaux.Beliers, s.Travaux.Machines, s.Travaux.Ouvrage, s.Travaux.Bras, s.Travaux.JoursRestants)); Assert.IsNull(s.Travaux.DernierAssaut);
             var apres = Guerres("repoussee").Sieges.Single(x => x.CellId == LYON_CELLULE); Assert.IsNull(apres.Travaux.Ouvrage, "tout est bâti"); Assert.AreEqual((2L, 0L), (apres.Travaux.DernierAssaut.Value, apres.Travaux.JoursRestants)); Assert.Less(apres.Travaux.Echelles, s.Travaux.Echelles, "l'assaut a cassé des échelles");
-            var subi = Guerres("assiegee").Sieges.Single(x => x.CellId == CHAMBERY); Assert.AreEqual((LYON, SAVOIE, 2L), (subi.Assiegeant, subi.Defenseur, subi.Breches)); Assert.IsFalse(Guerres("prise").Sieges.Any(x => x.CellId == LYON_CELLULE), "la place prise n'est plus assiégée");
+            var subi = Guerres("assiegee").Sieges.Single(x => x.CellId == CHAMBERY); Assert.AreEqual((FRANCE, SAVOIE, 2L), (subi.Assiegeant, subi.Defenseur, subi.Breches)); Assert.IsFalse(Guerres("prise").Sieges.Any(x => x.CellId == LYON_CELLULE), "la place prise n'est plus assiégée");
         }
 
         [Test] public void Une_armee_qui_assiege_dit_ce_que_vaudrait_son_assaut()

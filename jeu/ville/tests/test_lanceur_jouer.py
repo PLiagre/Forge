@@ -306,7 +306,7 @@ def test_carte_ouvre_le_jeu_sur_la_carte(faux_jeu, tmp_path):
 
 
 @pytest.mark.parametrize("options, essai", [((), {}), (("--bataille",), {"-forgeBataille": "1500,1400"}), (("--bataille", "900,2000,defenseur"), {"-forgeBataille": "900,2000,defenseur"}),
-                                            (("--siege",), {"-forgeSiege": "2500,20"}), (("--siege", "3000,12,assaillant"), {"-forgeSiege": "3000,12,assaillant"})],
+                                            (("--siege",), {"-forgeSiege": "2450,16,defenseur,2300"}), (("--siege", "3000,12,assaillant"), {"-forgeSiege": "3000,12,assaillant"})],
                          ids=["sans_option", "armees_par_defaut", "armees_choisies", "siege_par_defaut", "siege_choisi"])
 def test_un_essai_ouvre_le_jeu_sur_sa_bataille(faux_jeu, tmp_path, options, essai):
     """`--bataille` et `--siege` donnent au jeu leurs armées et son port, et au service le drapeau qui les met en campagne ; sans elles, ni l'un ni l'autre."""
