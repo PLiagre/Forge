@@ -2966,8 +2966,15 @@
       10322
      ]
     },
+    "mener": {
+     "refus": null
+    },
+    "meneur": null,
     "ordre": null,
     "rang": 0,
+    "rentrer": {
+     "refus": "Amédée VIII de Savoie ne mène pas cette armée"
+    },
     "renvoyer": {
      "hommes": 1400,
      "refus": null,

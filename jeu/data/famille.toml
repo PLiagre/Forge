@@ -431,3 +431,34 @@ droit = -10
 annees_de_regne = 1
 # L'IA quitte le partage quand son Droit atteint au moins ce point et que deux fils au moins se partageraient ses terres.
 ia_droit = 55
+
+# Le chef à la tête de son armée. `presence` : ce que ses hommes gagnent à le voir, en points de compétence de guerre. Après
+# une bataille, il meurt ou se blesse selon l'issue ; chaque part de ses hommes perdue y ajoute ; un assaut est plus dur.
+[a_l_armee]
+presence = 2
+meurt_vainqueur = 0.01
+meurt_vaincu = 0.04
+blesse_vainqueur = 0.05
+blesse_vaincu = 0.12
+par_part_des_pertes = 0.15
+assaut = 1.5
+vaillant = 1.3
+craintif = 0.7
+mal_de_la_blessure = "blessure"
+# L'IA met son chef à la tête d'une armée quand il vaut au moins tant à la guerre, qu'il n'a pas passé cet âge et qu'un
+# fils lui succéderait.
+ia_guerre = 5
+ia_age = 60
+
+[maux.blessure]
+nom = "Blessure"
+dit = "une plaie de guerre qui tarde à se fermer"
+poids = 0
+ages = [0, 200]
+guerison = 0.35
+mort = 0.08
+affaiblit = 0.5
+
+# Ce qui tue sans être un mal.
+[causes]
+bataille = { h = "Tué à la bataille", f = "Tuée à la bataille" }

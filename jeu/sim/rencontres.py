@@ -18,7 +18,9 @@ import heapq
 
 from sim import bataille as _bataille
 from sim import champ as _champ
+from sim import conseil as _conseil
 import sim.constants as _constantes
+from sim import famille as _famille
 from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import lois as _lois
@@ -43,7 +45,10 @@ _REJOUEES_GARDEES = 4
 @dataclass(frozen=True)
 class CampEngage(_NoBadSpatialField):
     """Un camp d'un engagement. `engagees` : une `ArmeeEngagee` par armée de `armees` ; `composition` : par
-    armée, par arme de `bataille.ARMES`, les `(cell_id, rang, hommes)` qui la composent."""
+    armée, par arme de `bataille.ARMES`, les `(cell_id, rang, hommes)` qui la composent.
+
+    `chef` : qui commande ; `presence` : le chef de la maison, à la tête d'une de ces armées ; `sort` : ce que la bataille
+    a fait de lui (`famille_vie.TUE`, `BLESSE`) ou None."""
 
     role: str
     maison: str
@@ -53,6 +58,8 @@ class CampEngage(_NoBadSpatialField):
     commande: str
     engagees: tuple
     composition: tuple
+    presence: bool = False
+    sort: str | None = None
 
     def hommes_par_arme(self) -> dict:
         return {nom: sum(e.effectifs_par_arme[nom] for e in self.engagees) for nom in _bataille.ARMES}
@@ -121,6 +128,10 @@ def en_bataille(monde, armee) -> bool:
     return any(armee in camp.armees for e in batailles_qui_retiennent(monde) for camp in e.camps)
 
 
+def _chef_servi(camp) -> dict:
+    return {"personnage": camp.chef, "guerre": camp.competence, "presence": camp.presence, "sort": camp.sort}
+
+
 def resume(engagement) -> dict:
     """L'engagement tel que `/guerres` le sert. `assaut` n'y est que devant une place : ses murs, ce que l'assaillant a
     bâti, et, l'assaut fini, les pans et les portes percés, les maisons brûlées et le grain emporté."""
@@ -128,7 +139,7 @@ def resume(engagement) -> dict:
     for numero, camp in enumerate(engagement.camps):
         par_arme = camp.hommes_par_arme()
         camps.append({"camp": numero, "role": camp.role, "maison": camp.maison, "armees": list(camp.armees),
-                      "commande": camp.commande, "chef": {"personnage": camp.chef, "guerre": camp.competence},
+                      "commande": camp.commande, "chef": _chef_servi(camp),
                       "hommes": sum(par_arme.values()), **par_arme,
                       "bilan": None if engagement.bilan is None else dict(engagement.bilan[numero])})
     document = {"identifiant": engagement.identifiant, "tick": engagement.tick,
@@ -289,10 +300,31 @@ def _regles_des_competences():
 
 
 def _competence(monde, maison, regles) -> float:
-    """La compétence de guerre du chef de la maison, ou la moyenne s'il n'est pas connu, et le métier que ses lois y ajoutent."""
+    """La compétence de guerre du chef de la maison, ou la moyenne s'il n'est pas connu."""
     competences = _jauges.competences(monde, maison, _regles_des_competences())
-    du_chef = regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
-    return min(_bataille._COMPETENCE_MAXIMALE, du_chef + _lois.metier(monde, maison))
+    return regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
+
+
+def _commandement(monde, maison, armees, regles) -> tuple:
+    """`(compétence de guerre, qui commande, présent)` d'un camp de ces `armees` où `maison` parle : son chef s'il en
+    mène une, avec ce que sa présence ajoute ; sinon le meilleur de qui la gouverne et de son maréchal. Le métier que ses
+    lois donnent à ses hommes s'y ajoute, quel que soit celui qui commande."""
+    chef, famille, jauges = _famille.chef_de(monde, maison), _famille.famille_de(monde), _regles_des_competences()
+    present = chef is not None and any(famille.meneurs.get(a.identifiant) == chef.id for a in armees)
+    if present:
+        presence = _famille.regles_de_la_famille()["a_l_armee"]["presence"]
+        competence, personnage = _famille.competences(chef, monde.ticks_ecoules, jauges)[_DOMAINE] + presence, chef.id
+    else:
+        lien = monde.chefs.get(maison)
+        personnage = lien.get("personnage") if isinstance(lien, dict) else None
+        competence = _competence(monde, maison, regles)
+        for place, individu in _conseil.titulaires(monde, maison).items():
+            if jauges.points[_famille.regles_de_la_famille()["conseil"][place]["reserve"]]["domaine"] != _DOMAINE:
+                continue
+            marechal = _famille.competences(individu, monde.ticks_ecoules, jauges)[_DOMAINE]
+            if marechal > competence:
+                competence, personnage = marechal, individu.id
+    return min(jauges.competence_max, competence + _lois.metier(monde, maison)), personnage, present
 
 
 def _engager(monde, armee, regles, regles_guerre, marcheuses):
@@ -306,12 +338,10 @@ def _engager(monde, armee, regles, regles_guerre, marcheuses):
 
 def _camp_engage(monde, camp, role, commande, regles, regles_guerre, marcheuses) -> CampEngage:
     maison = _qui_parle(monde, camp)
-    lien = monde.chefs.get(maison)
-    competence = _competence(monde, maison, regles)
+    competence, chef, presence = _commandement(monde, maison, camp, regles)
     engagees, composition = zip(*(_engager(monde, a, regles, regles_guerre, marcheuses) for a in camp))
-    return CampEngage(role, maison, tuple(a.identifiant for a in camp),
-                      lien.get("personnage") if isinstance(lien, dict) else None, competence, commande,
-                      engagees, composition)
+    return CampEngage(role, maison, tuple(a.identifiant for a in camp), chef, competence, commande,
+                      engagees, composition, presence)
 
 
 def _commande(monde, camp) -> str:
@@ -439,21 +469,21 @@ def _force(camp, regles) -> float:
 
 def force_des_armees(monde, armees, regles, regles_guerre, marche=False) -> float:
     """La force que le capitaine compterait à ces armées réunies en un camp, telles qu'on les voit : leurs hommes
-    et leur faim, la fatigue si elles ont marché (`marche`), le chef de la maison qui parle pour elles."""
+    et leur faim, la fatigue si elles ont marché (`marche`), et qui commanderait pour la maison qui parle pour elles."""
     fatigue = regles.rencontre["fatigue_de_la_marche"] if marche else 0.0
     return _compter(((a.hommes, _faim(a, regles, regles_guerre), fatigue) for a in armees),
-                    _competence(monde, _qui_parle(monde, armees), regles), regles)
+                    _commandement(monde, _qui_parle(monde, armees), armees, regles)[0], regles)
 
 
 def force_d_une_levee(monde, maison, hommes, regles, marche=False) -> float:
-    """La même force pour les `hommes` que `maison` lèverait : sans faim, sous son chef."""
+    """La même force pour les `hommes` que `maison` lèverait : sans faim, et sans son chef à leur tête."""
     fatigue = regles.rencontre["fatigue_de_la_marche"] if marche else 0.0
-    return _compter(((hommes, 0.0, fatigue),), _competence(monde, maison, regles), regles)
+    return _compter(((hommes, 0.0, fatigue),), _commandement(monde, maison, (), regles)[0], regles)
 
 
 def force_d_une_garnison(monde, maitre, hommes, faim, regles) -> float:
-    """La même force pour les habitants qui gardent leur ville, affamés de `faim`, sous le chef de leur maître."""
-    return _compter(((hommes, faim, 0.0),), _competence(monde, maitre, regles), regles)
+    """La même force pour les habitants qui gardent leur ville, affamés de `faim`, sous qui commande pour leur maître."""
+    return _compter(((hommes, faim, 0.0),), _commandement(monde, maitre, (), regles)[0], regles)
 
 
 def battue(monde, identifiant) -> bool:
@@ -580,12 +610,31 @@ def _rendre_les_hommes(monde, identifiant, composition, comptes):
     _guerre._remplacer(monde, replace(_armee(monde, identifiant), effectifs=effectifs))
 
 
+def _chefs_a_la_bataille(monde, engagement, comptes) -> list:
+    """`(camp, chef, part de ses hommes morts ou blessés)` de chaque armée engagée que son chef mène."""
+    famille = _famille.famille_de(monde)
+    if famille is None or not famille.meneurs:
+        return []
+    menes = []
+    for numero, du_camp in enumerate(comptes):
+        for armee in du_camp["armees"]:
+            chef = famille.meneurs.get(armee["armee"])
+            if chef is None:
+                continue
+            perdus = armee["morts"] + armee["blesses"]
+            hommes = perdus + armee["fuyards"] + armee["restent"]
+            menes.append((numero, chef, perdus / hommes if hommes else 0))
+    return menes
+
+
 def _terminer(monde, engagement, regles, commandee):
     """Joue ce qui reste de la bataille et la rend au monde : les hommes, puis ce que perd le vaincu (`_retirer`), ou la
     place après un assaut (`_finir_l_assaut`). `commandee` : le journal se garde.
     """
     bataille = _bataille.jouer(engagement.bataille)
     comptes = _bataille.bilan(bataille)["camps"]
+    # Lu avant qu'une armée se disperse et que son chef la quitte.
+    meneurs = _chefs_a_la_bataille(monde, engagement, comptes)
     for camp, du_camp in zip(engagement.camps, comptes):
         for identifiant, composition, armee in zip(camp.armees, camp.composition, du_camp["armees"]):
             _rendre_les_hommes(monde, identifiant, composition, armee["armes"])
@@ -594,10 +643,17 @@ def _terminer(monde, engagement, regles, commandee):
     else:
         passes, dommages = _finir_l_assaut(monde, engagement, bataille)
     _guerre._clore_les_sieges_leves(monde)
+    # Après que le champ est rendu au monde : une mort ouvre aussitôt la succession, qui peut partager des terres.
+    from sim.famille_vie import a_la_bataille
+
+    sorts = {chef: a_la_bataille(monde, chef, engagement.identifiant, numero != bataille.issue["vainqueur"], part,
+                                 engagement.assaut is not None) for numero, chef, part in meneurs}
+    camps = tuple(replace(c, sort=sorts.get(c.chef)) if c.presence else c for c in engagement.camps)
     bilan = tuple({sort: du_camp[sort] for sort in ("morts", "blesses", "fuyards", "restent")}
                   for du_camp in comptes)
     _noter(monde, replace(
-        engagement, etat=FINIE, issue=dict(bataille.issue), bilan=bilan, vivres_kg=passes, refus_de_se_derober=None,
+        engagement, camps=camps, etat=FINIE, issue=dict(bataille.issue), bilan=bilan, vivres_kg=passes,
+        refus_de_se_derober=None,
         journal=tuple(dict(ligne) for ligne in bataille.ordres) if commandee else None, bataille=None, dommages=dommages))
 
 
@@ -695,7 +751,7 @@ def avancer(monde, identifiant, pas) -> dict:
     document = _bataille.document_de_la_bataille(bataille, depuis)
     if bataille.issue is not None:
         _terminer(monde, ouvert, bataille.regles, True)
-    return document
+    return _dire_les_chefs(document, engagement(monde, identifiant))
 
 
 def conclure(monde) -> None:
@@ -713,6 +769,13 @@ def conclure(monde) -> None:
             _terminer(monde, ouvert, regles, True)
         else:
             _derober(monde, ouvert, derobe, regles, par_id)
+
+
+def _dire_les_chefs(document, engagement) -> dict:
+    """Le document d'une bataille, chaque camp disant de son chef ce que `resume` en dit."""
+    for camp, servi in zip(engagement.camps, document["camps"]):
+        servi["chef"] = _chef_servi(camp)
+    return document
 
 
 def document_de(monde, identifiant, depuis=0, cache=None) -> dict | None:
@@ -739,4 +802,4 @@ def document_de(monde, identifiant, depuis=0, cache=None) -> dict | None:
                     del cache[next(iter(cache))]
                 cache[identifiant] = garde
         bataille = garde[1]
-    return _bataille.document_de_la_bataille(bataille, depuis)
+    return _dire_les_chefs(_bataille.document_de_la_bataille(bataille, depuis), trouve)
