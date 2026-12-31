@@ -7,6 +7,7 @@ dépôt. Rien n'est décidé ici.
 from sim import diplomatie as _diplomatie
 from sim import diplomatie_ia as _diplomatie_ia
 from sim import guerre as _guerre
+from sim import intrigue as _intrigue
 from sim import monnaie as _monnaie
 from sim import paix as _paix
 from sim import vassalite as _vassalite
@@ -18,7 +19,7 @@ from sim.pages import (ATTENTION, BON, LA_PAIX, MAUVAIS, MESURE, NORMAL, SOURD, 
                        signe, ton_du_signe, vers)
 from sim.phrases import a, de, le
 from sim.province_servie import ecrire_masse
-from sim.raisons import (REGLE_HERITAGE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
+from sim.raisons import (REGLE_HERITAGE, REGLE_OFFENSE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
                          camps, treve_entre)
 from sim.terres_servies import lieux_du_marche, sections_des_terres, titre_du_marche
 
@@ -28,7 +29,7 @@ _GRANDS_PAYS = 30
 # Une réponse reçue se lit encore tant de jours parmi les demandes envoyées.
 _JOURS_D_UNE_REPONSE = 60
 _NOMS_DES_RAISONS = {REGLE_REVENDICATION: "Revendication", REGLE_PRETENDANT: "Prétendant", REGLE_HERITAGE: "Héritage",
-                     REGLE_PLACE_PERDUE: "Place perdue",
+                     REGLE_PLACE_PERDUE: "Place perdue", REGLE_OFFENSE: "Intrigue découverte",
                      REGLE_TERRE_DISPUTEE: "Terre disputée"}
 REPONSES = {_diplomatie.EN_ATTENTE: ("réponse attendue", ATTENTION), _diplomatie.ACCEPTEE: ("acceptée", BON),
             _diplomatie.REFUSEE: ("refusée", MAUVAIS), _diplomatie.SANS_REPONSE: ("sans réponse", MAUVAIS)}
@@ -378,6 +379,8 @@ def _gestes(c, eux) -> list:
         promesses = [_rupture(c, eux)] if eux in c.lecture.promis(c.maison) else [_alliance(c, eux), _garantie(c, eux)]
         cadeaux = [] if _monnaie.monnaie_de(c.monde) is None else [_cadeau(c, eux)]
         gestes = [*cadeaux, *promesses, _guerre_a_declarer(c, eux)]
+    if _intrigue.refus_d_une_cible(c.lecture, c.maison, eux) is None:
+        gestes.append(geste("Intriguer", "Intrigue/homme", libelle="Intriguer", mene=vers(UNE_PAGE, "intriguer", eux)))
     centre = c.terre(eux)
     return gestes if centre is None else [*gestes, geste("Voir ses terres", "Cabinet/centrer", mene=centre)]
 

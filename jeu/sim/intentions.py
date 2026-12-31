@@ -14,6 +14,7 @@ from sim import famille as _famille
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
 from sim import gestes_d_etat as _etat
+from sim import gestes_d_intrigue as _intrigues
 from sim import requetes as _requetes
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
 from sim.plan import Batiment, Enceinte, Parcelle, Plan, PlanInvalide, Rue, _points
@@ -116,6 +117,7 @@ CHAMPS_OBLIGATOIRES = {
     **_maisonnee.CHAMPS,
     **_etat.CHAMPS,
     **_requetes.CHAMPS,
+    **_intrigues.CHAMPS,
 }
 
 
@@ -866,12 +868,12 @@ def gestes_de_diplomatie(monde, maison, classe) -> list:
 
 def points_des_gestes(monde, maison) -> dict:
     """réserve → les points que lui prendront les gestes déjà déposés par la maison, hors de ses jauges et de ses provinces :
-    une alliance, une garantie, et chaque geste qui dit ce qu'il en coûte (`points`) : une loi, une réponse."""
+    une alliance, une garantie, et chaque geste qui dit ce qu'il en coûte (`points`) : une loi, une réponse, une intrigue."""
     from sim import diplomatie
     couts = diplomatie.charger_regles().gestes
     lus = {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
-    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, _maisonnee.ChangerLaLoi, _requetes.RepondreAUneRequete)):
+    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, *_intrigues.QUI_COUTENT, _maisonnee.ChangerLaLoi, _requetes.RepondreAUneRequete)):
         for reserve, points in geste.points().items():
             lus[reserve] = lus.get(reserve, 0) + points
     return lus
@@ -899,6 +901,10 @@ def points_d_une_intention(monde, intention) -> dict:
         return {regles.amelioration["reserve"]: jauges.cout_du_niveau_suivant(monde, intention["cell"], regles)}
     if sorte == _maisonnee.CHANGER_LA_LOI:
         return _maisonnee.points_de_la_loi()
+    if sorte in _intrigues.CHAMPS:
+        return _intrigues.points_demandes(intention)
+    if sorte == _etat.DONNER_UNE_LOI:
+        return _etat.points_demandes(monde, intention)
     if sorte == _requetes.REPONDRE:
         requete = _requetes.requete_de(monde, intention["maison"])
         return _requetes.points_demandes(_requetes.charger_regles().requetes[requete.identifiant].choix[intention["choix"]])
@@ -1477,7 +1483,7 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    for gestes in (_economie, _etat, _maisonnee, _requetes):
+    for gestes in (_economie, _etat, _maisonnee, _requetes, _intrigues):
         if type_intention in gestes.CHAMPS:
             refus, geste = gestes.deposer(monde, intention)
             if refus is not None:

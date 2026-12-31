@@ -46,6 +46,7 @@ from sim import siege as _siege
 from sim import peste as _peste
 from sim import guerre as _guerre
 from sim import diplomatie as _diplomatie
+from sim import intrigue as _intrigue
 from sim import requetes as _requetes
 from sim import vassalite as _vassalite
 from sim import paix as _paix
@@ -2423,6 +2424,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _diplomatie.avancer(world)
     _vassalite.avancer(world)
     _requetes.avancer(world)
+    _intrigue.avancer(world)
     pesee.noter(_livre.GUERRE)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
     # Un monde d'épreuve sans registre ne reçoit pas d'attribut qu'il n'a pas.

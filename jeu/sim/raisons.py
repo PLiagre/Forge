@@ -43,6 +43,8 @@ REGLE_TERRE_DISPUTEE = "terre_disputee"
 # Les revendications nées des siens (`sim.heritage`).
 REGLE_PRETENDANT = "pretendant"
 REGLE_HERITAGE = "heritage"
+# Celle que donne une intrigue découverte (`sim.intrigue`) : elle ne réclame aucune terre.
+REGLE_OFFENSE = "offense"
 _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
 # Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.

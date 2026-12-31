@@ -32,7 +32,7 @@ from sim import tenures as _tenures
 from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import _NoBadSpatialField
-from sim.raisons import Raison, _la_premiere_raison, camps, chaine, couples, en_conflit, ensembles, treve_entre
+from sim.raisons import REGLE_OFFENSE, Raison, _la_premiere_raison, camps, chaine, couples, en_conflit, ensembles, treve_entre
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "diplomatie.toml"
 _BORNE = 100
@@ -62,6 +62,10 @@ ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS = "accord", "bati_chez_lui", "privilege_
 VASSAL_ABSORBE, REVOLTE_MATEE, HOMMAGE_DETOURNE = "vassal_absorbe", "revolte_matee", "hommage_detourne"
 # Ce qu'un vassal ou un voisin retient d'une réponse à une requête (`sim.requetes`).
 FAVEUR, DEMANDE_REFUSEE = "faveur", "demande_refusee"
+# Une terre prise à qui la tenait sans droit, puis ce que laissent les intrigues (`sim.intrigue`).
+CONQUETE_DE_DROIT = "conquete_de_droit"
+INTRIGUE_DECOUVERTE, INTRIGUE_DENONCEE, AGENT_SURPRIS = "intrigue_decouverte", "intrigue_denoncee", "agent_surpris"
+BROUILLE, APPUI_ETRANGER = "brouille", "appui_etranger"
 
 # Ce qui met fin à une promesse : l'un la reprend, manque à l'appel ou quitte la guerre ; ou les faits la défont.
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
@@ -72,7 +76,8 @@ RAISONS = ("alliance", "mariage", "protection", "vassalite", "ami_d_un_proche", 
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
              GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF, TERRE_VENDUE,
-             BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, FAVEUR, DEMANDE_REFUSEE, HOMMAGE_DETOURNE)
+             BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, FAVEUR, DEMANDE_REFUSEE, HOMMAGE_DETOURNE,
+             CONQUETE_DE_DROIT, INTRIGUE_DECOUVERTE, INTRIGUE_DENONCEE, AGENT_SURPRIS, BROUILLE, APPUI_ETRANGER)
 _SECTIONS = {
     "gestes": ("cadeau_florins", "cadeau_minimum", "cadeau_jours", "alliance_sceau", "garantie_sceau",
                "jours_pour_repondre", "demandes_gardees_jours", "rupture_renom", "rupture_treve_annees", "refus_renom",
@@ -572,8 +577,19 @@ class Lecture:
         return min(self.cellules(une) & self.cellules(autre), default=None)
 
     @functools.cached_property
-    def revendications(self) -> frozenset:
-        return frozenset((r.maison, r.cible) for r in self.monde.revendications)
+    def revendications(self) -> dict:
+        """`(pays, pays qu'il vise)` → les cellules que ses revendications nomment, None pour celle qui n'en nomme pas. Une
+        offense n'en est pas une."""
+        lues = {}
+        for r in self.monde.revendications:
+            if r.raison.regle != REGLE_OFFENSE:
+                lues.setdefault((r.maison, r.cible), []).append(r.raison.cell_id)
+        return lues
+
+    def reclame(self, maison, cible, cell_id) -> bool:
+        """Vrai si une revendication du pays contre `cible` vise cette terre, nommée ou non."""
+        visees = self.revendications.get((maison, cible), ())
+        return None in visees or cell_id in visees
 
     @functools.cached_property
     def places_perdues(self) -> dict:
@@ -598,7 +614,7 @@ class Lecture:
         ses alliés et ceux que l'hommage lie à lui ; le plus fort d'abord."""
         presents = self._terres.presents
         candidats = (set(self.ennemis(maison)) | {m for cid in self.cellules(maison) for m in presents[cid]}
-                     | {une for une, autre in self.revendications if autre == maison}
+                     | {r.maison for r in self.monde.revendications if r.cible == maison}
                      | {perdant for perdant, tenants in self.places_perdues.items() if maison in tenants})
         retenus = [m for m in candidats - {maison} - self.allies(maison)
                    if self.traite(m) and self.hommes(m) > self.hommes(maison) and not self.lies(m, maison)
@@ -630,6 +646,10 @@ class Lecture:
             if souvenir.fin > self.tick:
                 lus.setdefault((souvenir.de, souvenir.vers), []).append(souvenir)
         return lus
+
+    def souvenir(self, de, vers) -> float:
+        """Les points que les souvenirs de `de` donnent encore à `vers`, bons et mauvais."""
+        return math.fsum(s.reste(self.tick) for s in self._souvenirs.get((de, vers), ()))
 
     @une_fois
     def raisons(self, de, vers) -> tuple:
@@ -1049,7 +1069,8 @@ def _la_terre_a_change(monde, cell_id, perdant, preneur, regle) -> None:
     if perdant == preneur:
         return
     actes = [(perdant, preneur, regle)] if lecture.traite(perdant) else []
-    _retenir(monde, actes + [(m, preneur, CONQUETE_VOISINE) for m in sorted(lecture.voisins(cell_id))
+    de_droit = any(r.maison == preneur and r.raison.cell_id == cell_id for r in monde.revendications)
+    _retenir(monde, actes + [(m, preneur, CONQUETE_DE_DROIT if de_droit else CONQUETE_VOISINE) for m in sorted(lecture.voisins(cell_id))
                              if _s_inquiete(lecture, m, preneur, perdant)])
 
 

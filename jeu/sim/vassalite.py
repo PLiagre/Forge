@@ -682,11 +682,12 @@ def refus_de_l_hommage(lecture, vassal, prince) -> str | None:
 
 def candidats(lecture, vassal) -> list:
     """Les princes à qui ce vassal offrirait son hommage : les voisins de ses terres plus forts que lui ; ceux qui font déjà
-    la guerre à son suzerain d'abord, puis par Renom et par hommes."""
+    la guerre à son suzerain d'abord, puis ceux dont il garde le meilleur souvenir, puis par Renom et par hommes."""
     ancien = lecture.tete(lecture.par_id[vassal].suzerain)
     autour = {m for cid in _lieux_de(lecture.monde, vassal) for m in lecture.voisins(cid)}
     ouverts = [m for m in autour if refus_de_l_hommage(lecture, vassal, m) is None and lecture.hommes(m) > ses_hommes(lecture, vassal)]
-    return sorted(ouverts, key=lambda m: (m not in lecture.ennemis(ancien), -lecture.renom(m), -lecture.hommes(m), m))
+    return sorted(ouverts, key=lambda m: (m not in lecture.ennemis(ancien), -lecture.souvenir(vassal, m), -lecture.renom(m),
+                                          -lecture.hommes(m), m))
 
 
 def peser_un_hommage(lecture, demande) -> dict:

@@ -17,6 +17,7 @@ from sim.diplomatie_servie import (I_ALLIANCE, I_APPEL, I_DEFI, I_GUERRE, I_HOMM
                                    dire_la_raison, forces, guerre_de, jours_pour_repondre, les_deux_camps, nombre)
 from sim.intentions import (TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_REPONDRE_EVENEMENT,
                             verifier_diplomatie, verifier_reponse_a_la_paix)
+from sim.intrigue_servie import intrigue_a_trancher
 from sim.pages import (ATTENTION, BON, MAUVAIS, SOURD, TITRE, UN_VOLET, UNE_TERRE, VOLET_DE_LA_DIPLOMATIE, VOLET_DES_ARMEES, bulle, case,
                        compte, decision, dire_jours, geste, icone_de_la_grandeur, jauge, ligne, pour_cent, rangee, signe, vers)
 from sim.phrases import accorde, le, sujet
@@ -223,8 +224,8 @@ def _guerres_declarees(c):
                        ecu=c.ecus.get(guerre.agresseur), icone=I_GUERRE)
 
 
-SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, requete_a_trancher, _vassaux_revoltes,
-           _guerres_declarees)
+SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, requete_a_trancher, intrigue_a_trancher,
+           _vassaux_revoltes, _guerres_declarees)
 
 
 def decisions(c) -> list:

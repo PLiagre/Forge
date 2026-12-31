@@ -1,0 +1,122 @@
+# Les intrigues : ce qu'un pays mène en secret à la cour d'un autre (sim/intrigue.py, MODELE.md « Les intrigues »).
+#
+# Une intrigue a une cible, un objet, une durée, un prix et un risque. Le joueur les lit tous avant de cliquer, et rien ne
+# les change ensuite. Ce qu'elle fait passe par ce que le monde sait déjà : une revendication, un souvenir, une
+# succession contestée. Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[regles]
+# Le talent, dans la diplomatie, de qui mène une intrigue ou garde une cour dont on ne connaît personne.
+talent_ordinaire = 5
+# Chaque point de talent au-dessus de l'ordinaire ôte cette part à la durée.
+duree_par_talent = 0.05
+# Chaque point de talent de qui garde la cour, au-dessus de qui mène l'intrigue, ajoute cette part au risque ; le
+# risque des données ne se multiplie ni ne se divise au-delà de ces bornes.
+risque_par_talent = 0.12
+risque_au_moins = 0.25
+risque_au_plus = 2.0
+# Un homme à demeure dans cette cour : ce que deviennent la durée et le risque des autres intrigues qu'on y mène.
+homme_duree = 0.75
+homme_risque = 0.75
+# Au dépôt, le trésor doit porter tant de mois de l'intrigue.
+mois_d_avance = 3
+# Les jours pendant lesquels le monde garde une intrigue finie, pour les nouvelles et la page des intrigues.
+faits_gardes_jours = 1825
+
+# Un homme à demeure, une fois en place : ce qu'il coûte par mois, en part d'un mois de recettes, et ce qu'il risque.
+[homme]
+florins = 0.01
+risque = 0.004
+au_plus = 3
+
+# Une intrigue découverte : ce que son auteur y perd, et ce que sa victime en fait.
+[decouverte]
+renom = -8
+# La raison de guerre qu'elle donne à sa victime dure tant d'années.
+offense_annees = 5
+# Sans réponse après tant de jours, la victime la dénonce.
+jours_pour_repondre = 40
+# Dénoncée : le Renom de l'auteur, une fois de plus, et le souvenir qu'en gardent ses voisins (data/diplomatie.toml).
+denoncee_renom = -10
+# Une réparation : tant de mois des recettes de l'auteur, sans dépasser cette part de son trésor. Il ne paie que
+# celui qui a, avec ses alliés, au moins tant d'hommes pour un des siens.
+reparation_mois = 3
+reparation_part_du_tresor = 0.25
+reparation_forces = 0.7
+# L'agent retourné écrit à la victime ce qu'il sait de la cour de son maître, tant d'années, sans rien coûter.
+retourne_sceau = 10
+retourne_annees = 5
+
+# Les sortes d'intrigue, dans l'ordre où l'écran les montre. `jours` : sa durée quand l'ordinaire la mène ; `sceau` : ce
+# qu'elle prend en commençant ; `florins` : par mois, en part d'un mois ordinaire de recettes ; `risque` : la chance,
+# chaque mois, qu'on la découvre à talents égaux ; `un_homme` : vrai quand il faut un homme à cette cour.
+[sortes.homme]
+nom = "Un homme à sa cour"
+dit = "Il paie des secrétaires et vous écrit ce qu'il apprend."
+icone = "Intrigue/homme"
+jours = 180
+sceau = 10
+florins = 0.02
+risque = 0.01
+un_homme = false
+
+[sortes.droit]
+nom = "Un droit sur une terre"
+dit = "Vos juristes trouvent la charte qui vous donne raison."
+icone = "Intrigue/droit"
+jours = 720
+sceau = 30
+florins = 0.03
+risque = 0.015
+un_homme = false
+# Un droit que l'on ne fait pas valoir s'oublie après tant d'années.
+annees = 25
+
+[sortes.brouille]
+nom = "Brouiller deux alliés"
+dit = "Des lettres arrivent dans les mauvaises mains."
+icone = "Intrigue/brouille"
+jours = 360
+sceau = 25
+florins = 0.03
+risque = 0.03
+un_homme = true
+
+[sortes.mecontent]
+nom = "Soutenir un vassal mécontent"
+dit = "Vos florins l'aident à tenir tête à son suzerain."
+icone = "Intrigue/mecontent"
+jours = 360
+sceau = 25
+florins = 0.06
+risque = 0.025
+un_homme = true
+
+[sortes.pretendant]
+nom = "Soutenir un prétendant"
+dit = "Un homme du sang apprend qu'il aurait des amis."
+icone = "Intrigue/pretendant"
+jours = 540
+sceau = 35
+florins = 0.05
+risque = 0.03
+un_homme = true
+
+# Ce que l'IA juge, comme le ferait le joueur.
+[ia]
+# Les années qu'un prince laisse passer entre deux intrigues : selon son caractère, sinon l'ordinaire. Certains n'en
+# mènent jamais.
+annees_entre = 6
+caracteres = { ambitieux = 2, cassant = 3 }
+jamais = ["loyal", "craintif"]
+# Le Sceau qu'elle garde pour le reste. Les pièces, elle les prend au-delà de sa réserve (data/monnaie.toml).
+sceau_garde = 20
+# Elle ne commence pas une intrigue qui serait découverte plus d'une fois sur deux.
+risque_au_plus = 0.5
+# Elle ne mène rien contre un pays dont elle pense au moins cela.
+opinion_au_plus = 0
+# Elle ne place un homme que chez un pays qui la menace, ou dont elle pense au plus cela.
+opinion_pour_un_homme = -20
+# Le joueur n'est la cible que d'une intrigue à la fois, et d'aucune tant d'années après une découverte.
+annees_apres_une_decouverte = 2
+# Le caractère qui retourne un agent plutôt que de le dénoncer.
+retourne = ["ambitieux", "eloquent"]
