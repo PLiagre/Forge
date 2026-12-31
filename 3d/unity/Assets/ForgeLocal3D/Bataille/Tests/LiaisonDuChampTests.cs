@@ -56,6 +56,8 @@ namespace Forge.Bataille.Tests
         [Test] public void Une_bataille_d_essai_se_demande_sur_la_ligne_de_commande()
         {
             Assert.IsNull(Lu("Forge.exe -forgeCite 10433")); var e = Lu("Forge.exe -forgeBataille 1500,1400 -forgePort 8123"); Assert.AreEqual((1500, 1400, 8123, (string)null), (e.Hommes, e.Adversaires, e.Port, e.Role)); e = Lu("-forgeBataille 900,2000,defenseur"); Assert.AreEqual((CampDeBataille.DEFENSEUR, PanneauLieu.DEFAULT_SERVICE_PORT), (e.Role, e.Port));
+            e = Lu("Forge.exe -forgeSiege 2500,20 -forgePort 8123"); Assert.AreEqual((2500, 20, true, 0, 8123, (string)null), (e.Hommes, e.Jours, e.Siege, e.Garnison, e.Port, e.Role)); e = Lu("-forgeSiege 3000,12,defenseur,1800"); Assert.AreEqual((CampDeBataille.DEFENSEUR, 1800), (e.Role, e.Garnison)); Assert.IsFalse(Lu("-forgeBataille 1500,1400").Siege);
+            foreach (var faux in new[] { "-forgeSiege", "-forgeSiege 2500", "-forgeSiege 2500,0", "-forgeSiege 2500,20,general", "-forgeSiege 2500,20,defenseur,peu" }) StringAssert.Contains(EssaiDeBataille.ARGUMENT_DU_SIEGE, Assert.Throws<ArgumentException>(() => Lu(faux), faux).Message);
             foreach (var faux in new[] { "-forgeBataille", "-forgeBataille 1500", "-forgeBataille mille,200", "-forgeBataille -5,200", "-forgeBataille 0,200", "-forgeBataille 1500,1400,general" }) StringAssert.Contains(EssaiDeBataille.ARGUMENT, Assert.Throws<ArgumentException>(() => Lu(faux), faux).Message);
         }
     }

@@ -225,6 +225,18 @@ namespace Forge.Interface.Tests
 
         // --- Le bandeau ----------------------------------------------------------------------------------------------------------------------------
 
+        // Une maison qui a perdu sa dernière terre n'est plus de celles qu'on peut prendre : son pays garde ses armes, sur le bandeau comme sur la carte.
+        [Test] public void Une_maison_sans_terre_garde_les_armes_de_son_pays()
+        {
+            var avant = PartieFigee.Carte(); string savoie = avant.PaysDe(CHAMBERY), france = avant.PaysDe(PARIS); Assert.That(avant.Terres.Count(t => t.Maitre == SAVOIE), Is.GreaterThan(0), "échantillon vide : elle n'avait aucune terre");
+            var apres = new TerresDeLaCarte(avant.Tick, avant.Date, avant.Pays, avant.Terres.Select(t => t.Maitre == SAVOIE ? new TerreLue(t.CellId, FRANCE, france, FRANCE) : t)); var partie = PartieFigee.Lire(PartieFigee.Lecture()); var fiches = partie.Jouables.Donnees;
+            typeof(LecturePartie).GetProperty("Jouables").GetSetMethod(true).Invoke(partie, new object[] { Lecture<JouablesLus>.De(new JouablesLus(fiches.Tick, fiches.Date, fiches.Fiches.Where(f => f.Id != SAVOIE))) }); Assert.That(partie.Jouable, Is.Null, "échantillon faussé : sa fiche est encore servie");
+            var etat = new EtatDuPays { LireLeNom = PartieFigee.NomDuLieu }; etat.Lire(partie, apres, PartieFigee.Armees()); Assert.That((etat.Nom, etat.Couronne), Is.EqualTo(("Savoie", savoie))); Assert.That(CarteDeLaGuerre.PaysDeLaMaison(apres, SAVOIE), Is.EqualTo(savoie));
+            var b = new BandeauDuMonde(toile, etat, main); b.Afficher(Color.blue); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.De(etat.Armes, savoie, Color.blue))); Assert.That(etat.Armes.De(savoie), Is.Not.Null, "échantillon vide : ce pays n'a pas d'armes");
+            // Une maison que la carte ne connaît pas ne reçoit pas les armes d'une autre.
+            Assert.That(CarteDeLaGuerre.PaysDeLaMaison(apres, "maison-inconnue"), Is.EqualTo("maison-inconnue"));
+        }
+
         [Test] public void Le_bandeau_ecrit_le_pays_et_chaque_valeur_mene_a_sa_page()
         {
             var etat = PartieFigee.Etat(); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(Color.blue); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(b.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(etat.Couronne, Is.EqualTo("puissance-20")); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.De(etat.Armes.De(etat.Couronne).Ecu)), "le bandeau ne porte pas les armes du pays");

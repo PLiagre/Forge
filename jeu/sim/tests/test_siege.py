@@ -220,6 +220,35 @@ def test_les_machines_battent_un_pan_jusqu_a_la_breche_puis_le_suivant(depart):
     assert S.document_du_siege(monde, monde.sieges[CHAMBERY])["breches"] == percees
 
 
+def test_la_cite_dit_qui_campe_devant_ses_murs_et_de_quel_cote(depart, murs_battus):
+    def servi(monde):
+        return C.document_de_la_cite(monde, CHAMBERY)["siege"]
+    assert servi(depart) is None
+    monde, _a = _assieger(depart, 2500, 2)
+    place, batis = dresser(S.entree_de(monde, CHAMBERY)), _travaux(monde)
+    camp = servi(monde)["camp"]
+    garnison = S.document_du_siege(monde, monde.sieges[CHAMBERY])["garnison"]
+    assert servi(monde) == {"maison": MILAN, "hommes": 2500, "garnison": garnison, "jours": 2, "camp": camp, "cote": camp, "battu": None,
+                            "echelles": batis.echelles, "beliers": batis.beliers, "machines": 0} and batis.echelles > 0 < garnison
+    # Ses machines dressées, on voit quel pan elles battent ; tombé, elles n'en battent plus aucun jusqu'au lendemain.
+    _donner_ses_travaux(monde, Travaux(125, 1, 2))
+    _jour(monde)
+    (((_genre, battu), reste),) = _restes(monde).items()
+    assert 0 < reste < 1 and (servi(monde)["battu"], servi(monde)["machines"]) == (battu, 2)
+    S.noter_les_degats(monde, CHAMBERY, place, ((PAN, battu, 0.0),))
+    assert servi(monde)["battu"] is None and servi(murs_battus[0])["battu"] is None
+    # L'assaut suit les murs, une brèche à l'opposé l'y mène ; le camp reste où il est.
+    loin = max((p for p in place.pans if p.abordable), key=lambda p: math.dist(p.milieu, place.pans[battu].milieu)).rang
+    monde.degats = {}
+    S.noter_les_degats(monde, CHAMBERY, place, ((PAN, loin, 0.0),))
+    assert servi(monde)["cote"] != camp == servi(monde)["camp"]
+    # Une seconde armée qui se joint au siège se compte avec la première.
+    renfort = _lever(monde, MILAN, 700, (CHAMBERY, 0), VIVRES)
+    _geste(monde, "assieger", armee=renfort)
+    _jour(monde)
+    assert servi(monde)["hommes"] == sum(a.hommes for a in monde.armees if a.siege == CHAMBERY) > 3000
+
+
 # --- L'ordre et ses refus ------------------------------------------------------------------
 
 def test_chaque_refus_de_l_assaut_dit_sa_raison(depart):
@@ -321,7 +350,7 @@ def test_un_assaut_repousse_laisse_le_siege_ses_morts_et_son_repos(depart):
     assert _bourg(monde).maitre == SAVOIE and _armee(monde, armee).siege == CHAMBERY and monde.sieges[CHAMBERY].debut == debut
     _verifier_les_gens(avant, monde)
     assert _kilos(monde) == pytest.approx(_kilos(avant), abs=1e-3)
-    # Les échelles dressées sont perdues, et l'armée se repose ; la journée même, elle recommence à bâtir.
+    # Les échelles dressées sont perdues, et l'armée se repose ; le lendemain, elle recommence à bâtir.
     travaux = _travaux(monde)
     assert travaux.echelles < 75 and travaux.dernier_assaut == monde.ticks_ecoules
     monde.ticks_ecoules += 1
@@ -593,6 +622,9 @@ def test_le_joueur_qui_assiege_mene_son_assaut_ou_y_renonce(murs_battus):
     assert _bourg(monde).population == _bourg(avant).population - garnison and garnison == S.garnison(avant, CHAMBERY)
     document = R.document_de(monde, ouvert.identifiant)
     assert document["champ"]["place"]["nom"] == "Chambéry" and document["deroulement"][0]["place"]["echelles"] == 125
+    # Le camp et le côté de l'assaut sont ceux que la cité montrait la veille.
+    veille = C.document_de_la_cite(avant, CHAMBERY)["siege"]
+    assert (document["assaut"]["camp"], document["assaut"]["cote"]) == (veille["camp"], veille["cote"])
     # Il y renonce : chacun rentre chez soi, et le siège continue sans qu'on ait à se reposer.
     renonce = copy.deepcopy(monde)
     _geste(renonce, "se_derober", bataille=ouvert.identifiant)
@@ -632,6 +664,32 @@ def test_le_joueur_assiege_defend_ses_murs_et_ne_s_en_derobe_pas(murs_battus):
     _jour(monde)
     assert not R.batailles_qui_retiennent(monde) and monde.batailles[-1].etat == R.FINIE
     assert any(ligne["de"] == "joueur" for ligne in monde.batailles[-1].journal) and _bourg(avant).maitre == SAVOIE
+
+
+@pytest.mark.parametrize("commande", [True, False])
+def test_le_jour_d_un_assaut_ses_machines_ne_battent_le_mur_que_pendant_l_assaut(depart, commande):
+    """La place que le joueur visite avant de livrer l'assaut est celle où il se livrera, et ce que les machines y font est
+    ce que le monde en garde, que le capitaine ou le joueur le mène."""
+    monde, armee = _assieger(depart, 2500, 1)
+    monde.maison_du_joueur, monde.commande_ses_batailles = SAVOIE, commande
+    _donner_ses_travaux(monde, Travaux(125, 1, 2))
+    _jour(monde)
+    ((cle, hier),) = _restes(monde).items()
+    assert cle[0] == PAN and 0 < hier < 1
+    _ordonner(monde, armee)
+    monde.ticks_ecoules += 1
+    G.avancer(monde)
+    engagement = monde.batailles[-1]
+    trouve = {(genre, rang): reste for genre, rang, reste in engagement.assaut.degats}
+    assert trouve == {cle: hier}
+    if commande:
+        assert engagement.etat == R.RENCONTRE and _restes(monde) == trouve
+        _jour(monde)
+        engagement = monde.batailles[-1]
+    fini = {(genre, rang): reste for genre, rang, reste in R.document_de(monde, engagement.identifiant)["deroulement"][-1]["place"]["degats"]}
+    assert engagement.etat == R.FINIE and fini[cle] < hier
+    if not commande:
+        assert _restes(monde) == {ou: pytest.approx(reste, abs=1e-3) for ou, reste in fini.items()}
 
 
 def test_un_assaut_fini_se_rejoue_pareil_meme_quand_la_ville_a_change(repoussee):
@@ -731,6 +789,36 @@ def test_l_ia_assaille_quand_son_capitaine_y_croit_et_pas_avant(murs_battus):
     _geste(monde, "assieger", armee=_lever(monde, MILAN, 700, (CHAMBERY, 0), VIVRES))
     _jour(monde)
     assert len(_donne_l_assaut(monde)) == 1
+
+
+def test_l_ia_repoussee_et_moins_nombreuse_que_la_garnison_leve_le_camp(repoussee):
+    monde, armee = copy.deepcopy(repoussee)
+    def gestes(ici):
+        return ia._propositions_des_armees(ici, _maison_ia(ici, MILAN), MILAN, G.charger_regles())
+    def avec(hommes, travaux=None):
+        """Le même lendemain, avec tant d'hommes devant les murs."""
+        ici = copy.deepcopy(monde)
+        ((origine, rang, _hommes), *_autres) = _armee(ici, armee).effectifs
+        G._remplacer(ici, replace(_armee(ici, armee), effectifs=((origine, rang, hommes),)))
+        if travaux is not None:
+            _donner_ses_travaux(ici, travaux)
+        return ici
+    garnison = S.garnison(monde, CHAMBERY)
+    peu, assez = avec(garnison - 1), avec(garnison)
+    (renvoi,) = gestes(peu)
+    assert renvoi["intention"] == {"type": "renvoyer_armee", "maison": MILAN, "armee": armee}
+    assert (renvoi["raison"]["regle"], renvoi["raison"]["place"], renvoi["raison"]["garnison"]) == (ia.REGLE_DU_CAMP_LEVE, CHAMBERY, garnison)
+    # Aussi nombreuse qu'elle, ou aussi faible mais sans avoir donné l'assaut, elle reste et l'affame.
+    assert gestes(assez) == gestes(avec(garnison - 1, replace(_travaux(peu), dernier_assaut=None))) == []
+    # Le chantier des murs attendait : le camp levé, les maçons s'y mettent.
+    def chantier():
+        return next(ch for ch in C.lire_cite(peu, CHAMBERY).cite.chantiers if ch.ouvrage == C.REPARATION)
+    recevoir_intention(peu, {"type": "reparer_les_murs", "maison": SAVOIE, "cell": CHAMBERY})
+    _jour(peu)
+    assert chantier().arret == "place_assiegee" and not chantier().bras
+    recevoir_intention(peu, renvoi["intention"])
+    _jour(peu)
+    assert CHAMBERY not in peu.sieges and chantier().arret is None and chantier().bras > 0
 
 
 def test_l_ia_repare_les_murs_de_sa_ville(repoussee):

@@ -213,7 +213,7 @@ def _peau(F, n, nom, f, nu, nv, souple=None, graine=0, teinte=None, dessous=True
     return grille
 
 
-def _cousue(F, n, nom, grille, u0, v0, du, dv, graine, tourne=0.0):
+def _cousue(F, n, nom, grille, u0, v0, du, dv, graine, tourne=0.0, teinte=None):
     """Une pièce cousue sur une étoffe : elle en épouse la grille, que rend `_peau`, à fleur de tissu."""
     nu, nv = len(grille[0]) - 1, len(grille) - 1
 
@@ -224,7 +224,7 @@ def _cousue(F, n, nom, grille, u0, v0, du, dv, graine, tourne=0.0):
         return (grille[j][i] * (1 - a) + grille[j][i + 1] * a) * (1 - b) + (grille[j + 1][i] * (1 - a) + grille[j + 1][i + 1] * a) * b
     normale = g.unitaire(np.cross(sur(1, 0.5) - sur(0, 0.5), sur(0.5, 1) - sur(0.5, 0)))
     c, s = math.cos(tourne), math.sin(tourne)
-    _peau(F, n, nom, lambda u, v: sur(u0 + du * ((u - 0.5) * c - (v - 0.5) * s), v0 + dv * ((u - 0.5) * s + (v - 0.5) * c)) + normale * 0.009, (3, 1, 1)[n], (3, 1, 1)[n], None, graine, dessous=False)
+    _peau(F, n, nom, lambda u, v: sur(u0 + du * ((u - 0.5) * c - (v - 0.5) * s), v0 + dv * ((u - 0.5) * s + (v - 0.5) * c)) + normale * 0.009, (3, 1, 1)[n], (3, 1, 1)[n], None, graine, teinte, dessous=False)
 
 
 def _lambrequin(F, n, nom, a, b, h, dents, graine, dehors=(0, -1, 0), repete=1):

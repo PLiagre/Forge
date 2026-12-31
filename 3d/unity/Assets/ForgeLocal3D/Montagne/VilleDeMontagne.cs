@@ -147,12 +147,12 @@ namespace Forge.Montagne
         }
 
         // Un carreau de petits objets, chacun sur son propre sol. Il disparaît tôt ; son maillage le plus fin se fait à l'approche. `cote` :
-        // le sien, qui règle seul de quelle distance on le voit, qu'il porte dix choses ou une.
-        public Batiment Semer(MaisonComposee m, Vector3 ou, string nom, float cote)
+        // le sien, qui règle seul de quelle distance on le voit, qu'il porte dix choses ou une. `seuils` : ceux de ses niveaux, s'il se voit de plus loin.
+        public Batiment Semer(MaisonComposee m, Vector3 ou, string nom, float cote, float[] seuils = null)
         {
-            var b = new Batiment { maison = m, seuil = SEUILS_DU_SEMIS[0] }; Mesh moyen = null;
+            seuils ??= SEUILS_DU_SEMIS; var b = new Batiment { maison = m, seuil = seuils[0] }; Mesh moyen = null;
             Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, nom + " " + k, true);
-            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS_DU_SEMIS, true);
+            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), seuils, true);
             var groupe = b.objet.GetComponent<LODGroup>(); groupe.size = Mathf.Max(groupe.size, cote); b.detailler = () => Fusion(0); b.rayon = groupe.size / 2; auFil.Add(b); Objets.Add(b); return b;
         }
 
@@ -211,9 +211,10 @@ namespace Forge.Montagne
         // Un objet du kit qui bouge : il emporte sa patine avec lui, et ne compte pas parmi ceux de la ville. Qui le demande le déplace et le détruit.
         public Transform Mouvoir(string piece, Transform parent, uint graine = 1)
         {
-            if (quiBouge == null) { quiBouge = new Material(Bati) { name = "Bâti qui bouge", enableInstancing = false }; Kit.Matieres.Remplir(quiBouge, "_BatiCouches"); quiBouge.EnableKeyword("_ROULE"); aDetruire.Add(quiBouge); }
-            var mailles = MaillagesDUnObjet(piece, graine); var b = new Batiment(); b.objet = Dresser(piece, parent, Vector3.zero, 0, b, k => mailles[k], new[] { 0.09f, 0.022f, 0.005f }, false); foreach (var r in b.rendus) r.sharedMaterial = quiBouge; b.ombre.sharedMaterial = quiBouge; return b.objet.transform;
+            var mailles = MaillagesDUnObjet(piece, graine); var b = new Batiment(); b.objet = Dresser(piece, parent, Vector3.zero, 0, b, k => mailles[k], new[] { 0.09f, 0.022f, 0.005f }, false); foreach (var r in b.rendus) r.sharedMaterial = QuiBouge; b.ombre.sharedMaterial = QuiBouge; return b.objet.transform;
         }
+        // La matière du kit, pour ce qui bouge : sa patine tient à l'objet, pas au lieu.
+        public Material QuiBouge { get { if (quiBouge == null) { quiBouge = new Material(Bati) { name = "Bâti qui bouge", enableInstancing = false }; Kit.Matieres.Remplir(quiBouge, "_BatiCouches"); quiBouge.EnableKeyword("_ROULE"); aDetruire.Add(quiBouge); } return quiBouge; } }
         Material quiBouge;
 
         GameObject Dresser(string nom, Transform parent, Vector3 ou, float lacet, Batiment b, Func<int, Mesh> maillage, float[] seuils, bool aLui)

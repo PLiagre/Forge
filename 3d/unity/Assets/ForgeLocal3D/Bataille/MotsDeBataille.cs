@@ -42,10 +42,11 @@ namespace Forge.Bataille
             Ton bon = ami ? Ton.Bon : Ton.Mauvais; switch (f.Genre) { case FaitDeBataille.BRECHE: return ("Le mur est percé", B + "breche", bon); case FaitDeBataille.PORTE_OUVERTE: return ("Porte ouverte du dedans", B + "porte", bon); case FaitDeBataille.PORTE_BRISEE: return ("Porte brisée", B + "porte", bon); case FaitDeBataille.FEU: return ("Une maison brûle", "AlertesEtOrdres/incendie", Ton.Attention); default: return null; }
         }
 
-        // Comment elle a fini, d'après la règle que le monde nomme. `gagne` : le joueur l'emporte ; nul, il ne faisait que regarder. `place` : on se battait pour une ville.
-        public static string Issue(string regle, bool? gagne, bool place)
+        // Comment elle a fini, d'après la règle que le monde nomme. `gagne` : le joueur l'emporte ; nul, il ne faisait que regarder. `prise` : on se battait pour une ville, et elle est tombée ou non ; nul, en rase campagne.
+        public static string Issue(string regle, bool? gagne, bool? prise = null)
         {
-            string vaincus = gagne == null ? "Les vaincus" : gagne.Value ? "Les ennemis" : "Vos hommes"; return regle == IssueDeBataille.NUIT ? place ? "La nuit est tombée, la ville tient." : "La nuit a séparé les armées." : vaincus + (regle == IssueDeBataille.REPLI ? " se sont retirés." : " ont rompu.");
+            if (prise != null) return prise.Value ? "La ville est prise." : regle == IssueDeBataille.NUIT ? "La nuit est tombée, la ville tient." : "L'assaut est repoussé.";
+            string vaincus = gagne == null ? "Les vaincus" : gagne.Value ? "Les ennemis" : "Vos hommes"; return regle == IssueDeBataille.NUIT ? "La nuit a séparé les armées." : vaincus + (regle == IssueDeBataille.REPLI ? " se sont retirés." : " ont rompu.");
         }
 
         // Ce qu'il reste de courage : du vert à l'ambre, puis au rouge.

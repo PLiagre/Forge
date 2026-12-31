@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Forge.Montagne;
 using Forge.Pont;
 using Unity.Mathematics;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Forge.Bataille
 {
     // Les enseignes : une par troupe, aux armes de son camp, que porte un homme du second rang. Il tombe, un autre la relève ; la troupe
     // se débande, l'enseigne reste à terre où elle l'a laissée. C'est à elles qu'on lit la bataille de loin.
-    public sealed class Enseignes : DessinDeBataille
+    public sealed class Enseignes : DessinSansObjet
     {
         [StructLayout(LayoutKind.Sequential)] struct Enseigne { public float4 place, allure, sorte; } // le pied et le cap ; sa pente vers l'avant et vers la droite, sa chute, sa vitesse ; le rang des armes, sa forme, un hasard, sa lueur
         const int COLONNES = 18, LIGNES = 10; const float CHUTE_S = 1.3f;

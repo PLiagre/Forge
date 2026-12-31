@@ -126,14 +126,14 @@ namespace Forge.Montagne
                 PoserLesPuits();
                 if (tombes.Any(o => o.lu.Ouvrage == ClientCite.FORTERESSE)) foreach (var p in chateau.Where(p => Site.Ouvrages[p.rang].JusquA == EtapeDeLaForteresse).ToList()) { ville.Retirer(p.b); chateau.Remove(p); }
             }
-            foreach (var o in finis) Fermer(o); Defricher();
+            foreach (var o in finis) Fermer(o); Defricher(); for (var s = Assieger(); s.MoveNext();) yield return s.Current;
             if (change || promis) Jalonner();
             if (change && !dAvance || ouverts.Count > 0 && dAvance)
             {
                 for (var m = Meubler(); m.MoveNext();) yield return null;
-                if (!dAvance) ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
+                if (!dAvance) ville.RefaireLeCiel(Cadrage.CoinDuCiel, Cadrage.CoteDuCiel, 4096);
             }
-            else if (blesses && !dAvance) ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
+            else if (blesses && !dAvance) ville.RefaireLeCiel(Cadrage.CoinDuCiel, Cadrage.CoteDuCiel, 4096);
             bool autrement = change | blesses; foreach (var o in ouverts.Values) { Approvisionner(o); autrement |= Bouge(o); } if (autrement) Version++;
             accordee = true; if (change || promis || blesses) Change?.Invoke();
         }
@@ -217,8 +217,8 @@ namespace Forge.Montagne
         // ---------- Autour d'un chantier ----------
 
         // Les sols que des hommes travaillent : le carreau de la carrière, ce que chaque quartier foule ou bêche dans ses terrains vides et
-        // ses parcelles libres, et le tour de chaque chantier. Et ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève.
-        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; l.AddRange(scenes.Scenes.Concat(Friches).SelectMany(q => q.Aires)); foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
+        // ses parcelles libres, et le tour de chaque chantier. Ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève. Et ce que foule une armée.
+        List<ReliefDuSite.Aire> Travailles() { var l = new List<ReliefDuSite.Aire>(); if (Site.Carriere is CarriereDuSite c) { math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); l.Add(new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true }); } l.AddRange(scenes.Scenes.Concat(Friches).SelectMany(q => q.Aires)); foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); if (camp != null) l.AddRange(camp.Aires); return l; }
         static Rect Autour(ReliefDuSite.Aire a) { float2 v = new float2(-a.sens.y, a.sens.x), p = a.coin + a.sens * a.largeur, q = a.coin + v * a.fond, r = p + v * a.fond, bas = math.min(math.min(a.coin, p), math.min(q, r)) - 7, haut = math.max(math.max(a.coin, p), math.max(q, r)) + 7; return Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y); }
 
         void Fouler(Ouvert o)
@@ -335,14 +335,14 @@ namespace Forge.Montagne
             cases.Sort((a, b) => a.loin != b.loin ? a.loin.CompareTo(b.loin) : a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y)); return cases.ConvertAll(c => (c.i, c.j, cumul += c.m2));
         }
 
-        // Fait tomber les arbres que le monde a comptés abattus, les plus proches de la place d'abord, et ceux que gênent les murs et
-        // les maisons depuis 1400.
+        // Fait tomber les arbres que le monde a comptés abattus, les plus proches de la place d'abord, ceux que gênent les murs et
+        // les maisons depuis 1400, et ceux d'un camp.
         void Defricher()
         {
             int n = Site.Couvert.Length; float pas = Site.PasDuCouvert; futaie ??= Futaie(Site);
             const double DEGRES = 6; int rang = futaie.FindIndex(c => c.cumul > Etat.CoupeM2); if (rang < 0) rang = futaie.Count; double avant = rang > 0 ? futaie[rang - 1].cumul : 0, part = rang < futaie.Count ? math.floor((Etat.CoupeM2 - avant) / (futaie[rang].cumul - avant) * DEGRES) / DEGRES : 0;
             var lots = debout.Values.Concat(leves.Values).Concat(brulees.Values.Select(q => q.lot)).Concat(creuses.Keys.Concat(ouverts.Values.Where(o => o.SurUnLot).Select(o => o.lu.Lot)).Select(r => Site.Lots[r])).Select(l => l.Rang).Where(r => !premiers.Contains(r)).Distinct().OrderBy(r => r).ToList(); int fort = Vers(ClientCite.FORTERESSE, EtapeDeLaForteresse), autour = Vers(ClientCite.ENCEINTE, EtapeDeLEnceinte);
-            string etat = rang + " " + part.ToString("0.00") + " " + string.Join(",", lots) + " " + fort + " " + autour; if (etat == coupes) return; coupes = etat;
+            string etat = rang + " " + part.ToString("0.00") + " " + string.Join(",", lots) + " " + fort + " " + autour + " " + camps; if (etat == coupes) return; coupes = etat;
             var coupees = new Dictionary<int2, double>(); for (int k = 0; k < rang; k++) coupees[new int2(futaie[k].i, futaie[k].j)] = 1; if (part > 0) coupees[new int2(futaie[rang].i, futaie[rang].j)] = part;
             var rectangles = lots.Select(r => { var l = Site.Lots[r]; return (o: P(l.A), u: P(l.Vers), v: P(l.VersLeFond), bas: new float2(-1.6f, -3), haut: new float2(l.Largeur + 1.6f, l.Profondeur + 3.4f)); }).ToList();
             void Pan(float2 a, float2 b) { float2 d = math.normalize(b - a); rectangles.Add((a, d, new float2(-d.y, d.x), new float2(-6, -5), new float2(math.distance(a, b) + 6, 8))); }
@@ -357,10 +357,10 @@ namespace Forge.Montagne
             }
             // Les cases du bois où quelque chose tombe : ailleurs, la forêt ne se regarde pas.
             var touchees = new HashSet<int2>(coupees.Keys); foreach (var c in pres.Keys) foreach (var coin in new[] { new int2(0, 0), new int2(1, 0), new int2(0, 1), new int2(1, 1) }) touchees.Add((int2)math.floor((new float2(c + coin) * CASE - P(Site.Coin)) / pas));
-            bool Touche(float2 bas, float2 haut) { int2 a = math.max(0, (int2)math.floor((bas - P(Site.Coin)) / pas)), b = math.min(n - 1, (int2)math.floor((haut - P(Site.Coin)) / pas)); for (int y = a.y; y <= b.y; y++) for (int x = a.x; x <= b.x; x++) if (touchees.Contains(new int2(x, y))) return true; return false; }
+            bool Touche(float2 bas, float2 haut) { if (camp != null && math.all(haut > camp.Bas) && math.all(bas < camp.Haut)) return true; int2 a = math.max(0, (int2)math.floor((bas - P(Site.Coin)) / pas)), b = math.min(n - 1, (int2)math.floor((haut - P(Site.Coin)) / pas)); for (int y = a.y; y <= b.y; y++) for (int x = a.x; x <= b.x; x++) if (touchees.Contains(new int2(x, y))) return true; return false; }
             ville.Foret.Couper(Touche, (p, tirage) =>
             {
-                if (coupees.TryGetValue((int2)math.floor((p - P(Site.Coin)) / pas), out double coupee) && tirage < coupee) return true;
+                if (coupees.TryGetValue((int2)math.floor((p - P(Site.Coin)) / pas), out double coupee) && tirage < coupee || camp != null && camp.Tombe(p, tirage)) return true;
                 if (pres.TryGetValue((int2)math.floor(p / CASE), out var liste)) foreach (int k in liste) { var (o, u, v, bas, haut) = rectangles[k]; float2 q = new float2(math.dot(p - o, u), math.dot(p - o, v)); if (math.all(q > bas) && math.all(q < haut)) return true; }
                 return false;
             });
@@ -373,7 +373,7 @@ namespace Forge.Montagne
         // D'où vient la pierre : un carreau taillé dans le coteau, ses blocs, sa grue, une charrette qui attend.
         void Carriere()
         {
-            var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co), o = P(c.Milieu); uint g = Graine(0, 55);
+            if (Site.Carriere == null) return; var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co), o = P(c.Milieu); uint g = Graine(0, 55);
             Batiment Mettre(string piece, float dx, float dz, float cap, float taille = 1) { float2 p = o + x * dx + z * dz; return ville.Disposer(piece, new Vector3(p.x, Sol(p) - 0.03f, p.y), c.Cap + cap, g++, taille); }
             foreach (var (dx, dz, cap, taille) in new[] { (-13f, 9f, 12f, 1.7f), (-8.5f, 11f, 80f, 1.5f), (-3f, 12.5f, 5f, 1.8f), (6f, 11f, 40f, 1.6f), (12f, 7f, 100f, 1.7f), (-15f, 1f, 65f, 1.3f), (3f, -9f, 20f, 1.2f), (8f, -10.5f, 95f, 1.2f) }) Mettre("blocs", dx, dz, cap, taille);
             Mettre("grue_pied", -1.5f, 4, 20, 1.35f); Mettre("grue_tete", -1.5f, 4, 55, 1.35f); Mettre("charrette", 6.5f, -3, 25); Mettre("charrette", -9, -8, 150); Mettre("chevalets", 13, -5, 75); Mettre("grumes", -16, -9, 15); Mettre("tonneau", 11, -9.5f, 0);

@@ -26,13 +26,15 @@ namespace Forge.Interface.Tests
         protected readonly List<string> demandes = new List<string>(), commandements = new List<string>();
         // L'horloge que l'écran lit et règle, et la bataille qu'elle annonce.
         protected double? vitesse; protected long? annoncee; protected readonly List<double> reglees = new List<double>();
+        // Ce que la carte dit des terres : d'abord celles de la partie figée.
+        protected TerresDeLaCarte terres;
         // Ce que le monde répond.
         protected Func<string, RecuIntention> repondre; protected Func<long, Lecture<BatailleLue>> achever; protected Func<long, bool> entrer;
 
         [SetUp] public void Monter()
         {
             regle = PlayerPrefs.HasKey(CLE); mener = PlayerPrefs.GetInt(CLE, 1); PlayerPrefs.DeleteKey(CLE); Oublier(); demandes.Clear(); commandements.Clear(); reglees.Clear(); vitesse = 0; annoncee = null; instant = 1;
-            repondre = _ => RecuIntention.AccepteeAu(60); achever = _ => Finie(BatailleLue.FINIE); entrer = _ => true; if (carte == null) carte = PartieFigee.Carte();
+            repondre = _ => RecuIntention.AccepteeAu(60); achever = _ => Finie(BatailleLue.FINIE); entrer = _ => true; if (carte == null) carte = PartieFigee.Carte(); terres = carte;
         }
         [TearDown] public void Demonter()
         {
@@ -62,7 +64,7 @@ namespace Forge.Interface.Tests
         static string Dire(string json) { var o = LecteurJson.LireObjet(json); Assert.That(o["maison"], Is.EqualTo(SAVOIE)); return string.Join(" ", new[] { (string)o["type"] }.Concat(o.Where(p => p.Key != "type" && p.Key != "maison").Select(p => p.Value is bool b ? b ? "vrai" : "faux" : Convert.ToString(p.Value, CultureInfo.InvariantCulture)))); }
 
         // Une image du jeu : l'écran lit, puis se montre. Ce qui revient hors du fil principal se range sans attendre qu'Unity le rende.
-        protected void Image() { var avant = SynchronizationContext.Current; SynchronizationContext.SetSynchronizationContext(null); try { ecran.Lire(instant += .001); ecran.Afficher(carte, armees); } finally { SynchronizationContext.SetSynchronizationContext(avant); } }
+        protected void Image() { var avant = SynchronizationContext.Current; SynchronizationContext.SetSynchronizationContext(null); try { ecran.Lire(instant += .001); ecran.Afficher(terres, armees); } finally { SynchronizationContext.SetSynchronizationContext(avant); } }
         protected void Images(int n = 10) { for (int i = 0; i < n; i++) { Image(); Thread.Sleep(3); } }
         protected void Attendre(Func<bool> pret) => PartieFigee.Attendre(() => { Image(); return pret(); });
         // Ce temps passe au monde, sans image entre deux.

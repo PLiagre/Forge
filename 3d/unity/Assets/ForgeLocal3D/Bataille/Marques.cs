@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Forge.Montagne;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,7 +8,7 @@ using UnityEngine.Rendering;
 namespace Forge.Bataille
 {
     // Les marques posées au sol pour cette image : qui les veut les redemande à chaque fois. Un rond, un trait, des tirets qui courent, la place d'une troupe, une flèche, un arc.
-    public sealed class Marques : DessinDeBataille
+    public sealed class Marques : DessinSansObjet
     {
         [StructLayout(LayoutKind.Sequential)] struct Marque { public float4 forme, trace, couleur, leve; }
         const int CARRES = 16 * 4; const float LONGUEUR = 36; const float TRAIT = 0, TIRETS = 1, SURFACE = 2, POINTE = 3; // la longueur au plus d'un trait d'un seul tenant : au-delà, il ne suivrait plus le terrain

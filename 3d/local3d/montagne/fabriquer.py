@@ -61,9 +61,12 @@ def _directions(n: int) -> np.ndarray:
     return np.stack([r * np.cos(t), r * np.sin(t), np.sqrt(1 - r * r)], 1)
 
 
-def occlusion(F: g.Forme, normales):
-    """L'occlusion de chaque coin de face, de 0 à 1, par lancer de rayons dans la pièce elle-même."""
-    arbre = BVHTree.FromPolygons([tuple(p) for p in F.points], F.faces, epsilon=0.0)
+def occlusion(F: g.Forme, normales, autour: g.Forme | None = None):
+    """L'occlusion de chaque coin de face, de 0 à 1, par lancer de rayons dans la pièce elle-même, et dans ce qu'elle a `autour`."""
+    tout = g.Forme()
+    for forme in (F, autour) if autour else (F,):
+        tout.ajouter(forme)
+    arbre = BVHTree.FromPolygons([tuple(p) for p in tout.points], tout.faces, epsilon=0.0)
     spirale, memoire = _directions(RAYONS), {}
 
     def ombre(p, nn):
@@ -126,7 +129,8 @@ def niveaux(nom: str):
         return [[max(v, 0.82) * F.creux[i] if i in F.creux else v for i, v in zip(f, o)] for f, o in zip(F.faces, ombres)]
     proche = kit.dessiner(nom, 0)
     normales = proche.normales()
-    ombres = occlusion(proche, normales)
+    autour = kit.ENTOURAGES.get(nom)
+    ombres = occlusion(proche, normales, kit.dessiner(autour, 0) if autour else None)
     yield proche, normales, creuser(proche, ombres)
     for n in (1, 2):
         F = kit.dessiner(nom, n)

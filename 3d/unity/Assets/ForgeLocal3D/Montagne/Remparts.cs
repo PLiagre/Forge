@@ -18,6 +18,8 @@ namespace Forge.Montagne
         public uint graine; public bool hourde; public string nom, ouvrage;
         public Batiment mur;                // ce qui en tient debout : le pan entier, ou ses deux moignons
         public bool Perce { get; internal set; }
+        public int Entames { get; internal set; } // les modules que des pierres ont entamés, du milieu vers les bords
+        public bool Entame(int k) { var (g, d) = Rompus(Remparts.BRECHE); return Entames > 0 && math.abs(k - (g + d) / 2f) <= Entames / 2f; }
         public readonly List<Batiment> eboulis = new List<Batiment>(); // ce que sa brèche a laissé à terre
 
         public float2 Sens => math.normalize(b - a); public float2 Dedans { get { float2 d = Sens; return new float2(-d.y, d.x); } }
@@ -67,12 +69,15 @@ namespace Forge.Montagne
             var pan = new PanDeMur { a = a, b = b, debut = debut, pas = pas, pieds = pieds, graine = graine, hourde = hourde, nom = nom, ouvrage = ouvrage }; pan.mur = Dresser(pan, Entier(pan), nom); return pan;
         }
 
-        MaisonComposee Entier(PanDeMur p) => Ouvrages.Courtine(ville.Kit, p.pieds.Length, p.graine, k => p.pieds[k] - p.pieds[0], p.hourde);
+        MaisonComposee Entier(PanDeMur p) => Ouvrages.Courtine(ville.Kit, p.pieds.Length, p.graine, k => p.pieds[k] - p.pieds[0], p.hourde, 0, p.Entame);
         // Ses modules, d'une altitude à l'autre, sur sa ligne.
         Batiment Dresser(PanDeMur p, MaisonComposee m, string nom)
         {
             float2 o = p.a + p.Sens * p.debut; var b = ville.Elever(m, new float4(-1, -1, 0, 0), new Vector3(o.x, p.pieds[0], o.y), CiteDeMontagne.Lacet(p.Sens), nom, true); b.objet.transform.localScale = new Vector3(p.pas / Ouvrages.COURTINE, 1, 1); b.ouvrage = p.ouvrage; return b;
         }
+
+        // Montre ce que des pierres en ont déjà fait : plus il lui en reste peu, plus de ses modules sont entamés. Vrai s'il a changé.
+        public bool Entamer(PanDeMur p, double reste) { int n = reste >= 1 ? 0 : (int)math.ceil((1 - reste) * 5); if (p.Perce || p.Entames == n) return false; p.Entames = n; ville.Retirer(p.mur); p.mur = Dresser(p, Entier(p), p.nom); return true; }
 
         // Ouvre une brèche au milieu du pan : ses deux moignons, et l'éboulis entre eux.
         public void Percer(PanDeMur p)
@@ -90,7 +95,7 @@ namespace Forge.Montagne
         static (int gauche, int n) Tombes(PanDeMur p) { var (g, d) = p.Rompus(BRECHE); return (g, d - g + 1); }
 
         // Relève le pan entier.
-        public void Relever(PanDeMur p) { if (!p.Perce) return; p.Perce = false; ville.Retirer(p.mur); foreach (var b in p.eboulis) ville.Retirer(b); p.eboulis.Clear(); p.mur = Dresser(p, Entier(p), p.nom); }
+        public void Relever(PanDeMur p) { if (!p.Perce) return; p.Perce = false; p.Entames = 0; ville.Retirer(p.mur); foreach (var b in p.eboulis) ville.Retirer(b); p.eboulis.Clear(); p.mur = Dresser(p, Entier(p), p.nom); }
 
         // Ce qu'un pan laisse en tombant : l'éboulis au milieu, des pierres alentour. Le même pan laisse toujours les mêmes.
         IEnumerable<(string piece, Vector3 ou, float lacet, float echelle)> Eboulis(PanDeMur p)

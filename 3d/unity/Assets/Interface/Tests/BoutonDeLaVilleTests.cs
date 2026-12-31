@@ -79,6 +79,18 @@ namespace Forge.Interface.Tests
             Assert.That(Bouton.gameObject.activeSelf, Is.True, "une coupure cache le bouton"); Assert.That(Bouton.interactable, Is.False, "une coupure laisse le bouton actif");
         }
 
+        // Une maison qui n'a plus un lieu à elle n'est plus de celles qu'on peut prendre : sa ville s'ouvre encore, avec ses plaies, et le bouton dit à qui elle est.
+        [Test] public void Une_capitale_perdue_s_ouvre_encore_et_dit_qui_la_tient()
+        {
+            Poser(partie, "Maison", Lecture<MaisonLue>.De(new MaisonLue("grande-12", "Savoie", new SiegeDeMaison(10433, 0, "Chambéry", null), new LieuTenu[0], new Dictionary<string, string>()))); Servir("grande-12", Zab, Valois);
+            Assert.That(cabinet.Ville.Refus, Is.Null); Assert.That(Bouton.interactable, Is.True); Assert.That(JugesDeLEcran.Montre(Bouton.transform, "Voir Chambéry"), Is.True, "le bouton ne dit pas où il mène"); Assert.That(cabinet.Ville.Phrase, Is.EqualTo("Entrer dans la ville\nChambéry est perdue.\nTouche V"));
+            Bouton.onClick.Invoke(); CollectionAssert.AreEqual(new[] { TerresAvecKit.Scenes["grande-12"] }, chargees); Assert.That(PassageALaCapitale.PrendreCelluleRemise(TerresAvecKit.Scenes["grande-12"]), Is.EqualTo(10433L), "la remise ne porte pas le siège servi");
+            // Qui la tient se lit sur la carte.
+            var toile = new GameObject("Toile de contrôle", typeof(RectTransform), typeof(Canvas)); try { var seul = new BoutonDeLaVille(toile.transform, () => partie, (s, c) => true, c => c == 10433 ? "Seigneur de Lyon" : null); seul.Afficher(); Assert.That(seul.Phrase, Is.EqualTo("Entrer dans la ville\nChambéry est perdue.\nTenue par : Seigneur de Lyon\nTouche V")); Assert.That(TexteDuMonde.Interdit(seul.Phrase, "grande-12"), Is.Null); } finally { Object.DestroyImmediate(toile); }
+            // Une ville que le jeu ne dessine pas ne s'ouvre pas.
+            Poser(partie, "Maison", Lecture<MaisonLue>.De(new MaisonLue("grande-3", "Valois", new SiegeDeMaison(10200, 0, "Paris", null), new LieuTenu[0], new Dictionary<string, string>()))); Servir("grande-3", Zab); Assert.That(Bouton.interactable, Is.False); Assert.That(cabinet.Ville.Refus, Is.EqualTo(BoutonDeLaVille.PERDUE));
+        }
+
         // Les deux capitales, courte et longue : le bouton prend la largeur de son libellé et ne recouvre ni les modes de la carte ni leur légende.
         [Test] public void Il_ne_recouvre_ni_les_modes_de_la_carte_ni_leur_legende()
         {

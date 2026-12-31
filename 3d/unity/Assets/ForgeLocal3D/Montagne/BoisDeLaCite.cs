@@ -74,13 +74,14 @@ namespace Forge.Montagne
                     }
                 }
             // Des arbres seuls dans les prés, des haies au bord des champs.
-            for (int k = 0; k < 2600; k++)
+            float bout = -Site.Coin.x - 40; int seuls = (int)math.round(2600 * math.square(bout / 960));
+            for (int k = 0; k < seuls; k++)
             {
-                float2 p = r.NextFloat2(-960, 960); float tache = noise.snoise(p * 0.009f) + 0.6f * noise.snoise(p * 0.037f + 5);
-                if (tache < 0.35f || Couvert(p.x, p.y) > 0.4f || !Sauvage(p, 2.5f) || math.distance(p, new float2(40, 10)) < 235) continue;
+                float2 p = r.NextFloat2(-bout, bout); float tache = noise.snoise(p * 0.009f) + 0.6f * noise.snoise(p * 0.037f + 5);
+                if (tache < 0.35f || Couvert(p.x, p.y) > 0.4f || !Sauvage(p, 2.5f) || math.distance(p, P(Cadrage.Milieu)) < Cadrage.Rayon) continue;
                 Mettre(p, Sol(p), tache > 0.8f ? r.NextFloat() < 0.5f ? Un(hetres) : Un(frenes) : Un(buissons), r.NextFloat(0.65f, 1.1f));
             }
-            foreach (var c in Site.Champs)
+            foreach (var c in Site.Champs.Where(c => c.Contour.Min(q => q.magnitude) >= Cadrage.SansHaie))
                 for (int i = 0; i < c.Contour.Length; i++)
                 {
                     float2 a = P(c.Contour[i]), b = P(c.Contour[(i + 1) % c.Contour.Length]), n = math.normalize(new float2(b.y - a.y, a.x - b.x)); if (noise.snoise((a + b) * 0.01f) < -0.15f) continue;
@@ -144,11 +145,11 @@ namespace Forge.Montagne
 
         // ---------- Les vues d'essai ----------
 
-        // Les vues qui jugent la cité, en hiver et en automne, à l'heure où ses rues sont pleines.
+        // Les vues qui jugent la cité, en hiver et en automne, à l'heure où ses rues sont pleines. Une ville en armes n'en a pas : l'assaut a les siennes.
         const float PLEINE_HEURE = 11;
         public IReadOnlyList<VueDEssai> Vues()
         {
-            if (!Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
+            if (EnArmes || !Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
             Vector3 S(float x, float haut, float z) => new Vector3(x, Sol(x, z) + haut, z); var vues = new List<VueDEssai>(); if (Rues != null && Rues.Peuple != null) Rues.Heure = PLEINE_HEURE;
             foreach (var (nom, s) in new[] { ("hiver", Saison.Hiver), ("automne", Saison.Automne) })
             {

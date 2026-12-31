@@ -12,7 +12,7 @@ namespace Forge.Interface
     // carte. Son camp est toujours à gauche.
     public sealed class FenetreDeBataille
     {
-        public const string NOM = "Bataille", MENER = "Mener la bataille", REPRENDRE = "Reprendre la bataille", CONFIER = "Confier à mon capitaine", SE_DEROBER = "Se dérober", FERMER = "Fermer le bilan", ASSAUT = "Un assaut se confie à votre capitaine."; public const float LARGEUR = 760;
+        public const string NOM = "Bataille", MENER = "Mener la bataille", REPRENDRE = "Reprendre la bataille", CONFIER = "Confier à mon capitaine", SE_DEROBER = "Se dérober", FERMER = "Fermer le bilan"; public const float LARGEUR = 760;
         const float MARGE = 14, PAGE = LARGEUR - 2 * MARGE, ENTRE = 8, HAUT_DU_GESTE = 44, ENTRE_GESTES = 12, GESTE = (PAGE - 2 * ENTRE_GESTES) / 3, ICONE = 26, DATE = 170; const double ATTENTE_S = 8;
         // Ce que fait un geste parti, tel que la fenêtre le dit à la place des boutons.
         const string PREND_PLACE = "Vos hommes prennent place…", LIVRE = "Votre capitaine livre bataille…", SE_RETIRE = "Vos hommes se retirent…";
@@ -81,10 +81,9 @@ namespace Forge.Interface
         Geste[] Gestes(EngagementLu b, CampEngage mien)
         {
             if (b.Etat == EngagementLu.FINIE) return new[] { new Geste(FERMER, "AlertesEtOrdres/coche", Fermer, new Bulle(FERMER, null, "Entrée")).Avec("Fermer") }; if (!b.Retient || mien == null) return new Geste[0];
-            // Un assaut se livre par le capitaine : le champ de bataille ne montre pas encore une place à prendre.
-            string sourd = service() == null ? CabinetDeCarte.SANS_MONDE : null, murs = sourd ?? (b.Assaut != null ? ASSAUT : null); var confier = new Geste(CONFIER, MotsDeLaGuerre.CAPITAINE, () => Confier(b, mien), "Il la livre jusqu'au bout.").Avec(CONFIER).Si(sourd);
-            if (b.Etat == EngagementLu.EN_COURS) return new[] { new Geste(REPRENDRE, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ, là où elle en est.", "Entrée").Avec(REPRENDRE).Si(murs).Grave(), confier };
-            bool assaut = b.Assaut != null && mien.Assaillant; return new[] { new Geste(MENER, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ.").Avec(MENER).Si(murs).Grave(), confier,
+            string sourd = service() == null ? CabinetDeCarte.SANS_MONDE : null; var confier = new Geste(CONFIER, MotsDeLaGuerre.CAPITAINE, () => Confier(b, mien), "Il la livre jusqu'au bout.").Avec(CONFIER).Si(sourd);
+            if (b.Etat == EngagementLu.EN_COURS) return new[] { new Geste(REPRENDRE, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ, là où elle en est.", "Entrée").Avec(REPRENDRE).Si(sourd).Grave(), confier };
+            bool assaut = b.Assaut != null && mien.Assaillant; return new[] { new Geste(MENER, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ.").Avec(MENER).Si(sourd).Grave(), confier,
                 new Geste(SE_DEROBER, "Bataille/replier", () => SeDerober(b), assaut ? "Vos hommes renoncent à l'assaut ; le siège continue." : "Vos hommes marchent vers un refuge et laissent une part de leurs vivres.").Avec(SE_DEROBER).Si(MotsDuPays.Raison(b.RefusDeSeDerober, e.Maison)) };
         }
 
@@ -120,7 +119,7 @@ namespace Forge.Interface
 
         CampMontre Montrer(EngagementLu b, CampEngage c)
         {
-            string pays = CarteDeLaGuerre.PaysDeLaMaison(e.Carte, c.Maison), nom = e.NomDe(c.Maison), entier = c.Chef == null ? "Sans chef" : lireLaMaison(c.Maison)?.Chef; var couleur = Couleur(pays); bool finie = b.Issue != null, gagne = finie && b.Issue.Vainqueur == c.Numero; string role = c.Assaillant ? "Assaillant" : "Défenseur";
+            string pays = e.PaysDuCamp(b, c), nom = e.NomDe(c.Maison), entier = c.Chef == null ? "Sans chef" : lireLaMaison(c.Maison)?.Chef; var couleur = Couleur(pays); bool finie = b.Issue != null, gagne = finie && b.Issue.Vainqueur == c.Numero; string role = c.Assaillant ? "Assaillant" : "Défenseur";
             var dite = new Bulle(nom, entier).Ligne(role).Ligne("Hommes", TexteDuMonde.Nombre(c.Hommes)); if (c.Chef != null) dite.Ligne("Compétence de guerre", MotsDuPays.Entier(c.Guerre)); if (!finie) dite.Ligne("Commande", c.Commande == CampDeBataille.JOUEUR ? "vous" : "un capitaine");
             // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
             return new CampMontre { Nom = nom, Chef = entier?.Split(',')[0] ?? "", Ecu = Blasons.De(e.Armes, pays, couleur), Livree = Blasons.Livree(e.Armes, pays, couleur), Signe = finie ? gagne ? "Bataille/victoire" : "Bataille/defaite" : c.Assaillant ? "AlertesEtOrdres/attaque" : b.Assaut != null ? MotsDeLaGuerre.GARNISON : "Cabinet/ecu", Dit = finie ? gagne ? "Vainqueur" : "Vaincu" : role, Ton = finie ? gagne ? Ton.Section : Ton.Sourd : Ton.Normal, Eteint = finie && !gagne, Bulle = dite };

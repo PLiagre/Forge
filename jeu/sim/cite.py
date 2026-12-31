@@ -761,7 +761,8 @@ def document_de_la_cite(monde, cell_id):
     atelier de 1400. `ruines` : celles qui ont brûlé, telles qu'elles étaient ; le dessin ne les montre plus. `puits` : les
     lots où l'on en a creusé un. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
     `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche. `avis` : le feu et la fièvre
-    qui viennent d'arriver (`sim.quartiers`). `degats` : les pans et les portes qu'un assaut a abîmés (`sim.siege`).
+    qui viennent d'arriver (`sim.quartiers`). `degats` : les pans et les portes qu'un assaut a abîmés ; `siege` : qui
+    campe devant ses murs, ou None (`sim.siege`).
     """
     from sim import quartiers, siege
     from sim.batiments import grain_du_grenier_kg
@@ -782,6 +783,7 @@ def document_de_la_cite(monde, cell_id):
         "ruines": [r.en_document() | {"etages": etages_de(ville.site.lots[r.lot], r.niveau),
                                       "il_y_a_jours": (monde.ticks_ecoules - r.tick) * _constantes.TICK_DURATION_DAYS} for r in ville.cite.ruines],
         "puits": list(ville.puits), "degats": siege.document_des_degats(monde, cell_id),
+        "siege": siege.document_de_l_assiegeant(monde, cell_id),
         **{o: ville.etapes[o] for o in OUVRAGES},
         "chantiers": [_chantier_servi(regles, ville.site, c) | {"grain_restant_kg": salaire * (c.journees - c.fourni)} for c in ville.cite.chantiers],
         "promis": [{"ouvrage": d.ouvrage, "lot": d.lot} for d in deposes if d.cell_id == cell_id],

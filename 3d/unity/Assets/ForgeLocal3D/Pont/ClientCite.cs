@@ -16,6 +16,7 @@ namespace Forge.Pont
         public List<MaisonDeLot> Maisons = new List<MaisonDeLot>();             // celles que le site ne dessine pas telles qu'elles sont : neuves, améliorées, ou tenues par un atelier
         public List<RuineLue> Ruines = new List<RuineLue>(); public List<int> Puits = new List<int>(); // les maisons brûlées qu'on n'a pas relevées, et les lots où l'on a creusé un puits : le site les dessine encore debout, ou nus
         public List<DegatLu> Degats = new List<DegatLu>();                      // les pans et les portes qu'un assaut a abîmés, tant qu'on ne les a pas réparés
+        public SiegeDeLaCite Siege;                                             // qui campe devant ses murs ; nul quand personne ne l'assiège
         public List<ChantierLu> Chantiers = new List<ChantierLu>();
         public List<(string ouvrage, int lot)> Promis = new List<(string, int)>(); // déposés, ils s'ouvrent au jour suivant
         public double GrenierKg, PromisKg, BoisSurPiedKg, CoupeM2, PierreEnPlaceKg;
@@ -28,6 +29,9 @@ namespace Forge.Pont
     // Un pan de mur ou une porte qu'un assaut a abîmé, `ClientCite.PAN` ou `PORTE`. `Reste` : ce qui en tient encore, 0 quand il est percé ou brisée. `Rang` : le
     // sien dans l'enceinte debout. (`X`, `Y`) : le milieu du pan ou celui de la porte ; `A`, `B` : les bouts du pan, nuls d'une porte ; `Nom` : celui de la porte.
     public sealed class DegatLu { public string Genre, Nom; public int Rang; public double X, Y, Reste; public (double x, double y)? A, B; public long Tick, IlYAJours; }
+    // L'assiégeant devant ses murs, et ce qu'il a bâti. `Camp` : le rang du pan devant lequel il campe ; `Cote` : celui devant lequel il se rangerait aujourd'hui
+    // pour l'assaut ; `Battu` : celui que battent ses machines, -1 quand elles n'en battent aucun. `Garnison` : les habitants qui tiendraient les murs contre lui.
+    public sealed class SiegeDeLaCite { public string Maison; public long Hommes, Garnison, Jours; public int Camp, Cote, Battu, Echelles, Beliers, Machines; }
     // Un feu ou une fièvre, `ClientQuartiers.FEU` ou `FIEVRE`. `Nom` : la rue où il a pris, ou le point d'eau d'où elle est partie. `Lots` : les
     // maisons brûlées, ou le lot du puits qu'on avait creusé. `Nombre` : ces maisons, ou les malades.
     public sealed class AvisLu { public string Sorte, Nom; public long Tick, IlYAJours, Nombre; public List<int> Lots; }
@@ -119,6 +123,7 @@ namespace Forge.Pont
             foreach (var (o, p) in Objets(r, "maisons")) c.Maisons.Add(new MaisonDeLot { Lot = (int)ServiceLocal.Entier(o, p + ".lot", 0), Usage = Texte(o, p + ".usage"), Niveau = (int)ServiceLocal.Entier(o, p + ".niveau", 1), Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0), Foyers = (int)ServiceLocal.Entier(o, p + ".foyers", 1) });
             foreach (var (o, p) in Objets(r, "ruines")) c.Ruines.Add(new RuineLue { Lot = (int)ServiceLocal.Entier(o, p + ".lot", 0), Usage = Texte(o, p + ".usage"), Niveau = (int)ServiceLocal.Entier(o, p + ".niveau", 1), Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0), Tick = ServiceLocal.Entier(o, p + ".tick", 0), IlYAJours = ServiceLocal.Entier(o, p + ".il_y_a_jours", 0) });
             foreach (var (o, p) in Objets(r, "degats")) c.Degats.Add(Degat(o, p));
+            if (!Nul(r, "siege")) c.Siege = Siege(Objet(r, "siege"), "siege");
             c.Puits = Lots(r, "puits"); foreach (var (o, p) in Objets(r, "chantiers")) c.Chantiers.Add(Chantier(o, p));
             foreach (var (o, p) in Objets(r, "promis")) c.Promis.Add((Texte(o, p + ".ouvrage"), LotOuRien(o, p + ".lot")));
             foreach (var (o, p) in Objets(r, "avis"))
@@ -129,6 +134,11 @@ namespace Forge.Pont
             Effets(r, c.Effets); return c;
         }
 
+        static SiegeDeLaCite Siege(Dictionary<string, object> o, string p) => new SiegeDeLaCite
+        {
+            Maison = Texte(o, p + ".maison"), Hommes = ServiceLocal.Entier(o, p + ".hommes", 0), Garnison = ServiceLocal.Entier(o, p + ".garnison", 0), Jours = ServiceLocal.Entier(o, p + ".jours", 0), Camp = (int)ServiceLocal.Entier(o, p + ".camp", 0), Cote = (int)ServiceLocal.Entier(o, p + ".cote", 0), Battu = LotOuRien(o, p + ".battu"),
+            Echelles = (int)ServiceLocal.Entier(o, p + ".echelles", 0), Beliers = (int)ServiceLocal.Entier(o, p + ".beliers", 0), Machines = (int)ServiceLocal.Entier(o, p + ".machines", 0),
+        };
         static DegatLu Degat(Dictionary<string, object> o, string p)
         {
             var d = new DegatLu { Genre = Texte(o, p + ".genre"), Rang = (int)ServiceLocal.Entier(o, p + ".rang", 0), X = Nombre(o, p + ".x_m"), Y = Nombre(o, p + ".y_m"), Reste = Part(o, p + ".reste"), Nom = TexteOuNul(o, p + ".nom"), Tick = ServiceLocal.Entier(o, p + ".tick", 0), IlYAJours = ServiceLocal.Entier(o, p + ".il_y_a_jours", 0) };

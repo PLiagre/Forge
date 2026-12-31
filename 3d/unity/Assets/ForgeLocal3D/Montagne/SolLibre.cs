@@ -16,15 +16,22 @@ namespace Forge.Montagne
         public const byte RIEN = 0, BORD = 1, PLEIN = 2, RUE = 3;
         readonly SiteLu site; readonly int2 coin, cote; readonly byte[] cases;
 
-        public SolLibre(SiteLu s)
+        // Celui de la ville et de ses abords.
+        public SolLibre(SiteLu s) : this(s, Etendue(s), false) { }
+        // Celui d'un bout de campagne, pour une armée : elle campe dans les champs et abat les bois.
+        public SolLibre(SiteLu s, float2 bas, float2 haut) : this(s, (bas, haut), true) { }
+        static (float2 bas, float2 haut) Etendue(SiteLu s)
         {
-            site = s; float2 bas = float.MaxValue, haut = float.MinValue; void Voir(float2 p) { bas = math.min(bas, p); haut = math.max(haut, p); }
+            float2 bas = float.MaxValue, haut = float.MinValue; void Voir(float2 p) { bas = math.min(bas, p); haut = math.max(haut, p); }
             foreach (var l in s.Lots) { Voir(P(l.A)); Voir(P(l.B)); }
-            foreach (var e in s.Enceintes) foreach (var c in e.Contour) Voir(P(c));
-            float2 bord = P(s.Coin), fin = bord + s.Pas * (s.Cote - 1); coin = (int2)math.floor(math.max(bas - MARGE, bord)); cote = (int2)math.ceil(math.min(haut + MARGE, fin)) - coin; cases = new byte[cote.x * cote.y];
+            foreach (var e in s.Enceintes) foreach (var c in e.Contour) Voir(P(c)); return (bas - MARGE, haut + MARGE);
+        }
+        SolLibre(SiteLu s, (float2 bas, float2 haut) zone, bool campagne)
+        {
+            site = s; float2 bord = P(s.Coin), fin = bord + s.Pas * (s.Cote - 1); coin = (int2)math.floor(math.max(zone.bas, bord)); cote = math.max(1, (int2)math.ceil(math.min(zone.haut, fin)) - coin); cases = new byte[cote.x * cote.y];
 
             foreach (var l in s.Lots) { Cadre(P(l.A), P(l.Vers), -1, l.Largeur + 1, -1.5f, l.Fond + 1); Cadre(P(l.A), P(l.Vers), -0.3f, l.Largeur + 0.3f, 0, l.Fond + 0.3f, PLEIN); }
-            if (s.Cour != null) Contour(s.Cour, 2, PLEIN); foreach (var c in s.Champs) Contour(c.Contour, 1, PLEIN);
+            if (s.Cour != null) Contour(s.Cour, 2, PLEIN); if (!campagne) foreach (var c in s.Champs) Contour(c.Contour, 1, PLEIN);
             // Un mur prend son épaisseur du côté de la ville, et le couloir de ses défenseurs. Celui qui reste à bâtir garde la place de ses échafaudages.
             for (int k = 0; k < s.Enceintes.Count; k++)
             {
@@ -51,11 +58,11 @@ namespace Forge.Montagne
                     float2 a = P(t.Contour[i]), b = P(t.Contour[(i + 1) % t.Contour.Length]), d = math.normalize(b - a), dedans = new float2(-d.y, d.x); float2 m = t.Contour.Select(P).Aggregate((u, v) => u + v) / t.Contour.Length; bool gauche = math.dot(m - a, dedans) > 0;
                     Cadre(gauche ? a : b, gauche ? d : -d, -9, math.distance(a, b) + 9, -9.5f, 2.4f); Bande(a, b, 1.2f, PLEIN);
                 }
-            { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 x = new float2(co, -si), z = new float2(si, co); Cadre(P(c.Milieu) - x * c.Largeur / 2 - z * c.Profondeur / 2, x, -5, c.Largeur + 5, -5, c.Profondeur + 5, PLEIN); }
+            if (s.Carriere != null) { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 x = new float2(co, -si), z = new float2(si, co); Cadre(P(c.Milieu) - x * c.Largeur / 2 - z * c.Profondeur / 2, x, -5, c.Largeur + 5, -5, c.Profondeur + 5, PLEIN); }
             for (int j = 0; j < cote.y; j++) for (int i = 0; i < cote.x; i++)
                 {
                     int k = j * cote.x + i; if (cases[k] == PLEIN) continue; float2 p = coin + new float2(i, j) + 0.5f; float pente = Pente(p);
-                    if (pente > A_PIC) cases[k] = PLEIN; else if (pente > RAIDE || Bois(p) > 0.2f) cases[k] = BORD;
+                    if (pente > A_PIC) cases[k] = PLEIN; else if (pente > RAIDE || !campagne && Bois(p) > 0.2f) cases[k] = BORD;
                 }
             for (int i = 0; i + 1 < s.Eau.Length; i++) { Bande(P(s.Eau[i]), P(s.Eau[i + 1]), s.LargeurDeLEau / 2 + RIVE); Bande(P(s.Eau[i]), P(s.Eau[i + 1]), s.LargeurDeLEau / 2 + 1, PLEIN); }
             // Une rue passe un mur par sa porte et la rivière par son pont : elle l'emporte sur tout.

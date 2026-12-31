@@ -25,6 +25,7 @@ REGLE_CAMPAGNE = 'campagne_contre_l_ennemi'
 REGLE_GUERRE_NEUVE = 'guerre_pour_une_raison'
 REGLE_SECOURS_D_UNE_PLACE = 'secours_d_une_place'
 REGLE_ASSAUT = 'assaut_d_une_place'
+REGLE_DU_CAMP_LEVE = 'assaut_repousse'
 
 
 def _cle_du_grenier(maison):
@@ -956,13 +957,15 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
     1. la place qu'elle a prise : elle rentre (`place_prise`) ;
     2. sans vivres et endettée : elle rentre (`armee_affamee`) ;
     3. vaincue ou dérobée à son dernier engagement : elle rentre (`armee_battue`) ;
-    4. une place de son pays assiégée qu'elle peut secourir : elle y marche (`secours_d_une_place`), si elle
+    4. repoussée d'une place dont la garnison dépasse ceux qui restent devant : elle lève le camp et rentre
+       (`assaut_repousse`) ;
+    5. une place de son pays assiégée qu'elle peut secourir : elle y marche (`secours_d_une_place`), si elle
        n'y va ou n'y est pas déjà ; une armée qui assiège ne lâche son siège que pour sa capitale ;
-    5. devant une place que son capitaine juge pouvoir enlever, ses échelles et ses béliers prêts : elle donne
+    6. devant une place que son capitaine juge pouvoir enlever, ses échelles et ses béliers prêts : elle donne
        l'assaut (`assaut_d_une_place`), une seule fois par place ;
-    6. devant une place, ou en marche par une route libre, tant qu'une guerre l'engage : elle continue ;
-    7. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
-    8. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
+    7. devant une place, ou en marche par une route libre, tant qu'une guerre l'engage : elle continue ;
+    8. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
+    9. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
        (`marche_vers_la_place`), ou rentre s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre
        finie comprise.
     """
@@ -984,6 +987,10 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
             continue
         if rencontres.battue(monde, armee.identifiant):
             propositions.append(_proposition(maison, renvoi, {'regle': 'armee_battue', **base}))
+            continue
+        if siege.camp_a_lever(monde, armee):
+            propositions.append(_proposition(maison, renvoi, {'regle': REGLE_DU_CAMP_LEVE, **base, 'place': armee.siege,
+                                                              'garnison': siege.garnison(monde, armee.siege)}))
             continue
         forces = {}
 

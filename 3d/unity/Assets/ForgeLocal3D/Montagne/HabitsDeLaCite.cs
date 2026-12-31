@@ -39,6 +39,21 @@ namespace Forge.Montagne
             p.boue = math.saturate(m.boue + (f.metier == PAYSANS ? 0.12f : 0) + r.NextFloat(-0.2f, 0.25f));
         }
 
+        // Qui campe devant une ville est vêtu pour la route : de laine brute et de teintes passées. Un homme sur trois porte la couleur de son seigneur sur le dos, d'autres sur la tête.
+        internal static FouleDeMontagne.Passant VetirAuCamp(int corps, Color couleur, uint graine)
+        {
+            var r = new Random(graine | 1); var m = MISES["paysans"]; bool elle = corps == FEMME, siens = !elle && r.NextFloat() < 0.38f, coiffe = !elle && !siens && r.NextFloat() < 0.3f; Color.RGBToHSV(couleur, out float t, out float s, out float v); Color drap = Color.HSVToRGB(t, math.saturate(s * r.NextFloat(0.72f, 0.95f)), math.min(v, 0.72f) * r.NextFloat(0.8f, 1.05f));
+            Color robe = siens ? drap : Etoffe(m, ref r), chaperon = coiffe ? drap : elle || r.NextFloat() < 0.35f ? Un(LINGES, ref r) : Etoffe(m, ref r), chausses = elle ? Etoffe(m, ref r) : Un(CHAUSSES, ref r);
+            return new FouleDeMontagne.Passant { chaperon = FouleDeMontagne.Teinte(chaperon, r.NextFloat(0.3f, 0.85f)), robe = FouleDeMontagne.Teinte(robe, r.NextFloat(0, 0.35f)), chausses = FouleDeMontagne.Teinte(chausses, r.NextFloat()), cheveux = FouleDeMontagne.Teinte(Un(CHEVEUX, ref r), 1, FouleDeMontagne.CHEVEUX_DU_CORPS) };
+        }
+
+        // Qui veille aux murs a un corps de soldat : la première teinte y va à la casaque, la deuxième au drap de dessous, et le fer garde la sienne. Un sur deux porte la livrée de son seigneur.
+        internal static FouleDeMontagne.Passant VetirAuxMurs(Color couleur, uint graine)
+        {
+            var r = new Random(graine * 3 | 1); var m = MISES["paysans"]; Color.RGBToHSV(couleur, out float t, out float s, out float v); Color Livree(ref Random q) => Color.HSVToRGB(t, math.saturate(s * q.NextFloat(0.74f, 0.96f)), math.min(v, 0.74f) * q.NextFloat(0.82f, 1.06f)); bool siens = r.NextFloat() < 0.55f;
+            return new FouleDeMontagne.Passant { chaperon = FouleDeMontagne.Teinte(siens ? Livree(ref r) : Etoffe(m, ref r), r.NextFloat(0.2f, 0.7f)), robe = FouleDeMontagne.Teinte(siens || r.NextFloat() < 0.4f ? Etoffe(m, ref r) : Livree(ref r)), chausses = FouleDeMontagne.Teinte(Un(CHAUSSES, ref r), r.NextFloat()), cheveux = Vector4.one };
+        }
+
         // Un farceur ne porte rien que de voyant, et aucun n'est vêtu comme l'autre.
         static readonly (int robe, int chaperon, int chausses)[] COSTUMES = { (0xa88c3c, 0x7d3630, 0x385445), (0x86322c, 0xb8984a, 0x375470), (0x375470, 0xd8d0be, 0x86322c) };
         static void Costumer(Personne p, int rang) { var (robe, chaperon, chausses) = COSTUMES[rang % COSTUMES.Length]; p.corps = HOMME; p.robe = C(robe); p.chaperon = C(chaperon); p.chausses = C(chausses); p.boue = 0.1f; }

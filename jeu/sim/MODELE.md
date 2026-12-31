@@ -4315,7 +4315,10 @@ plus un geste, la première règle qui tient : elle rentre si elle a pris une
 place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
 si elle a été vaincue ou s'est dérobée à son dernier engagement
 (`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
-relève pas tant que la même armée, plus forte, barre la route. Elle marche au
+relève pas tant que la même armée, plus forte, barre la route. Repoussée d'une
+place, elle lève le camp (`assaut_repousse`) quand ceux qui restent devant, toutes
+armées comptées, sont moins de `[avis] hommes_pour_rester` pour un défenseur ; plus
+nombreux, ils continuent d'affamer la ville. Elle marche au
 secours d'une place (`secours_d_une_place`) ; elle donne l'assaut à la place qu'elle
 assiège (`assaut_d_une_place`), une armée par place, quand ses échelles et ses béliers sont
 prêts et que son capitaine compte au moins `[avis] rapport_de_l_ia` fois ce qui donnerait une
@@ -5700,7 +5703,8 @@ de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de ch
 arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
 `prevue`), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets, `puits` creusés et `ruines` (l'usage, les étages
-qu'elles avaient, depuis combien de jours), `degats` (chaque pan et chaque porte qu'un assaut a abîmés, ce qui en tient encore), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
+qu'elles avaient, depuis combien de jours), `degats` (chaque pan et chaque porte qu'un assaut a abîmés, ce qui en tient encore), `siege` (qui campe devant ses murs, ou
+`null`, « Le siège »), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
 `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
 lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
@@ -6520,7 +6524,8 @@ maître (`lever_la_garnison`) ; l'assaut fini, les vivants rentrent chez eux. L'
 hommes, puis un bélier pour `hommes_par_belier` (un au moins), puis une machine pour `hommes_par_machine` (une au
 moins, `machines_au_plus` au plus). Chaque ouvrage demande son bois et ses journées (`[ouvrages]`) ; le bois d'une
 ville dessinée sort de sa futaie, et s'y arrête. Une machine tire `tirs_par_jour` fois par jour sur le pan devant
-lequel l'assaut se rangerait ; percé, elle passe au voisin, jusqu'à `breches_au_plus` brèches.
+lequel l'assaut se rangerait ; percé, elle passe au voisin, jusqu'à `breches_au_plus` brèches. Le jour d'un assaut,
+tous y sont et les machines y tirent : la place ne change que par lui, même quand il attend encore le joueur.
 
 | ouvrage | bois | journées |
 |---|---|---|
@@ -6570,6 +6575,13 @@ grenier de son maître. Une place assiégée attend.
 engagement porte `assaut` (`muree, echelles, beliers, machines, breches`, puis `dommages` : `pans, portes, brulees,
 sac_kg`). Dans `/guerres/ordres`, chaque armée porte `assaut: {refus, avis}`, `avis` valant `null` hors d'un siège ou
 `{cle, mot, rapport, hommes, garnison, pret}`.
+
+**Ce que `/cite` en sert** : `siege`, `null` quand personne n'assiège la ville, sinon `{maison, hommes, garnison, jours,
+camp, cote, battu, echelles, beliers, machines}` : la maison de l'assiégeant, ses hommes sous les murs, ceux qui les
+tiendraient contre lui (la `garnison` de `/guerres`), depuis combien de jours, le pan devant lequel il campe (celui que
+des murs entiers lui font choisir : il n'en change pas), celui devant lequel il se rangerait aujourd'hui pour l'assaut,
+celui que battent ses machines (`null` sans machine, ou le jour où il vient de tomber), et ce qu'il a bâti. L'écran y
+dresse le camp et poste des guetteurs aux murs ; le camp de l'assaut est au même endroit.
 
 ### La paix
 
@@ -7141,7 +7153,8 @@ qui porte une `place` en fait un assaut ; sans place, pas un pas ne diffère.
 
 Une ville dessinée donne son contour, ses portes, ses rues, ses maisons et son relief. Les autres prennent un tracé
 simple, le même à chaque fois : 450 habitants par hectare, un sommet tous les 90 m, de deux à cinq portes, une rue de
-la place à chacune, une ou deux rues en anneau, et des maisons qui les bordent.
+la place à chacune, une ou deux rues en anneau, et des maisons qui les bordent sans mordre dessus ; deux voisines n'ont
+en commun qu'un mur. Ces maisons ne servent qu'à l'écran.
 
 Le champ est la ville et 450 m de campagne autour. Le relief, les bois et l'eau d'une ville sans site sont ceux de
 son lieu (« Le champ »), tenus hors des murs.
@@ -7190,9 +7203,9 @@ Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader
 | champ | contenu |
 |---|---|
 | `champ.place` | `nom` (nul d'une ville que rien ne dessine)`, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
-| `assaut` | ce que l'assiégeant avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat), et `coeur_a_tenir_s` |
+| `assaut` | `camp`, le pan devant lequel l'assiégeant campe ; `cote`, celui devant lequel il s'est rangé ; ce qu'il avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat) ; `machine_tire_tous_les_pas` : leurs pierres tombent toutes au même pas, un multiple de celui-là ; et `coeur_a_tenir_s` |
 | `troupes[].origine` | l'arme dont viennent ses hommes : un cavalier met pied à terre |
-| `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
+| `deroulement[].place` | `degats` (au millième ; 0 veut dire tombé : ce qui tient encore n'est jamais arrondi jusque-là), `ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
 | `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |
 | `faits` | en plus, `escalade, porte_brisee, breche, porte_ouverte, feu` |
 

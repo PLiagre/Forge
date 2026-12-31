@@ -39,14 +39,14 @@ namespace Forge.Bataille
 
         // ---------- Les échelles ----------
 
-        // Une troupe qui a l'ordre d'escalader marche au mur avec ses échelles, une tous les quatre mètres de son front ; elle les lâche si elle fuit ou si elle entre par ailleurs.
+        // Une troupe qui a l'ordre d'escalader marche au mur avec ses échelles, une tous les quatre mètres de son front ; elle les lâche si elle fuit, ou si on l'envoie ailleurs.
         void Porter(double temps, float duree)
         {
             int reste = scene.Film.Pas(scene.Film.Intervalle).Place?.Echelles ?? 0;
             for (int i = 0; i < portees.Length; i++)
             {
-                var v = scene.Vues[i]; var miennes = portees[i]; bool marche = v.hommes > 0 && v.lieu == LieuDeTroupe.Dehors && v.attitude != Attitude.Deroute && v.attitude != Attitude.Partie && v.attitude != Attitude.Retiree;
-                if (marche && v.echelles == 0 && miennes.Count == 0 && assaut.OrdreDe(i, scene.Film.Intervalle)?.Ordre == OrdreDeTroupe.ESCALADER) for (int l = 0, n = math.min(reste, (int)math.ceil(v.front / ENTRE_PORTEURS)); l < n; l++) { var e = Neuve(); (e.ou, e.tour) = AuBras(i, l, n); miennes.Add(e); }
+                var v = scene.Vues[i]; var miennes = portees[i]; bool marche = assaut.AuxEchelles(i, v);
+                if (marche && v.echelles == 0 && miennes.Count == 0) for (int l = 0, n = math.min(reste, (int)math.ceil(v.front / ENTRE_PORTEURS)); l < n; l++) { var e = Neuve(); (e.ou, e.tour) = AuBras(i, l, n); miennes.Add(e); }
                 if (miennes.Count == 0) continue; reste -= miennes.Count; if (!marche) { foreach (var e in miennes) { e.tombe = temps; aTerre.Add(e); } miennes.Clear(); continue; }
                 float suit = duree <= 0 ? 1 : 1 - math.exp(-duree * 4); for (int l = 0; l < miennes.Count; l++) { var e = miennes[l]; var (ou, tour) = AuBras(i, l, miennes.Count); e.ou = math.lerp(e.ou, ou, suit); e.tour = math.slerp(e.tour, tour, suit); e.objet.SetPositionAndRotation(e.ou, e.tour); }
             }

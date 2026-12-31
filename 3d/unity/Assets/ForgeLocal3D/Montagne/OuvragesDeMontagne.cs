@@ -44,9 +44,9 @@ namespace Forge.Montagne
         // Un pan de courtine droit, de `modules` fois trois mètres. `pas(k)` donne la hauteur du module k : la courtine descend une
         // pente par ressauts, comme on la bâtissait.
         // `premier` : le rang de son premier module, quand elle n'est qu'un bout d'une plus longue.
-        public static MaisonComposee Courtine(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee = false, int premier = 0)
+        public static MaisonComposee Courtine(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee = false, int premier = 0, Func<int, bool> entame = null)
         {
-            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) p.Poser(Module(premier + k, hourdee), new float3(k * COURTINE, pas(k), 0));
+            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) p.Poser(entame != null && entame(premier + k) ? "courtine_abimee_" + (premier + k & 1) : Module(premier + k, hourdee), new float3(k * COURTINE, pas(k), 0));
             return p.Finir(new float4(0, 0, modules * COURTINE, EPAISSEUR), CHEMIN, CHEMIN + 2);
         }
         static string Module(int k, bool hourdee) => "courtine_" + (hourdee ? "hourd" : k % 4 == 2 ? "contrefort" : k % 3 == 1 ? "archere" : "plein");

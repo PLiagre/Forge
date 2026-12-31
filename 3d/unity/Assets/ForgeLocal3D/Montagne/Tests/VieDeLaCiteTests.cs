@@ -106,6 +106,14 @@ namespace Forge.Montagne.Tests
             Assert.Greater(pendus.Count(d => d.piece == "guirlande"), 5); Assert.Greater(pendus.Count(d => d.piece == "linge_de_rue"), 15);
         }
 
+        // La croix de Savoie pend dehors et dedans, au-dessus de chaque porte, et flotte au donjon, tant que la ville est à elle. Prise, elle n'en montre plus une seule, et rien d'autre ne bouge.
+        [Test]
+        public void Une_ville_prise_ne_porte_plus_la_croix_de_Savoie()
+        {
+            bool Croix(Detail d) => d.piece == "etendard" || d.piece == "drapeau"; string Dire(Detail d) => d.piece + d.ou + d.cap; Assert.GreaterOrEqual(objets.Count(d => d.piece == "etendard"), 2 * site.Enceintes[0].Portes.Count); Assert.IsTrue(objets.Any(d => d.piece == "drapeau"));
+            var prise = CiteDeMontagneTests.Ranger(kit, croix: false).Details; Assert.IsFalse(prise.Any(Croix)); CollectionAssert.AreEqual(objets.Where(d => !Croix(d)).Select(Dire), prise.Select(Dire));
+        }
+
         // Ce qui attend devant une porte est de la maison : le cheval sellé chez le noble, les oies chez le paysan, le porc chez le tanneur ou le pauvre.
         [Test]
         public void Chaque_porte_a_ce_qui_va_a_son_rang()

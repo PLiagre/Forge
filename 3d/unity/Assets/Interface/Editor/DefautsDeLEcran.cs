@@ -13,11 +13,16 @@ namespace Forge.Interface.Editor
     {
         public static IEnumerable<Text> Textes(Transform racine) => racine.GetComponentsInChildren<Text>(false).Where(t => t.enabled && t.text.Length > 0);
 
+        // Un texte tel qu'il se dessine, mesuré à neuf : la mesure qu'il garde peut dater d'une autre échelle de sa toile, et se tromper avec sa boîte.
+        static readonly TextGenerator mesure = new TextGenerator();
+        static float Large(Text t) { mesure.Invalidate(); return mesure.GetPreferredWidth(t.text, t.GetGenerationSettings(Vector2.zero)) / t.pixelsPerUnit; }
+        static float Haut(Text t) { mesure.Invalidate(); return mesure.GetPreferredHeight(t.text, t.GetGenerationSettings(new Vector2(t.GetPixelAdjustedRect().width, 0))) / t.pixelsPerUnit; }
+
         // Les textes montrés qui dépassent leur boîte : d'une ligne, plus larges qu'elle ; à la ligne, plus hauts. Une boîte sans largeur n'en a pas encore reçu.
         public static string[] Debordent(Transform racine) => Textes(racine).Where(t =>
         {
             var boite = t.rectTransform.rect; if (boite.width <= 0) return false;
-            return t.horizontalOverflow == HorizontalWrapMode.Wrap ? boite.height > 0 && t.preferredHeight > boite.height + 2 : t.preferredWidth > boite.width + 1.5f;
+            return t.horizontalOverflow == HorizontalWrapMode.Wrap ? boite.height > 0 && Haut(t) > boite.height + 2 : Large(t) > boite.width + 1.5f;
         }).Select(t => t.transform.parent.name + "/" + t.name + " : " + t.text).ToArray();
 
         // Les textes montrés que leur boîte coupe d'un « … », et parmi eux les libellés de commandes, qui doivent se lire entiers.

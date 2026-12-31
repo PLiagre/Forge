@@ -22,13 +22,13 @@ namespace Forge.Bataille
     }
 
     // Au-dessus de chaque troupe, son fanion : la couleur de son camp, son arme, les hommes qui y tiennent encore, son courage. On la prend, ou on l'attaque, en cliquant dessus. De près, dans les
-    // rangs, il s'efface ; deux fanions ne se couvrent pas, l'un monte au-dessus de l'autre.
+    // rangs, il s'efface ; deux fanions ne se couvrent pas, l'un monte au-dessus de l'autre, et aucun ne couvre le signe d'un mur ou d'une porte.
     public sealed class FanionsDeBataille
     {
         const float LARGEUR = 66, HAUTEUR = 26, BANDE = 5, DEDANS = 9, DEHORS = 30, LEVE = 0.35f, ESPACE = 2, SOUPLESSE = 9;
         sealed class Fanion { public RectTransform cadre; public CanvasGroup voile; public Image fond; public RawImage arme; public Text nombre; public JaugeDeBataille courage; public int hommes = -1, plaque = -1; public float ecart; public bool la, deroute; public Vector2 place; }
 
-        readonly RectTransform toile; readonly Fanion[] fanions; readonly ArmeesDeBataille armees; readonly MainDeBataille main;
+        readonly RectTransform toile; readonly Fanion[] fanions; readonly ArmeesDeBataille armees; readonly MainDeBataille main; readonly List<Rect> pris = new List<Rect>();
 
         public FanionsDeBataille(Transform parent, ArmeesDeBataille armees, MainDeBataille main, IReadOnlyList<Color> couleurs)
         {
@@ -42,8 +42,14 @@ namespace Forge.Bataille
             f.courage = new JaugeDeBataille(f.cadre, "Courage", BANDE + 4, HAUTEUR - 6, LARGEUR - BANDE - 7, 4, bord: 0.5f); var p = f.cadre.gameObject.AddComponent<PieceDeTroupe>(); p.troupe = t.Identifiant; p.main = main; f.cadre.gameObject.SetActive(false); return f;
         }
 
-        // Après la caméra : chacun se pose au-dessus de son enseigne. `echelle` : les pixels d'un point de la toile.
-        public void Suivre(Camera camera, float echelle, float duree)
+        // De combien un fanion dont le pied serait là doit monter pour ne rien couvrir de ce qui est pris.
+        public static float Monter(Vector2 pied, List<Rect> pris)
+        {
+            float monte = 0; for (int essai = 0; essai <= pris.Count; essai++) { bool libre = true; for (int k = 0; k < pris.Count; k++) { var r = pris[k]; float bas = pied.y + monte; if (pied.x + LARGEUR / 2 + ESPACE <= r.xMin || pied.x - LARGEUR / 2 - ESPACE >= r.xMax || bas >= r.yMax + ESPACE || bas <= r.yMin - HAUTEUR - ESPACE) continue; monte = r.yMax + ESPACE - pied.y; libre = false; } if (libre) break; } return monte;
+        }
+
+        // Après la caméra : chacun se pose au-dessus de son enseigne. `echelle` : les pixels d'un point de la toile. `signes` : ce qu'aucun ne doit couvrir, en points de la toile.
+        public void Suivre(Camera camera, float echelle, float duree, List<Rect> signes = null)
         {
             var oeil = camera.transform.position; float suite = 1 - Mathf.Exp(-SOUPLESSE * duree);
             for (int i = 0; i < fanions.Length; i++)
@@ -51,12 +57,8 @@ namespace Forge.Bataille
                 var f = fanions[i]; var haut = armees.Enseignes.Haut(i) + Vector3.up * LEVE; var ecran = camera.WorldToScreenPoint(haut); float loin = Vector3.Distance(oeil, haut), clair = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DEDANS, DEHORS, loin)); bool la = main.Presente(i) && ecran.z > 0 && clair > 0.02f && ecran.x > -60 && ecran.y > -40 && ecran.x < camera.pixelWidth + 60 && ecran.y < camera.pixelHeight + 40;
                 if (la != f.la) { f.la = la; f.cadre.gameObject.SetActive(la); f.ecart = 0; } if (!la) continue; f.place = new Vector2(ecran.x, ecran.y) / echelle; f.voile.alpha = clair; Ecrire(f, i);
             }
-            // Le plus proche garde sa place ; un autre qui le couvrirait passe au-dessus.
-            var montres = fanions.Where(f => f.la).ToArray(); for (int i = 0; i < montres.Length; i++)
-            {
-                var f = montres[i]; float voulu = 0; for (int essai = 0; essai <= i; essai++) { bool libre = true; for (int j = 0; j < i; j++) { var g = montres[j]; if (Mathf.Abs(g.place.x - f.place.x) >= LARGEUR + ESPACE) continue; float bas = g.cadre.anchoredPosition.y, mien = f.place.y + voulu; if (mien < bas + HAUTEUR + ESPACE && mien > bas - HAUTEUR - ESPACE) { voulu = bas + HAUTEUR + ESPACE - f.place.y; libre = false; } } if (libre) break; }
-                f.ecart = Mathf.Lerp(f.ecart, voulu, suite); f.cadre.anchoredPosition = new Vector2(Mathf.Round(f.place.x), Mathf.Round(f.place.y + f.ecart));
-            }
+            // Le premier garde sa place ; un autre qui le couvrirait passe au-dessus.
+            pris.Clear(); if (signes != null) pris.AddRange(signes); foreach (var f in fanions) if (f.la) { f.ecart = Mathf.Lerp(f.ecart, Monter(f.place, pris), suite); var ou = f.cadre.anchoredPosition = new Vector2(Mathf.Round(f.place.x), Mathf.Round(f.place.y + f.ecart)); pris.Add(new Rect(ou.x - LARGEUR / 2, ou.y, LARGEUR, HAUTEUR)); }
         }
 
         void Ecrire(Fanion f, int i)

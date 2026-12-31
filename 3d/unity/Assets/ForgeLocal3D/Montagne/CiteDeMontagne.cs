@@ -17,8 +17,7 @@ namespace Forge.Montagne
     [RequireComponent(typeof(VilleDeMontagne)), DefaultExecutionOrder(-10)]
     public sealed partial class CiteDeMontagne : MonoBehaviour, IVuesDEssai
     {
-        public const string SCENE = "Forge_Montagne_Ville";
-        const float COTE_DU_CIEL = 980; static readonly Vector2 COIN_DU_CIEL = new Vector2(-330, -330); // ce que couvre la carte du ciel : le bourg, le château, le village
+        public const string SCENE = "Forge_Montagne_Ville", SAVOIE = "grande-12"; // la maison dont la croix pend aux portes des villes qu'elle tient
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
 
         [NonSerialized] public int port = PortDuService.Valeur;
@@ -29,6 +28,7 @@ namespace Forge.Montagne
         public CiteLue Etat { get; private set; }       // la cité telle que le monde la dit ; le décor la rejoint
         public string Absence { get; private set; }     // pourquoi la cité ne s'est pas dressée, ou ne suit plus le monde ; null tant que tout va bien
         public bool Batie { get; private set; }
+        public Cadrage Cadrage { get; private set; } = new Cadrage();
         public bool EnArmes { get; private set; }       // une bataille s'y livre : personne dans ses rues, et rien n'y change que ce que la bataille en dit
         public int EtapeDeLaForteresse { get; private set; }
         public int EtapeDeLEnceinte { get; private set; }
@@ -53,9 +53,15 @@ namespace Forge.Montagne
         // La cité de cette cellule, dressée dans une ville encore vide pour qu'une bataille s'y livre.
         public static CiteDeMontagne PourUnAssaut(VilleDeMontagne ville, int port, long cellule) { var c = ville.gameObject.AddComponent<CiteDeMontagne>(); c.port = port; c.cellule = cellule; c.EnArmes = true; return c; }
 
+        // De même, d'une ville que le monde ne dessine pas : son site, son plan et son état ont été composés pour cette bataille, et `cadrage` dit d'où on la voit.
+        public static CiteDeMontagne PourUnAssaut(VilleDeMontagne ville, SiteLu site, PlanLu plan, CiteLue cite, Cadrage cadrage)
+        {
+            var c = ville.gameObject.AddComponent<CiteDeMontagne>(); c.cellule = site.CellId; c.EnArmes = true; c.Cadrage = cadrage; c.lecture = Task.FromResult((Lecture<SiteLu>.De(site), LecturePlan.De(plan), Lecture<CiteLue>.De(cite))); return c;
+        }
+
         void Start()
         {
-            ville = GetComponent<VilleDeMontagne>(); ville.Preparer(); ville.Ambiance.AltitudeDuSol = 275; ville.Ambiance.Appliquer(Saison.Hiver); if (EnArmes) { Lire(); return; }
+            ville = GetComponent<VilleDeMontagne>(); ville.Preparer(); ville.Ambiance.AltitudeDuSol = Cadrage.Altitude; ville.Ambiance.Appliquer(Saison.Hiver); if (EnArmes) { if (lecture == null) Lire(); return; }
             long? remise = PassageALaCapitale.PrendreCelluleRemise(gameObject.scene.name); if (remise != null) cellule = remise.Value;
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), PanneauLieu.ARGUMENT_CELLULE) >= 0) { cellule = PanneauLieu.LireCellule(Environment.GetCommandLineArgs(), cellule, out string erreur); if (erreur != null) { Manquer(erreur); return; } }
             if (!SaisonDeLaCite.Suspendues) { saison = gameObject.AddComponent<SaisonDeLaCite>(); saison.Suivre(port, ville.Ambiance); }
@@ -89,7 +95,8 @@ namespace Forge.Montagne
                 yield return pas;
             }
         }
-        void OnDestroy() => EteindreTout();
+        ReglagesDeMontagne horizon; // la copie des réglages qui montre un autre horizon
+        void OnDestroy() { EteindreTout(); if (horizon != null) Destroy(horizon); }
         void Manquer(string cause) { Absence = cause; Debug.LogError("CITÉ : " + cause, this); }
 
         public static uint Graine(int rang, uint sel = 1) => math.max(1u, math.hash(new uint2((uint)rang + 1, sel)));
@@ -116,9 +123,9 @@ namespace Forge.Montagne
             }
             foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages); foreach (var r in Etat.Ruines) debout.Remove(r.Lot);
             remparts = new Remparts(ville, Sol); enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
-            scenes = new ScenesDeLaCite(Site, l => premiers.Contains(l.Rang)); Enfricher(); releve = ReliefDuSite.Faire(Site, batis, Travailles(), scenes.Sentiers); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
-            lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
-            Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
+            scenes = new ScenesDeLaCite(Site, l => premiers.Contains(l.Rang), Cadrage); Enfricher(); releve = ReliefDuSite.Faire(Site, batis, Travailles(), scenes.Sentiers); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
+            if (Cadrage.Horizon != null) { horizon = Instantiate(ville.reglages); horizon.lointain = Cadrage.Horizon; } lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(horizon != null ? horizon : ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
+            if (Site.Eau.Length > 1) Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
             var montre = System.Diagnostics.Stopwatch.StartNew(); falaises = Enfant("Falaises").AddComponent<Falaises>(); falaises.Sculpter(ville.reglages, releve);
             Debug.Log("MONTAGNE : " + falaises.Tuiles + " tuiles de falaise, " + falaises.Triangles + " triangles, " + falaises.Vires.Count + " replats, en " + montre.ElapsedMilliseconds + " ms");
             yield return null;
@@ -137,14 +144,14 @@ namespace Forge.Montagne
             Rocher(); yield return null;
             for (var m = Meubler(); m.MoveNext();) yield return m.Current;
             for (var a = Accorder(Etat, true); a.MoveNext();) yield return a.Current;
-            ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
+            ville.RefaireLeCiel(Cadrage.CoinDuCiel, Cadrage.CoteDuCiel, 4096);
             // La première image est entière, à sa saison : ce que l'œil voit de près n'attend pas, et la date non plus.
             while (saison != null && saison.Date == null && saison.Absence == null) yield return null;
             ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
             Batie = true;
         }
 
-        GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go; }
+        GameObject Enfant(string nom) { var go = new GameObject(nom) { layer = gameObject.layer }; go.transform.SetParent(transform, false); return go; }
 
         // ---------- Les maisons ----------
 
@@ -242,8 +249,8 @@ namespace Forge.Montagne
             Batiment Des(Batiment b) { if (b != null) b.ouvrage = ClientCite.ENCEINTE; return b; }
             for (int i = 0; i < c.Length; i++)
             {
-                uint g = Graine(Mathf.RoundToInt(c[i].x) * 4099 + Mathf.RoundToInt(c[i].y), 40); float2 p = P(c[i]), precedent = P(c[math.max(i - 1, 0)]), apres = P(c[math.min(i + 1, c.Length - 1)]), d = math.normalize(apres - precedent);
-                if (!Deja(c[i]))
+                uint g = Graine(Mathf.RoundToInt(c[i].x) * 4099 + Mathf.RoundToInt(c[i].y), 40); float2 p = P(c[i]), apres = P(c[math.min(i + 1, c.Length - 1)]), d = math.normalize(P(e.Apres(i)) - P(e.Avant(i)));
+                if (i < e.Angles && !Deja(c[i]))
                 {
                     if (!EstPorte(e, c[i])) yield return (i, Des(Poser(Ouvrages.TourRonde(ville.Kit, g, 3 + (int)(g % 2), false, g % 5 != 0), p, Lacet(d), "Tour des murs " + i)));
                     else

@@ -30,7 +30,9 @@ les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
 à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison, `jardins.py` les planches, les haies, les
 treilles et les vignes, `rues.py` les étals de chaque métier, les cuves, les bannières et les barques, `betes.py` les
-bêtes, `attelages.py` la charrette qui roule, en morceaux : sa caisse, sa roue, son cheval, sa longe et ses charges. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
+bêtes, `attelages.py` la charrette qui roule, en morceaux : sa caisse, sa roue, son cheval, sa longe et ses charges, `siege.py`
+ce qu'une armée apporte et ce qu'elle laisse : les échelles, le bélier, le trébuchet, le camp, le mur percé, son éboulis et les vantaux du
+fort, clos ou brisés. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
 bête. `couleurs.py` peint la planche des étoffes, des denrées, des feuilles et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers

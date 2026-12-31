@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Forge.Montagne;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -8,7 +9,7 @@ namespace Forge.Bataille
 {
     // Les carreaux et les flèches. Chacun part d'une main, suit sa courbe et se fiche en terre ; le shader le place d'après l'heure, rien ne
     // le déplace ici. Ils sont pour l'œil : qui est touché, le monde l'a déjà dit. Les plus vieux cèdent la place aux nouveaux.
-    public sealed class Traits : DessinDeBataille
+    public sealed class Traits : DessinSansObjet
     {
         [StructLayout(LayoutKind.Sequential)] struct Trait { public float4 depart, vitesse, sorte; } // d'où il part et quand ; sa vitesse et la durée de son vol ; sa longueur, s'il se perd dans un corps, un hasard
         const int TOUS = 24576; const float PESANTEUR = 9.81f, DEDANS = 0.66f; // la part des traits qui frappent un homme ou se brisent, et qu'on ne voit pas fichés en terre
