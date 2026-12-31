@@ -288,11 +288,13 @@ def facteurs_du_monde(monde, grandeurs=None) -> dict:
     """grandeur → {(cell_id, rang) → facteur}, pour toutes ou pour ces seules `grandeurs` ; vide sans pose.
 
     Le moteur, l'impôt et le négoce les lisent plusieurs fois par jour : le monde les garde, hors sauvegarde, tant que
-    ni les poses ni le maître d'un lieu ne changent. La liste des poses se remplace, elle ne se retouche jamais."""
+    ni les poses ni le maître d'un lieu ne changent. La liste des poses se remplace, elle ne se retouche jamais. Sans
+    pose sur un pays, aucun maître ne se lit."""
     poses = getattr(monde, "modificateurs", None)
     if not poses:
         return {}
-    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux]
+    du_pays = any(p.cible[0] == "pays" for p in poses)
+    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if du_pays else None
     garde = vars(monde).get("_facteurs_des_poses")
     if garde is None or garde[0] is not poses or garde[1] != maitres:
         garde = vars(monde)["_facteurs_des_poses"] = (poses, maitres, _calculer_les_facteurs(monde, poses))

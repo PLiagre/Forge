@@ -296,7 +296,7 @@ def _servir_la_famine(donnees):
         lieu.duree_faim_ticks = 0
         M.poser(monde, "moulin", "batiment:moulin", {"cellule": cid}, donnees)
         monde.ticks_ecoules = 50
-        servi = json.loads(serveur._construire_etat(0, -1).modificateurs)
+        servi = json.loads(serveur._construire_etat(0, -1).modificateurs.octets())
         pose = _famines(monde)[0]
     bourg = next(ligne for ligne in servi["lieux"] if (ligne["cell_id"], ligne["rang"]) == (cid, rang))
     return servi, pose, bourg["grandeurs"]
