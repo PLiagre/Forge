@@ -117,15 +117,11 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # sans geste. Rien d'autre ne change : la population reste 65 270 697.
 # L'humeur des vassaux ajoute la clé `vassalite` : ceux qui refusent leurs devoirs gardent leur grain, et les greniers, les
 # convois et les cumuls mangé et perdu en route changent avec lui. Aucune cellule ne change : la population reste 65 270 697.
-# Les ordres et les requêtes ajoutent leurs clés `ordres` et `requetes`. Personne ne joue cette année : chaque requête y
-# reçoit sa réponse par défaut, qui déplace la Concorde ou le Droit de 72 pays (`jauges`), laisse sept souvenirs à des voisins
-# (`souvenirs`) et deux noblesses fidèles, et pose 93 modificateurs de plus : des départs, un prélèvement, des ventes. Par
-# eux changent 75 cellules sur 596 (la population de quatorze, de six habitants au plus), 61 greniers, les convois, les cumuls
-# mangé et perdu, les bourses et ce que portent les marchands, et deux vassaux de plus refusent leurs devoirs. Le registre
-# et les personnes sont inchangés : la population finit à 65 270 694.
+# Les trois ordres ajoutent la clé `ordres` : quatre noblesses y deviennent fidèles, et chacune pose un modificateur de levée,
+# que nulle armée ne lit cette année. Rien d'autre ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("2b4543e83a04ff9f2833145801696f17005918ac1ff9ff8d62af64afef5a39bd",
-              "3e02a9c24f71a46371905f8cfd5bb5e5100cfe9f2bdac4c345e59bc2d68346a5"),
+    "linux": ("3cd1b79017150b827c564103b8bad1e4691d95036b6db533c707eb45f37a46a6",
+              "c3604742a7f3800ea1f1a7e4606c41a0f53a8c18263cabd2898f3f60619d8d48"),
 }
 
 
