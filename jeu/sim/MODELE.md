@@ -4704,7 +4704,9 @@ rien ne se recalcule à l'identique. L'attribut est posé comme
 `attribution_villes` : hors de `to_dict`, jamais lu par
 Chantiers, Ateliers, le logement ou les empreintes. Intentions la lit pour le
 refus des gestes, le service la sert dans `/plan`, et le siège y prend la taille
-du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`).
+du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`). Sans lire
+le plan, une ville dessinée y compte ses foyers du premier jour (`cite.lire_cite`),
+et le négoce y compare les habitants d'une place marchande (`negoce._vendeurs`).
 Un `World` construit à la main le porte à `None`. `base_de_cellule` lève
 alors `BaseAbsente`, qui nomme la cause et la cellule : la base est
 déclarée absente, jamais devinée. Dans ce monde sans amorçage, le dépôt
