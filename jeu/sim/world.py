@@ -14,7 +14,7 @@ import random
 
 import sim.constants as constantes
 from sim.flux import Flux
-from sim import foyers
+from sim import famille, foyers
 from sim.aggregation import PositionCelluleInconnue, charger_positions
 from sim.constants import (
     MARCHANDISE_NOURRITURE,
@@ -177,6 +177,10 @@ class World:
         intentions_en_attente : choix validés, invisibles avant le tick suivant.
         maison_du_joueur : identifiant de la maison du registre appliquée, ou None sans choix.
         maisons    : tuple initial de fiches gelées, jamais consulté au tick.
+        famille    : les personnes vivantes, leurs maisons et leurs liens (`sim.famille.Famille`) ; None pour un monde
+                     construit à la main, dans to_dict sous `famille` sinon.
+        graine_de_la_famille : d'où sortira le hasard des naissances et des morts, tirée au chargement ; None à la
+                     main, hors to_dict.
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
         monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
@@ -297,6 +301,8 @@ class World:
         self.maisons = ()
         self.personnages = ()
         self.chefs = {}
+        self.famille = None
+        self.graine_de_la_famille = None  # Tirée au chargement, comme celle des villes.
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
@@ -508,6 +514,7 @@ class World:
 
         places = places_du_monde(monde)
         monde.personnages, monde.chefs = construire_personnages(monde, places)
+        famille.installer(monde)
         monde.routes_des_lieux = routes_des_lieux(monde, places)
         monde.dus_des_vassaux = dus_des_vassaux(monde, places)
         monde.greniers = {maison.id: {} for maison in monde.maisons}
@@ -532,8 +539,10 @@ class World:
         from sim import metiers
 
         metiers.installer(monde)
-        # Le dernier tirage du chargement : le feu et la fièvre des villes dessinées (sim.quartiers) et la peste (sim.peste) ne décalent rien d'autre.
+        # Les derniers tirages du chargement : le feu et la fièvre des villes dessinées (sim.quartiers), la peste
+        # (sim.peste), puis la famille ne décalent rien d'autre.
         monde.graine_des_villes = rng.getrandbits(BITS_DE_LA_GRAINE_DES_VILLES)
+        monde.graine_de_la_famille = rng.getrandbits(BITS_DE_LA_GRAINE_DES_VILLES)
         return monde
 
     def to_dict(self) -> dict:
@@ -556,6 +565,8 @@ class World:
             "personnages": copy.deepcopy(sorted(self.personnages, key=lambda p: p['id'])),
             "chefs": copy.deepcopy(dict(sorted(self.chefs.items()))),
         }
+        if self.famille is not None:
+            document["famille"] = self.famille.en_document()
         if self.maison_du_joueur is not None:
             document["maison_du_joueur"] = self.maison_du_joueur
         greniers = {

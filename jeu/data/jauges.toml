@@ -10,8 +10,9 @@
 # Ce fichier se modifie sans toucher au code (`jeu/sim/jauges.py`, MODELE.md
 # « Les jauges du pays »). Toutes les valeurs sont de niveau 2.
 
-# Les compétences d'une personne, de 0 à 10. Celles des chefs de 1400 se
-# dérivent de leur identifiant : plausibles, stables, jamais sourcées.
+# Les compétences d'une personne, de 0 à 10. Ses talents se dérivent de son
+# identifiant : plausibles, stables, jamais sourcés. Un mineur n'en a que la
+# part de sa majorité, et un régent gouverne pour lui (`sim/famille.py`).
 [competences]
 domaines = ["gestion", "diplomatie", "guerre"]
 minimum = 0

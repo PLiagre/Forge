@@ -38,6 +38,7 @@ from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
 from sim.alertes import document_des_alertes
 from sim.registre import document_du_registre
+from sim.famille_servie import PersonneInconnue, document_d_une_personne, document_de_la_famille, document_des_partis
 from sim.temps import document_du_temps
 from sim import paysage as _paysage
 from sim.batiments import document_des_batiments, documents_des_plans
@@ -1006,6 +1007,17 @@ class ServeurMonde(ThreadingHTTPServer):
             return _serialiser(document_du_registre(self.world, maison_id, self._noms,
                                                     noms_des_pays_tenus(self.world, self._sources_des_pays())))
 
+    def octets_de_la_famille(self, chemin, seule):
+        """`/famille`, `/famille/partis` et `/famille/personne` : qui vit dans une maison, au tick publié, sous le
+        verrou du tick. `seule` : les paramètres de la route, déjà contrôlés."""
+        with self.verrou_tick:
+            lus = (self._noms, noms_des_pays_tenus(self.world, self._sources_des_pays()))
+            if chemin == "/famille":
+                return _serialiser(document_de_la_famille(self.world, seule["maison"], *lus))
+            if chemin == "/famille/partis":
+                return _serialiser(document_des_partis(self.world, seule["maison"], seule["personne"], *lus))
+            return _serialiser(document_d_une_personne(self.world, seule["id"], *lus))
+
     def octets_du_temps(self, cell_id):
         """`/temps` : la saison et le temps qu'il fait dans une terre, sous le verrou du tick."""
         with self.verrou_tick:
@@ -1473,6 +1485,29 @@ class RequetesMonde(BaseHTTPRequestHandler):
                          "/decisions": self.server.octets_des_decisions}[cible.path](recue)
             except MaisonInconnue:
                 self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        voulus = {"/famille": ("maison",), "/famille/partis": ("maison", "personne"), "/famille/personne": ("id",)}
+        if cible.path in voulus:
+            requete = parse_qs(cible.query, keep_blank_values=True)
+            seule = {}
+            for nom in voulus[cible.path]:
+                valeurs = requete.get(nom)
+                recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
+                if not isinstance(recue, str) or not recue:
+                    attendu = "un identifiant de maison" if nom == "maison" else "un identifiant de personne"
+                    self._refuser(HTTPStatus.BAD_REQUEST,
+                                  f"paramètre {nom} invalide : reçu {recue!r}, attendu {attendu}")
+                    return
+                seule[nom] = recue
+            try:
+                corps = self.server.octets_de_la_famille(cible.path, seule)
+            except MaisonInconnue:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {seule['maison']!r}")
+                return
+            except PersonneInconnue as exc:
+                self._refuser(HTTPStatus.NOT_FOUND, f"personne inconnue : reçu {exc.args[0]!r}")
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return

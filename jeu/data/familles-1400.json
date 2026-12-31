@@ -1,0 +1,2192 @@
+{
+ "date": "1400-01-01",
+ "fidelite": "Niveau 1 : les personnes de `complements`, leurs dates, leurs parents et leurs mariages, d'après la page que chacune nomme ; elles complètent `personnages-1400.json`, qui déclare ne pas les porter. Niveau 1 dans les grandes lignes : la loi de succession de chaque maison. Niveau 2 : le nom que prennent les enfants à naître et l'aire où leur prénom se choisit ; les prénoms sont ceux que l'on donnait vers 1400, sans qu'aucun désigne quelqu'un.",
+ "maisons": {
+  "grande-1": {
+   "nom": "de Lancastre",
+   "culture": "anglophone",
+   "loi": "ainesse"
+  },
+  "grande-2": {
+   "nom": "Stuart",
+   "culture": "anglophone",
+   "loi": "ainesse"
+  },
+  "grande-3": {
+   "nom": "de France",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-4": {
+   "nom": "de Portugal",
+   "culture": "ibérique",
+   "loi": "ainesse"
+  },
+  "grande-5": {
+   "nom": "de Castille",
+   "culture": "ibérique",
+   "loi": "ainesse"
+  },
+  "grande-6": {
+   "nom": "d'Aragon",
+   "culture": "ibérique",
+   "loi": "males"
+  },
+  "grande-7": {
+   "nom": "de Navarre",
+   "culture": "ibérique",
+   "loi": "ainesse"
+  },
+  "grande-8": {
+   "nom": null,
+   "culture": "arabe",
+   "loi": "aptitude"
+  },
+  "grande-9": {
+   "nom": "de Luxembourg",
+   "culture": "tchèque",
+   "loi": "ainesse"
+  },
+  "grande-10": {
+   "nom": "Visconti",
+   "culture": "italienne",
+   "loi": "partage"
+  },
+  "grande-11": {
+   "nom": "de Durazzo",
+   "culture": "italienne",
+   "loi": "ainesse"
+  },
+  "grande-12": {
+   "nom": "de Savoie",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-13": {
+   "nom": "de Poméranie",
+   "culture": "scandinave",
+   "loi": "ainesse"
+  },
+  "grande-14": {
+   "nom": "Jagellon",
+   "culture": "polonaise",
+   "loi": "males"
+  },
+  "grande-15": {
+   "nom": "Paléologue",
+   "culture": "grecque",
+   "loi": "males"
+  },
+  "grande-16": {
+   "nom": null,
+   "culture": "turque",
+   "loi": "aptitude"
+  },
+  "grande-17": {
+   "nom": "Lazarević",
+   "culture": "slave du Sud",
+   "loi": "males"
+  },
+  "grande-18": {
+   "nom": "Kotromanić",
+   "culture": "slave du Sud",
+   "loi": "aptitude"
+  },
+  "grande-19": {
+   "nom": "Basarab",
+   "culture": "roumaine",
+   "loi": "aptitude"
+  },
+  "grande-20": {
+   "nom": "Mușat",
+   "culture": "roumaine",
+   "loi": "aptitude"
+  },
+  "grande-21": {
+   "nom": null,
+   "culture": "tatare",
+   "loi": "aptitude"
+  },
+  "grande-22": {
+   "nom": null,
+   "culture": "arabe",
+   "loi": "aptitude"
+  },
+  "grande-23": {
+   "nom": null,
+   "culture": "arabe",
+   "loi": "aptitude"
+  },
+  "grande-24": {
+   "nom": null,
+   "culture": "berbère",
+   "loi": "aptitude"
+  },
+  "grande-25": {
+   "nom": null,
+   "culture": "berbère",
+   "loi": "aptitude"
+  },
+  "grande-26": {
+   "nom": "de Lusignan",
+   "culture": "oïl",
+   "loi": "ainesse"
+  },
+  "grande-27": {
+   "nom": "de Bourgogne",
+   "culture": "oïl",
+   "loi": "partage"
+  },
+  "grande-28": {
+   "nom": "de Bretagne",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-29": {
+   "nom": "du Palatinat",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-30": {
+   "nom": "d'Autriche",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-31": {
+   "nom": "de Lancastre",
+   "culture": "anglophone",
+   "loi": "ainesse"
+  },
+  "grande-32": {
+   "nom": "d'Orléans",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-33": {
+   "nom": "d'Anjou",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-34": {
+   "nom": "de Berry",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-35": {
+   "nom": "de Bourbon",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-36": {
+   "nom": "de Foix",
+   "culture": "oc",
+   "loi": "ainesse"
+  },
+  "grande-37": {
+   "nom": "d'Armagnac",
+   "culture": "oc",
+   "loi": "males"
+  },
+  "grande-38": {
+   "nom": "de Bavière",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-39": {
+   "nom": "de Saxe",
+   "culture": "germanique",
+   "loi": "males"
+  },
+  "grande-40": {
+   "nom": "de Misnie",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-41": {
+   "nom": "de Thuringe",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-42": {
+   "nom": "de Moravie",
+   "culture": "tchèque",
+   "loi": "males"
+  },
+  "grande-43": {
+   "nom": "de Brabant",
+   "culture": "oïl",
+   "loi": "ainesse"
+  },
+  "grande-44": {
+   "nom": "de Bavière-Straubing",
+   "culture": "germanique",
+   "loi": "ainesse"
+  },
+  "grande-45": {
+   "nom": "de Lorraine",
+   "culture": "oïl",
+   "loi": "ainesse"
+  },
+  "grande-46": {
+   "nom": "de Juliers",
+   "culture": "germanique",
+   "loi": "ainesse"
+  },
+  "grande-47": {
+   "nom": "de Clèves",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-48": {
+   "nom": "de Hesse",
+   "culture": "germanique",
+   "loi": "males"
+  },
+  "grande-49": {
+   "nom": "de Brunswick",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-50": {
+   "nom": "de Mecklembourg",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-51": {
+   "nom": "de Poméranie-Stettin",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-52": {
+   "nom": "de Holstein",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-53": {
+   "nom": "de Nuremberg",
+   "culture": "germanique",
+   "loi": "partage"
+  },
+  "grande-54": {
+   "nom": "de Lituanie",
+   "culture": "slave de l’Est",
+   "loi": "aptitude"
+  },
+  "grande-55": {
+   "nom": "de Mazovie",
+   "culture": "polonaise",
+   "loi": "partage"
+  },
+  "grande-56": {
+   "nom": "de Luxembourg",
+   "culture": "hongroise",
+   "loi": "ainesse"
+  },
+  "grande-57": {
+   "nom": "de Carrare",
+   "culture": "italienne",
+   "loi": "males"
+  },
+  "grande-58": {
+   "nom": "d'Arborée",
+   "culture": "italienne",
+   "loi": "ainesse"
+  },
+  "grande-59": {
+   "nom": "Malatesta",
+   "culture": "italienne",
+   "loi": "partage"
+  },
+  "grande-60": {
+   "nom": "Balšić",
+   "culture": "slave du Sud",
+   "loi": "males"
+  },
+  "grande-61": {
+   "nom": "Buondelmonti",
+   "culture": "italienne",
+   "loi": "males"
+  },
+  "grande-62": {
+   "nom": "Tocco",
+   "culture": "italienne",
+   "loi": "males"
+  },
+  "grande-63": {
+   "nom": "Crispo",
+   "culture": "italienne",
+   "loi": "ainesse"
+  },
+  "grande-64": {
+   "nom": null,
+   "culture": "arabe",
+   "loi": "aptitude"
+  },
+  "grande-65": {
+   "nom": "Ó Néill",
+   "culture": "irlandaise",
+   "loi": "aptitude"
+  },
+  "grande-66": {
+   "nom": "Ó Domhnaill",
+   "culture": "irlandaise",
+   "loi": "aptitude"
+  },
+  "grande-67": {
+   "nom": "Ó Conchobhair",
+   "culture": "irlandaise",
+   "loi": "aptitude"
+  },
+  "grande-68": {
+   "nom": "Ó Briain",
+   "culture": "irlandaise",
+   "loi": "aptitude"
+  },
+  "grande-69": {
+   "nom": "Butler",
+   "culture": "anglophone",
+   "loi": "males"
+  },
+  "grande-70": {
+   "nom": "FitzGerald",
+   "culture": "anglophone",
+   "loi": "males"
+  },
+  "grande-71": {
+   "nom": "de Villars",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "grande-72": {
+   "nom": "de Saluces",
+   "culture": "italienne",
+   "loi": "males"
+  },
+  "grande-73": {
+   "nom": "de Montferrat",
+   "culture": "italienne",
+   "loi": "males"
+  },
+  "seigneurie-1": {
+   "nom": "de Bar",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "seigneurie-2": {
+   "nom": "de Wurtemberg",
+   "culture": "germanique",
+   "loi": "males"
+  },
+  "seigneurie-3": {
+   "nom": "Paléologue",
+   "culture": "grecque",
+   "loi": "males"
+  },
+  "seigneurie-4": {
+   "nom": "Branković",
+   "culture": "slave du Sud",
+   "loi": "males"
+  },
+  "seigneurie-5": {
+   "nom": null,
+   "culture": "turque",
+   "loi": "aptitude"
+  },
+  "seigneurie-6": {
+   "nom": null,
+   "culture": "arabe",
+   "loi": "aptitude"
+  },
+  "vassal-1": {
+   "nom": "de Savoie-Achaïe",
+   "culture": "oïl",
+   "loi": "males"
+  },
+  "vassal-2": {
+   "nom": "de Challant",
+   "culture": "oïl",
+   "loi": "partage"
+  },
+  "vassal-3": {
+   "nom": "de Gruyère",
+   "culture": "oïl",
+   "loi": "males"
+  }
+ },
+ "femmes": [
+  "personne-agnes-palatinat",
+  "personne-agnese-mantegazza",
+  "personne-annabella",
+  "personne-antonia-visconti",
+  "personne-beatrice-navarre",
+  "personne-beatrice-portugal",
+  "personne-blanche-angleterre",
+  "personne-blanche-navarre",
+  "personne-caterina-visconti",
+  "personne-catherine-bourgogne",
+  "personne-catherine-lancastre",
+  "personne-devlet-hatun",
+  "personne-devletsah-hatun",
+  "personne-eleonore-castille",
+  "personne-elisabeth-nuremberg",
+  "personne-elisabeth-palatinat",
+  "personne-elisabeth-stuart",
+  "personne-fatma-hatun",
+  "personne-grande-43",
+  "personne-hafsa-hatun",
+  "personne-helena-dragas",
+  "personne-hundi-hatun",
+  "personne-ines-pires",
+  "personne-isabeau",
+  "personne-isabelle",
+  "personne-isabelle-navarre",
+  "personne-isabelle-portugal",
+  "personne-isabelle-vertus",
+  "personne-jeanne",
+  "personne-jeanne-bar",
+  "personne-jeanne-foix",
+  "personne-jeanne-sophie-baviere",
+  "personne-jeanne-zuniga",
+  "personne-kujava-radinovic",
+  "personne-marguerite-autriche",
+  "personne-marguerite-bourgogne",
+  "personne-marguerite-flandre",
+  "personne-marguerite-palatinat",
+  "personne-marguerite-stuart",
+  "personne-maria-esparza",
+  "personne-maria-luna",
+  "personne-maria-tolmay",
+  "personne-marie",
+  "personne-marie-bohun",
+  "personne-marie-bourgogne",
+  "personne-marie-navarre",
+  "personne-marie-stuart",
+  "personne-marie-valois",
+  "personne-michelle",
+  "personne-olivera-despina",
+  "personne-oruz-hatun",
+  "personne-pasa-melek-hatun",
+  "personne-philippa-angleterre",
+  "personne-philippa-lancastre",
+  "personne-sophie-baviere",
+  "personne-teresa-navarre",
+  "personne-valentine-visconti",
+  "personne-yolande-bar",
+  "personne-yolande-jeune-bar"
+ ],
+ "batards": [
+  "personne-afonso-bragance",
+  "personne-alexandru-aldea",
+  "personne-beatrice-portugal",
+  "personne-gabriele-maria",
+  "personne-godofre-navarre",
+  "personne-jean-ardgowan",
+  "personne-jeanne-zuniga",
+  "personne-lancelot-navarre",
+  "personne-vlad-dracul"
+ ],
+ "sans_famille": {
+  "grande-11": "Ladislas n'est pas marié au 1er janvier 1400.",
+  "grande-22": "Faraj a treize ans.",
+  "grande-26": "Janus n'est pas marié avant 1411.",
+  "grande-33": "Louis II d'Anjou se marie en décembre 1400.",
+  "grande-9": "Venceslas IV n'eut pas d'enfant.",
+  "grande-43": "Jeanne de Brabant est veuve et sans enfant.",
+  "grande-56": "Sigismond est veuf et sans enfant.",
+  "grande-71": "Humbert de Villars n'eut pas d'enfant.",
+  "grande-72": "Thomas III de Saluces se marie en 1403.",
+  "grande-14": "Ladislas II Jagellon est veuf depuis 1399, sans enfant vivant.",
+  "grande-28": "Jean V a dix ans."
+ },
+ "liens": {
+  "personne-catherine-lancastre": {
+   "pere": "personne-jean-de-gand"
+  },
+  "personne-grande-1": {
+   "pere": "personne-jean-de-gand"
+  },
+  "personne-grande-11": {
+   "pere": "personne-charles-durazzo"
+  },
+  "personne-grande-12": {
+   "pere": "personne-amedee-vii",
+   "mere": "personne-bonne-berry"
+  },
+  "personne-grande-27": {
+   "pere": "personne-jean-le-bon"
+  },
+  "personne-grande-28": {
+   "pere": "personne-jean-iv-bretagne",
+   "mere": "personne-jeanne-navarre-bretagne"
+  },
+  "personne-grande-3": {
+   "pere": "personne-charles-v"
+  },
+  "personne-grande-32": {
+   "pere": "personne-charles-v"
+  },
+  "personne-grande-33": {
+   "pere": "personne-louis-ier-anjou",
+   "mere": "personne-marie-blois"
+  },
+  "personne-grande-34": {
+   "pere": "personne-jean-le-bon"
+  },
+  "personne-grande-38": {
+   "pere": "personne-jean-ii-baviere"
+  },
+  "personne-grande-5": {
+   "pere": "personne-jean-ier-castille"
+  },
+  "personne-grande-56": {
+   "pere": "personne-charles-iv"
+  },
+  "personne-grande-71": {
+   "pere": "personne-odon-villars"
+  },
+  "personne-grande-9": {
+   "pere": "personne-charles-iv"
+  },
+  "personne-philippa-lancastre": {
+   "pere": "personne-jean-de-gand"
+  },
+  "personne-vassal-1": {
+   "pere": "personne-jacques-achaie"
+  }
+ },
+ "unions": [
+  {
+   "conjoints": [
+    "personne-anne-auvergne",
+    "personne-grande-35"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anne_of_Auvergne",
+    "fait": "Épouse de Louis II de Bourbon depuis 1371."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-bonne-berry",
+    "personne-grande-37"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry",
+    "fait": "Veuve d'Amédée VII, mère d'Amédée VIII, remariée en 1393 à Bernard VII d'Armagnac."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-catherine-bourgogne",
+    "personne-leopold-iv"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leopold_IV,_Duke_of_Austria",
+    "fait": "Mariés depuis 1393."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-catherine-geneve",
+    "personne-vassal-1"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amadeus_of_Piedmont",
+    "fait": "Épouse d'Amédée de Savoie-Achaïe depuis 1380, sœur des derniers comtes de Genève."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-eleonore-albuquerque",
+    "personne-ferdinand-castille"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ferdinand_I_of_Aragon",
+    "fait": "Frère d'Henri III, seigneur d'Antequera plus tard."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-elisabeth-visconti",
+    "personne-grande-38"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Elisabetta_Visconti",
+    "fait": "Épouse d'Ernest de Bavière depuis 1395 ou 1396."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-grande-32",
+    "personne-valentine-visconti"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Valentina_Visconti,_Duchess_of_Orl%C3%A9ans",
+    "fait": "Mariés depuis 1389."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-grande-34",
+    "personne-jeanne-boulogne"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joan_II,_Countess_of_Auvergne",
+    "fait": "Seconde épouse de Jean de Berry depuis 1389."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-grande-36",
+    "personne-isabelle-foix"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Isabella,_Countess_of_Foix",
+    "fait": "Comtesse de Foix, épouse d'Archambaud de Grailly."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-grande-44",
+    "personne-marguerite-cleves"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Cleves,_Duchess_of_Bavaria-Straubing",
+    "fait": "Seconde épouse d'Albert Ier de Bavière depuis 1394."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-grande-73",
+    "personne-jeanne-bar"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Theodore_II_Palaiologos,_Marquis_of_Montferrat",
+    "fait": "Mariés depuis 1393."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-guillaume-ostrevant",
+    "personne-marguerite-bourgogne"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/William_II,_Duke_of_Bavaria",
+    "fait": "Mariés depuis 1385."
+   }
+  },
+  {
+   "conjoints": [
+    "personne-jean-sans-peur",
+    "personne-marguerite-baviere"
+   ],
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Bavaria",
+    "fait": "Épouse de Jean sans Peur depuis 1385, fille d'Albert Ier de Bavière."
+   }
+  }
+ ],
+ "complements": [
+  {
+   "id": "personne-alphonse-castille",
+   "maison": "grande-5",
+   "nom": "Alphonse de Castille",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1396",
+    "precision": "annee"
+   },
+   "pere": "personne-ferdinand-castille",
+   "mere": "personne-eleonore-albuquerque",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alfonso_V_of_Aragon",
+    "fait": "Fils aîné de Ferdinand de Castille, né en 1396."
+   }
+  },
+  {
+   "id": "personne-amedee-vii",
+   "maison": "grande-12",
+   "nom": "Amédée VII de Savoie",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1360-02-24",
+    "precision": "jour"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1391-11-01",
+   "source": {
+    "url": "https://fr.wikipedia.org/wiki/Am%C3%A9d%C3%A9e_VII_de_Savoie",
+    "fait": "Père d'Amédée VIII, de Bonne et de Jeanne ; mort le 1er novembre 1391."
+   }
+  },
+  {
+   "id": "personne-anne-auvergne",
+   "maison": "grande-35",
+   "nom": "Anne d'Auvergne",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1358",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anne_of_Auvergne",
+    "fait": "Épouse de Louis II de Bourbon depuis 1371."
+   }
+  },
+  {
+   "id": "personne-arthur-bretagne",
+   "maison": "grande-28",
+   "nom": "Arthur de Bretagne",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1393-08-24",
+    "precision": "jour"
+   },
+   "pere": "personne-jean-iv-bretagne",
+   "mere": "personne-jeanne-navarre-bretagne",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Arthur_III,_Duke_of_Brittany",
+    "fait": "Frère de Jean V, futur connétable de Richemont."
+   }
+  },
+  {
+   "id": "personne-bonne-armagnac",
+   "maison": "grande-37",
+   "nom": "Bonne d'Armagnac",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1399-02-19",
+    "precision": "jour"
+   },
+   "pere": "personne-grande-37",
+   "mere": "personne-bonne-berry",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bonne_of_Armagnac",
+    "fait": "Fille de Bernard VII d'Armagnac et de Bonne de Berry."
+   }
+  },
+  {
+   "id": "personne-bonne-berry",
+   "maison": "grande-37",
+   "nom": "Bonne de Berry",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1362",
+    "precision": "vers"
+   },
+   "pere": "personne-grande-34",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry",
+    "fait": "Veuve d'Amédée VII, mère d'Amédée VIII, remariée en 1393 à Bernard VII d'Armagnac."
+   }
+  },
+  {
+   "id": "personne-bonne-savoie",
+   "maison": "grande-12",
+   "nom": "Bonne de Savoie",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1388",
+    "precision": "annee"
+   },
+   "pere": "personne-amedee-vii",
+   "mere": "personne-bonne-berry",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry",
+    "fait": "Fille d'Amédée VII et de Bonne de Berry, née en 1388 ; mariée seulement en 1403."
+   }
+  },
+  {
+   "id": "personne-catherine-geneve",
+   "maison": "vassal-1",
+   "nom": "Catherine de Genève",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1366",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amadeus_of_Piedmont",
+    "fait": "Épouse d'Amédée de Savoie-Achaïe depuis 1380, sœur des derniers comtes de Genève."
+   }
+  },
+  {
+   "id": "personne-charles-durazzo",
+   "maison": "grande-11",
+   "nom": "Charles III de Durazzo",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1345",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1386-02-24",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles_III_of_Naples",
+    "fait": "Père de Ladislas et de Jeanne ; mort en 1386."
+   }
+  },
+  {
+   "id": "personne-charles-iv",
+   "maison": "grande-9",
+   "nom": "Charles IV de Luxembourg",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1316-05-14",
+    "precision": "jour"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1378-11-29",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles_IV,_Holy_Roman_Emperor",
+    "fait": "Père de Venceslas IV et de Sigismond."
+   }
+  },
+  {
+   "id": "personne-charles-orleans",
+   "maison": "grande-32",
+   "nom": "Charles d'Orléans",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1394-11-24",
+    "precision": "jour"
+   },
+   "pere": "personne-grande-32",
+   "mere": "personne-valentine-visconti",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles,_Duke_of_Orl%C3%A9ans",
+    "fait": "Fils aîné de Louis d'Orléans et de Valentine Visconti."
+   }
+  },
+  {
+   "id": "personne-charles-tarente",
+   "maison": "grande-33",
+   "nom": "Charles d'Anjou",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1380",
+    "precision": "annee"
+   },
+   "pere": "personne-louis-ier-anjou",
+   "mere": "personne-marie-blois",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles,_Prince_of_Taranto",
+    "fait": "Frère de Louis II d'Anjou, prince de Tarente."
+   }
+  },
+  {
+   "id": "personne-charles-v",
+   "maison": "grande-3",
+   "nom": "Charles V de France",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1338-01-21",
+    "precision": "jour"
+   },
+   "pere": "personne-jean-le-bon",
+   "mere": null,
+   "mort": "1380-09-16",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles_V_of_France",
+    "fait": "Père de Charles VI et de Louis d'Orléans."
+   }
+  },
+  {
+   "id": "personne-eleonore-albuquerque",
+   "maison": "grande-5",
+   "nom": "Éléonore d'Albuquerque",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1374",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eleanor_of_Alburquerque",
+    "fait": "Épouse de Ferdinand de Castille."
+   }
+  },
+  {
+   "id": "personne-elisabeth-goerlitz",
+   "maison": "grande-9",
+   "nom": "Élisabeth de Görlitz",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1390-11",
+    "precision": "mois"
+   },
+   "pere": "personne-jean-goerlitz",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Elisabeth_of_G%C3%B6rlitz",
+    "fait": "Nièce de Venceslas IV, fille de Jean de Görlitz."
+   }
+  },
+  {
+   "id": "personne-elisabeth-visconti",
+   "maison": "grande-38",
+   "nom": "Élisabeth Visconti",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1374",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Elisabetta_Visconti",
+    "fait": "Épouse d'Ernest de Bavière depuis 1395 ou 1396."
+   }
+  },
+  {
+   "id": "personne-ferdinand-castille",
+   "maison": "grande-5",
+   "nom": "Ferdinand de Castille",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1380-11-27",
+    "precision": "jour"
+   },
+   "pere": "personne-jean-ier-castille",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ferdinand_I_of_Aragon",
+    "fait": "Frère d'Henri III, seigneur d'Antequera plus tard."
+   }
+  },
+  {
+   "id": "personne-francois-challant",
+   "maison": "vassal-2",
+   "nom": "François de Challant",
+   "sexe": "h",
+   "naissance": null,
+   "pere": "personne-vassal-2",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://fr.wikipedia.org/wiki/Maison_de_Challant",
+    "fait": "Fils d'Iblet de Challant, qui lui succède ; naissance inconnue."
+   }
+  },
+  {
+   "id": "personne-gaston-foix",
+   "maison": "grande-36",
+   "nom": "Gaston de Foix",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1383",
+    "precision": "vers"
+   },
+   "pere": "personne-grande-36",
+   "mere": "personne-isabelle-foix",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Archambaud_de_Grailly",
+    "fait": "Fils d'Archambaud de Grailly et d'Isabelle de Foix, captal de Buch."
+   }
+  },
+  {
+   "id": "personne-guillaume-baviere",
+   "maison": "grande-38",
+   "nom": "Guillaume de Bavière",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1375",
+    "precision": "annee"
+   },
+   "pere": "personne-jean-ii-baviere",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/William_III,_Duke_of_Bavaria",
+    "fait": "Frère d'Ernest de Bavière, avec qui il règne à Munich."
+   }
+  },
+  {
+   "id": "personne-guillaume-ostrevant",
+   "maison": "grande-44",
+   "nom": "Guillaume de Bavière-Straubing",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1365-04-05",
+    "precision": "jour"
+   },
+   "pere": "personne-grande-44",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/William_II,_Duke_of_Bavaria",
+    "fait": "Fils aîné d'Albert Ier de Bavière, époux de Marguerite de Bourgogne depuis 1385."
+   }
+  },
+  {
+   "id": "personne-isabelle-foix",
+   "maison": "grande-36",
+   "nom": "Isabelle de Foix",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1360",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Isabella,_Countess_of_Foix",
+    "fait": "Comtesse de Foix, épouse d'Archambaud de Grailly."
+   }
+  },
+  {
+   "id": "personne-jacques-achaie",
+   "maison": "vassal-1",
+   "nom": "Jacques de Savoie-Achaïe",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1315",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1367-05-17",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/James_of_Piedmont",
+    "fait": "Père d'Amédée et de Louis de Savoie-Achaïe ; mort en 1367."
+   }
+  },
+  {
+   "id": "personne-jean-armagnac",
+   "maison": "grande-37",
+   "nom": "Jean d'Armagnac",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1396-10-15",
+    "precision": "jour"
+   },
+   "pere": "personne-grande-37",
+   "mere": "personne-bonne-berry",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_IV,_Count_of_Armagnac",
+    "fait": "Fils aîné de Bernard VII d'Armagnac et de Bonne de Berry."
+   }
+  },
+  {
+   "id": "personne-jean-bourbon",
+   "maison": "grande-35",
+   "nom": "Jean de Bourbon",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1381-03",
+    "precision": "mois"
+   },
+   "pere": "personne-grande-35",
+   "mere": "personne-anne-auvergne",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_I,_Duke_of_Bourbon",
+    "fait": "Fils de Louis II de Bourbon ; marié seulement en juin 1400."
+   }
+  },
+  {
+   "id": "personne-jean-de-gand",
+   "maison": "grande-1",
+   "nom": "Jean de Gand",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1340-03-06",
+    "precision": "jour"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1399-02-03",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_of_Gaunt",
+    "fait": "Père d'Henri IV, de Philippa et de Catherine de Lancastre."
+   }
+  },
+  {
+   "id": "personne-jean-foix",
+   "maison": "grande-36",
+   "nom": "Jean de Foix",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1382",
+    "precision": "annee"
+   },
+   "pere": "personne-grande-36",
+   "mere": "personne-isabelle-foix",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_I,_Count_of_Foix",
+    "fait": "Fils aîné d'Archambaud de Grailly et d'Isabelle de Foix ; marié seulement en 1402."
+   }
+  },
+  {
+   "id": "personne-jean-goerlitz",
+   "maison": "grande-9",
+   "nom": "Jean de Görlitz",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1370-06-22",
+    "precision": "jour"
+   },
+   "pere": "personne-charles-iv",
+   "mere": null,
+   "mort": "1396-03-01",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_of_G%C3%B6rlitz",
+    "fait": "Frère de Venceslas IV et de Sigismond ; mort en 1396."
+   }
+  },
+  {
+   "id": "personne-jean-ier-castille",
+   "maison": "grande-5",
+   "nom": "Jean Ier de Castille",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1358-08-24",
+    "precision": "jour"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1390-10-09",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_I_of_Castile",
+    "fait": "Père d'Henri III et de Ferdinand."
+   }
+  },
+  {
+   "id": "personne-jean-ii-baviere",
+   "maison": "grande-38",
+   "nom": "Jean II de Bavière",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1341",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1397-06-15",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_II,_Duke_of_Bavaria",
+    "fait": "Père d'Ernest et de Guillaume de Bavière ; mort en 1397."
+   }
+  },
+  {
+   "id": "personne-jean-iv-bretagne",
+   "maison": "grande-28",
+   "nom": "Jean IV de Bretagne",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1339",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1399-11-01",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_IV,_Duke_of_Brittany",
+    "fait": "Père de Jean V de Montfort ; mort le 1er novembre 1399."
+   }
+  },
+  {
+   "id": "personne-jean-jacques-montferrat",
+   "maison": "grande-73",
+   "nom": "Jean-Jacques de Montferrat",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1395-03-23",
+    "precision": "jour"
+   },
+   "pere": "personne-grande-73",
+   "mere": "personne-jeanne-bar",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_Jacob_Palaiologos,_Marquis_of_Montferrat",
+    "fait": "Fils aîné de Théodore II de Montferrat et de Jeanne de Bar."
+   }
+  },
+  {
+   "id": "personne-jean-le-bon",
+   "maison": "grande-3",
+   "nom": "Jean II de France",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1319-04-26",
+    "precision": "jour"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": "1364-04-08",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_II_of_France",
+    "fait": "Père de Charles V, de Louis Ier d'Anjou, de Jean de Berry et de Philippe le Hardi."
+   }
+  },
+  {
+   "id": "personne-jeanne-boulogne",
+   "maison": "grande-34",
+   "nom": "Jeanne de Boulogne",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1378",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joan_II,_Countess_of_Auvergne",
+    "fait": "Seconde épouse de Jean de Berry depuis 1389."
+   }
+  },
+  {
+   "id": "personne-jeanne-durazzo",
+   "maison": "grande-11",
+   "nom": "Jeanne de Durazzo",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1371-06-25",
+    "precision": "jour"
+   },
+   "pere": "personne-charles-durazzo",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joanna_II_of_Naples",
+    "fait": "Sœur de Ladislas de Naples ; mariée seulement en 1401."
+   }
+  },
+  {
+   "id": "personne-jeanne-navarre-bretagne",
+   "maison": "grande-28",
+   "nom": "Jeanne de Navarre",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1370",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joan_of_Navarre,_Queen_of_England",
+    "fait": "Veuve de Jean IV de Bretagne, mère et régente de Jean V ; remariée seulement en 1403."
+   }
+  },
+  {
+   "id": "personne-jeanne-savoie",
+   "maison": "grande-12",
+   "nom": "Jeanne de Savoie",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1392",
+    "precision": "annee"
+   },
+   "pere": "personne-amedee-vii",
+   "mere": "personne-bonne-berry",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry",
+    "fait": "Fille posthume d'Amédée VII, née en 1392 ; mariée seulement en 1411."
+   }
+  },
+  {
+   "id": "personne-leopold-iv",
+   "maison": "grande-30",
+   "nom": "Léopold IV d'Autriche",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1371",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leopold_IV,_Duke_of_Austria",
+    "fait": "Cousin d'Albert IV d'Autriche, époux de Catherine de Bourgogne depuis 1393."
+   }
+  },
+  {
+   "id": "personne-louis-achaie",
+   "maison": "vassal-1",
+   "nom": "Louis de Savoie-Achaïe",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1364",
+    "precision": "annee"
+   },
+   "pere": "personne-jacques-achaie",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Louis_of_Piedmont",
+    "fait": "Frère d'Amédée de Savoie-Achaïe, né en 1364 ; marié seulement en 1403."
+   }
+  },
+  {
+   "id": "personne-louis-ier-anjou",
+   "maison": "grande-33",
+   "nom": "Louis Ier d'Anjou",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1339-07-23",
+    "precision": "jour"
+   },
+   "pere": "personne-jean-le-bon",
+   "mere": null,
+   "mort": "1384-09-20",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Louis_I,_Duke_of_Anjou",
+    "fait": "Père de Louis II d'Anjou et de Charles de Tarente."
+   }
+  },
+  {
+   "id": "personne-marguerite-achaie",
+   "maison": "vassal-1",
+   "nom": "Marguerite de Savoie-Achaïe",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1390",
+    "precision": "annee"
+   },
+   "pere": "personne-vassal-1",
+   "mere": "personne-catherine-geneve",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Savoy,_Marchioness_of_Montferrat",
+    "fait": "Fille aînée d'Amédée de Savoie-Achaïe, née vers 1390 ; mariée seulement en 1403."
+   }
+  },
+  {
+   "id": "personne-marguerite-baviere",
+   "maison": "grande-27",
+   "nom": "Marguerite de Bavière",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1363",
+    "precision": "annee"
+   },
+   "pere": "personne-grande-44",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Bavaria",
+    "fait": "Épouse de Jean sans Peur depuis 1385, fille d'Albert Ier de Bavière."
+   }
+  },
+  {
+   "id": "personne-marguerite-bretagne",
+   "maison": "grande-28",
+   "nom": "Marguerite de Bretagne",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1392",
+    "precision": "annee"
+   },
+   "pere": "personne-jean-iv-bretagne",
+   "mere": "personne-jeanne-navarre-bretagne",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joan_of_Navarre,_Queen_of_England",
+    "fait": "Fille de Jean IV de Bretagne et de Jeanne de Navarre, née en 1392."
+   }
+  },
+  {
+   "id": "personne-marguerite-cleves",
+   "maison": "grande-44",
+   "nom": "Marguerite de Clèves",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1375",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Cleves,_Duchess_of_Bavaria-Straubing",
+    "fait": "Seconde épouse d'Albert Ier de Bavière depuis 1394."
+   }
+  },
+  {
+   "id": "personne-marguerite-guyenne",
+   "maison": "grande-27",
+   "nom": "Marguerite de Bourgogne",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1393-12",
+    "precision": "mois"
+   },
+   "pere": "personne-jean-sans-peur",
+   "mere": "personne-marguerite-baviere",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margaret_of_Burgundy,_Dauphine_of_France",
+    "fait": "Fille aînée de Jean sans Peur."
+   }
+  },
+  {
+   "id": "personne-marie-berry",
+   "maison": "grande-34",
+   "nom": "Marie de Berry",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1375",
+    "precision": "vers"
+   },
+   "pere": "personne-grande-34",
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marie,_Duchess_of_Auvergne",
+    "fait": "Fille de Jean de Berry, veuve de Philippe d'Artois ; remariée en juin 1400 seulement."
+   }
+  },
+  {
+   "id": "personne-marie-blois",
+   "maison": "grande-33",
+   "nom": "Marie de Blois",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1345",
+    "precision": "annee"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marie_of_Blois,_Duchess_of_Anjou",
+    "fait": "Veuve de Louis Ier d'Anjou, mère de Louis II ; morte en 1404."
+   }
+  },
+  {
+   "id": "personne-mathilde-achaie",
+   "maison": "vassal-1",
+   "nom": "Mathilde de Savoie-Achaïe",
+   "sexe": "f",
+   "naissance": {
+    "valeur": "1390",
+    "precision": "vers"
+   },
+   "pere": "personne-vassal-1",
+   "mere": "personne-catherine-geneve",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Matilda_of_Savoy",
+    "fait": "Fille d'Amédée de Savoie-Achaïe, née vers 1390 ; mariée seulement en 1417."
+   }
+  },
+  {
+   "id": "personne-odon-villars",
+   "maison": "grande-71",
+   "nom": "Odon de Villars",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1354",
+    "precision": "vers"
+   },
+   "pere": null,
+   "mere": null,
+   "mort": null,
+   "source": {
+    "url": "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/",
+    "fait": "Père d'Humbert de Villars, comte de Genève ; il lui survit."
+   }
+  },
+  {
+   "id": "personne-philippe-le-bon",
+   "maison": "grande-27",
+   "nom": "Philippe de Bourgogne",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1396-07-31",
+    "precision": "jour"
+   },
+   "pere": "personne-jean-sans-peur",
+   "mere": "personne-marguerite-baviere",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Philip_the_Good",
+    "fait": "Fils unique de Jean sans Peur et de Marguerite de Bavière."
+   }
+  },
+  {
+   "id": "personne-philippe-orleans",
+   "maison": "grande-32",
+   "nom": "Philippe d'Orléans",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1396",
+    "precision": "annee"
+   },
+   "pere": "personne-grande-32",
+   "mere": "personne-valentine-visconti",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Philip,_Count_of_Vertus",
+    "fait": "Fils de Louis d'Orléans et de Valentine Visconti, né en 1396."
+   }
+  },
+  {
+   "id": "personne-richard-bretagne",
+   "maison": "grande-28",
+   "nom": "Richard de Bretagne",
+   "sexe": "h",
+   "naissance": {
+    "valeur": "1395",
+    "precision": "annee"
+   },
+   "pere": "personne-jean-iv-bretagne",
+   "mere": "personne-jeanne-navarre-bretagne",
+   "mort": null,
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Richard,_Count_of_%C3%89tampes",
+    "fait": "Frère de Jean V, né en 1395."
+   }
+  }
+ ],
+ "prenoms": {
+  "oïl": {
+   "h": [
+    "Jean",
+    "Pierre",
+    "Guillaume",
+    "Philippe",
+    "Louis",
+    "Charles",
+    "Hugues",
+    "Robert",
+    "Étienne",
+    "Raoul",
+    "Amédée",
+    "Humbert",
+    "Aymon",
+    "Antoine",
+    "Édouard",
+    "Henri",
+    "François",
+    "Jacques"
+   ],
+   "f": [
+    "Jeanne",
+    "Marguerite",
+    "Isabelle",
+    "Marie",
+    "Catherine",
+    "Bonne",
+    "Blanche",
+    "Yolande",
+    "Agnès",
+    "Alix",
+    "Béatrice",
+    "Louise",
+    "Anne",
+    "Jacqueline",
+    "Philippa",
+    "Perronnette"
+   ]
+  },
+  "oc": {
+   "h": [
+    "Guilhem",
+    "Raimon",
+    "Pèire",
+    "Bernat",
+    "Arnaut",
+    "Jaufre",
+    "Bertran",
+    "Gaston",
+    "Archambaud",
+    "Joan",
+    "Roger",
+    "Matieu"
+   ],
+   "f": [
+    "Joana",
+    "Margarida",
+    "Isabèl",
+    "Esclarmonda",
+    "Constança",
+    "Beatritz",
+    "Sibilla",
+    "Guilhelma",
+    "Aliénor",
+    "Maria",
+    "Brunissenda",
+    "Esquiva"
+   ]
+  },
+  "germanique": {
+   "h": [
+    "Heinrich",
+    "Konrad",
+    "Friedrich",
+    "Otto",
+    "Johann",
+    "Rudolf",
+    "Ulrich",
+    "Dietrich",
+    "Albrecht",
+    "Ludwig",
+    "Wilhelm",
+    "Ernst",
+    "Leopold",
+    "Eberhard",
+    "Georg",
+    "Bernhard"
+   ],
+   "f": [
+    "Elisabeth",
+    "Margarete",
+    "Anna",
+    "Katharina",
+    "Agnes",
+    "Sophia",
+    "Mechthild",
+    "Kunigunde",
+    "Adelheid",
+    "Barbara",
+    "Beatrix",
+    "Jutta",
+    "Hedwig",
+    "Ursula"
+   ]
+  },
+  "italienne": {
+   "h": [
+    "Giovanni",
+    "Pietro",
+    "Antonio",
+    "Lorenzo",
+    "Marco",
+    "Matteo",
+    "Niccolò",
+    "Francesco",
+    "Galeazzo",
+    "Filippo",
+    "Carlo",
+    "Bernabò",
+    "Pandolfo",
+    "Giacomo"
+   ],
+   "f": [
+    "Caterina",
+    "Lucia",
+    "Bianca",
+    "Maddalena",
+    "Antonia",
+    "Margherita",
+    "Isabella",
+    "Taddea",
+    "Agnese",
+    "Francesca",
+    "Valentina",
+    "Violante",
+    "Ginevra",
+    "Orsina"
+   ]
+  },
+  "ibérique": {
+   "h": [
+    "Juan",
+    "Pedro",
+    "Alfonso",
+    "Fernando",
+    "Martín",
+    "Diego",
+    "Rodrigo",
+    "Sancho",
+    "Enrique",
+    "Carlos",
+    "Jaime",
+    "Luis",
+    "Álvaro"
+   ],
+   "f": [
+    "Juana",
+    "María",
+    "Leonor",
+    "Beatriz",
+    "Isabel",
+    "Catalina",
+    "Blanca",
+    "Constanza",
+    "Teresa",
+    "Violante",
+    "Mencía",
+    "Inés",
+    "Urraca"
+   ]
+  },
+  "grecque": {
+   "h": [
+    "Georgios",
+    "Ioannis",
+    "Nikolaos",
+    "Dimitrios",
+    "Theodoros",
+    "Konstantinos",
+    "Manuel",
+    "Andreas",
+    "Andronikos",
+    "Thomas",
+    "Michaïl",
+    "Alexios"
+   ],
+   "f": [
+    "Eleni",
+    "Zoé",
+    "Anna",
+    "Maria",
+    "Irini",
+    "Theodora",
+    "Evdokia",
+    "Sophia",
+    "Thomaïs",
+    "Simonis",
+    "Xeni",
+    "Kantakouzini"
+   ]
+  },
+  "slave du Sud": {
+   "h": [
+    "Stefan",
+    "Petar",
+    "Nikola",
+    "Vuk",
+    "Lazar",
+    "Marko",
+    "Radoslav",
+    "Branko",
+    "Đurađ",
+    "Grgur",
+    "Tvrtko",
+    "Ostoja"
+   ],
+   "f": [
+    "Jelena",
+    "Mara",
+    "Milica",
+    "Katarina",
+    "Jerina",
+    "Teodora",
+    "Despina",
+    "Dragana",
+    "Kosara",
+    "Jevdokija",
+    "Vojislava",
+    "Olivera"
+   ]
+  },
+  "hongroise": {
+   "h": [
+    "István",
+    "János",
+    "Miklós",
+    "Péter",
+    "László",
+    "András",
+    "Imre",
+    "Pál",
+    "Lajos",
+    "Károly",
+    "György",
+    "Mihály"
+   ],
+   "f": [
+    "Erzsébet",
+    "Margit",
+    "Katalin",
+    "Anna",
+    "Ilona",
+    "Borbála",
+    "Klára",
+    "Mária",
+    "Ágnes",
+    "Dorottya",
+    "Hedvig",
+    "Orsolya"
+   ]
+  },
+  "turque": {
+   "h": [
+    "Mehmed",
+    "Ahmed",
+    "Ali",
+    "Mustafa",
+    "Hasan",
+    "Hüseyin",
+    "Osman",
+    "Murad",
+    "Süleyman",
+    "Yakub",
+    "İsa",
+    "Orhan"
+   ],
+   "f": [
+    "Fatma",
+    "Ayşe",
+    "Hatice",
+    "Selçuk",
+    "Hafsa",
+    "Nilüfer",
+    "Melek",
+    "Gülçiçek",
+    "Erhundu",
+    "Sultan",
+    "Devlet",
+    "İnci"
+   ]
+  },
+  "arabe": {
+   "h": [
+    "Yusuf",
+    "Ahmad",
+    "Muhammad",
+    "Ali",
+    "Hasan",
+    "Umar",
+    "Ibrahim",
+    "Abdallah",
+    "Uthman",
+    "Yahya",
+    "Faris",
+    "Ismaïl"
+   ],
+   "f": [
+    "Fatima",
+    "Aïcha",
+    "Maryam",
+    "Zaynab",
+    "Khadija",
+    "Safiya",
+    "Amina",
+    "Halima",
+    "Umm-al-Fath",
+    "Nour",
+    "Rahma",
+    "Yasmina"
+   ]
+  },
+  "berbère": {
+   "h": [
+    "Yusef",
+    "Brahim",
+    "Musa",
+    "Uthman",
+    "Ali",
+    "Yahya",
+    "Hammu",
+    "Yaghmorasen",
+    "Tachfin",
+    "Faris",
+    "Muhammad",
+    "Zayyan"
+   ],
+   "f": [
+    "Tamimunt",
+    "Fatima",
+    "Aïcha",
+    "Tlaytmas",
+    "Zaynab",
+    "Itto",
+    "Safiya",
+    "Khadija",
+    "Tazwara",
+    "Maryam",
+    "Rahma",
+    "Tanit"
+   ]
+  },
+  "anglophone": {
+   "h": [
+    "John",
+    "William",
+    "Robert",
+    "Thomas",
+    "Richard",
+    "Henry",
+    "Edward",
+    "Hugh",
+    "Edmund",
+    "Humphrey",
+    "Walter",
+    "James"
+   ],
+   "f": [
+    "Joan",
+    "Margaret",
+    "Elizabeth",
+    "Alice",
+    "Blanche",
+    "Philippa",
+    "Katherine",
+    "Anne",
+    "Eleanor",
+    "Matilda",
+    "Isabel",
+    "Mary"
+   ]
+  },
+  "irlandaise": {
+   "h": [
+    "Aodh",
+    "Domhnall",
+    "Brian",
+    "Conchobhar",
+    "Cathal",
+    "Tadhg",
+    "Niall",
+    "Toirdhealbhach",
+    "Muircheartach",
+    "Éamonn",
+    "Eoghan",
+    "Ruaidhrí"
+   ],
+   "f": [
+    "Fionnghuala",
+    "Mór",
+    "Sadhbh",
+    "Gormlaith",
+    "Úna",
+    "Róis",
+    "Caitilín",
+    "Síle",
+    "Bean-Mhumhan",
+    "Nuala",
+    "Lasairfhíona",
+    "Dubhchobhlaigh"
+   ]
+  },
+  "scandinave": {
+   "h": [
+    "Erik",
+    "Olaf",
+    "Knut",
+    "Sven",
+    "Nils",
+    "Magnus",
+    "Anders",
+    "Karl",
+    "Håkan",
+    "Christoffer",
+    "Peder",
+    "Bengt"
+   ],
+   "f": [
+    "Margrete",
+    "Ingeborg",
+    "Kristina",
+    "Birgitta",
+    "Katarina",
+    "Ingrid",
+    "Märta",
+    "Elisabet",
+    "Helena",
+    "Cecilia",
+    "Ramborg",
+    "Estrid"
+   ]
+  },
+  "finnoise": {
+   "h": [
+    "Matti",
+    "Pekka",
+    "Antti",
+    "Heikki",
+    "Juho",
+    "Paavo",
+    "Lauri",
+    "Tuomas",
+    "Olavi",
+    "Mikko"
+   ],
+   "f": [
+    "Kaarina",
+    "Liisa",
+    "Margareeta",
+    "Anna",
+    "Valpuri",
+    "Kristiina",
+    "Elina",
+    "Marketta",
+    "Birgitta",
+    "Helka"
+   ]
+  },
+  "polonaise": {
+   "h": [
+    "Jan",
+    "Piotr",
+    "Mikołaj",
+    "Stanisław",
+    "Jakub",
+    "Wojciech",
+    "Kazimierz",
+    "Władysław",
+    "Bolesław",
+    "Siemowit",
+    "Konrad",
+    "Henryk"
+   ],
+   "f": [
+    "Jadwiga",
+    "Anna",
+    "Elżbieta",
+    "Małgorzata",
+    "Zofia",
+    "Katarzyna",
+    "Eufemia",
+    "Agnieszka",
+    "Cymbarka",
+    "Kinga",
+    "Maria",
+    "Dorota"
+   ]
+  },
+  "tchèque": {
+   "h": [
+    "Jan",
+    "Petr",
+    "Václav",
+    "Mikuláš",
+    "Karel",
+    "Jiří",
+    "Ondřej",
+    "Oldřich",
+    "Prokop",
+    "Zikmund",
+    "Boleslav",
+    "Jindřich"
+   ],
+   "f": [
+    "Anna",
+    "Eliška",
+    "Kateřina",
+    "Markéta",
+    "Žofie",
+    "Anežka",
+    "Kunhuta",
+    "Jitka",
+    "Barbora",
+    "Ludmila",
+    "Dorota",
+    "Johana"
+   ]
+  },
+  "slave de l’Est": {
+   "h": [
+    "Ivan",
+    "Piotr",
+    "Vasili",
+    "Dmitri",
+    "Nikolaï",
+    "Andreï",
+    "Fiodor",
+    "Mikhaïl",
+    "Semion",
+    "Vytautas",
+    "Kęstutis",
+    "Švitrigaila"
+   ],
+   "f": [
+    "Sofia",
+    "Anna",
+    "Maria",
+    "Anastasia",
+    "Evdokia",
+    "Iouliana",
+    "Elena",
+    "Agrippina",
+    "Birutė",
+    "Ringailė",
+    "Fedora",
+    "Vassilissa"
+   ]
+  },
+  "roumaine": {
+   "h": [
+    "Ion",
+    "Petru",
+    "Radu",
+    "Mircea",
+    "Dan",
+    "Alexandru",
+    "Ștefan",
+    "Vlad",
+    "Mihail",
+    "Roman",
+    "Iuga",
+    "Bogdan"
+   ],
+   "f": [
+    "Maria",
+    "Ana",
+    "Elena",
+    "Anca",
+    "Stanca",
+    "Marina",
+    "Mușata",
+    "Neacșa",
+    "Rada",
+    "Despina",
+    "Zamfira",
+    "Voica"
+   ]
+  },
+  "tatare": {
+   "h": [
+    "Timur",
+    "Yusuf",
+    "Hasan",
+    "Ali",
+    "Ahmad",
+    "Murad",
+    "Ibrahim",
+    "Musa",
+    "Pulad",
+    "Djalal",
+    "Kerim",
+    "Shadi"
+   ],
+   "f": [
+    "Taydula",
+    "Djanikhanum",
+    "Khadija",
+    "Tulun",
+    "Ordu",
+    "Fatima",
+    "Nur-Sultan",
+    "Shirin",
+    "Bayalun",
+    "Tuqtay",
+    "Aïsha",
+    "Malik"
+   ]
+  }
+ }
+}
