@@ -23,6 +23,9 @@
   "perte",
   "defaite",
   "evenement",
+  "mariage",
+  "maladie",
+  "sans_heritier",
   "menace",
   "refus",
   "dette",
@@ -37,9 +40,12 @@
   "rupture",
   "paix",
   "hommage",
+  "deuil",
+  "conseil",
   "mission",
   "alliance",
   "cadeau",
+  "naissance",
   "route_gagnee",
   "victoire",
   "prise",
@@ -248,6 +254,62 @@
    {
     "cas": [
      {
+      "cell_id": 10322,
+      "cle": "mariage:0",
+      "depuis": 58,
+      "dit": "La France propose un mariage, Louis de France et Jeanne de Savoie : 28 jours pour répondre",
+      "lieu": "France",
+      "mesure": "28 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "mariage:0",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Mariage",
+    "nombre": 1,
+    "sorte": "mariage"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "maladie:personne-grande-12:48",
+      "depuis": 48,
+      "dit": "Amédée VIII de Savoie, à la tête de la maison, est malade : fièvre, depuis 12 jours",
+      "lieu": "Amédée VIII de Savoie",
+      "mesure": "Fièvre",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Maladie",
+    "nombre": 1,
+    "sorte": "maladie"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "sans_heritier:personne-grande-12",
+      "depuis": null,
+      "dit": "Amédée VIII de Savoie n'a pas d'héritier : à sa mort, un cousin éloigné régnera",
+      "lieu": "Amédée VIII de Savoie",
+      "mesure": "un cousin éloigné",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Pas d'héritier",
+    "nombre": 1,
+    "sorte": "sans_heritier"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10466,
       "cle": "menace:grande-10",
       "depuis": null,
@@ -445,6 +507,75 @@
     "cas": [
      {
       "cell_id": 10433,
+      "cle": "deuil:personne-marie-bourgogne",
+      "depuis": 60,
+      "dit": "Marie de Bourgogne meurt : flux de ventre",
+      "lieu": "Marie de Bourgogne",
+      "mesure": "aujourd'hui",
+      "rang": 0
+     }
+    ],
+    "gravite": "information",
+    "nom": "Deuil",
+    "nombre": 1,
+    "sorte": "deuil"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "conseil:tresorier",
+      "depuis": null,
+      "dit": "Votre conseil n'a pas de trésorier",
+      "lieu": "Trésorier",
+      "mesure": "charge vide",
+      "rang": 0
+     },
+     {
+      "cell_id": 10433,
+      "cle": "conseil:chancelier",
+      "depuis": null,
+      "dit": "Votre conseil n'a pas de chancelier",
+      "lieu": "Chancelier",
+      "mesure": "charge vide",
+      "rang": 0
+     },
+     {
+      "cell_id": 10433,
+      "cle": "conseil:marechal",
+      "depuis": null,
+      "dit": "Votre conseil n'a pas de maréchal",
+      "lieu": "Maréchal",
+      "mesure": "charge vide",
+      "rang": 0
+     }
+    ],
+    "gravite": "information",
+    "nom": "Conseil",
+    "nombre": 3,
+    "sorte": "conseil"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "naissance:personne-nouvelle-nee",
+      "depuis": 60,
+      "dit": "Marie de Bourgogne met au monde une fille, Anne",
+      "lieu": "Anne de Savoie",
+      "mesure": "aujourd'hui",
+      "rang": 0
+     }
+    ],
+    "gravite": "bonne",
+    "nom": "Naissance",
+    "nombre": 1,
+    "sorte": "naissance"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
       "cle": "acheve:0",
       "depuis": 59,
       "dit": "Grange : chantier achevé à Chambéry",
@@ -478,6 +609,36 @@
     "nom": "Famine",
     "rang": 0,
     "sorte": "famine",
+    "tick": 60
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "deuil:mort:personne-marie-bourgogne:60",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 61
+    },
+    "dit": "Marie de Bourgogne meurt : flux de ventre",
+    "gravite": "information",
+    "nom": "Deuil",
+    "rang": 0,
+    "sorte": "deuil",
+    "tick": 60
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "naissance:naissance:personne-nouvelle-nee:60",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 61
+    },
+    "dit": "Marie de Bourgogne met au monde une fille, Anne",
+    "gravite": "bonne",
+    "nom": "Naissance",
+    "rang": 0,
+    "sorte": "naissance",
     "tick": 60
    },
    {

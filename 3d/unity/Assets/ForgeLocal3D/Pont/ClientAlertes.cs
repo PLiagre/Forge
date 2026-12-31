@@ -33,7 +33,7 @@ namespace Forge.Pont
     {
         // Les sortes servies : chacune a son icône dans le cabinet.
         public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "revolte", "refus", "perte", "defaite", "evenement", "menace", "vivres", "grenier", "reserve", "chantier", "dette", "route_perdue",
-            "pacte", "offre", "rupture", "paix", "hommage", "mission", "terre", "alliance", "cadeau", "victoire", "prise", "acheve", "route_gagnee" };
+            "pacte", "offre", "rupture", "paix", "hommage", "mission", "terre", "alliance", "cadeau", "victoire", "prise", "acheve", "route_gagnee", "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance" };
         readonly ServiceLocal service;
         public ClientAlertes(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "alertes : "); }
         public void Dispose() => service.Dispose();

@@ -10,6 +10,7 @@ import math
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import diplomatie as _diplomatie
 from sim import famille as _famille
 from sim import famille_vie as _vie
@@ -572,9 +573,7 @@ def _chroniquer(monde, maison, personne, autre, dot, epoux, epouse) -> None:
 def _partir(monde, partant) -> None:
     """Qui quitte sa maison y laisse sa place au conseil, ses élèves et son tuteur."""
     famille = _famille.famille_de(monde)
-    places = famille.conseils.get(partant.maison)
-    if places is not None:
-        famille.conseils[partant.maison] = {place: i for place, i in places.items() if i != partant.id}
+    _conseil.quitter(famille, partant.id)
     for eleve in [p for p in famille.personnes.values() if p.tuteur == partant.id]:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
 

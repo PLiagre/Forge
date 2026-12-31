@@ -14797,6 +14797,7 @@
     "epee": {
      "dit": "combattre",
      "domaine": "guerre",
+     "du_conseil": 0.0,
      "nom": "Épée",
      "par_mois": 3.5,
      "plafond": 999,
@@ -14805,6 +14806,7 @@
     "plume": {
      "dit": "administrer",
      "domaine": "gestion",
+     "du_conseil": 0.0,
      "nom": "Plume",
      "par_mois": 5.0,
      "plafond": 999,
@@ -14813,6 +14815,7 @@
     "sceau": {
      "dit": "traiter",
      "domaine": "diplomatie",
+     "du_conseil": 0.0,
      "nom": "Sceau",
      "par_mois": 2.0,
      "plafond": 999,

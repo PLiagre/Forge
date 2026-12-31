@@ -22,7 +22,7 @@ from sim import gestes_de_la_famille as G, guerre as GU, intentions as I, mariag
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions
 from sim.tests.test_carte_servie import _service_local
-from sim.tests.test_famille_vie import _changer, _foyer, _mois, _ne, _personne
+from sim.tests.test_famille_vie import _changer, _conseil_complet, _foyer, _mois, _ne, _personne
 from sim.tests.test_monde import requete_service
 from sim.tests.test_pages import ICONES, _IDENTIFIANT, _controler
 from sim.world import World
@@ -119,7 +119,7 @@ def test_une_demande_acceptee_marie_demenage_et_paie_la_dot_en_florins(monde):
     assert "mariage" not in _raisons(monde, SAVOIE, FRANCE)
     tresor, pieces = MO.tresor_de(monde, SAVOIE), MO.total(monde.monnaie)
     _changer(monde, "personne-cadet-savoie", tuteur="personne-fille-savoie")
-    monde.famille.conseils[SAVOIE] = {"chancelier": "personne-fille-savoie"}
+    monde.famille.conseils[SAVOIE] = {"chancelier": {"personne": "personne-fille-savoie", "depuis": 0}}
     I.recevoir_intention(monde, _proposer(dot={"florins": 5000}))
     # La maison qui propose paie : ses florins sont engagés jusqu'au tick.
     assert I.pieces_libres(monde, SAVOIE) == tresor - 5000
@@ -458,6 +458,8 @@ def test_l_ia_repond_des_le_lendemain_par_le_meme_chemin(monde):
 
 
 def test_l_ia_marie_son_chef_d_abord_et_une_seule_fois(monde):
+    # Une charge vide au conseil passerait avant le mariage.
+    _conseil_complet(monde, SAVOIE)
     for identifiant in (AMEDEE, MARIE):
         _changer(monde, identifiant, conjoints=())
     _jour_de(monde, SAVOIE)
@@ -474,6 +476,8 @@ def test_l_ia_marie_son_chef_d_abord_et_une_seule_fois(monde):
 
 def test_sans_parti_de_son_rang_un_petit_parti_passe_un_age(monde, monkeypatch):
     monkeypatch.setattr(M, "partis", lambda *a, **k: [])
+    # Une charge vide au conseil passerait avant le mariage.
+    _conseil_complet(monde, SAVOIE)
     _jour_de(monde, SAVOIE)
     assert [g for g in _gestes_de(monde, SAVOIE) if g["intention"]["type"] == PROPOSER] == []
     _changer(monde, "personne-fils-savoie", naissance=monde.ticks_ecoules - 30 * c.CALENDAR_DAYS_PER_YEAR)

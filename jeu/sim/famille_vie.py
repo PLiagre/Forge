@@ -13,6 +13,7 @@ import zlib
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import jauges as _jauges
 from sim import succession as _succession
@@ -343,8 +344,7 @@ def mourir(monde, identifiant, cause):
     eleves = [p for p in famille.personnes.values() if p.tuteur == identifiant]
     for eleve in eleves:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
-    for maison, places in list(famille.conseils.items()):
-        famille.conseils[maison] = {place: i for place, i in places.items() if i != identifiant}
+    _conseil.quitter(famille, identifiant)
     _famille.ecrire(famille, replace(defunt, mort=tick, cause=cause, conjoints=(), tuteur=None, mal=None, mal_depuis=None,
                                      terme=None, pere_attendu=None))
     maison = defunt.maison
@@ -402,6 +402,13 @@ def _adulte_neuf(monde, maison, identifiant, prenom, nom, ages, regles):
                              None, (), DU_JEU, traits, talents)
 
 
+def titre_a_defaut(fiche) -> str:
+    """À quel titre un inconnu prendrait cette maison sans héritier."""
+    if fiche.sorte == _famille.INSTITUTION:
+        return ELU
+    return LOINTAIN if fiche.id in _famille.donnees_de_1400()["maisons"] else FILS
+
+
 def _inconnu(monde, fiche, defunt, regles) -> tuple:
     """`(personne, titre)` de qui prend une maison sans héritier : l'élu d'une institution, le cousin éloigné d'une
     maison que les sources nomment, le fils d'un petit seigneur."""
@@ -412,7 +419,7 @@ def _inconnu(monde, fiche, defunt, regles) -> tuple:
         institution = donnees["institutions"][maison]
         prenom = _prenom(monde, institution["culture"], _famille.HOMME, vivants, identifiant)
         nom, ages, titre = f"{prenom}, {institution['titre']}", regles["inconnus"]["age_de_l_elu"], ELU
-    elif maison in donnees["maisons"]:
+    elif titre_a_defaut(fiche) == LOINTAIN:
         prenom = _prenom(monde, donnees["maisons"][maison]["culture"], _famille.HOMME, vivants, identifiant)
         nom = _famille.nom_d_enfant(donnees, maison, _famille.HOMME, prenom, None)
         ages, titre = regles["inconnus"]["age_du_cousin"], LOINTAIN
@@ -445,6 +452,8 @@ def succeder(monde, maison):
     monde.chefs = {**monde.chefs, maison: {"personnage": nouveau.id, "lacune": None}}
     famille.regnes[maison] = {"depuis": monde.ticks_ecoules, "titre": titre, "avant": defunt.id}
     _noter(famille, monde.ticks_ecoules, SUCCESSION, maison, nouveau.id, defunt.id, titre=titre)
+    # Le nouveau chef, et le régent d'un chef mineur, quittent le conseil.
+    _conseil.verifier_les_sieges(monde, maison)
 
 
 # ---------- Le jour ----------
@@ -464,6 +473,8 @@ def avancer(monde):
         from sim import mariage
         mariage.avancer(monde)
     for fiche in fiches_du_jour(monde):
+        if famille.conseils.get(fiche.id):
+            _conseil.verifier_les_sieges(monde, fiche.id)
         membres = famille.membres.get(fiche.id, ())
         if not membres:
             continue

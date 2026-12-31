@@ -4346,7 +4346,7 @@ GESTES_DE_PAIX = ('proposer_paix', 'accepter_paix', 'refuser_paix')
 GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
 GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
 # Leur raison se juge dans `test_famille_vie` ; ils ne comptent pas parmi les maisons actives.
-GESTES_DE_FAMILLE = ('confier_l_education',)
+GESTES_DE_FAMILLE = ('confier_l_education', 'nommer_au_conseil', 'proposer_un_mariage', 'repondre_a_un_mariage', 'changer_la_loi')
 GESTES_D_ECONOMIE = ('fixer_peage', 'tenir_une_foire', 'regler_le_grain', 'emprunter', 'rembourser', 'affaiblir_la_monnaie', 'acheter_une_terre',
                      'vendre_une_terre', 'reprendre_une_terre')
 
@@ -4491,7 +4491,7 @@ def test_ia_mesure_reelle(tmp_path, regle):
         assert resume['ia']['maisons_actives_30j'] == fonction(ticks, releve) == compte
         assert fonction(29, releve) == -1
         assert fonction(ticks, releve * 2) == compte
-        base = next(e for e in releve if 'refus' not in e)
+        base = next(e for e in releve if 'refus' not in e and e['intention']['type'] not in GESTES_DE_FAMILLE)
         def tardive(tick, **champs):
             return dict(base, tick=tick, maison={'sorte': 'tardive', 'id': -1}, **champs)
         assert fonction(ticks, releve + [tardive(ticks - 1)]) == compte + 1
@@ -5393,7 +5393,10 @@ def test_service_ia_raison():
                            'confier_l_education': ('un_maitre_meilleur_que_le_parent',),
                            'regler_un_vassal': ('elle_menage_un_vassal', 'elle_presse_un_vassal', 'elle_revient_a_la_coutume'),
                            'accorder_un_privilege': ('elle_menage_un_vassal',), 'absorber_un_vassal': ('elle_reprend_des_terres',),
-                           'apaiser_un_vassal': ('elle_cede_a_un_revolte',)}
+                           'apaiser_un_vassal': ('elle_cede_a_un_revolte',),
+                           'proposer_un_mariage': ('un_parti_pour_les_siens', 'un_petit_parti'),
+                           'repondre_a_un_mariage': ('ce_que_pese_la_demande',),
+                           'nommer_au_conseil': ('une_charge_vide', 'un_bien_meilleur_conseiller')}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

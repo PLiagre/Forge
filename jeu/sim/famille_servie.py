@@ -5,6 +5,7 @@ Aucune mort à venir n'est servie. Une mort d'avant 1400 dont les données ne di
 son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
 """
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
@@ -31,6 +32,34 @@ def dire_la_dot(dot, terre="une terre") -> str:
     if _mariage.GRAIN in dot:
         return f"{ecrire_masse(dot[_mariage.GRAIN])} de grain"
     return terre
+
+
+def dire_la_cause(cle) -> str | None:
+    """Le nom d'une cause de mort : celui du mal, sinon le texte tel quel."""
+    mal = _famille.regles_de_la_famille()["maux"].get(cle)
+    return cle if mal is None else mal["nom"]
+
+
+def dire_le_fait(famille, fait) -> str:
+    """Ce qu'un fait de la chronique raconte, avec les noms d'aujourd'hui."""
+    personnes = famille.personnes
+    if fait["sorte"] == _mariage.MARIAGE:
+        # Un époux sorti du monde garde le nom qu'il avait à ses noces.
+        epoux, epouse = (personnes[i].nom if i in personnes else nom for i, nom in zip(fait["couple"], fait["noms"]))
+        dot = "" if fait["dot"] is None else f" Dot : {dire_la_dot(fait['dot'])}."
+        return f"{epoux} épouse {epouse}.{dot}"
+    qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
+    sorte = fait["sorte"]
+    if sorte == _vie.NAISSANCE:
+        enfant = "une fille" if qui.sexe == _famille.FEMME else "un fils"
+        return f"{autre.nom} met au monde {enfant}, {qui.prenom}."
+    if sorte == _vie.MORT_NE:
+        return f"{autre.nom} accouche d'un enfant mort-né."
+    if sorte == _vie.MORT:
+        return f"{qui.nom} meurt : {dire_la_cause(fait['cause']).lower()}."
+    if sorte == _vie.MAJORITE:
+        return f"{qui.nom} atteint sa majorité."
+    return f"{qui.nom} succède à {autre.nom}."
 
 
 class PersonneInconnue(KeyError):
@@ -80,15 +109,10 @@ class _Lecture:
         regent = _famille.gouvernant(self.monde, maison)
         if regent is not None and regent.id == individu.id:
             return {"id": "regent", "nom": self.regles["charges"]["regent"][sexe]}
-        for place, identifiant in sorted(self.famille.conseils.get(maison, {}).items()):
-            if identifiant == individu.id:
+        for place, tenue in sorted(self.famille.conseils.get(maison, {}).items()):
+            if tenue["personne"] == individu.id:
                 return {"id": place, "nom": self.regles["conseil"][place]["nom"]}
         return None
-
-    def cause(self, cle) -> str | None:
-        """Le nom d'une cause de mort : celui du mal, sinon le texte tel quel."""
-        mal = self.regles["maux"].get(cle)
-        return cle if mal is None else mal["nom"]
 
     def sante(self, individu) -> dict:
         if individu.mal is None:
@@ -97,31 +121,10 @@ class _Lecture:
         return {"etat": SANTE_MALADE, "nom": mal["nom"], "dit": mal["dit"],
                 "depuis_jours": (self.tick - individu.mal_depuis) * _constantes.TICK_DURATION_DAYS}
 
-    def phrase(self, fait) -> str:
-        """Ce qu'un fait de la chronique raconte, avec les noms d'aujourd'hui."""
-        personnes = self.famille.personnes
-        if fait["sorte"] == _mariage.MARIAGE:
-            # Un époux sorti du monde garde le nom qu'il avait à ses noces.
-            epoux, epouse = (personnes[i].nom if i in personnes else nom for i, nom in zip(fait["couple"], fait["noms"]))
-            dot = "" if fait["dot"] is None else f" Dot : {dire_la_dot(fait['dot'])}."
-            return f"{epoux} épouse {epouse}.{dot}"
-        qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
-        sorte = fait["sorte"]
-        if sorte == _vie.NAISSANCE:
-            enfant = "une fille" if qui.sexe == _famille.FEMME else "un fils"
-            return f"{autre.nom} met au monde {enfant}, {qui.prenom}."
-        if sorte == _vie.MORT_NE:
-            return f"{autre.nom} accouche d'un enfant mort-né."
-        if sorte == _vie.MORT:
-            return f"{qui.nom} meurt : {self.cause(fait['cause']).lower()}."
-        if sorte == _vie.MAJORITE:
-            return f"{qui.nom} atteint sa majorité."
-        return f"{qui.nom} succède à {autre.nom}."
-
     def chronique(self, maison) -> list:
         """Les faits de la maison, du plus récent au plus ancien."""
         faits = [fait for fait in reversed(self.famille.chronique) if fait["maison"] == maison]
-        return [dict(fait) | {"date": _famille.date_de(fait["tick"]), "dit": self.phrase(fait)}
+        return [dict(fait) | {"date": _famille.date_de(fait["tick"]), "dit": dire_le_fait(self.famille, fait)}
                 for fait in faits[:self.regles["vie"]["chronique_au_plus"]]]
 
     def regne(self, maison, chef) -> dict | None:
@@ -132,6 +135,25 @@ class _Lecture:
         noms = self.regles["titres_du_regne"] | self.regles["titres"]
         return {"depuis": None if regne["depuis"] is None else _famille.date_de(regne["depuis"]),
                 "titre": regne["titre"], "titre_nom": noms[regne["titre"]][chef.sexe], "avant": regne["avant"]}
+
+    def conseil(self, maison) -> list:
+        """Les charges : qui les tient et depuis quand, ce qu'elles rapportent par mois et qui pourrait les prendre."""
+        monde, titulaires = self.monde, _conseil.titulaires(self.monde, maison)
+        disponibles = _conseil.libres(monde, maison)
+        places = []
+        for place, fiche in self.regles["conseil"].items():
+            reserve, tenant = self.jauges.points[fiche["reserve"]], titulaires.get(place)
+            depuis = None if tenant is None else _famille.date_de(self.famille.conseils[maison][place]["depuis"])
+            places.append({
+                "place": place, "nom": fiche["nom"], "dit": fiche["dit"], "reserve": fiche["reserve"],
+                "reserve_nom": reserve["nom"], "domaine": reserve["domaine"],
+                "personne": None if tenant is None else tenant.id, "depuis": depuis,
+                "par_mois": 0.0 if tenant is None else _conseil.rapporte(monde, tenant, place, self.jauges),
+                "reprise_dans_jours": _conseil.reprise_dans_jours(monde, maison, place),
+                "candidats": [{"personne": self.fiche(p), "par_mois": _conseil.rapporte(monde, p, place, self.jauges),
+                               "refus": None}
+                              for p in _conseil.candidats(monde, maison, place, self.jauges, disponibles)]})
+        return places
 
     def tuteurs(self, maison) -> list:
         au_plus = self.regles["education"]["tuteurs_proposes"]
@@ -146,7 +168,7 @@ class _Lecture:
         valeur, source = self._sources(p.id)
         datee = p.mort != _famille.MORT_SANS_DATE
         mort = None if p.mort is None else {"date": _famille.date_de(p.mort) if datee else None, "cause": p.cause,
-                                            "cause_nom": self.cause(p.cause)}
+                                            "cause_nom": dire_la_cause(p.cause)}
         return {
             "id": p.id, "nom": p.nom, "maison": p.maison, "maison_nom": self.nom_de_maison(p.maison), "sexe": p.sexe,
             "vivante": p.mort is None, "age": _famille.age(p, self.tick) if datee else None,
@@ -205,6 +227,8 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
     for identifiant in membres:
         p = famille.personnes[identifiant]
         proches.update(i for i in (p.pere, p.mere, *p.conjoints, *lecture.enfants.get(identifiant, ())) if i is not None)
+    # Un chef de vassal qui siège se lit avec les siens.
+    proches.update(p.id for p in _conseil.titulaires(monde, maison).values())
     regne = lecture.regne(maison, chef)
     if regne is not None and regne["avant"] is not None:
         proches.add(regne["avant"])
@@ -219,11 +243,7 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
         "loi": {"id": loi, "nom": regles["lois"][loi]["nom"], "dit": regles["lois"][loi]["dit"]},
         "heritiers": [{"personne": i, "titre": titre, "titre_nom": regles["titres"][titre][famille.personnes[i].sexe]}
                       for i, titre in _succession.ordre(monde, maison, jauges)],
-        "conseil": [{"place": place, "nom": fiche["nom"], "dit": fiche["dit"], "reserve": fiche["reserve"],
-                     "reserve_nom": jauges.points[fiche["reserve"]]["nom"],
-                     "domaine": jauges.points[fiche["reserve"]]["domaine"],
-                     "personne": famille.conseils.get(maison, {}).get(place)}
-                    for place, fiche in regles["conseil"].items()],
+        "conseil": lecture.conseil(maison),
         "competences": dict(regles["competences"]["noms"]),
         "personnes": [lecture.personne(i) for i in sorted(proches)],
         "regne": regne, "chronique": lecture.chronique(maison), "tuteurs": lecture.tuteurs(maison),

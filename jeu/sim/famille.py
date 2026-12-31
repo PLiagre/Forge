@@ -60,7 +60,7 @@ _LOIS_ATTENDUES = ("males", "ainesse", "partage", "aptitude", "election")
 _TITRES_DU_REGNE = ("fondateur", "lointain", "elu")
 _CHAMPS_DES_REGLES = ("ages", "familles_plausibles", "naissances_estimees", "mariage", "competences", "traits",
                       "conseil", "lois", "charges", "titres", "titres_du_regne", "vie", "maux", "naissances", "education",
-                      "inconnus", "poids_du_mariage")
+                      "inconnus", "poids_du_mariage", "regles_du_conseil")
 # Ce que pèse une demande en mariage : chaque poids qui fait une ligne a son nom, les bornes non.
 _RAISONS_D_UN_MARIAGE = ("engagement", "opinion", "rang", "epoux_chef", "epoux_heritier", "age", "dot_recue", "dot_donnee",
                          "sans_dot")
@@ -138,7 +138,7 @@ class Famille:
     personnes: dict  # id → Personne
     membres: dict  # maison → ids triés des vivants qui y vivent
     suivies: tuple  # les maisons dont la famille entière vit
-    conseils: dict  # maison → {place: id}
+    conseils: dict  # maison → {place: {"personne": id, "depuis": tick}} (`sim.conseil`)
     chronique: list
     jour: int | None = None  # le dernier tick dont la vie est jouée
     regnes: dict = dataclasses.field(default_factory=dict)  # maison → {depuis, titre, avant} du chef qui a succédé
@@ -150,7 +150,8 @@ class Famille:
         return {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
                 "membres": {m: list(ids) for m, ids in sorted(self.membres.items())},
                 "suivies": list(self.suivies),
-                "conseils": {m: dict(sorted(places.items())) for m, places in sorted(self.conseils.items())},
+                "conseils": {m: {place: dict(tenue) for place, tenue in sorted(places.items())}
+                             for m, places in sorted(self.conseils.items())},
                 "chronique": [dict(ligne) for ligne in self.chronique],
                 "jour": self.jour,
                 "regnes": {m: dict(regne) for m, regne in sorted(self.regnes.items())},
@@ -282,6 +283,14 @@ def _lire_la_vie(document):
         _exiger(_bornes(document["inconnus"].get(champ)), f"inconnus.{champ}")
 
 
+def _lire_le_conseil(document):
+    """La part du conseiller, la garde d'une charge, les candidats proposés et les seuils de l'IA."""
+    conseil = document["regles_du_conseil"]
+    _exiger(_part(conseil.get("part")), "regles_du_conseil.part")
+    for champ in ("jours_avant_de_reprendre", "candidats_au_plus", "ia_au_moins", "ia_ecart_pour_remplacer"):
+        _exiger(_entier(conseil.get(champ)) and conseil[champ] > 0, f"regles_du_conseil.{champ}")
+
+
 def lire_regles(document) -> dict:
     """Valide les règles déjà lues et les rend telles quelles."""
     _exiger(set(document) == set(_CHAMPS_DES_REGLES), "famille.toml : ses tables")
@@ -326,6 +335,7 @@ def lire_regles(document) -> dict:
     _exiger(set(regne) == set(_TITRES_DU_REGNE) and all(map(_accords, regne.values())), "titres_du_regne")
     _lire_la_vie(document)
     _lire_le_mariage(document)
+    _lire_le_conseil(document)
     return document
 
 
