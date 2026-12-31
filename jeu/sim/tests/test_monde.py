@@ -4341,6 +4341,12 @@ _JOURS_DU_PROGRAMME = 100  # la première route du programme tombe vers le jour 
 from sim.tests.amorcage_d_avant import PREAMBULE as _AMORCAGE_DU_PROGRAMME, amorcer_comme_avant_la_soudure
 
 
+# Leurs raisons se jugent dans `test_paix`, `test_diplomatie` et `test_monnaie`.
+GESTES_DE_PAIX = ('proposer_paix', 'accepter_paix', 'refuser_paix')
+GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
+GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
+
+
 def _verifier_raisons(ticks):
     """Joue la graine 0 et exige que chaque raison égale le monde à son tick, selon sa règle."""
     from sim import __main__ as cli
@@ -4389,11 +4395,10 @@ def _verifier_raisons(ticks):
     finally:
         cli.tick, cli.jouer_ia = reel, reel_ia
     releve = resume['ia']['releve']
-    assert releve and all(
-        entree['intention']['type'] in ('tracer_route', 'fixer_part', 'ouvrir_grenier',
-                                        'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
-                                        'declarer_guerre', 'lever_armee', 'marcher', 'assieger',
-                                        'renvoyer_armee') for entree in releve)
+    inconnus = {entree['intention']['type'] for entree in releve} - {
+        'tracer_route', 'fixer_part', 'ouvrir_grenier', 'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
+        'declarer_guerre', 'lever_armee', 'marcher', 'assieger', 'renvoyer_armee', *GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ARGENT}
+    assert releve and not inconnus, inconnus
     _controler_raisons(releve, lectures_champ)
     _controler_raisons_du_pays(releve, lectures_pays)
     _verifier_raisons.secours = lectures_secours
@@ -5363,13 +5368,17 @@ def test_service_ia_raison():
         assert requete_service(port, '/tick?n=31', 'POST')[1]['tick'] == 31
         lu = requete_service(port, '/ia')[1]
 
-        regle_du_geste = {'tracer_route': 'route_vers_le_champ', 'fixer_part': 'part_sur_projets_et_gens',
-                          'ouvrir_grenier': 'secours_apres_faim', 'donner_une_consigne': 'metier_du_bien_qui_manque'}
+        regles_du_geste = {'tracer_route': ('route_vers_le_champ',), 'fixer_part': ('part_sur_projets_et_gens',),
+                           'ouvrir_grenier': ('secours_apres_faim',), 'donner_une_consigne': ('metier_du_bien_qui_manque',),
+                           'batir_dans_une_province': ('moulin_quand_le_grenier_le_permet',), 'batir_sur_un_lot': ('maison_brulee_se_releve',),
+                           'appeler_aux_armes': ('elle_appelle_un_allie',), 'repondre_a_une_demande': ('elle_tient_sa_parole', 'elle_ne_vient_pas'),
+                           'envoyer_un_cadeau': ('un_cadeau_pour_la_paix', 'un_cadeau_pour_une_alliance'),
+                           'tenir_la_cour': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants')}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])
             for entree in document['releve']:
-                assert entree['raison']['regle'] == regle_du_geste[entree['intention']['type']]
+                assert entree['raison']['regle'] in regles_du_geste[entree['intention']['type']]
 
         verifier(lu)
         faux = copy.deepcopy(lu)
