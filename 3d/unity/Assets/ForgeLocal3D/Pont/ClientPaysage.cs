@@ -17,12 +17,13 @@ namespace Forge.Pont {
         public IReadOnlyList<int> Couvert { get; internal set; }
         public IReadOnlyList<string> Etats { get; internal set; }
     }
-    // Le climat d'une cellule, son culte (nul là où le monde n'en connaît pas), et ses lieux par rang : 0, 1, … sans trou.
+    // Le climat d'une cellule, son culte (nul là où le monde n'en connaît pas), les bâtiments achevés de sa province, et ses lieux par rang : 0, 1, … sans trou.
     public sealed class CelluleDuPaysage {
         public long CellId { get; internal set; }
         public double PluieMm { get; internal set; }
         public double TemperatureMoyenneC { get; internal set; }
         public string Culte { get; internal set; }
+        public IReadOnlyList<string> Batis { get; internal set; }
         // La température ordinaire de chacun des `PaysageLu.Jours` de l'année.
         public IReadOnlyList<double> TemperaturesC { get; internal set; }
         public IReadOnlyList<LieuDuPaysage> Lieux { get; internal set; }
@@ -76,8 +77,9 @@ namespace Forge.Pont {
                 var temperatures = new double[degres.Count]; for (int k = 0; k < temperatures.Length; k++) temperatures[k] = ServiceLocal.Nombre(degres[k], c + ".temperatures_c[" + k + "]");
                 List<object> places = Tableau(o, c + ".lieux"); if (places.Count == 0) throw new ServiceLocal.Refusee("clé " + c + ".lieux : au moins un lieu attendu");
                 var lieux = new LieuDuPaysage[places.Count]; for (int k = 0; k < lieux.Length; k++) lieux[k] = Lieu(places[k], c + ".lieux[" + k.ToString(CultureInfo.InvariantCulture) + "]", k);
-                object culte = ServiceLocal.Valeur(o, c + ".culte");
-                cellules.Add(new CelluleDuPaysage { CellId = id, Culte = culte == null ? null : Parmi(culte, c + ".culte", PaysageLu.CULTES), PluieMm = ServiceLocal.Nombre(ServiceLocal.Valeur(o, c + ".pluie_mm_par_an"), c + ".pluie_mm_par_an"), TemperatureMoyenneC = ServiceLocal.Nombre(ServiceLocal.Valeur(o, c + ".temperature_moyenne_c"), c + ".temperature_moyenne_c"), TemperaturesC = temperatures, Lieux = lieux });
+                object culte = ServiceLocal.Valeur(o, c + ".culte"); List<object> natures = Tableau(o, c + ".batis"); var batis = new string[natures.Count];
+                for (int k = 0; k < batis.Length; k++) batis[k] = natures[k] is string nature && nature.Length > 0 && Array.IndexOf(batis, nature) < 0 ? nature : throw ServiceLocal.Refus(c + ".batis[" + k + "]", "un bâtiment, une seule fois", natures[k]);
+                cellules.Add(new CelluleDuPaysage { CellId = id, Culte = culte == null ? null : Parmi(culte, c + ".culte", PaysageLu.CULTES), Batis = batis, PluieMm = ServiceLocal.Nombre(ServiceLocal.Valeur(o, c + ".pluie_mm_par_an"), c + ".pluie_mm_par_an"), TemperatureMoyenneC = ServiceLocal.Nombre(ServiceLocal.Valeur(o, c + ".temperature_moyenne_c"), c + ".temperature_moyenne_c"), TemperaturesC = temperatures, Lieux = lieux });
             }
             long annonce = ServiceLocal.Entier(r, "cell_count", 0); if (annonce != cellules.Count) throw new ServiceLocal.Refusee("clé cell_count : " + cellules.Count + " cellules lues, " + annonce + " annoncées");
             return new PaysageLu { Tick = ServiceLocal.Entier(r, "tick", 0), Date = ServiceLocal.Date(r), Jours = jours, Cellules = new ReadOnlyCollection<CelluleDuPaysage>(cellules) };

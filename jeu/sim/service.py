@@ -254,9 +254,9 @@ def _document_des_lieux(publies) -> dict:
 
 def _document_du_paysage(publies) -> dict:
     """`/paysage` : le couvert et le bâti de chaque lieu, sur les cellules copiées à la publication."""
-    terres, bati, copies, places, etats, tick, date = publies
+    terres, bati, copies, places, etats, tick, date, batis = publies
     lieux = {cell_id: (copie.area_km2, [(lieu.rang, lieu.population) for lieu in copie.lieux]) for cell_id, copie in copies.items()}
-    return _paysage.document_du_paysage(_paysage.Publie(terres, lieux, places, bati, etats, tick, date))
+    return _paysage.document_du_paysage(_paysage.Publie(terres, lieux, places, bati, etats, tick, date, batis))
 
 
 def _octets_du_lieu(document, flux, cell_id) -> bytes:
@@ -685,7 +685,8 @@ class ServeurMonde(ThreadingHTTPServer):
         if self._bati is None or any(garde is not lu for garde, lu in zip(self._bati[0], lus)):
             self._bati = (lus, _paysage.bati_des_lieux(self.world, noms))
         return DocumentDiffere((self._terres_du_paysage[1], self._bati[1], cellules, places,
-                                _paysage.etats_du_monde(self.world), self.world.ticks_ecoules, date), _document_du_paysage)
+                                _paysage.etats_du_monde(self.world), self.world.ticks_ecoules, date,
+                                _paysage.batis_du_monde(self.world)), _document_du_paysage)
 
     def _terres_du_tick(self, matiere: MatiereMaisons, noms, cellules: dict) -> TerresDifferees:
         """`/terres` au tick publié, copié sans être sérialisé. Les terres, les pays et le pays de chaque

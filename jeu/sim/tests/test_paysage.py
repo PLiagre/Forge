@@ -21,7 +21,7 @@ from sim import paysage, service
 from sim.lieux import surfaces_des_lieux
 from sim.noms import est_une_designation, sources_des_noms
 from sim.paysage import (BOIS, BOURG, CHAMPS, CHANTIER, COUVERTS, INCENDIE, MILLIEMES, PRES, SIEGE, VILLAGE, VILLE,
-                         PaysageInvalide, charger_regles, couvert_du_lieu, document_du_paysage, en_milliemes, etats_du_monde,
+                         PaysageInvalide, batis_du_monde, charger_regles, couvert_du_lieu, document_du_paysage, en_milliemes, etats_du_monde,
                          jours_des_temperatures, lire_regles, maisons_du_lieu, terres_du_monde)
 from sim.plan import Plan, Rue
 from sim.tests.test_monde import requete_service
@@ -171,6 +171,15 @@ def test_le_paysage_fige_du_pont_est_celui_du_service(document):
     assert fige == {**document, "cell_count": len(ouest), "cells": [c for c in document["cells"] if c["cell_id"] in ouest]}
 
 
+def figer():
+    dossier = pathlib.Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
+    ouest = [c["cell_id"] for c in json.loads((dossier / "formes-graine0-ouest.json").read_bytes())["cells"]]
+    with service.ServeurMonde(("127.0.0.1", 0), 0, 0) as monte:
+        servi = json.loads(monte.etat_publie.paysage.octets())
+    fige = {**servi, "cell_count": len(ouest), "cells": [c for c in servi["cells"] if c["cell_id"] in ouest]}
+    (dossier / "paysage-graine0-ouest.json").write_text(json.dumps(fige, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8", newline="\n")
+
+
 def test_un_lieu_porte_son_vrai_nom_ou_aucun(document):
     lieux = {(c["cell_id"], l["rang"]): l for c in document["cells"] for l in c["lieux"]}
     noms = [l["nom"] for l in lieux.values() if l["nom"] is not None]
@@ -220,7 +229,9 @@ def test_un_siege_un_chantier_un_incendie_se_lisent_au_bourg(serveur, regles):
     rue = [(0.0, 0.0), (20.0, 0.0)]
     monde = SimpleNamespace(
         ticks_ecoules=40, sieges={SAVOIE: object()},
-        batiments_de_province=[SimpleNamespace(cell_id=SAVOIE, en_chantier=True), SimpleNamespace(cell_id=MILAN, en_chantier=False)],
+        batiments_de_province=[SimpleNamespace(cell_id=SAVOIE, en_chantier=True, nature="alpage"),
+                               SimpleNamespace(cell_id=MILAN, en_chantier=False, nature="vignoble"),
+                               SimpleNamespace(cell_id=MILAN, en_chantier=False, nature="forteresse")],
         cites={FLANDRE: SimpleNamespace(chantiers=(object(),)), MILAN: SimpleNamespace(chantiers=())},
         plans={ZAB: Plan(rues=[Rue(1, rue, 4.0, en_chantier=True, foyers=1, travail_requis=10)]), LE_CAIRE: Plan(rues=[Rue(1, rue, 4.0)])},
         quartiers={ZAB: SimpleNamespace(incendies=[SimpleNamespace(tick=39)]), LE_CAIRE: SimpleNamespace(incendies=[SimpleNamespace(tick=1)])})
@@ -228,9 +239,11 @@ def test_un_siege_un_chantier_un_incendie_se_lisent_au_bourg(serveur, regles):
     assert etats == {SAVOIE: (CHANTIER, SIEGE), FLANDRE: (CHANTIER,), ZAB: (CHANTIER, INCENDIE)}, "un ouvrage achevé et un vieux feu ne se voient plus"
     publie = serveur.etat_publie.paysage._document
     lus = document_du_paysage(paysage.Publie(publie[0], {c: (e.area_km2, [(l.rang, l.population) for l in e.lieux]) for c, e in publie[2].items()},
-                                             publie[3], publie[1], etats, 40, publie[6]), regles)
+                                             publie[3], publie[1], etats, 40, publie[6], batis_du_monde(monde)), regles)
     portes = {(c["cell_id"], l["rang"]): l["etats"] for c in lus["cells"] for l in c["lieux"] if l["etats"]}
     assert portes == {(SAVOIE, 0): [CHANTIER, SIEGE], (FLANDRE, 0): [CHANTIER], (ZAB, 0): [CHANTIER, INCENDIE]}
+    # Ce que la province a bâti se lit une fois achevé, dans l'ordre de ses données et non de ses dates.
+    assert {c["cell_id"]: c["batis"] for c in lus["cells"] if c["batis"]} == {MILAN: ["forteresse", "vignoble"]}
 
 
 # --- Les chiffres refusés ---

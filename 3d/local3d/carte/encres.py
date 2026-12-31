@@ -1,13 +1,15 @@
-"""Dessine à la plume ce que la carte montre de loin : ses montagnes, ses bois, ses champs, ses villages, ses villes en miniature, ses nefs et sa rose des vents.
+"""Dessine à la plume ce que la carte montre de loin : ses montagnes, ses bois, ses champs, ses villages, ses villes en miniature, ce que ses provinces ont bâti, ses
+nefs et sa rose des vents.
 
-    py 3d/local3d/carte/encres.py                         les trois planches, dans Unity
+    py 3d/local3d/carte/encres.py                         les quatre planches, dans Unity
     py 3d/local3d/carte/encres.py --apercu <dossier>      et tout, posé sur un papier teinté
-    py 3d/local3d/carte/encres.py --seulement encres      une seule planche : encres, villes, ornements
+    py 3d/local3d/carte/encres.py --seulement encres      une seule planche : encres, villes, terroirs, ornements
 
-Tout se trace ici, trait par trait, d'un hasard fixé : aucune image n'est lue. Trois planches sortent :
+Tout se trace ici, trait par trait, d'un hasard fixé : aucune image n'est lue. Quatre planches sortent :
 
     encres-de-carte.png     rouge, l'encre ; vert, le lavis d'ombre ; bleu, le clair ; alpha, ce que le dessin cache de ce qui est derrière lui
     villes-de-carte.png     les villes en couleurs, une rangée par façon de bâtir
+    terroirs-de-carte.png   ce qu'une province a bâti et qui se voit près de son bourg, en couleurs, une case par bâtiment
     ornements-de-carte.png  la rose des vents, les nefs et les bêtes de la mer, en couleurs
 
 `Montagne/Modeles/encres-de-carte.json` dit la case, le nom et la place de chaque dessin.
@@ -1168,9 +1170,162 @@ def planche_des_villes(variantes=2):
     return feuille, {"colonnes": colonnes, "rangees": rangees, "case": CASE, "pied": PIED, "facons": list(FACONS), "variantes": variantes}
 
 
-# ---------- Les ornements de la mer ----------
-
 AZUR, GUEULES, OR, SINOPLE, VELIN = (74, 98, 130), (158, 70, 54), (190, 150, 78), (98, 124, 92), (236, 226, 202)
+
+
+# ---------- Ce que les provinces ont bâti ----------
+
+HERBE, BOIS, ROCHE = (150, 160, 104), (150, 108, 72), (158, 150, 138)
+
+
+def rond(x, y, rx, ry=None, n=40):
+    return [(x + rx * math.cos(a), y + (rx if ry is None else ry) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+
+
+def terrain(m, large, haut=16, couleur=HERBE, x=0):
+    """Le bout de terre où pose un dessin."""
+    tour = [(x - large, -4), (x - large * 0.86, haut * 0.55), (x - large * 0.45, haut), (x + large * 0.1, haut * 1.08), (x + large * 0.6, haut * 0.9), (x + large * 0.9, haut * 0.5), (x + large, -4), (x + large * 0.5, -11), (x - large * 0.4, -12)]
+    m.poser(lisse([*tour, tour[0]], 4).tolist(), couleur, 0.35, 0.6, cerne=False)
+    m.plume([(x - large, -4), (x - large * 0.4, -12), (x + large * 0.5, -11), (x + large, -4)], 3.0, courbe=True, effile=(0.1, 0.1))
+
+
+def tonneau(m, x, y, l, h):
+    """Un fût couché, vu de trois quarts : son fond rond à gauche, ses cercles de fer."""
+    ventre = [(x, y + h * 0.04), (x + l * 0.5, y - h * 0.08), (x + l, y + h * 0.06), (x + l + h * 0.10, y + h * 0.5), (x + l, y + h * 0.94), (x + l * 0.5, y + h * 1.08), (x, y + h * 0.96)]
+    m.poser(lisse([*ventre, ventre[0]], 3).tolist(), BOIS, 0.45, 0.45)
+    for k in (0.24, 0.74):
+        m.plume([(x + l * k + h * 0.08, y - h * 0.03), (x + l * k + h * 0.17, y + h * 0.5), (x + l * k + h * 0.08, y + h * 1.03)], 5.0, (74, 62, 58), courbe=True)
+    m.poser(rond(x, y + h * 0.5, h * 0.25, h * 0.47), melange(BOIS, VELIN, 0.72))
+    m.plume([(x, y + h * 0.08), (x, y + h * 0.92)], 2.4)
+    m.poser(rond(x, y + h * 0.40, 4.6), (58, 42, 34), cerne=False)
+
+
+def vignoble(m):
+    terrain(m, 112, 26, (176, 158, 104))
+    t = m.t
+    for x, y in ((-86, 40), (-46, 46), (-4, 48), (-68, 12), (-28, 16)):
+        h = 74 if y > 30 else 84
+        m.plume([(x, y), (x + 1, y + h)], 5.0, (112, 82, 56))
+        feuilles = []
+        for a in np.linspace(0, 2 * math.pi, 11, endpoint=False):
+            r = t.uniform(0.82, 1.15)
+            feuilles.append((x + 23 * r * math.cos(a), y + h * 0.66 + 27 * r * math.sin(a)))
+        m.poser(lisse([*feuilles, feuilles[0]], 4).tolist(), melange(SINOPLE, (130, 148, 76), t.random()), 0.45, 0.5)
+        for dx, dy in ((-9, 0.52), (9, 0.60)):
+            for e in ((-4, 6), (4, 6), (0, 0), (0, 12)):
+                m.poser(rond(x + dx + e[0], y + h * dy + e[1] - 8, 4.6, n=12), (112, 58, 92), large=1.8)
+    tonneau(m, 34, 6, 66, 62)
+
+
+def alpage(m):
+    cime_ = [(-112, 26), (-74, 88), (-54, 72), (-18, 138), (10, 98), (30, 112), (84, 30)]
+    m.poser([*cime_, (0, 6)], (150, 156, 160), 0.45, 0.42)
+    m.poser([(-18, 138), (-36, 106), (-24, 98), (-16, 108), (-6, 94), (4, 107)], VELIN, large=2.6)
+    terrain(m, 114, 40)
+    m.maison(-98, 22, 78, 24, (164, 118, 80), (126, 92, 72), 0.72)
+    # La meule entamée.
+    x, y, r, h = 48, 14, 54, 36
+    croute, pate = (214, 172, 92), (240, 218, 154)
+    m.poser([(x - r, y + 10), (x - r, y + 10 + h), *[(x + r * math.cos(a), y + 10 + h + 20 * math.sin(a)) for a in np.linspace(math.pi, 0, 20)], (x + r, y + 10), *[(x + r * math.cos(a), y + 10 - 20 * math.sin(a)) for a in np.linspace(0, math.pi, 20)]], croute, 0.4, 0.6)
+    m.poser(rond(x, y + 10 + h, r, 20), melange(croute, pate, 0.5))
+    m.poser([(x - 6, y + h + 12), (x - 34, y + h - 7), (x - 34, y - 7), (x - 6, y + 10)], pate, large=3.2)
+    m.poser([(x - 6, y + h + 12), (x + 24, y + h - 8), (x + 24, y - 8), (x - 6, y + 10)], melange(pate, croute, 0.65), large=3.2)
+    for dx, dy, q in ((-24, 12, 3.6), (-17, 26, 2.8), (6, 10, 3.0), (14, 22, 3.8)):
+        m.poser(rond(x + dx, y + dy - 6, q, n=12), melange(croute, (120, 84, 40), 0.6), cerne=False)
+
+
+def brebis(m, x, y, k, vers=1):
+    laine = (238, 230, 212)
+    for dx in (-26, -14, 12, 24):
+        m.plume([(x + dx * k, y + 26 * k), (x + dx * k, y)], 5.4 * k ** 0.5, (74, 60, 56))
+    corps = []
+    for a in np.linspace(0, 2 * math.pi, 13, endpoint=False):
+        corps.append((x + 42 * k * math.cos(a), y + 46 * k + 25 * k * math.sin(a)))
+    m.poser([p for i, (cx, cy) in enumerate(corps) for p in rond(cx, cy, 11 * k, n=10)][:0] or lisse([*corps, corps[0]], 4).tolist(), laine, 0.35, 0.55, cerne=False)
+    for cx, cy in corps:
+        m.poser(rond(cx, cy, 11.5 * k, n=14), laine, large=2.6)
+    m.poser(rond(x, y + 46 * k, 38 * k, 24 * k), laine, 0.22, 0.6, cerne=False)
+    for dx, dy in ((-16, 6), (2, -4), (14, 9), (-4, 14)):
+        m.plume([(x + (dx - 5) * k, y + (46 + dy) * k), (x + dx * k, y + (42 + dy) * k), (x + (dx + 5) * k, y + (46 + dy) * k)], 2.2, melange(ENCRE, laine, 0.35), courbe=True)
+    tx, ty = x + vers * 52 * k, y + 60 * k
+    m.poser(lisse([(tx - vers * 12 * k, ty + 13 * k), (tx + vers * 4 * k, ty + 13 * k), (tx + vers * 17 * k, ty - 8 * k), (tx + vers * 10 * k, ty - 15 * k), (tx - vers * 10 * k, ty - 8 * k), (tx - vers * 12 * k, ty + 13 * k)], 3).tolist(), (92, 74, 68), large=3.0)
+    m.poser([(tx - vers * 8 * k, ty + 10 * k), (tx - vers * 24 * k, ty + 8 * k), (tx - vers * 12 * k, ty + 2 * k)], (92, 74, 68), large=2.4)
+
+
+def bergerie(m):
+    terrain(m, 114, 30)
+    brebis(m, -38, 40, 0.92, -1)
+    brebis(m, 28, 6, 1.18, 1)
+
+
+def saline(m):
+    terrain(m, 114, 20, (186, 178, 148))
+    m.maison(-104, 28, 118, 34, (196, 160, 116), (120, 98, 82), 0.95)
+    for k, x in enumerate((-32, -14)):
+        m.plume([(x, 92), (x + 10, 116), (x - 4, 134), (x + 14, 158 + 8 * k)], 6.0, (178, 172, 168), courbe=True, effile=(0.6, 0.1))
+    sel = (246, 242, 232)
+    for x, y, l, h in ((58, 20, 44, 84), (12, 6, 40, 60), (92, 4, 34, 52)):
+        m.poser(lisse([(x - l, y), (x - l * 0.45, y + h * 0.55), (x, y + h), (x + l * 0.45, y + h * 0.55), (x + l, y), (x, y - 7), (x - l, y)], 4).tolist(), sel, 0.30, 0.52)
+        m.plume([(x + l * 0.10, y + h * 0.70), (x + l * 0.34, y + h * 0.30)], 2.4, melange(ENCRE, sel, 0.45))
+
+
+def mine(m):
+    mont_ = [(-114, 0), (-92, 58), (-60, 84), (-36, 134), (4, 160), (40, 126), (62, 92), (98, 52), (114, 0)]
+    m.poser([*lisse(mont_, 5).tolist(), (0, -10)], ROCHE, 0.5, 0.58)
+    for a, b in (((-66, 74), (-50, 40)), ((-30, 128), (-22, 104)), ((34, 116), (52, 78)), ((70, 74), (82, 40))):
+        m.plume([a, b], 3.0, melange(ENCRE, ROCHE, 0.3), effile=(1, 0.2))
+    m.poser([(-46, -2), (-46, 74), (18, 74), (18, -2)], (44, 34, 32))
+    for x in (-50, 22):
+        m.poser([(x - 7, -4), (x - 7, 80), (x + 7, 80), (x + 7, -4)], BOIS, 0.4, 0.5)
+    m.poser([(-66, 74), (-66, 92), (38, 92), (38, 74)], BOIS, 0.3, 0.6)
+    # Le chariot de minerai.
+    for x, y, r, c in ((44, 50, 13, (190, 112, 74)), (66, 56, 15, (206, 176, 110)), (88, 50, 13, (170, 96, 66)), (56, 42, 12, (150, 140, 132)), (78, 42, 12, (190, 112, 74))):
+        m.poser(rond(x, y, r, r * 0.85, 9), c, 0.4, 0.5, large=3.0)
+    m.poser([(32, 44), (42, 12), (92, 12), (102, 44)], (122, 88, 62), 0.4, 0.55)
+    for x in (50, 84):
+        m.poser(rond(x, 6, 12), (92, 74, 62), large=3.6)
+        m.poser(rond(x, 6, 3.4, n=12), ENCRE, cerne=False)
+
+
+def draperie(m):
+    terrain(m, 112, 18)
+    for x in (-96, -2, 92):
+        m.poser([(x - 5, 0), (x - 5, 142), (x + 5, 142), (x + 5, 0)], BOIS, 0.4, 0.5)
+    m.plume([(-104, 134), (100, 134)], 6.4, (112, 82, 56))
+    for x0, x1, c in ((-90, -52, GUEULES), (-50, -8, AZUR), (4, 44, OR), (46, 86, (120, 142, 98))):
+        bas = 34
+        drap = [(x0, 136), (x1, 136), (x1 + 2, 90), (x1 - 1, bas + 4), ((x0 + x1) / 2 + 5, bas - 5), ((x0 + x1) / 2 - 6, bas + 5), (x0 + 1, bas), (x0 - 2, 88)]
+        m.poser(drap, c, 0.4, 0.55)
+        for u in (0.36, 0.68):
+            m.plume([(x0 + (x1 - x0) * u, 128), (x0 + (x1 - x0) * u + 2, bas + 14)], 2.4, sombre(c), effile=(0.4, 0.3))
+
+
+def forteresse(m):
+    rocher = [(-112, -2), (-96, 34), (-66, 46), (-30, 58), (34, 58), (70, 44), (98, 30), (112, -2)]
+    m.poser([*rocher, (40, -12), (-40, -12)], ROCHE, 0.45, 0.55)
+    for x in (-84, -52, -14, 26, 62):
+        m.plume([(x, 36 - abs(x) * 0.12), (x + 7, 6)], 3.0, melange(ENCRE, ROCHE, 0.3), effile=(1, 0.2))
+    m.tour(-4, 46, 52, 104, PIERRE, "creneaux", baies=2)
+    m.tour(-66, 34, 38, 66, PIERRE, "fleche", GUEULES, 36, 1)
+    m.tour(64, 34, 38, 66, PIERRE, "fleche", GUEULES, 36, 1)
+    m.mur(-50, 48, 44, 84, PIERRE)
+    m.baie(-2, 44, 20, 28, True, (46, 33, 28))
+
+
+# Le nom de chaque bâtiment (`jeu/data/batiments.toml`) et son dessin, dans l'ordre des cases.
+TERROIRS = {"vignoble": vignoble, "alpage": alpage, "bergerie": bergerie, "saline": saline, "mine": mine, "draperie": draperie, "forteresse": forteresse}
+
+
+def planche_des_terroirs():
+    feuille = Image.new("RGBA", (len(TERROIRS) * CASE, CASE), (*ENCRE, 0))
+    for k, dessiner in enumerate(TERROIRS.values()):
+        m = Miniature(700 + k, trait=4.4)
+        dessiner(m)
+        feuille.paste(m.rendre(), (k * CASE, 0))
+    return feuille, {"case": CASE, "pied": PIED, "dessins": list(TERROIRS)}
+
+
+# ---------- Les ornements de la mer ----------
 
 
 def rose():
@@ -1355,7 +1510,7 @@ def apercu_en_couleurs(feuille, sortie, a_l_ecran=68, fond=(214, 208, 170)):
 def principal():
     lecteur = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     lecteur.add_argument("--apercu", help="un dossier où poser les aperçus")
-    lecteur.add_argument("--seulement", choices=("encres", "villes", "ornements"))
+    lecteur.add_argument("--seulement", choices=("encres", "villes", "terroirs", "ornements"))
     lecteur.add_argument("--sec", action="store_true", help="ne rien écrire dans Unity")
     voulu = lecteur.parse_args()
     fiche = json.loads(FICHE.read_text(encoding="utf-8")) if FICHE.exists() else {}
@@ -1371,6 +1526,12 @@ def principal():
             apercu_en_couleurs(feuille, Path(voulu.apercu) / "villes.png")
         if not voulu.sec:
             feuille.save(SORTIE / "villes-de-carte.png")
+    if voulu.seulement in (None, "terroirs"):
+        feuille, fiche["terroirs"] = planche_des_terroirs()
+        if voulu.apercu:
+            apercu_en_couleurs(feuille, Path(voulu.apercu) / "terroirs.png", 44)
+        if not voulu.sec:
+            feuille.save(SORTIE / "terroirs-de-carte.png")
     if voulu.seulement in (None, "ornements"):
         feuille, fiche["ornements"] = planche_des_ornements()
         if voulu.apercu:

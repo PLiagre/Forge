@@ -170,6 +170,12 @@ namespace Forge.Interface
             foreach (Posee p in posees) { if (!p.Montree || p.CoteKm <= 0f) continue; float loin = Vector2.Distance(place, new Vector2(p.Pied.x, p.Pied.z)); if (loin < VignettesDeCarte.DemiLargeur(p.Forme) * p.CoteKm && loin < pres) { ici = p; pres = loin; } }
             if (ici == null) return null; float demi = VignettesDeCarte.DemiLargeur(ici.Forme); return (ici.Pied, (ici.Capitale ? VignettesDeCarte.LargeurDeLEcu(ici.Souveraine) - VignettesDeCarte.DROITE_DE_L_ECU : demi) * ici.CoteKm, demi * ici.CoteKm);
         }
+        // Ce que couvre à l'écran la miniature montrée au bourg d'une province (`pied`, en km locaux) ; nulle quand il n'en a pas, ou qu'elle ne se montre pas.
+        public Rect? CorpsDe(long cellId, Vector3 pied)
+        {
+            for (int i = 0; i < posees.Count; i++) { Posee p = posees[i]; if (p.CellId != cellId || !p.Montree || p.CotePx <= 0f || (p.Pied - pied).sqrMagnitude > p.CoteKm * p.CoteKm) continue; float serre = SERRE * p.CotePx; Rect c = p.Corps; return Rect.MinMaxRect(c.xMin - serre, c.yMin, c.xMax + serre, c.yMax); }
+            return null;
+        }
         // Ce qu'une ville couvre de l'écran : sa miniature et son écu, un peu serrés, puis son nom au-dessous, d'après le nombre de ses lettres.
         void Cadrer(Posee p, in Regard regard, float ecran)
         {
