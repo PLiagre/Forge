@@ -25,7 +25,7 @@ from sim.model import ecrire_maitre
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.routes_interieures import _places_de
-from sim.tests.test_guerre import _illisible
+from sim.tests.test_guerre import _borne_lue, _illisible, _lire_armee, _lire_guerre
 from sim.world import World
 
 SAVOIE, FRANCE, MILAN, BOURGOGNE, SALUCES, GENEVE = "grande-12", "grande-3", "grande-10", "grande-27", "grande-72", "grande-71"
@@ -262,6 +262,7 @@ def test_ce_que_rend_un_vassal_suit_ce_qu_on_exige_accorde_et_ce_qu_il_refuse(mo
     lecture = D.Lecture(monde)
     assert lecture.servent(SAVOIE) == pytest.approx(servaient + (hommes - 1) * gens)
     assert lecture.hommes(SAVOIE) == G.hommes_du_pays_maximum(monde, SAVOIE, regles) == math.floor(regles.part_du_pays * lecture.servent(SAVOIE))
+    assert _borne_lue(monde, SAVOIE, regles) == lecture.hommes(SAVOIE)
     assert (lecture.hommes(SAVOIE) > tenait) == (hommes > 1) and (lecture.hommes(SAVOIE) < tenait) == (hommes < 1)
 
 
@@ -758,9 +759,12 @@ def test_un_prince_dur_en_paix_leve_et_va_tenir_le_siege_de_son_revolte(tranquil
     siens = V.ses_hommes(D.Lecture(tranquille), PIEMONT)
     assert (levee["raison"]["regle"], levee["raison"]["place"]) == (IA.REGLE_D_UN_REBELLE, PIGNEROL)
     assert levee["raison"]["hommes"] == math.ceil(regles.ia["fois_ses_hommes"] * (siens + 1))
+    # La preuve d'un an de la guerre lit les mêmes gestes sur le monde, les années où un prince va cerner son vassal.
+    assert levee["raison"] == _lire_guerre(tranquille, SAVOIE, guerre)
     _deposer(tranquille, levee["intention"])
     (marche,) = IA._propositions_des_armees(tranquille, maison, SAVOIE, *lire())
     assert (marche["intention"]["type"], marche["intention"]["cell"]) == ("marcher", PIGNEROL)
+    assert _lire_armee(tranquille, SAVOIE, marche["intention"]["armee"], guerre) == ("marcher", marche["raison"])
     (armee,) = [a for a in tranquille.armees if a.maison == SAVOIE]
     tranquille.armees = [replace(armee, cell_id=PIGNEROL)]
     assert IA._propositions_des_armees(tranquille, maison, SAVOIE, *lire()) == [], "elle tient son siège"
@@ -870,7 +874,7 @@ def test_les_modificateurs_de_la_levee_comptent_dans_les_hommes_du_pays(monde, p
     # Chaque compte s'arrondit à l'homme : l'écart ne se juge qu'à un homme près.
     gagnes = regles.part_du_pays * 0.2 * touches
     assert 0 < domaine < tous and gagnes > 10 and hommes - tenait == pytest.approx(gagnes, abs=1)
-    assert D.Lecture(monde).hommes(SAVOIE) == hommes
+    assert D.Lecture(monde).hommes(SAVOIE) == _borne_lue(monde, SAVOIE, regles) == hommes
 
 
 def test_un_geste_deja_parti_ne_s_offre_plus_le_meme_jour(monde, lus):
