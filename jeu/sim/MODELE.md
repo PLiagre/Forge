@@ -2879,7 +2879,8 @@ ceux de 1400, leurs montants sont plausibles, jamais sourcés.
 bois, bétail) d'une place à une autre : 87 courants, tant de florins par an. Une **place** est un lieu de
 sa province, son bourg le plus souvent ; Venise, Nuremberg et Caffa, que la carte ne porte pas, prennent
 celui de la leur, et `[tenues_par]` dit à qui sont les péages de Venise et de Caffa. Le moteur compte les
-pièces que ce commerce déplace, pas les ballots.
+pièces que ce commerce déplace, pas les ballots. Une **ligne de mer** relie deux places en tant de jours ; ses points
+`au_large` ne servent qu'au dessin.
 
 **La route** (`choisir_la_route`). Une fois par mois, chacun son jour, le marchand prend la route la moins
 chère. Entrer dans une terre lui coûte, en part de ce qu'il porte :
@@ -2939,7 +2940,8 @@ pas de marché.
 `sim/dette.py` et `data/dette.toml`. **Niveau 2**, jamais sourcé, hors les places où siègent les banquiers.
 
 **Emprunter** (`emprunter`, `maison`, `cell`, `florins`). Dix-huit places prêtent. Les pièces quittent leur
-bourse et voyagent jusqu'au trésor ; la dette court dès ce jour, pour dix ans.
+bourse et gagnent le trésor par les routes et les lignes de mer des marchands (`negoce.jours_de_route`) : cinq
+jours de Genève à Chambéry, vingt de Paris, vingt-neuf de Londres. La dette court dès le premier jour, pour dix ans.
 
 - Un prince doit au plus quinze mois de ses recettes ordinaires ; une place prête au plus 35 % de ses pièces,
   jamais moins de 500 florins, et rien à un pays en guerre avec le sien.
@@ -2985,6 +2987,9 @@ demande (`World.demandes`, sortes `achat` et `vente`) ; l'autre pays a quatre-vi
 temps de réunir les pièces. L'accord fait, elles voyagent d'un trésor à l'autre, les lieux changent de maître
 (`guerre.transmettre`), et les deux pays s'en estiment davantage (le souvenir `terre_vendue`). Aucun voisin ne
 s'en inquiète : acheter est la manière paisible de grandir.
+
+Qui garde un lieu dans la province où l'acheteur s'installe se la dispute désormais avec lui : chacun des deux tient
+contre l'autre une raison de guerre (`terre_disputee`). `disputes_ouvertes` l'annonce avant le marché.
 
 **Un gage** (`rachat`) : la terre passe contre 65 % de son prix, et `reprendre_une_terre` (`maison`, `gage`) la
 rend au même prix, pendant vingt ans. Au terme, ou quand un autre la prend, le gage s'éteint et la terre reste.
@@ -3338,6 +3343,14 @@ les ancres de 1400 sont réutilisés. Les fiches dérivent des tables et du
 monde sous le verrou du tick, sans cache des nombres du monde et sans
 calcul supplémentaire à chaque tick. Une erreur de construction rend
 `500` avec `erreur`, sans arrêter le service.
+
+`GET /commerce[?maison=M]` (`sim/carte_du_commerce.py`) sert, au tick publié, ce que la carte montre du négoce :
+`{tick, date, maison, terres, troncons}`. `terres`, triées par `cell_id`, porte pour chaque terre dont un pays lève le
+péage : `florins` (les marchandises d'un mois qui la traversent), `routes`, `foire` (le point où se tient la sienne, ou
+`null`), `peage` (`nom`, `part`) et `prix_du_grain` (florins la tonne, ou `null`). `troncons` porte chaque arête empruntée,
+la plus chargée d'abord, une fois quel que soit le sens : `de`, `a`, `mer`, `florins`, `routes`, `chez_vous` (vrai quand
+un courant qui y passe laisse un péage à `maison`) et `points`, d'une place à l'autre, au large quand elle est de mer. Une
+maison inconnue rend `404`. C'est une vue : le moteur ne lit rien de ce document.
 
 `GET /terres` sert, au tick publié, `{tick, date, habitants_des_pays, terres, pays}`
 (`carte_servie.terres_et_pays`). `terres` porte, pour chaque cellule triée,

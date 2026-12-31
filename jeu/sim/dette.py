@@ -238,12 +238,13 @@ def emprunter(monde, maison, cell_id, florins) -> None:
 
 
 def jours_jusqu_au_siege(monde, cell_id, fiche) -> int:
-    """Ce que mettent les pièces d'une place à gagner le trésor d'une maison."""
-    from sim.diplomatie import _jours_depuis
+    """Ce que mettent les pièces d'une place à gagner le trésor d'une maison : les banquiers les envoient par les routes et
+    les lignes de mer des marchands. Sans siège sur la carte, elles viennent par la mer."""
+    from sim.negoce import jours_de_route
     par_mer = max(1, _constantes.JOURS_DE_MER)
     if fiche.cell_id is None or fiche.cell_id not in monde.cells:
         return par_mer
-    return max(1, _jours_depuis(monde, fiche.cell_id).get(cell_id, par_mer))
+    return max(1, jours_de_route(monde, fiche.cell_id).get(cell_id, par_mer))
 
 
 def verifier_remboursement(monde, maison, identifiant, libres, rendus=()) -> tuple:

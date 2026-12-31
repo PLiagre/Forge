@@ -307,8 +307,27 @@ def reseau_des_routes(monde, regles) -> dict:
         for depart, arrivee in ((ligne.de, ligne.a), (ligne.a, ligne.de)):
             aretes.setdefault(depart, []).append((arrivee, ligne.jours * voyage["par_jour_de_mer"], ligne.jours, True))
     reseau = {cid: tuple(liste) for cid, liste in aretes.items()}
-    vars(monde)["_reseau_des_marchands"] = (monde.adjacency, reseau)
+    vars(monde)["_reseau_des_marchands"] = (monde.adjacency, reseau, {})
     return reseau
+
+
+def jours_de_route(monde, depart, regles=None) -> dict:
+    """cell_id → les jours du plus court voyage d'un marchand jusqu'à `depart`, par la terre et par la mer. Gardés avec le
+    réseau dont ils sortent."""
+    reseau = reseau_des_routes(monde, charger_regles() if regles is None else regles)
+    _adjacence, _reseau, gardes = vars(monde)["_reseau_des_marchands"]
+    if depart not in gardes:
+        jours, file = {depart: 0.0}, [(0.0, depart)]
+        while file:
+            ici_en, ici = heapq.heappop(file)
+            if ici_en > jours[ici]:
+                continue
+            for voisine, _cout, duree, _par_mer in reseau.get(ici, ()):
+                if ici_en + duree < jours.get(voisine, math.inf):
+                    jours[voisine] = ici_en + duree
+                    heapq.heappush(file, (jours[voisine], voisine))
+        gardes[depart] = {cid: math.ceil(duree) for cid, duree in jours.items()}
+    return gardes[depart]
 
 
 class Jour:

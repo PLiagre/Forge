@@ -186,6 +186,22 @@ def test_un_pret_quitte_la_bourse_voyage_et_arrive_au_tresor(monde, regles):
     assert abs(_ecart(monde)) < 1e-3
 
 
+def test_l_argent_d_une_place_vient_par_les_routes_des_marchands(monde, regles):
+    """Nulle place n'est plus proche que sa voisine ne le permet, et la mer se compte : Londres est plus loin que Paris, qui
+    l'est plus que Genève."""
+    fiche, noms = D.Lecture(monde).par_id[SAVOIE], {place.nom: cid for cid, place in N.charger_regles().par_terre.items()}
+    en = {nom: DE.jours_jusqu_au_siege(monde, noms[nom], fiche) for nom in ("Genève", "Paris", "Londres")}
+    assert 0 < en["Genève"] < en["Paris"] < en["Londres"]
+    jours, reseau, par_mer = N.jours_de_route(monde, fiche.cell_id), N.reseau_des_routes(monde, N.charger_regles()), 0
+    assert set(regles["sieges"]) <= set(jours) and jours[fiche.cell_id] == 0
+    for ici, aretes in reseau.items():
+        for voisine, _cout, duree, mer in aretes:
+            if ici in jours:
+                assert jours[voisine] <= jours[ici] + math.ceil(duree)
+                par_mer += mer
+    assert par_mer
+
+
 def test_l_interet_se_paie_chaque_mois_et_le_principal_se_rend(monde, regles):
     pret = _emprunter(monde)
     rang, etat = regles["sieges"][pret.cell_id], monde.monnaie

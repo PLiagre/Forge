@@ -180,6 +180,11 @@ class World:
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
         monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
+        negoce     : les courants des marchands (`sim.negoce.Negoce`) : leur dernier passage, les péages qui diffèrent de
+                     la coutume, les foires ; None pour un monde construit à la main.
+        marche     : le prix du grain de chaque terre et l'ordre de chaque grenier (`sim.marche.Marche`) ; None à la main.
+        dettes     : les prêts des princes, leurs banqueroutes et leurs monnaies affaiblies (`sim.dette.Dettes`) ; None à la main.
+        foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,

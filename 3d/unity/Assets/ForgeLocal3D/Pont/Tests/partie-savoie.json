@@ -4871,7 +4871,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "30 jours"
+         "valeur": "19 jours"
         }
        ],
        "phrase": null,
@@ -4880,7 +4880,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "30 jours",
+        "texte": "19 jours",
         "ton": "sourd"
        }
       ],
@@ -4976,7 +4976,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "37 jours"
+         "valeur": "24 jours"
         }
        ],
        "phrase": null,
@@ -4985,7 +4985,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "37 jours",
+        "texte": "24 jours",
         "ton": "sourd"
        }
       ],
@@ -5081,7 +5081,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "37 jours"
+         "valeur": "24 jours"
         }
        ],
        "phrase": null,
@@ -5090,7 +5090,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "37 jours",
+        "texte": "24 jours",
         "ton": "sourd"
        }
       ],
@@ -5186,7 +5186,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "23 jours"
+         "valeur": "14 jours"
         }
        ],
        "phrase": null,
@@ -5195,7 +5195,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "23 jours",
+        "texte": "14 jours",
         "ton": "sourd"
        }
       ],
@@ -5291,7 +5291,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "42 jours"
+         "valeur": "28 jours"
         }
        ],
        "phrase": null,
@@ -5300,7 +5300,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "42 jours",
+        "texte": "28 jours",
         "ton": "sourd"
        }
       ],
@@ -5396,7 +5396,7 @@
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "38 jours"
+         "valeur": "14 jours"
         }
        ],
        "phrase": null,
@@ -5405,7 +5405,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "38 jours",
+        "texte": "14 jours",
         "ton": "sourd"
        }
       ],
