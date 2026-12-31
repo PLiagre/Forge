@@ -117,8 +117,9 @@ def _monnaie_du_pays(c) -> dict:
                       ligne("Les marchands s'en méfient", f"{_nombre(donnees['annees'])} ans", MAUVAIS),
                       ligne("Intérêt d'un prêt, par an", f"+{dire_taux(regles['credit']['interet_de_la_monnaie'])}", MAUVAIS))
     refondre = geste("Monnaie affaiblie", I_REFONTE, intention, engage=True, refus=verifier(c.monde, intention, c.lecture)[0], infobulle=infobulle)
-    rangees = [rangee("refonte", "L'affaiblir", signe(math.floor(gain), I_FLORINS), jauge("renom", donnees["renom"]),
-                      jauge("concorde", donnees["concorde"], DECIMALES), icone=I_REFONTE, infobulle=infobulle, gestes=[refondre])]
+    rangees = [rangee("refonte", "L'affaiblir", signe(math.floor(gain), I_FLORINS), icone=I_REFONTE, infobulle=infobulle, gestes=[refondre]),
+               rangee("prix_de_la_refonte", "Ce qu'elle vous coûte", jauge("renom", donnees["renom"]),
+                      jauge("concorde", donnees["concorde"], DECIMALES), icone="Diplomatie/menace", infobulle=infobulle)]
     if refondue is not None and _dette.monnaie_affaiblie(c.monde, c.maison, regles):
         fin = refondue + donnees["annees"] * _constantes.CALENDAR_DAYS_PER_YEAR // _constantes.TICK_DURATION_DAYS
         rangees.insert(0, rangee("affaiblie", "Votre monnaie est faible", case(f"jusqu'au {dire_date(fin)}", MAUVAIS), icone="Diplomatie/menace"))

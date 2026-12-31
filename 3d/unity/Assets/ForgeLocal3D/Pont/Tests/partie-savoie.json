@@ -5604,16 +5604,6 @@
         "icone": "BarreDuPays/tresor",
         "texte": "+11 754",
         "ton": "bon"
-       },
-       {
-        "icone": "BarreDuPays/renom",
-        "texte": "−6",
-        "ton": "mauvais"
-       },
-       {
-        "icone": "BarreDuPays/concorde",
-        "texte": "−0,06",
-        "ton": "mauvais"
        }
       ],
       "choisie": false,
@@ -5663,6 +5653,62 @@
       ],
       "icone": "Commerce/refonte",
       "nom": "L'affaiblir",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Trésor",
+         "ton": "bon",
+         "valeur": "+11 754"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "mauvais",
+         "valeur": "−6"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,06"
+        },
+        {
+         "libelle": "Les marchands s'en méfient",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Intérêt d'un prêt, par an",
+         "ton": "mauvais",
+         "valeur": "+4 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Affaiblir la monnaie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "−6",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,06",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "prix_de_la_refonte",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/menace",
+      "nom": "Ce qu'elle vous coûte",
       "part": null,
       "place": null,
       "ton": "normal",
