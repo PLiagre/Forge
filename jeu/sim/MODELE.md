@@ -4394,7 +4394,8 @@ Une donnée absente remet file et relevé à leur longueur initiale, sans tick n
 `POST /tick` rend 500 `{"erreur": "ia : <raison>"}` ; l'horloge passe sa vitesse
 à zéro, écrit la raison sur stderr et reste vivante.
 Un refus de dépôt (`IntentionRefusee`) n'arrête plus le tick : il est noté au relevé et la partie continue.
-`GET /ia` publie avec le monde `{tick, date, releve, maisons_actives_30j}`,
+`GET /ia` rend au tick publié `{tick, date, releve, maisons_actives_30j}`, le relevé
+copié à la publication et ses octets nés à la première lecture,
 sans arrondi ; la mesure vient de `maisons_actives_30j` (trente derniers jours), −1 avant trente jours.
 Sans option, cette route rend 404 et demande `--ia` ; les autres routes gardent leur forme.
 La durée du tick inclut l'IA. Mesure sur la base, VPS, graine 0,
@@ -4842,7 +4843,9 @@ le tient, lue sur le lieu), de sa cellule et de lui-même. Pour une grandeur,
 son facteur vaut `1 + fsum(valeurs)`, dans l'ordre fixé grandeur, portée
 (pays, cellule, lieu), cible, source, identifiant, début. Après les chantiers
 et avant la production, le tick calcule une fois `World.facteurs_du_tick`
-(grandeur → (cell_id, rang) → facteur), hors de `to_dict()`. Un lieu sans pose
+(grandeur → (cell_id, rang) → facteur), hors de `to_dict()`. L'impôt et le négoce
+les relisent le même jour (`facteurs_du_monde`) : le monde les garde, hors
+sauvegarde, tant que ni les poses ni le maître d'un lieu ne changent. Un lieu sans pose
 n'y est pas : son facteur vaut 1, et il calcule exactement comme si le registre
 n'existait pas. Le tick lit une fois les cellules que chaque grandeur touche
 (`cellules_touchees`) et n'y cherche de facteur que là : un modificateur posé sur une
@@ -4884,7 +4887,8 @@ d'eux seuls ; dix pour cent ajoutés au panier sans passer par la récolte font
 de chaque pose qui touche le lieu, dans l'ordre fixé, avec leur total et le
 facteur : l'infobulle d'EU4. `document_des_modificateurs(monde)` rend les
 poses et le détail de chaque lieu touché ; le service le sert à
-`GET /modificateurs` (au tick publié, avec sa date), et la photographie le
+`GET /modificateurs` (au tick publié, avec sa date), sur les poses et les lieux
+copiés à la publication, et ne le calcule qu'à sa première lecture ; la photographie le
 porte sous `modificateurs` dès qu'une pose existe.
 
 Le document ajoute à ce détail **des mots et un reste**, jamais une règle
@@ -7314,7 +7318,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce` | caches que le moteur et ses vues refont à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.

@@ -25,6 +25,7 @@ import pytest
 
 import sim.constants as c
 from sim import chantiers, engine, modificateurs as M
+from sim.model import ecrire_maitre
 from sim.snapshot_export import build_snapshot_document, serialize_snapshot
 from sim.tests.amorcage_d_avant import couper_la_famine, garder_le_commerce_d_avant
 from sim.world import World
@@ -280,6 +281,29 @@ def test_les_valeurs_s_additionnent_dans_un_ordre_fixe(depart, donnees):
     assert M.facteur(essai, "natalite", paris, 0) == 1.0 and "natalite" not in M.facteurs_du_monde(essai)
 
 
+def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depart, donnees):
+    monde = copy.deepcopy(depart)
+    paris = _paris(monde)
+    maitre, autre = monde.cells[paris].lieux[0].maitre, "grande-12"
+    assert maitre != autre
+    pays = _avec(donnees, grandeur="recolte", valeur=-0.25, portee="pays")
+
+    def lus():
+        facteurs = M.facteurs_du_monde(monde)
+        assert facteurs == M._calculer_les_facteurs(monde, monde.modificateurs), "le monde garde des facteurs périmés"
+        return facteurs.get("recolte", {})
+
+    avant = lus()
+    assert lus() is avant and M.facteurs_du_monde(monde, grandeurs=("recolte",)) == {"recolte": avant}
+    assert M.facteurs_du_monde(monde, grandeurs=("siege",)) == {}
+    M.poser(monde, "epreuve", "evenement:famine", {"pays": maitre}, pays)
+    assert lus()[paris, 0] == 0.75
+    ecrire_maitre(monde.cells[paris].lieux[0], autre)
+    assert (paris, 0) not in lus()
+    M.retirer(monde, "evenement:famine")
+    assert lus() == avant
+
+
 def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
     monde = copy.deepcopy(depart)
     paris = _paris(monde)
@@ -509,12 +533,29 @@ def test_le_service_et_la_photographie_servent_le_detail(depart, donnees):
     assert lieu0["grandeurs"]["recolte"]["facteur"] == pytest.approx(1.10)
     assert len(photo["lieux"]) == len(livre["lieux"]) + len(monde.cells[paris].lieux)
     with ServeurMonde(("127.0.0.1", 0), 0, 0) as serveur:
-        avant = json.loads(serveur._construire_etat(0, -1).modificateurs)
+        avant = json.loads(serveur._construire_etat(0, -1).modificateurs.octets())
         assert avant["poses"] == livre["poses"] and avant["lieux"] == livre["lieux"] and avant["tick"] == 0
         assert {l["cell_id"] for l in avant["lieux"]} == set(serveur.world.metiers)
         M.poser(serveur.world, "moulin", "batiment:moulin-de-paris", {"cellule": paris}, donnees)
-        servi = json.loads(serveur._construire_etat(0, -1).modificateurs)
+        servi = json.loads(serveur._construire_etat(0, -1).modificateurs.octets())
         assert servi["poses"] == photo["poses"] and servi["lieux"] == photo["lieux"]
+
+
+def test_le_detail_ne_nait_qu_a_sa_premiere_lecture_et_dit_le_jour_publie(donnees, monkeypatch):
+    """Le détail coûte d'autant plus que les princes bâtissent : le jour ne le paie que si quelqu'un le lit."""
+    from sim import service
+    faits, faire = [], service.document_des_modificateurs
+    monkeypatch.setattr(service, "document_des_modificateurs", lambda monde: faits.append(monde.ticks_ecoules) or faire(monde))
+    with service.ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True) as serveur:
+        etat = serveur.jouer_un_tick()
+        assert faits == []
+        attendu = json.loads(service._serialiser(faire(serveur.world) | {"date": etat.date}))
+        # Le monde change après la publication, le document reste celui du jour publié.
+        M.poser(serveur.world, "moulin", "batiment:apres", {"cellule": _paris(serveur.world)}, donnees)
+        serveur.releve.append({"apres": True})
+        assert json.loads(etat.modificateurs.octets()) == attendu and attendu["poses"]
+        assert etat.modificateurs.octets() is etat.modificateurs.octets() and faits == [etat.tick]
+        assert {"apres": True} not in json.loads(etat.ia.octets())["releve"]
 
 
 # --- Les mots et le reste de l'infobulle ------------------------------------
@@ -524,7 +565,7 @@ def test_le_document_dit_le_nom_de_la_grandeur_le_mot_de_la_source_et_le_reste(d
     with ServeurMonde(("127.0.0.1", 0), 0, 0) as serveur:
         paris = _paris(serveur.world)
         M.poser(serveur.world, "moulin", "batiment:moulin-de-paris", {"cellule": paris}, donnees)
-        servi = json.loads(serveur._construire_etat(0, -1).modificateurs)
+        servi = json.loads(serveur._construire_etat(0, -1).modificateurs.octets())
     bourg = next(l for l in servi["lieux"] if (l["cell_id"], l["rang"]) == (paris, 0))
     recolte = bourg["grandeurs"]["recolte"]
     assert recolte["nom"] == "Récolte" == donnees.grandeurs["recolte"].nom
