@@ -1306,7 +1306,7 @@ def test_part_depot(monkeypatch):
 
 def test_part_tick(monkeypatch):
     from sim.intentions import recevoir_intention, FixerPart
-    from sim.tests.test_maisons import _tick_sans_lecture_registre
+    from sim.tests.test_maisons import _retirer_les_taux_de_pays, _tick_sans_lecture_registre
     from copy import deepcopy
     def verifier():
         monde, temoin = World.charger(0), World.charger(0)
@@ -1321,6 +1321,7 @@ def test_part_tick(monkeypatch):
         rng, rng_temoin, retours = random.Random(0), random.Random(0), []
         _tick_sans_lecture_registre(monkeypatch, monde, lambda w, r, n: retours.append(engine.tick(w, rng, n)), 0)
         temoin.parts[maison] = 0.3
+        _retirer_les_taux_de_pays(temoin)
         retour = engine.tick(temoin, rng_temoin, 0)
         assert monde.parts == parts | {maison: 0.3} and not monde.intentions_en_attente
         copie = deepcopy(monde); copie.parts = dict(temoin.parts)
@@ -2453,9 +2454,12 @@ def test_ia_ordre_route_secours_part(monkeypatch, regle):
         monde.parts[cle] = k.PART_COUTUMIERE
     propositions = ia.decider_intentions(monde, [])
     couple = (voisine.sorte, voisine.id)
-    # La maisonnée vient en dernier : un enfant confié ou un mariage suivent les gestes du pays, sans s'y mêler.
+    # Le gouvernement du pays suit, un ordre qu'on gagne ; la maisonnée vient en dernier : un enfant confié ou un mariage ne se
+    # mêlent pas aux gestes du pays.
     types = [p['intention']['type'] for p in propositions if (p['maison']['sorte'], p['maison']['id']) == couple]
-    assert types[:3] == ['tracer_route', 'ouvrir_grenier', 'fixer_part'] and set(types[3:]) <= set(ia._GESTES_DE_FAMILLE)
+    assert types[:3] == ['tracer_route', 'ouvrir_grenier', 'fixer_part'] and set(types[3:]) <= {*GESTES_D_ETAT, *ia._GESTES_DE_FAMILLE}
+    de_la_maisonnee = [type_ in ia._GESTES_DE_FAMILLE for type_ in types[3:]]
+    assert de_la_maisonnee == sorted(de_la_maisonnee)
     ordre = [(m.sorte, m.id) for m in ia.maisons_de_l_ia(monde)]
     vues = []
     # Ce que les pays se disent, comptent et gouvernent vient après, tous pays ensemble, puis ce qu'ils font des leurs.

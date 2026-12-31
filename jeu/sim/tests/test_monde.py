@@ -5448,6 +5448,7 @@ def test_service_ia_raison():
                            'confier_l_education': ('un_maitre_meilleur_que_le_parent',),
                            'regler_un_vassal': ('elle_menage_un_vassal', 'elle_presse_un_vassal', 'elle_revient_a_la_coutume'),
                            'accorder_un_privilege': ('elle_menage_un_vassal',), 'absorber_un_vassal': ('elle_reprend_des_terres',),
+                           'accorder_a_un_ordre': ('elle_gagne_un_ordre',),
                            'apaiser_un_vassal': ('elle_cede_a_un_revolte',),
                            'proposer_un_mariage': ('un_parti_pour_les_siens', 'un_petit_parti'),
                            'repondre_a_un_mariage': ('ce_que_pese_la_demande',),

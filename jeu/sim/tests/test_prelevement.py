@@ -17,6 +17,7 @@ from sim.tests.test_maisons import _tick_sans_lecture_registre
 
 SIM = Path(__file__).resolve().parents[1]
 BAR = 'seigneurie-1'
+MAMELOUKS = 'grande-22'
 
 
 def test_groupes_arrivee_egalite_de_l_etat():
@@ -485,11 +486,14 @@ def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
     assert suzerains and not suzerains & monde.dus_des_vassaux.routes.keys()
     base = copy.deepcopy(monde)
     for nom in suzerains: base.parts[nom] = 0
+    # Un vassal du sultan refuse ses devoirs : l'Égypte moissonne en janvier, et son grain reste chez lui.
+    refusant = min(v for v, (suzerain, _) in base.dus_des_vassaux.routes.items() if suzerain == MAMELOUKS)
+    vassalite._ecrire(base, refusant, refuse=base.ticks_ecoules)
     dus, gardes = [], set()
     def observer(m, recoltes, rendre=False):
         avant = _total(m)
         greniers = {v: _food(m.greniers[v]) for v in m.dus_des_vassaux.routes}
-        # Un vassal mécontent garde son dû : sa récolte entre alors entière chez lui.
+        # Un vassal qui refuse garde son dû : sa récolte entre alors entière chez lui.
         rendus = vassalite.facteurs(m, vassalite.DUS)
         original(m, recoltes)
         for v, (_, jours) in m.dus_des_vassaux.routes.items():
@@ -512,7 +516,7 @@ def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
     attendu = sum(kg for t, kg in dus if t < normal.ticks_ecoules)
     # Un suzerain qui tient lui-même une ville dessinée en reçoit aussi les droits.
     recu = sum(_food(normal.greniers[s]) for s in suzerains) - sum(kg for nom, kg in droits if nom in suzerains)
-    assert attendu > 0 and recu == pytest.approx(attendu, rel=1e-9) and gardes
+    assert attendu > 0 and recu == pytest.approx(attendu, rel=1e-9) and gardes == {refusant}
     vide, sans = copy.deepcopy(base), copy.deepcopy(base)
     vide.dus_des_vassaux = TableDus()
     _jouer(vide, 30)

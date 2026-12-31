@@ -406,14 +406,15 @@ def test_l_ia_asseoit_son_droit_par_le_meme_chemin(depart, regles, monkeypatch):
 
 
 def test_une_ia_qui_depense_sans_points_ou_dont_la_raison_ne_se_relit_pas_echoue(depart, regles, monkeypatch):
-    from sim import ia
+    from sim import empire_ia, ia
     from sim.capitales import toutes_les_maisons_de_l_ia
     from sim.tests.test_monde import _controler_raisons_du_pays, _lire_jauge
     cle = "seigneurie-1"
     base, _ = _monde_a_son_jour(depart, regles, cle)
     maisons = toutes_les_maisons_de_l_ia(base)
-    # Une IA qui dépense sans points : sa vérification accepte tout, le dépôt garde la sienne.
+    # Une IA qui dépense sans points : sa vérification et sa réserve acceptent tout, le dépôt garde la sienne.
     monkeypatch.setattr(ia, "_payable", lambda *args: True)
+    monkeypatch.setattr(empire_ia, "a_garder", lambda *args: float("-inf"))
     monde = _forcer(base, regles, cle, droit=50, sceau=10.0, concorde=0, plume=0.0)
     releve, gestes = _gestes_de(monde, cle, maisons)
     assert len(gestes) == 1 and "pas assez de points de Sceau" in gestes[0]["refus"]
