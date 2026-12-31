@@ -84,7 +84,12 @@
       "guerre": 90,
       "lieu": "France",
       "mesure": "il y a 5 jours",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "volet",
+       "quoi": "diplomatie",
+       "sujet": null
+      }
      }
     ],
     "gravite": "danger",
@@ -95,13 +100,40 @@
    {
     "cas": [
      {
+      "cell_id": 10420,
+      "cle": "appel:0",
+      "depuis": 58,
+      "dit": "La Bourgogne vous appelle aux armes : 18 jours pour répondre",
+      "lieu": "Bourgogne",
+      "mesure": "18 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:0",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Appel aux armes",
+    "nombre": 1,
+    "sorte": "appel"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "evenement:famine:60",
       "depuis": 60,
       "dit": "La famine dure : 30 jours pour décider",
       "lieu": "La famine dure",
       "mesure": "30 jours",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "evenement:famine:60",
+       "sujet": null
+      }
      }
     ],
     "gravite": "attention",
@@ -137,7 +169,12 @@
       "lieu": "France",
       "mesure": "27 jours",
       "proposition": 0,
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "offre:0",
+       "sujet": null
+      }
      }
     ],
     "gravite": "information",
@@ -152,6 +189,21 @@
   },
   "maison": "grande-12",
   "nouvelles": [
+   {
+    "cell_id": 10466,
+    "chez_vous": false,
+    "cle": "guerre:91",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 59
+    },
+    "dit": "Milan déclare la guerre à la Bourgogne",
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "rang": 0,
+    "sorte": "guerre",
+    "tick": 58
+   },
    {
     "cell_id": 10322,
     "chez_vous": true,
@@ -200,73 +252,770 @@
   ],
   "tick": 60
  },
- "evenement": {
+ "decisions": {
   "date": {
    "annee": 1400,
    "jour_de_l_annee": 61
   },
-  "evenement": {
-   "choix": [
-    {
-     "dit": "le quart du grenier part vers les lieux affamés ; le pays tient bon",
-     "grenier_kg": 250000.0,
-     "id": "ouvrir_les_greniers",
-     "jauges": {
-      "concorde": 1
-     },
-     "modificateurs": [],
-     "nom": "Ouvrir les greniers du pays",
-     "refus": null
-    },
-    {
-     "dit": "le maître prend plus sur la récolte pendant trois mois ; le pays gronde",
-     "grenier_kg": null,
-     "id": "lever_une_taxe_de_disette",
-     "jauges": {
-      "concorde": -1
-     },
-     "modificateurs": [
-      {
-       "duree_jours": 90,
-       "grandeur": "prelevement",
-       "grandeur_nom": "Prélèvement",
-       "nom": "Taxe de disette",
-       "portee": "pays",
-       "valeur": 0.25
+  "decisions": [
+   {
+    "choix": [
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": null,
+        "titre": "Lever des hommes"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/hommes",
+       "intention": null,
+       "libelle": "Lever des hommes",
+       "nom": "Lever des hommes",
+       "refus": null,
+       "vers": {
+        "ou": "volet",
+        "quoi": "armees",
+        "sujet": null
+       }
       }
-     ],
-     "nom": "Lever une taxe de disette",
-     "refus": null
-    },
-    {
-     "dit": "rien n'est tenté ; le maître perd de sa légitimité",
-     "grenier_kg": null,
-     "id": "laisser_faire",
-     "jauges": {
-      "droit": -5
      },
-     "modificateurs": [],
-     "nom": "Laisser faire",
-     "refus": null
-    }
-   ],
-   "dit": "des lieux du pays ont faim depuis plus d'une semaine",
-   "ferme_au_tick": 90,
-   "identifiant": "famine",
-   "lieux": [
-    [
-     10433,
-     0
-    ]
-   ],
-   "nom": "La famine dure",
-   "ouvert": 60,
-   "ouvert_date": {
-    "annee": 1400,
-    "jour_de_l_annee": 61
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": null,
+        "titre": "Voir la guerre"
+       },
+       "engage": false,
+       "icone": "ModesDeCarte/guerres",
+       "intention": null,
+       "libelle": "Voir la guerre",
+       "nom": "Voir la guerre",
+       "refus": null,
+       "vers": {
+        "ou": "volet",
+        "quoi": "diplomatie",
+        "sujet": null
+       }
+      }
+     }
+    ],
+    "cle": "guerre:90",
+    "dit": "La France vous déclare la guerre.",
+    "ecu": "puissance-3",
+    "icone": "ModesDeCarte/guerres",
+    "jours": 5,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre camp"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "1 910 hommes",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "avec",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Votre camp",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "1 910",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "avec:grande-12",
+      "ecu": "puissance-20",
+      "gestes": [],
+      "icone": null,
+      "nom": "Savoie",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "En face"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "20 000 hommes",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "contre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "En face",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "France"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "20 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "contre:grande-3",
+      "ecu": "puissance-3",
+      "gestes": [],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Parole donnée",
+         "ton": "bon",
+         "valeur": "+40"
+        },
+        {
+         "libelle": "Opinion",
+         "ton": "mauvais",
+         "valeur": "−16"
+        },
+        {
+         "libelle": "Opinion de l'ennemi",
+         "ton": "mauvais",
+         "valeur": "−9"
+        },
+        {
+         "libelle": "Forces",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Guerres en cours",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−26"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "ne peut pas venir",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "7 390",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "appel:90:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Parole donnée",
+           "ton": "bon",
+           "valeur": "+40"
+          },
+          {
+           "libelle": "Opinion",
+           "ton": "mauvais",
+           "valeur": "−16"
+          },
+          {
+           "libelle": "Opinion de l'ennemi",
+           "ton": "mauvais",
+           "valeur": "−9"
+          },
+          {
+           "libelle": "Forces",
+           "ton": "mauvais",
+           "valeur": "−11"
+          },
+          {
+           "libelle": "Guerres en cours",
+           "ton": "mauvais",
+           "valeur": "−30"
+          },
+          {
+           "libelle": "Total",
+           "ton": "mauvais",
+           "valeur": "−26"
+          }
+         ],
+         "phrase": null,
+         "titre": "Appeler aux armes"
+        },
+        "engage": false,
+        "icone": "Diplomatie/appel",
+        "intention": "{\"type\":\"appeler_aux_armes\",\"maison\":\"grande-12\",\"cible\":\"grande-27\",\"guerre\":90}",
+        "libelle": null,
+        "nom": "Appeler aux armes",
+        "refus": "ce pays combat déjà de l'autre côté",
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Des lieux de la même terre obéissent aux deux pays.",
+       "titre": "Sa raison"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "sa raison",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Terre disputée, Chambéry",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": null,
+    "titre": "Guerre déclarée"
    },
-   "par_defaut": "laisser_faire"
-  },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+30",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+30"
+         },
+         {
+          "libelle": "En guerre contre",
+          "ton": "mauvais",
+          "valeur": "Milan"
+         }
+        ],
+        "phrase": null,
+        "titre": "Prendre les armes"
+       },
+       "engage": true,
+       "icone": "Diplomatie/appel",
+       "intention": "{\"type\":\"repondre_a_une_demande\",\"maison\":\"grande-12\",\"demande\":0,\"accepte\":true}",
+       "libelle": "Prendre les armes",
+       "nom": "Prendre les armes",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "−10",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−40",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Renom",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−40"
+         },
+         {
+          "libelle": "Votre alliance",
+          "ton": "mauvais",
+          "valeur": "finit"
+         }
+        ],
+        "phrase": null,
+        "titre": "Rester chez soi"
+       },
+       "engage": false,
+       "icone": "Cabinet/croix",
+       "intention": "{\"type\":\"repondre_a_une_demande\",\"maison\":\"grande-12\",\"demande\":0,\"accepte\":false}",
+       "libelle": "Rester chez soi",
+       "nom": "Rester chez soi",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "demande:0",
+    "dit": "La Bourgogne doit se défendre contre Milan et vous appelle aux armes.",
+    "ecu": "puissance-40",
+    "icone": "Diplomatie/appel",
+    "jours": 18,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Son camp"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "7 390 hommes",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "avec",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Son camp",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "7 390",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "avec:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "En face"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "10 660 hommes",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "contre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "En face",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "10 660",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "contre:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "L'ennemi pense de vous"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−7",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "opinion",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "L'ennemi pense de vous",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": null,
+    "titre": "Appel aux armes"
+   },
+   {
+    "choix": [
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": "La guerre finit demain.",
+        "titre": "Accepter la paix"
+       },
+       "engage": true,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accepter_paix\",\"maison\":\"grande-12\",\"proposition\":0}",
+       "libelle": "Accepter la paix",
+       "nom": "Accepter la paix",
+       "refus": "cette maison n'a pas tant de grain : 30 000 kg à verser, 0 kg à son grenier",
+       "vers": null
+      }
+     },
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": "La guerre continue.",
+        "titre": "Refuser la paix"
+       },
+       "engage": false,
+       "icone": "Cabinet/croix",
+       "intention": "{\"type\":\"refuser_paix\",\"maison\":\"grande-12\",\"proposition\":0}",
+       "libelle": "Refuser la paix",
+       "nom": "Refuser la paix",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "offre:0",
+    "dit": "La France vous propose la paix.",
+    "ecu": "puissance-3",
+    "icone": "AlertesEtOrdres/paix",
+    "jours": 27,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "30 t de grain.",
+       "titre": "Vous recevez"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "30 t de grain",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "recoit",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/recevoir",
+      "nom": "Vous recevez",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Rien.",
+       "titre": "Vous cédez"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "rien",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "cede",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ceder",
+      "nom": "Vous cédez",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Trêve"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "5 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "treve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/paix",
+      "nom": "Trêve",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": null,
+    "titre": "Paix proposée"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/grain",
+        "texte": "−250 t",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+1",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Grenier",
+          "ton": "mauvais",
+          "valeur": "−250 t"
+         },
+         {
+          "libelle": "Concorde",
+          "ton": "bon",
+          "valeur": "+1"
+         }
+        ],
+        "phrase": "Le quart du grenier part vers les lieux affamés ; le pays tient bon.",
+        "titre": "Ouvrir les greniers du pays"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/grenier",
+       "intention": "{\"type\":\"repondre_evenement\",\"maison\":\"grande-12\",\"choix\":\"ouvrir_les_greniers\"}",
+       "libelle": "Ouvrir les greniers du pays",
+       "nom": "Ouvrir les greniers du pays",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−1",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+25 %",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Concorde",
+          "ton": "mauvais",
+          "valeur": "−1"
+         },
+         {
+          "libelle": "Prélèvement",
+          "ton": "bon",
+          "valeur": "+25 % · 90 jours"
+         }
+        ],
+        "phrase": "Le maître prend plus sur la récolte pendant trois mois ; le pays gronde.",
+        "titre": "Lever une taxe de disette"
+       },
+       "engage": false,
+       "icone": "Cabinet/sceau_cire",
+       "intention": "{\"type\":\"repondre_evenement\",\"maison\":\"grande-12\",\"choix\":\"lever_une_taxe_de_disette\"}",
+       "libelle": "Lever une taxe de disette",
+       "nom": "Lever une taxe de disette",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "−5",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "−5"
+         }
+        ],
+        "phrase": "Rien n'est tenté ; le maître perd de sa légitimité.",
+        "titre": "Laisser faire"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/sablier",
+       "intention": "{\"type\":\"repondre_evenement\",\"maison\":\"grande-12\",\"choix\":\"laisser_faire\"}",
+       "libelle": "Laisser faire",
+       "nom": "Laisser faire",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "evenement:famine:60",
+    "dit": "Des lieux du pays ont faim depuis plus d'une semaine.",
+    "ecu": null,
+    "icone": "AlertesEtOrdres/evenement",
+    "jours": 30,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Chambéry"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "lieu:10433:0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/bourg",
+      "nom": "Chambéry",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10433",
+       "sujet": null
+      }
+     }
+    ],
+    "sinon": "Laisser faire",
+    "titre": "La famine dure"
+   }
+  ],
   "maison": "grande-12",
   "tick": 60
  },
@@ -524,6 +1273,19 @@
     "s_epuise_le": {
      "annee": 1402,
      "jour_de_l_annee": 56
+    }
+   },
+   {
+    "agresseur": "grande-10",
+    "allies": [],
+    "debut": 58,
+    "defenseur": "grande-27",
+    "derniere_avancee": 58,
+    "identifiant": 91,
+    "raison": null,
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 59
     }
    }
   ],
@@ -829,6 +1591,4229 @@
   },
   "maison": "grande-12",
   "tick": 60
+ },
+ "page_affaires": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Cabinet/diplomatie",
+  "maison": "grande-12",
+  "page": "affaires",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Pour répondre",
+         "ton": "normal",
+         "valeur": "18 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Appel aux armes"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/appel",
+        "texte": "appel aux armes",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "18 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "demande:0",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:0",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "France"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/paix",
+        "texte": "paix proposée",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "offre:0",
+      "ecu": "puissance-3",
+      "gestes": [],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "decision",
+       "quoi": "offre:0",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "À répondre",
+    "vide": null
+   },
+   {
+    "droite": "hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Déclarée",
+         "ton": "normal",
+         "valeur": "25 février 1400"
+        },
+        {
+         "libelle": "Votre camp",
+         "ton": "mauvais",
+         "valeur": "1 910 hommes"
+        },
+        {
+         "libelle": "En face",
+         "ton": "normal",
+         "valeur": "20 000 hommes"
+        },
+        {
+         "libelle": "S'éteint si rien n'avance",
+         "ton": "normal",
+         "valeur": "25 février 1402"
+        }
+       ],
+       "phrase": "Des lieux de la même terre obéissent aux deux pays.",
+       "titre": "Guerre contre la France"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "1 910 contre 20 000",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "guerre:90",
+      "ecu": "puissance-3",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Proposer la paix"
+        },
+        "engage": false,
+        "icone": "AlertesEtOrdres/paix",
+        "intention": null,
+        "libelle": null,
+        "nom": "Proposer la paix",
+        "refus": null,
+        "vers": {
+         "ou": "paix",
+         "quoi": "grande-3",
+         "sujet": null
+        }
+       }
+      ],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-3"
+      }
+     }
+    ],
+    "titre": "Guerres",
+    "vide": null
+   },
+   {
+    "droite": "hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Parole donnée",
+         "ton": "bon",
+         "valeur": "+40"
+        },
+        {
+         "libelle": "Opinion",
+         "ton": "mauvais",
+         "valeur": "−16"
+        },
+        {
+         "libelle": "Opinion de l'ennemi",
+         "ton": "mauvais",
+         "valeur": "−9"
+        },
+        {
+         "libelle": "Forces",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Guerres en cours",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−26"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "ne peut pas venir",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "7 390",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "appel:90:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Parole donnée",
+           "ton": "bon",
+           "valeur": "+40"
+          },
+          {
+           "libelle": "Opinion",
+           "ton": "mauvais",
+           "valeur": "−16"
+          },
+          {
+           "libelle": "Opinion de l'ennemi",
+           "ton": "mauvais",
+           "valeur": "−9"
+          },
+          {
+           "libelle": "Forces",
+           "ton": "mauvais",
+           "valeur": "−11"
+          },
+          {
+           "libelle": "Guerres en cours",
+           "ton": "mauvais",
+           "valeur": "−30"
+          },
+          {
+           "libelle": "Total",
+           "ton": "mauvais",
+           "valeur": "−26"
+          }
+         ],
+         "phrase": null,
+         "titre": "Appeler aux armes"
+        },
+        "engage": false,
+        "icone": "Diplomatie/appel",
+        "intention": "{\"type\":\"appeler_aux_armes\",\"maison\":\"grande-12\",\"cible\":\"grande-27\",\"guerre\":90}",
+        "libelle": null,
+        "nom": "Appeler aux armes",
+        "refus": "ce pays combat déjà de l'autre côté",
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     }
+    ],
+    "titre": "Vos alliés et vos guerres",
+    "vide": null
+   },
+   {
+    "droite": "ce qui le retient · hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Saluces",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "2 615"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−72"
+        },
+        {
+         "libelle": "Déjà en guerre",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "déjà en guerre",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "2 615",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:institution-16",
+      "ecu": "puissance-16",
+      "gestes": [],
+      "icone": null,
+      "nom": "Gênes",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-16"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Berne",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "756"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Confédération des cantons suisses"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vos forces",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "756",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:institution-12",
+      "ecu": "puissance-12",
+      "gestes": [],
+      "icone": null,
+      "nom": "Confédération des cantons suisses",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-12"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Chivasso",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "391"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−28"
+        },
+        {
+         "libelle": "Trêve",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Montferrat"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "trêve",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "391",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-73",
+      "ecu": "puissance-103",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-73"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Chivasso",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "328"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−100"
+        },
+        {
+         "libelle": "Déjà en guerre",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Saluces"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "déjà en guerre",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "328",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-72",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-72"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Aoste",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "274"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Évêché de Sion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vos forces",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "274",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:institution-101",
+      "ecu": "puissance-101",
+      "gestes": [],
+      "icone": null,
+      "nom": "Évêché de Sion",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-101"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Terre disputée, Bourg-en-Bresse",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "206"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−27"
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vos forces",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "206",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-71",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-71"
+      }
+     }
+    ],
+    "titre": "Qui vous convoite",
+    "vide": null
+   },
+   {
+    "droite": "hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−32"
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "7 390"
+        },
+        {
+         "libelle": "Marche jusqu'à vous",
+         "ton": "normal",
+         "valeur": "12 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/alliance",
+        "texte": "allié",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "7 390",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "promesse:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     }
+    ],
+    "titre": "Alliances et garanties",
+    "vide": "Aucun pays ne viendrait vous défendre."
+   },
+   {
+    "droite": "jusqu'au",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Le duc de Milan a imposé un armistice entre le marquis de Montferrat et le prince d'Achaïe, qui tient le Piémont pour la Savoie et lui a pris Mondovì ; rien n'est réglé.",
+       "titre": "Trêve"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/paix",
+        "texte": "31 décembre 1402",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "treve:2",
+      "ecu": "puissance-103",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-73"
+      }
+     }
+    ],
+    "titre": "Trêves",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Vos affaires"
+ },
+ "page_bandeau": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "BarreDuPays/tresor",
+  "maison": "grande-12",
+  "page": "bandeau",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Dans les coffres",
+         "ton": "titre",
+         "valeur": "15 525"
+        },
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−1 977"
+        },
+        {
+         "libelle": "Prochains comptes",
+         "ton": "normal",
+         "valeur": "1er avril 1400"
+        }
+       ],
+       "phrase": null,
+       "titre": "Trésor"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "15 525",
+        "ton": "titre"
+       },
+       {
+        "icone": null,
+        "texte": "−1 977",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "florins",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Trésor",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "tresor",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": null,
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Bandeau"
+ },
+ "page_pays": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": "puissance-14",
+  "icone": "Cabinet/ecu",
+  "maison": "grande-12",
+  "page": "pays",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "S'efface en",
+         "ton": "normal",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "2 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Envoyer un cadeau"
+      },
+      "engage": false,
+      "icone": "Diplomatie/cadeau",
+      "intention": "{\"type\":\"envoyer_un_cadeau\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+      "libelle": "2 000 florins",
+      "nom": "Cadeau à Milan",
+      "refus": null,
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Un engagement lie",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Opinion",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Forces",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Éloignement",
+         "ton": "mauvais",
+         "valeur": "−21"
+        },
+        {
+         "libelle": "Alliances déjà jurées",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Guerres en cours",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Total",
+         "ton": "mauvais",
+         "valeur": "−98"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "20 de Sceau"
+        }
+       ],
+       "phrase": null,
+       "titre": "Proposer une alliance"
+      },
+      "engage": false,
+      "icone": "Diplomatie/alliance",
+      "intention": "{\"type\":\"proposer_alliance\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+      "libelle": "Alliance",
+      "nom": "Alliance avec Milan",
+      "refus": "cette maison combat un pays que vous avez promis de défendre",
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "S'il est attaqué",
+         "ton": "normal",
+         "valeur": "il vous appelle"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "15 de Sceau"
+        }
+       ],
+       "phrase": null,
+       "titre": "Protéger ce pays"
+      },
+      "engage": false,
+      "icone": "Diplomatie/garantie",
+      "intention": "{\"type\":\"garantir\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+      "libelle": "Protéger",
+      "nom": "Protection de Milan",
+      "refus": "cette maison est plus forte que vous : elle ne veut pas de votre protection",
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vos hommes",
+         "ton": "titre",
+         "valeur": "1 910"
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "titre",
+         "valeur": "10 660"
+        },
+        {
+         "libelle": "Paix de l'Empire, Droit",
+         "ton": "mauvais",
+         "valeur": "−15"
+        }
+       ],
+       "phrase": null,
+       "titre": "Déclarer la guerre"
+      },
+      "engage": true,
+      "icone": "AlertesEtOrdres/defi",
+      "intention": "{\"type\":\"declarer_guerre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+      "libelle": "Déclarer la guerre",
+      "nom": "Guerre déclarée",
+      "refus": "vous n'avez aucune raison de guerre contre cette maison : ni revendication, ni place perdue, ni terre disputée",
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Voir ses terres"
+      },
+      "engage": false,
+      "icone": "Cabinet/centrer",
+      "intention": null,
+      "libelle": null,
+      "nom": "Voir ses terres",
+      "refus": null,
+      "vers": {
+       "ou": "terre",
+       "quoi": "10466",
+       "sujet": null
+      }
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Retenu d'attaquer à partir de",
+         "ton": "sourd",
+         "valeur": "+10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Ce qu'il pense de vous"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "ce qu'il pense de vous",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "opinion",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "−7",
+      "part": null,
+      "ton": "mauvais",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Du même empire"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+5",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:meme_ensemble",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Du même empire",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Renom"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:renom",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Renom",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Ami de l'ennemi"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−15",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:ami_de_l_ennemi",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Ami de l'ennemi",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Pourquoi",
+    "vide": "Rien ne vous lie."
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Hommes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vous 1 910",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "10 660",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "hommes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Hommes",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Habitants"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vous 318 375",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "1 776 690",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "habitants",
+      "ecu": null,
+      "gestes": [],
+      "icone": "ModesDeCarte/population",
+      "nom": "Habitants",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Renom"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vous +22",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "renom",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/renom",
+      "nom": "Renom",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Marche jusqu'à vous"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "24 jours",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "marche",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/marche",
+      "nom": "Marche jusqu'à vous",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Forces",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/guerres",
+        "texte": "en guerre",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "en guerre:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Florence"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/guerres",
+        "texte": "en guerre",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "en guerre:institution-15",
+      "ecu": "puissance-15",
+      "gestes": [],
+      "icone": null,
+      "nom": "Florence",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-15"
+      }
+     }
+    ],
+    "titre": "Ses liens",
+    "vide": null
+   }
+  ],
+  "sujet": "grande-10",
+  "tick": 60,
+  "titre": "Milan"
+ },
+ "page_pays_du_monde": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Cabinet/ecu",
+  "maison": "grande-12",
+  "page": "pays_du_monde",
+  "sections": [
+   {
+    "droite": "vous estime · hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Allié d'un proche",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−47"
+        }
+       ],
+       "phrase": null,
+       "titre": "France"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/guerres",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−47",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "20 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-3",
+      "ecu": "puissance-3",
+      "gestes": [],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-3"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Ami de l'ennemi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−7"
+        }
+       ],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−7",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "10 660",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-10"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Autriche"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "8 075",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-30",
+      "ecu": "puissance-50",
+      "gestes": [],
+      "icone": null,
+      "nom": "Autriche",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-30"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Alliance",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−32"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/alliance",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−32",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "7 390",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        }
+       ],
+       "phrase": null,
+       "titre": "Anjou"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "4 431",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-33",
+      "ecu": "puissance-44",
+      "gestes": [],
+      "icone": null,
+      "nom": "Anjou",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-33"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        }
+       ],
+       "phrase": null,
+       "titre": "Orléans"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "3 218",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-32",
+      "ecu": "puissance-43",
+      "gestes": [],
+      "icone": null,
+      "nom": "Orléans",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-32"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−72"
+        }
+       ],
+       "phrase": null,
+       "titre": "Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−72",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "2 615",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-16",
+      "ecu": "puissance-16",
+      "gestes": [],
+      "icone": null,
+      "nom": "Gênes",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-16"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Voisin plus fort",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−18"
+        }
+       ],
+       "phrase": null,
+       "titre": "Confédération des cantons suisses"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−18",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "756",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-12",
+      "ecu": "puissance-12",
+      "gestes": [],
+      "icone": null,
+      "nom": "Confédération des cantons suisses",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-12"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Voisin plus fort",
+         "ton": "mauvais",
+         "valeur": "−17"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−28"
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Montferrat"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/paix",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−28",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "391",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-73",
+      "ecu": "puissance-103",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-73"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Voisin plus fort",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Revendication subie",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−100"
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Saluces"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−100",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "328",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-72",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-72"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Voisin plus fort",
+         "ton": "mauvais",
+         "valeur": "−19"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−25"
+        }
+       ],
+       "phrase": null,
+       "titre": "Évêché de Sion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−25",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "274",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-101",
+      "ecu": "puissance-101",
+      "gestes": [],
+      "icone": null,
+      "nom": "Évêché de Sion",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-101"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Voisin plus fort",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−27"
+        }
+       ],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−27",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "206",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-71",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-71"
+      }
+     }
+    ],
+    "titre": "Vos voisins",
+    "vide": null
+   },
+   {
+    "droite": "vous estime · hommes",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Ottomans"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "20 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-16",
+      "ecu": "puissance-26",
+      "gestes": [],
+      "icone": null,
+      "nom": "Ottomans",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-16"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Lituanie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "20 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-54",
+      "ecu": "puissance-82",
+      "gestes": [],
+      "icone": null,
+      "nom": "Lituanie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-54"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Castille"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "17 742",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-5",
+      "ecu": "puissance-5",
+      "gestes": [],
+      "icone": null,
+      "nom": "Castille",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-5"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Hongrie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "16 495",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-56",
+      "ecu": "puissance-24",
+      "gestes": [],
+      "icone": null,
+      "nom": "Hongrie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-56"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Mamelouks"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "16 186",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-22",
+      "ecu": "puissance-34",
+      "gestes": [],
+      "icone": null,
+      "nom": "Mamelouks",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-22"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Aragon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "15 671",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-6",
+      "ecu": "puissance-6",
+      "gestes": [],
+      "icone": null,
+      "nom": "Aragon",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-6"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Angleterre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "12 632",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-1",
+      "ecu": "puissance-1",
+      "gestes": [],
+      "icone": null,
+      "nom": "Angleterre",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-1"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bohême"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "12 593",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-9",
+      "ecu": "puissance-10",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bohême",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-9"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Naples"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "12 013",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-11",
+      "ecu": "puissance-18",
+      "gestes": [],
+      "icone": null,
+      "nom": "Naples",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-11"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Portugal"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "9 053",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-4",
+      "ecu": "puissance-4",
+      "gestes": [],
+      "icone": null,
+      "nom": "Portugal",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-4"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Mérinides"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "7 471",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-25",
+      "ecu": "puissance-37",
+      "gestes": [],
+      "icone": null,
+      "nom": "Mérinides",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-25"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Hafsides"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "7 161",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-23",
+      "ecu": "puissance-35",
+      "gestes": [],
+      "icone": null,
+      "nom": "Hafsides",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-23"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Ordre teutonique"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "7 059",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-22",
+      "ecu": "puissance-22",
+      "gestes": [],
+      "icone": null,
+      "nom": "Ordre teutonique",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-22"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Union de Kalmar"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "6 760",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-13",
+      "ecu": "puissance-21",
+      "gestes": [],
+      "icone": null,
+      "nom": "Union de Kalmar",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-13"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "États de l'Église"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "6 077",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-17",
+      "ecu": "puissance-17",
+      "gestes": [],
+      "icone": null,
+      "nom": "États de l'Église",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-17"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        }
+       ],
+       "phrase": null,
+       "titre": "Berry"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "6 032",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-34",
+      "ecu": "puissance-45",
+      "gestes": [],
+      "icone": null,
+      "nom": "Berry",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-34"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Brandebourg"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "5 613",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-42",
+      "ecu": "puissance-56",
+      "gestes": [],
+      "icone": null,
+      "nom": "Brandebourg",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-42"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "En guerre",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bretagne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "5 521",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-28",
+      "ecu": "puissance-41",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bretagne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-28"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pologne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "5 119",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-14",
+      "ecu": "puissance-23",
+      "gestes": [],
+      "icone": null,
+      "nom": "Pologne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-14"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Moldavie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "4 893",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-20",
+      "ecu": "puissance-30",
+      "gestes": [],
+      "icone": null,
+      "nom": "Moldavie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-20"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Zayyanides"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "4 831",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-24",
+      "ecu": "puissance-36",
+      "gestes": [],
+      "icone": null,
+      "nom": "Zayyanides",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-24"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Écosse"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "4 727",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-2",
+      "ecu": "puissance-2",
+      "gestes": [],
+      "icone": null,
+      "nom": "Écosse",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Brunswick"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "4 173",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-49",
+      "ecu": "puissance-65",
+      "gestes": [],
+      "icone": null,
+      "nom": "Brunswick",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-49"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bavière"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "3 589",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-38",
+      "ecu": "puissance-51",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bavière",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-38"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Misnie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "3 189",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-40",
+      "ecu": "puissance-54",
+      "gestes": [],
+      "icone": null,
+      "nom": "Misnie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-40"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Du même empire",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Poméranie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+8",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "2 884",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-51",
+      "ecu": "puissance-67",
+      "gestes": [],
+      "icone": null,
+      "nom": "Poméranie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-51"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Valachie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "2 441",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-19",
+      "ecu": "puissance-29",
+      "gestes": [],
+      "icone": null,
+      "nom": "Valachie",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-19"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Guyenne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "2 311",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-31",
+      "ecu": "puissance-42",
+      "gestes": [],
+      "icone": null,
+      "nom": "Guyenne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-31"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenade"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "2 209",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-8",
+      "ecu": "puissance-8",
+      "gestes": [],
+      "icone": null,
+      "nom": "Grenade",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-8"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Novgorod"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "2 056",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "institution-31",
+      "ecu": "puissance-31",
+      "gestes": [],
+      "icone": null,
+      "nom": "Novgorod",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-31"
+      }
+     }
+    ],
+    "titre": "Les grands pays",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Les pays"
+ },
+ "page_tresor": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "BarreDuPays/tresor",
+  "maison": "grande-12",
+  "page": "tresor",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Dans les coffres",
+         "ton": "titre",
+         "valeur": "15 525"
+        },
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−1 977"
+        },
+        {
+         "libelle": "Prochains comptes",
+         "ton": "normal",
+         "valeur": "1er avril 1400"
+        }
+       ],
+       "phrase": null,
+       "titre": "Trésor"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "florins, −1 977 par mois",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "florins",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "15 525",
+      "part": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": "mois passé · ordinaire",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "bon",
+         "valeur": "+589 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt des terres"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "+589",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "impot",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Impôt des terres",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "bon",
+         "valeur": "+1 042 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Part des vassaux"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "+1 042",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassaux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Part des vassaux",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−807 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Hôtel du prince"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−807",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "cour",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/cour",
+      "nom": "Hôtel du prince",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−2 800 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Solde des armées"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−2 800",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "solde",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Solde des armées",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−1 977 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Reste"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−1 977",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "reste",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Reste",
+      "part": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": "Recettes et dépenses",
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "bon",
+          "valeur": "+0,05"
+         },
+         {
+          "libelle": "Départs",
+          "ton": "bon",
+          "valeur": "−10 %"
+         }
+        ],
+        "phrase": null,
+        "titre": "Impôt : franchises"
+       },
+       "engage": false,
+       "icone": "Tresor/impot",
+       "intention": "{\"type\":\"fixer_impot\",\"maison\":\"grande-12\",\"niveau\":\"franchises\"}",
+       "libelle": null,
+       "nom": "Impôt : franchises",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "bon",
+         "valeur": "+0,05"
+        },
+        {
+         "libelle": "Départs",
+         "ton": "bon",
+         "valeur": "−10 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt : franchises"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+0,05",
+        "ton": "bon"
+       },
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "franchises",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Franchises",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+294 florins"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "bon",
+          "valeur": "+0,02"
+         },
+         {
+          "libelle": "Départs",
+          "ton": "bon",
+          "valeur": "−5 %"
+         }
+        ],
+        "phrase": null,
+        "titre": "Impôt : léger"
+       },
+       "engage": false,
+       "icone": "Tresor/impot",
+       "intention": "{\"type\":\"fixer_impot\",\"maison\":\"grande-12\",\"niveau\":\"leger\"}",
+       "libelle": null,
+       "nom": "Impôt : léger",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+294 florins"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "bon",
+         "valeur": "+0,02"
+        },
+        {
+         "libelle": "Départs",
+         "ton": "bon",
+         "valeur": "−5 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt : léger"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+0,02",
+        "ton": "bon"
+       },
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−5 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "+294",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "leger",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Léger",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+589 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt : coutumier"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+589",
+        "ton": "bon"
+       }
+      ],
+      "choisie": true,
+      "cle": "coutume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Coutumier",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+883 florins"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "mauvais",
+          "valeur": "−0,04"
+         },
+         {
+          "libelle": "Départs",
+          "ton": "mauvais",
+          "valeur": "+10 %"
+         }
+        ],
+        "phrase": null,
+        "titre": "Impôt : lourd"
+       },
+       "engage": false,
+       "icone": "Tresor/impot",
+       "intention": "{\"type\":\"fixer_impot\",\"maison\":\"grande-12\",\"niveau\":\"lourd\"}",
+       "libelle": null,
+       "nom": "Impôt : lourd",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+883 florins"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,04"
+        },
+        {
+         "libelle": "Départs",
+         "ton": "mauvais",
+         "valeur": "+10 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt : lourd"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,04",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "+10 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "+883",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "lourd",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Lourd",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+1 177 florins"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "mauvais",
+          "valeur": "−0,12"
+         },
+         {
+          "libelle": "Départs",
+          "ton": "mauvais",
+          "valeur": "+25 %"
+         }
+        ],
+        "phrase": null,
+        "titre": "Impôt : écrasant"
+       },
+       "engage": false,
+       "icone": "Tresor/impot",
+       "intention": "{\"type\":\"fixer_impot\",\"maison\":\"grande-12\",\"niveau\":\"ecrasant\"}",
+       "libelle": null,
+       "nom": "Impôt : écrasant",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+1 177 florins"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,12"
+        },
+        {
+         "libelle": "Départs",
+         "ton": "mauvais",
+         "valeur": "+25 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Impôt : écrasant"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "+25 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "+1 177",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "ecrasant",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Écrasant",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Impôt",
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "mauvais",
+          "valeur": "−485 florins"
+         },
+         {
+          "libelle": "Renom par mois",
+          "ton": "mauvais",
+          "valeur": "−0,5"
+         }
+        ],
+        "phrase": null,
+        "titre": "Cour : modeste"
+       },
+       "engage": false,
+       "icone": "Tresor/cour",
+       "intention": "{\"type\":\"tenir_la_cour\",\"maison\":\"grande-12\",\"train\":\"modeste\"}",
+       "libelle": null,
+       "nom": "Cour : modeste",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−485 florins"
+        },
+        {
+         "libelle": "Renom par mois",
+         "ton": "mauvais",
+         "valeur": "−0,5"
+        }
+       ],
+       "phrase": null,
+       "titre": "Cour : modeste"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "−0,5",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "−485",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "modeste",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/cour",
+      "nom": "Modeste",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−807 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Cour : tenue"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−807",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": true,
+      "cle": "tenue",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/cour",
+      "nom": "Tenue",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "mauvais",
+          "valeur": "−1 370 florins"
+         },
+         {
+          "libelle": "Renom par mois",
+          "ton": "bon",
+          "valeur": "+1"
+         }
+        ],
+        "phrase": null,
+        "titre": "Cour : fastueuse"
+       },
+       "engage": false,
+       "icone": "Tresor/cour",
+       "intention": "{\"type\":\"tenir_la_cour\",\"maison\":\"grande-12\",\"train\":\"fastueuse\"}",
+       "libelle": null,
+       "nom": "Cour : fastueuse",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−1 370 florins"
+        },
+        {
+         "libelle": "Renom par mois",
+         "ton": "bon",
+         "valeur": "+1"
+        }
+       ],
+       "phrase": null,
+       "titre": "Cour : fastueuse"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "+1",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "−1 370",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "fastueuse",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/cour",
+      "nom": "Fastueuse",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Cour",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Trésor"
  },
  "paix": {
   "avis": {

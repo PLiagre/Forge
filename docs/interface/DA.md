@@ -17,15 +17,15 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 
 | Pièce | Place | Ce qu’elle porte |
 |---|---|---|
-| Bandeau (`BandeauDuMonde`) | en haut, 44 de haut | l’écu et le nom du pays, puis le grain, les hommes, les habitants, la concorde, le renom et les points, chacun avec sa tendance |
+| Bandeau (`BandeauDuMonde`) | en haut, 44 de haut | l’écu et le nom du pays, puis le trésor, le grain, les hommes, les habitants, la concorde, le renom et les points, chacun avec sa tendance |
 | Bloc du temps (`BlocDuTemps`) | en haut à droite, 536 × 80 | la date, la saison, le temps qu’il fait, la température ; la pause et les vitesses ; la frise de l’année, ses douze mois, le jour courant et les échéances |
 | Alertes (`RangeeDAlertes`) | sous le bandeau, au milieu | un fanion par sorte de danger, de la plus grave à la moins grave, avec son compte ; dessous, quelques secondes, ce qui vient d’arriver |
 | Rail (`Volet`) | bord gauche, 46 de large | une icône par page : pays, économie, terres, armées, diplomatie, chantiers, chronique (F1 à F7) |
-| Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, ou la province choisie ; ses onglets sous son titre |
+| Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, la province choisie ou un autre pays ; ses onglets sous son titre |
 | Affaires en cours (`ListeDesAffaires`) | à droite, 278 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
 | Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
-| Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
+| Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | une décision du pays (un événement, une paix proposée, un allié qui appelle, une guerre qu’on lui déclare) ou un geste à confirmer ; une à la fois |
 | Bataille (`FenetreDeBataille`) | au centre, 760 de large | une bataille qui attend le joueur : les deux camps face à face, leurs hommes par arme, le lieu, la saison et le sol ; mener, confier, se dérober ; puis son bilan |
 | Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | les armes de son pays, le signe de ce qu’elle fait, ses hommes |
 
@@ -34,6 +34,8 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 **Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’ivoire, car l’or y dit le liseré du Saint-Empire. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait d’or bordé d’encre, lisible sur la neige comme sur le pavé, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
 
 **Une province** tient dans le volet sur une seule page, sans onglet, et sans défiler à 1920 × 1080 quand on y joue. En tête, une vue de son bourg prise dans la carte elle-même, à la saison du jour, avec ses armes et la maison qui la tient. Puis ses chiffres en une rangée d’icônes, ses lieux en petites cartes (ce qui y est bâti, son nom, ses habitants, sa réserve, les armes de son maître s’il est d’un autre pays), ses bâtiments en cases, son grain en deux barres, ce qui la modifie en petites icônes. Un lieu survolé ou choisi dans le volet s’entoure sur la carte, et l’inverse.
+
+**Un autre pays** s’ouvre dans le même volet, sous ses armes : ce qu’il pense du joueur et pourquoi, ce qu’on peut lui demander ou lui faire, ses forces, ses liens. Son nom y mène partout où il est écrit. **Une décision** dit d’une ligne ce qui se passe, combien de jours il reste, puis chaque réponse avec ce qu’elle change en icônes et en nombres ; aucune n’est choisie d’avance, et une réponse impossible reste là, éteinte, avec sa raison.
 
 **En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
@@ -54,7 +56,7 @@ La main y est celle de la carte : le clic choisit, le clic droit envoie. Un enne
 
 **Devant une ville**, un mur et une porte se visent comme un ennemi : le défenseur les garnit, l’assaillant y dresse ses échelles ou y pousse son bélier. Le repère de l’ouvrage visé se dore, et l’herbe, le chemin de ronde ou le passage montrent où chaque homme se tiendra. Dans la ville assiégée, l’alerte mène derrière le camp de l’ennemi, d’où se voient ensemble ses tentes et les murs qu’il bat.
 
-Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher et une bataille qui l’attend ; elle arrête le temps, et ne s’ouvre seule qu’une fois.
+Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf une décision que le joueur doit prendre et une bataille qui l’attend. L’une et l’autre arrêtent le temps et ne s’ouvrent seules qu’une fois, la plus pressée d’abord ; remises à plus tard, elles attendent parmi les alertes.
 
 **Mesures.** Corps 14, petit 12, valeur 16, titre 18, grand titre 21, annonce 28, pour la feuille d’attente seule ; ligne de 24, icône de 20 dans une ligne et de 24 à 28 dans une commande, bouton de 34, marge de 10. Titres en Noto Serif, texte et chiffres en Noto Sans ([TYPOGRAPHIE.md](TYPOGRAPHIE.md)). Aucune lettre brisée.
 

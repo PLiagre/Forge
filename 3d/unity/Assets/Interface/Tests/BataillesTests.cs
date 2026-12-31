@@ -43,9 +43,9 @@ namespace Forge.Interface.Tests
 
         [Test] public void Une_bataille_qui_attend_s_ouvre_une_fois_et_arrete_le_temps()
         {
-            vitesse = 2; var e = Ecran("rase_campagne"); Assert.That(e.Etat.QuiAttend, Is.Null, "rien n'est encore lu"); Images(1); Assert.That(Fenetre.Montree, Is.EqualTo(0)); Assert.That(reglees, Is.EqualTo(new[] { 0d }), "le temps ne s'arrête pas"); Assert.That(e.Fenetre.Ouverte, Is.False, "l'événement s'ouvre par-dessus la bataille");
-            // Remise à plus tard, elle laisse la place à l'événement, et ne se rouvre ni seule ni dans l'écran d'une autre vue.
-            Assert.That(e.Reculer(), Is.True); Images(); Assert.That(Fenetre.Ouverte, Is.False, "la bataille remise se rouvre"); Assert.That(e.Fenetre.Cle, Is.EqualTo(e.Etat.Evenement.Cle)); e.Fenetre.Fermer(); AutreVue("rase_campagne"); Images(); Assert.That(Fenetre.Ouverte, Is.False, "la bataille remise se rouvre dans une autre vue");
+            vitesse = 2; var e = Ecran("rase_campagne"); Assert.That(e.Etat.QuiAttend, Is.Null, "rien n'est encore lu"); Images(1); Assert.That(Fenetre.Montree, Is.EqualTo(0)); Assert.That(reglees, Is.EqualTo(new[] { 0d }), "le temps ne s'arrête pas"); Assert.That(e.Fenetre.Ouverte, Is.False, "une décision s'ouvre par-dessus la bataille");
+            // Remise à plus tard, elle laisse la place aux décisions du pays, l'une après l'autre, et ne se rouvre ni seule ni dans l'écran d'une autre vue.
+            Assert.That(e.Reculer(), Is.True); Images(); Assert.That(Fenetre.Ouverte, Is.False, "la bataille remise se rouvre"); Assert.That(PartieFigee.Remettre(e, () => Images(1)), Is.EqualTo(e.Etat.Decisions.Decisions.Select(d => d.Cle)).And.Not.Empty); AutreVue("rase_campagne"); Images(); Assert.That(Fenetre.Ouverte, Is.False, "la bataille remise se rouvre dans une autre vue");
             // Une autre bataille s'ouvre à son tour ; un temps déjà arrêté ne se règle pas.
             Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 4d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(4)); Assert.That(reglees, Is.EqualTo(new[] { 0d }));
         }
@@ -53,8 +53,10 @@ namespace Forge.Interface.Tests
         // Le monde repris d'avant une bataille finie la redonne au même jour, sous le même numéro.
         [Test] public void Dans_une_partie_reprise_la_meme_bataille_s_ouvre_encore()
         {
-            var e = Ecran("rase_campagne"); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0)); Fenetre.Fermer(); Images(); e.Fenetre.Fermer(); Images(); Assert.That((Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((false, false)), "échantillon faussé : elle se rouvre avant la fin");
-            Monde("gagnee"); Images(); e.Fenetre.Fermer(); Images(); Assert.That((e.Etat.Affaires != null, e.Etat.QuiAttend == null, Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((true, true, false, false)), "échantillon faussé : elle attend encore, ou une autre fenêtre la cache"); Monde("rase_campagne"); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0), "la bataille d'une partie reprise attend sans le dire");
+            var e = Ecran("rase_campagne");
+            void Remettre() => PartieFigee.Remettre(e, () => Images(1));
+            Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0)); Fenetre.Fermer(); Images(); Remettre(); Assert.That((Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((false, false)), "échantillon faussé : elle se rouvre avant la fin");
+            Monde("gagnee"); Images(); Remettre(); Assert.That((e.Etat.Affaires != null, e.Etat.QuiAttend == null, Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((true, true, false, false)), "échantillon faussé : elle attend encore, ou une autre fenêtre la cache"); Monde("rase_campagne"); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0), "la bataille d'une partie reprise attend sans le dire");
         }
 
         [Test] public void La_rencontre_montre_les_deux_camps_et_le_lieu()
@@ -120,7 +122,7 @@ namespace Forge.Interface.Tests
         // Sans service, on ne mène ni ne confie : les gestes le disent.
         [Test] public void Sans_monde_les_gestes_s_eteignent()
         {
-            Ecran("rase_campagne"); Images(); ecran.Partie.Batailles = null; ecran.Etat.Recrire(); Images(1); foreach (string g in new[] { FenetreDeBataille.MENER, FenetreDeBataille.CONFIER }) Eteinte(Cadre, g, CabinetDeCarte.SANS_MONDE); Assert.That(demandes, Is.Empty);
+            Ecran("rase_campagne"); Images(); ecran.Partie.Service = null; ecran.Etat.Recrire(); Images(1); foreach (string g in new[] { FenetreDeBataille.MENER, FenetreDeBataille.CONFIER }) Eteinte(Cadre, g, CabinetDeCarte.SANS_MONDE); Assert.That(demandes, Is.Empty);
         }
 
         // --- Le bilan ------------------------------------------------------------------------------------------------------------------------------
@@ -160,7 +162,7 @@ namespace Forge.Interface.Tests
         // Échap ferme ce qui est devant ; Entrée n'engage jamais une rencontre, reprend une bataille engagée et ferme un bilan.
         [Test] public void Echap_et_Entree()
         {
-            var e = Ecran("rase_campagne"); Images(); Assert.That(e.Fenetre.Valider(), Is.False, "Entrée engage des hommes"); Images(); Assert.That(demandes, Is.Empty); e.Fenetre.Trancher(e.Etat.Evenement); Assert.That(e.Reculer(), Is.True); Assert.That((e.Fenetre.Ouverte, Fenetre.Ouverte), Is.EqualTo((false, true)), "la petite fenêtre est devant"); Assert.That(e.Reculer(), Is.True); Assert.That(Fenetre.Ouverte, Is.False); Assert.That(e.Reculer(), Is.False);
+            var e = Ecran("rase_campagne"); Images(); Assert.That(e.Fenetre.Valider(), Is.False, "Entrée engage des hommes"); Images(); Assert.That(demandes, Is.Empty); e.Fenetre.Decider(e.Etat.Decisions.Decisions[0].Cle); Assert.That(e.Reculer(), Is.True); Assert.That((e.Fenetre.Ouverte, Fenetre.Ouverte), Is.EqualTo((false, true)), "la petite fenêtre est devant"); Assert.That(e.Reculer(), Is.True); Assert.That(Fenetre.Ouverte, Is.False); Assert.That(e.Reculer(), Is.False);
             Ecran("rase_campagne", m => EnCours(m)); Fenetre.Ouvrir(0); Images(); Assert.That(ecran.Fenetre.Valider(), Is.True); Attendre(() => demandes.Count > 0); Assert.That(demandes, Is.EqualTo(new[] { "entrer 0" })); Ecran("gagnee"); Fenetre.Ouvrir(0); Images(); Assert.That(ecran.Fenetre.Valider(), Is.True); Assert.That(Fenetre.Ouverte, Is.False);
         }
         // Demandée avant que le monde l'ait dite, au retour du champ, elle s'ouvre dès qu'il la dit ; celle qu'il ne connaît pas s'oublie.
@@ -190,7 +192,7 @@ namespace Forge.Interface.Tests
             var e = Ecran("rase_campagne"); Images(); bool Vitesses() => Enumerable.Range(1, 5).Any(i => e.Temps.Cadre.Find("Vitesse " + i).gameObject.activeSelf); Assert.That((e.Temps.Pause.Geste.Nom, Vitesses()), Is.EqualTo((BlocDuTemps.BATAILLE, false))); Assert.That(e.Temps.Pause.Clic.interactable, Is.True); Assert.That(Bulle(e.Temps.Cadre, BlocDuTemps.BATAILLE), Does.Contain("Bataille à Chambéry").And.Contain("Savoie : " + MotsDuPays.Hommes(1500)).And.Contain("France : " + MotsDuPays.Hommes(1400))); JugesDeLEcran.Juger(e.Temps.Cadre, IDENTIFIANTS);
             Monde("gagnee"); Images(); Assert.That((e.Temps.Pause.Geste.Nom, Vitesses()), Is.EqualTo((BlocDuTemps.PAUSE, true)), "la bataille livrée retient encore le temps"); Assert.That(TouchesDuTemps.Detour(), Is.False, "Espace n'arrête plus le temps");
             // L'horloge l'annonce avant que le pays soit relu : le bloc la montre aussitôt, et l'écran relit le monde.
-            Fenetre.Fermer(); Images(1); e.Fenetre.Fermer(); int lues = e.Partie.Version; annoncee = 7; Images(1); Assert.That(e.Temps.Pause.Geste.Nom, Is.EqualTo(BlocDuTemps.BATAILLE)); Attendre(() => e.Partie.Version > lues); Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 7d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(7));
+            Fenetre.Fermer(); PartieFigee.Remettre(e, () => Images(1)); int lues = e.Partie.Version; annoncee = 7; Images(1); Assert.That(e.Temps.Pause.Geste.Nom, Is.EqualTo(BlocDuTemps.BATAILLE)); Attendre(() => e.Partie.Version > lues); Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 7d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(7));
         }
 
         [Test] public void L_alerte_d_une_bataille_livree_ouvre_son_bilan()

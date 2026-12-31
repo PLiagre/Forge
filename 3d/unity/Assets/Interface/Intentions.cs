@@ -15,13 +15,10 @@ namespace Forge.Interface
         internal static string N(long n) => n.ToString(CultureInfo.InvariantCulture);
     }
 
-    // Trancher un événement, proposer une paix, répondre à celle d'un autre, dépenser les points du pays, régler son grenier.
+    // Proposer une paix, dépenser les points du pays, régler son grenier. Ce que le monde offre à une page ou à une décision, il l'écrit lui-même (`GesteServi`).
     public static class IntentionsDuPays
     {
-        public static string Trancher(string maison, string choix) => Intention.De("repondre_evenement", maison) + ",\"choix\":" + Intention.Chaine(choix) + "}";
         public static string ProposerLaPaix(string maison, string cible, TermesDePaix termes) => Intention.De("proposer_paix", maison) + ",\"cible\":" + Intention.Chaine(cible) + ",\"termes\":" + termes.EnJson + "}";
-        public static string AccepterLaPaix(string maison, long proposition) => Intention.De("accepter_paix", maison) + ",\"proposition\":" + Intention.N(proposition) + "}";
-        public static string RefuserLaPaix(string maison, long proposition) => Intention.De("refuser_paix", maison) + ",\"proposition\":" + Intention.N(proposition) + "}";
         public static string Depenser(string maison, string geste) => Intention.De("depenser_jauge", maison) + ",\"geste\":" + Intention.Chaine(!string.IsNullOrWhiteSpace(geste) ? geste : throw new ArgumentException("Geste absent", nameof(geste))) + "}";
         // La part de la récolte que le pays garde, en pour cent entiers.
         public static string FixerLaPart(string maison, int pourcent) => pourcent < 0 || pourcent > 100 ? throw new ArgumentOutOfRangeException(nameof(pourcent), pourcent, "un pour cent de 0 à 100 attendu")

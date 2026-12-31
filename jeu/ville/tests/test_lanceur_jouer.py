@@ -309,14 +309,15 @@ def test_carte_ouvre_le_jeu_sur_la_carte(faux_jeu, tmp_path):
                                             (("--siege",), {"-forgeSiege": "2450,16,defenseur,2300"}), (("--siege", "3000,12,assaillant"), {"-forgeSiege": "3000,12,assaillant"})],
                          ids=["sans_option", "armees_par_defaut", "armees_choisies", "siege_par_defaut", "siege_choisi"])
 def test_un_essai_ouvre_le_jeu_sur_sa_bataille(faux_jeu, tmp_path, options, essai):
-    """`--bataille` et `--siege` donnent au jeu leurs armées et son port, et au service le drapeau qui les met en campagne ; sans elles, ni l'un ni l'autre."""
+    """`--bataille` et `--siege` donnent au jeu leurs armées, et au service le drapeau qui les met en campagne ; sans elles, ni l'un ni l'autre. Le jeu
+    reçoit toujours le port du service qu'on lui a lancé."""
     port, sortie = _port_libre(), tmp_path / "recu.json"
     code, texte = _jouer(port, _commande_du_faux_jeu(faux_jeu, sortie, 0, port), "--sans-ia", *options)
     assert code == 0, texte
     recu = json.loads(sortie.read_text(encoding="utf-8"))
     assert recu["epreuve"] == (HTTPStatus.BAD_REQUEST if essai else HTTPStatus.NOT_FOUND)
     lus = dict(zip(recu["arguments"], recu["arguments"][1:]))
-    assert {k: v for k, v in lus.items() if k in ("-forgeBataille", "-forgeSiege", "-forgePort")} == (essai | {"-forgePort": str(port)} if essai else {})
+    assert {k: v for k, v in lus.items() if k in ("-forgeBataille", "-forgeSiege", "-forgePort")} == essai | {"-forgePort": str(port)}
 
 
 def test_la_carte_se_prepare_pendant_que_le_jeu_demarre(monkeypatch):

@@ -54,7 +54,8 @@ REGLE = JEU_PY / "ville" / "cellule_du_desert.py"
 PROJET_UNITY = RACINE / "3d" / "unity"
 AUCUNE_CELLULE = "aucune cellule imposée : le jeu lit la maison du joueur"
 ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
-ARGUMENT_BATAILLE, ARGUMENT_SIEGE, ARGUMENT_PORT = "-forgeBataille", "-forgeSiege", "-forgePort"  # ceux d'EssaiDeBataille.cs
+ARGUMENT_BATAILLE, ARGUMENT_SIEGE = "-forgeBataille", "-forgeSiege"  # ceux d'EssaiDeBataille.cs
+ARGUMENT_PORT = "-forgePort"  # celui de PortDuService.cs : le jeu lit le service qu'on vient de lui lancer
 ARMEES_D_ESSAI = "1500,1400"  # les hommes du joueur, ceux d'en face
 SIEGE_D_ESSAI = "2450,16,defenseur,2300"  # les assaillants, les jours de siège, le rôle du joueur, la garnison
 ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
@@ -278,9 +279,8 @@ def main(argv: list[str]) -> int:
         if args.carte:
             # Le monde est en pause tant que la carte n'est pas ouverte : ce calcul ne retarde aucun jour.
             threading.Thread(target=_demander_la_carte, args=(args.port,), daemon=True).start()
-        demande = [ARGUMENT_BATAILLE, args.bataille] if args.bataille else [ARGUMENT_SIEGE, args.siege] if args.siege else []
-        essai = demande and [*demande, ARGUMENT_PORT, str(args.port)]
-        code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []) + essai,
+        essai = [ARGUMENT_BATAILLE, args.bataille] if args.bataille else [ARGUMENT_SIEGE, args.siege] if args.siege else []
+        code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []) + essai + [ARGUMENT_PORT, str(args.port)],
                                cwd=PROJET_UNITY if PROJET_UNITY.is_dir() else None)
         print(f"jeu fermé (code {code})", flush=True)
         return code

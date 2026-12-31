@@ -20,7 +20,7 @@ namespace Forge.Montagne
         public const string SCENE = "Forge_Montagne_Ville", SAVOIE = "grande-12"; // la maison dont la croix pend aux portes des villes qu'elle tient
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
 
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public long cellule = 10433;
 
         public SiteLu Site { get; private set; }

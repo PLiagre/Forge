@@ -28,7 +28,7 @@ namespace Forge.Interface
         public AlertesLues Alertes { get; private set; }
         public TempsLu Temps { get; private set; }
         public RegistreLu Registre { get; private set; }
-        public EvenementOuvert Evenement { get; private set; }
+        public DecisionsLues Decisions { get; private set; }
         public AffairesDeGuerre Affaires { get; private set; }
         // Les armes des pays, les mêmes pour toute maison ; nulles tant qu'elles ne sont pas lues.
         public ArmesLues Armes { get; private set; }
@@ -51,7 +51,6 @@ namespace Forge.Interface
         public double? Grenier => Comptes?.Grenier == null ? null : Comptes.Grenier.TryGetValue("nourriture", out double kg) ? kg : Comptes.Grenier.Count == 0 ? 0 : (double?)null;
         public IEnumerable<GuerreEnCours> Guerres => Affaires == null || Maison == null ? Enumerable.Empty<GuerreEnCours>() : Affaires.Guerres.Where(g => g.Adversaire(Maison) != null);
         public IEnumerable<TreveLue> Treves => Affaires == null || Maison == null ? Enumerable.Empty<TreveLue>() : Affaires.Treves.Where(t => t.Avec(Maison) != null);
-        public IEnumerable<PropositionLue> Offres => Affaires == null || Maison == null ? Enumerable.Empty<PropositionLue>() : Affaires.Propositions.Where(p => p.EnAttente && (p.A == Maison || p.De == Maison));
         // Les sièges qui la regardent : elle ou un des siens assiège, ou est assiégé.
         public IEnumerable<SiegeLu> Sieges => Affaires == null || Maison == null ? Enumerable.Empty<SiegeLu>() : Affaires.Sieges.Where(s => EstDesSiens(s.Assiegeant) || EstDesSiens(s.Defenseur));
         public SiegeLu SiegeDevant(long cellule) => Affaires?.Sieges.FirstOrDefault(s => s.CellId == cellule);
@@ -80,11 +79,11 @@ namespace Forge.Interface
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; Couronne = partie.Jouable?.Pays.Id; if (monde == null || !monde.Presente) return true;
             if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
-            if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; manques.Clear(); }
+            if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Decisions = null; Affaires = null; manques.Clear(); }
             if (id == null) return true; Couronne ??= CarteDeLaGuerre.PaysConnu(carte, id);
             Fiche = Reprendre(partie.Maison, Fiche, m => m.Id == id); Comptes = Reprendre(partie.Comptes, Comptes, c => c.Maison.Id == id); Pays = Reprendre(partie.Pays, Pays, p => p.MaisonId == id); Terres = Reprendre(partie.Terres, Terres, t => t.MaisonId == id);
             Gestes = Reprendre(partie.Gestes, Gestes, g => g.MaisonId == id); Ordres = Reprendre(partie.Ordres, Ordres, o => o.MaisonId == id); Alertes = Reprendre(partie.Alertes, Alertes, a => a.Maison == id); Temps = Reprendre(partie.Temps, Temps, t => true);
-            Registre = Reprendre(partie.Registre, Registre, r => r.Maison == id); Affaires = Reprendre(partie.Affaires, Affaires, a => true); if (partie.Evenement != null) Evenement = Reprendre(partie.Evenement, null, x => x.Maison == id)?.Ouvert;
+            Registre = Reprendre(partie.Registre, Registre, r => r.Maison == id); Affaires = Reprendre(partie.Affaires, Affaires, a => true); Decisions = Reprendre(partie.Decisions, Decisions, d => d.Maison == id);
             Nommer(); return true;
         }
 
@@ -126,9 +125,9 @@ namespace Forge.Interface
                 return haut == null ? ((string, string)?)null : (MaisonDuPays(haut), Carte.NomDuPays(haut) ?? SEIGNEUR_SANS_NOM);
             }
         }
-        // La maison qui tient ce pays, et la guerre qui l'oppose à celle du joueur.
+        // La maison qui tient ce pays, et la guerre qui l'oppose à celle du joueur, à la tête d'un camp ou alliée.
         public string MaisonDuPays(string pays) => pays == null ? null : Carte?.MaisonDuPays(pays)?.Id;
-        public GuerreEnCours GuerreAvec(string maison) => maison == null ? null : Guerres.FirstOrDefault(g => g.Adversaire(Maison) == maison);
+        public GuerreEnCours GuerreAvec(string maison) => Guerres.FirstOrDefault(g => g.Oppose(Maison, maison));
         // La terre du siège d'une maison que le joueur pourrait prendre ; nulle si le monde ne la sert pas.
         public long? SiegeDe(string maison) => maison != null && sieges.TryGetValue(maison, out long c) ? c : (long?)null;
 

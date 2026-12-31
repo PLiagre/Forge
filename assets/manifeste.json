@@ -337,6 +337,26 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/alliance.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/appel.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/cadeau.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/garantie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/menace.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/opinion.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/rupture.png"
+      ],
+      "id": "icones-diplomatie",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/baluchon.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/berceau.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/tombe.png"
@@ -417,6 +437,21 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/vent.png"
       ],
       "id": "icones-saisons-et-ciel",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Tresor/cour.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Tresor/impot.png"
+      ],
+      "id": "icones-tresor",
       "raccordable": false,
       "references_da": [
         "docs/interface/DA.md",

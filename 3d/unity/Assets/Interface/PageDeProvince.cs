@@ -41,7 +41,7 @@ namespace Forge.Interface
     // sa place autour du bourg suffit.
     public sealed class PageDeProvince
     {
-        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province", REPARER = "Réparer les murs", ASSIEGEANT = "Assiégeant", DEMAIN = "C'est ordonné pour demain.";
+        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VOISIN = "Voir ce pays", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province", REPARER = "Réparer les murs", ASSIEGEANT = "Assiégeant", DEMAIN = "C'est ordonné pour demain.";
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur; readonly Func<long, CelluleDuPaysage> paysage; readonly PhotosDeProvince photos; PiecesDeProvince pieces; PiecesDeProvince.RangeeDeChiffres duSiege; (long cellule, long jour)? reparee;
         public readonly Page Page;
         // Le lieu dont la souris survole la carte, terre et rang ; nul sinon. La carte de la province l'entoure.
@@ -126,11 +126,13 @@ namespace Forge.Interface
 
         Geste[] Gestes(ProvinceLue p, string pays)
         {
-            var gestes = new List<Geste>(); long cellule = p.CellId; bool capitale = e.Maison != null && cellule == e.Siege; string tete = e.TeteDuPays(pays), adverse = e.MaisonDuPays(tete), nom = e.Carte?.NomDuPays(tete) ?? p.Nom;
+            var gestes = new List<Geste>(); long cellule = p.CellId; bool capitale = e.Maison != null && cellule == e.Siege; string tete = e.TeteDuPays(pays), adverse = e.MaisonDuPays(tete), nom = e.Carte?.NomDuPays(tete) ?? p.Nom, tenant = e.MaisonDuPays(pays);
             if (p.Amelioration != null) { var a = p.Amelioration; gestes.Add(new Geste(AMELIORER, "Cabinet/ameliorer", () => m.Ordonner(ClientProvince.Ameliorer(e.Maison, cellule), "Amélioration " + DossierTerritoire.De(p.Nom)), DeLAmelioration(a)).Si(MotsDuPays.Raison(a.Refus, e.Maison))); }
             if (capitale) { gestes.Add(new Geste(VILLE, "Cabinet/ville", () => m.Ville(), new Bulle(VILLE)).Si(m.RefusDeLaVille())); gestes.Add(new Geste(LEVER, "AlertesEtOrdres/camp", () => m.Ouvrir(PagesDuPays.ARMEES), new Bulle(LEVER, null, "F4"))); }
             if (p.Peste != null && p.Tenue == TenueDuBourg.Vous) gestes.Add(Barrieres(p.Peste, cellule, p.Nom)); if (p.Tenue == TenueDuBourg.Vous && m.Reparation(cellule) is DevisDeChantier murs && murs.Chiffre) gestes.Add(Reparer(murs, cellule));
-            if (e.GuerreAvec(adverse) != null) gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(adverse), new Bulle(PAIX).Ligne("À", nom)));
+            if (tenant != null && !e.EstDesSiens(tenant)) gestes.Add(new Geste(VOISIN, "Cabinet/diplomatie", () => m.Pays(tenant), new Bulle(e.Carte.NomDuPays(pays) ?? p.Nom, "Ce qu'il pense de vous, ses forces et ce qui vous lie.")));
+            // La paix se fait entre ceux qui mènent la guerre : un allié ne la propose pas.
+            if (e.GuerreAvec(adverse) is GuerreEnCours guerre) { if (guerre.Mene(e.Maison)) { string mene = guerre.Adversaire(e.Maison); gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(mene), new Bulle(PAIX).Ligne("À", e.NomDe(mene)))); } }
             else if (p.Declaration != null && p.Seigneur != null)
             {
                 var d = p.Declaration; string raison = d.Raison == null ? null : MotsDuPays.Phrase(d.Raison); var b = new Bulle(DECLARER, raison).Ligne("À", nom); if (e.Carte?.HabitantsDu(tete) is long n) b.Ligne("Ses habitants", TexteDuMonde.Nombre(n)); if (e.Terres != null) b.Ligne("Les vôtres", TexteDuMonde.Nombre(e.Terres.Habitants)); string seigneur = p.Seigneur.Id;

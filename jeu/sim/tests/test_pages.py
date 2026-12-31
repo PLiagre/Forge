@@ -1,0 +1,383 @@
+"""Les pages servies et les décisions (`sim/pages.py`, `GET /page`, `GET /decisions`).
+
+- Une page se dessine telle quelle : ses icônes existent, ses mots ne montrent aucun identifiant, chaque clic mène quelque part.
+- Un geste que la page offre est accepté au dépôt ; un geste qu'elle éteint y est refusé pour la raison qu'elle écrit.
+- Ce qu'elle dit est ce que lit l'IA : l'opinion raison par raison, ce qui retient d'attaquer, ce que pèse une réponse.
+- Chaque chose à trancher a sa décision, et ce qu'elle annonce est ce que le monde fait.
+- Lire ne change pas le monde.
+"""
+import copy
+import json
+from pathlib import Path
+import re
+
+import pytest
+
+from sim import decisions_servies as DS, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J, monnaie as MO, pages as PG, paix as P
+from sim.intentions import IntentionRefusee, recevoir_intention
+from sim.noms import noms_depuis_monde
+from sim.pays_servis import noms_des_pays_tenus, pays_tenus
+from sim.tests.test_alertes import BAVIERE, BOURGOGNE, FLORENCE, FRANCE, GENES, JOUR, MILAN, SAVOIE, _appelee, _calme, _convoitee, _demande, _evenement
+from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_monde import requete_service
+from sim.world import World
+
+ICONES = Path(__file__).parents[3] / "3d/unity/Assets/Interface/Resources/Forge/Icones"
+CASTILLE, SUISSES, GENEVE, SALUCES, SION = "grande-5", "institution-12", "grande-71", "grande-72", "institution-101"
+_IDENTIFIANT = re.compile(r"grande-|plausible-|institution-|seigneurie-|_|None|\{|nan|inf\b")
+
+
+@pytest.fixture(scope="module")
+def depart():
+    return World.charger(rng_seed=0)
+
+
+@pytest.fixture(scope="module")
+def lus(depart):
+    return {"noms": noms_depuis_monde(depart), "pays": noms_des_pays_tenus(depart), "ecus": pays_tenus(depart)}
+
+
+def _affaire(monde):
+    """La Savoie au soixantième jour, où tout arrive : la France l'attaque et propose la paix, la Castille s'est alliée à
+    elle, la Bourgogne l'appelle, Florence lui propose une alliance, Milan n'attend que son heure, une famine dure et Sion a
+    reçu un cadeau."""
+    monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
+    monde.guerres = [*monde.guerres, G.Guerre(90, FRANCE, SAVOIE, JOUR - 4, monde.revendications[0].raison, ((GENES, FRANCE, JOUR - 1),))]
+    monde.alliances = [*monde.alliances, D.Alliance(SAVOIE, CASTILLE, D.ALLIANCE, 12)]
+    monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part((), 5000.0, True), 5), JOUR - 3)]
+    _appelee(monde, BAVIERE)
+    _demande(monde, D.ALLIANCE, FLORENCE)
+    _convoitee(monde, MILAN)
+    _evenement(monde)
+    P.poser_une_treve(monde, SAVOIE, SALUCES, 3, D.REGLE_RUPTURE, "Une trêve.")
+    D._retenir(monde, [(SION, SAVOIE, D.CADEAU)])
+    monde.demandes = [*monde.demandes, D.Demande(7, D.ALLIANCE, SAVOIE, SUISSES, JOUR - 6, None, D.REFUSEE,
+                                                 {"tick": JOUR - 5, "total": -12.0, "raisons": [{"regle": "x", "nom": "Eux", "points": -12.0}]})]
+    monde.jauges = {**monde.jauges, SAVOIE: J.etat(monde, SAVOIE, J.charger_regles()) | {"sceau": 60, "renom": 40}}
+    return monde
+
+
+@pytest.fixture(scope="module")
+def affaire(depart):
+    return _affaire(_calme(depart))
+
+
+def _document(monde, nom, lus, maison=SAVOIE, sujet=None):
+    # Ce qui passe par le service est ce qui est servi : du JSON.
+    return json.loads(json.dumps(PG.document_de_la_page(monde, maison, nom, sujet, **lus)))
+
+
+def _decisions(monde, lus, maison=SAVOIE):
+    return {d["cle"]: d for d in json.loads(json.dumps(PG.document_des_decisions(monde, maison, **lus)))["decisions"]}
+
+
+def _toutes(monde, lus, maison=SAVOIE):
+    """Chaque page de la maison : celles sans sujet, puis celle de chaque autre pays."""
+    lecture = D.Lecture(monde)
+    for nom in PG.noms_des_pages():
+        for sujet in [m for m in lecture.pays if m != lecture.tete(maison)] if nom == "pays" else (None,):
+            yield _document(monde, nom, lus, maison, sujet)
+
+
+def _rangees(page):
+    return [r for s in page["sections"] for r in s["rangees"]]
+
+
+def _gestes(rangees, gestes=()):
+    return [*gestes, *(g for r in rangees for g in (*r["gestes"], *([r["agir"]] if r["agir"] else [])))]
+
+
+def _section(page, titre):
+    return next((s for s in page["sections"] if s["titre"] == titre), None)
+
+
+# --- La forme ----------------------------------------------------------------------------------
+
+def _controler(monde, rangees, gestes, cles_de_decision):
+    """Ce que toute rangée et tout geste servis doivent tenir. Rend les mots écrits."""
+    mots, icones, destinations = [], [], []
+    for r in rangees:
+        assert set(r) == {"cle", "icone", "ecu", "nom", "ton", "cases", "part", "bulle", "vers", "agir", "gestes", "choisie"}
+        assert r["ton"] in PG.TONS and (r["icone"] is None) != (r["ecu"] is None) or r["cle"].startswith("raison:"), r
+        assert r["part"] is None or 0 <= r["part"] <= 1
+        for case in r["cases"]:
+            assert case["ton"] in PG.TONS and (case["icone"] or case["texte"]), r
+            icones.append(case["icone"])
+            mots.append(case["texte"])
+        mots.append(r["nom"])
+        icones.append(r["icone"])
+        destinations.append(r["vers"])
+    for g in gestes:
+        assert set(g) == {"nom", "icone", "libelle", "refus", "engage", "vers", "intention", "bulle"}
+        assert (g["intention"] is None) != (g["vers"] is None) and g["icone"], g
+        icones.append(g["icone"])
+        mots += [g["nom"], g["libelle"], g["refus"]]
+        destinations.append(g["vers"])
+    for b in (x["bulle"] for x in (*rangees, *gestes)):
+        assert b["titre"] and all(set(l) == {"libelle", "valeur", "ton"} and l["libelle"] and l["ton"] in PG.TONS for l in b["lignes"]), b
+        mots += [b["titre"], b["phrase"], *(x for l in b["lignes"] for x in (l["libelle"], l["valeur"]))]
+    for icone in filter(None, set(icones)):
+        assert (ICONES / f"{icone}.png").is_file(), icone
+    traitent = set(D.Lecture(monde).pays)
+    for ou in filter(None, destinations):
+        assert ou["ou"] in PG.DESTINATIONS
+        assert {"page": ou["quoi"] in PG.noms_des_pages() and (ou["sujet"] in traitent) == (ou["quoi"] == "pays"), "volet": ou["quoi"] in PG.VOLETS,
+                "terre": ou["quoi"].isdigit() and int(ou["quoi"]) in monde.cells, "paix": ou["quoi"] in traitent,
+                "decision": ou["quoi"] in cles_de_decision}[ou["ou"]], ou
+    return [m for m in mots if m is not None]
+
+
+@pytest.mark.parametrize("maison", [SAVOIE, FRANCE, FLORENCE, GENEVE, "plausible-10434-0"])
+def test_une_page_se_dessine_telle_quelle(depart, affaire, lus, maison):
+    """Un grand pays, une ville, un vassal, un seigneur de village ; au premier jour et quand tout arrive."""
+    for monde in (depart, affaire):
+        cles, mots, pages = set(_decisions(monde, lus, maison)), [], 0
+        for page in _toutes(monde, lus, maison):
+            assert page["titre"] and (page["icone"] or page["ecu"]) and page["maison"] == maison and page["tick"] == monde.ticks_ecoules
+            assert page["icone"] is None or (ICONES / f"{page['icone']}.png").is_file()
+            for s in page["sections"]:
+                assert s["forme"] in PG.FORMES and (s["rangees"] or s["gestes"] or s["vide"])
+                assert s["forme"] != PG.REGLAGE or [r["choisie"] for r in s["rangees"]].count(True) == 1
+                cles_de_rangee = [r["cle"] for r in s["rangees"]]
+                assert len(set(cles_de_rangee)) == len(cles_de_rangee), cles_de_rangee
+                mots += _controler(monde, s["rangees"], _gestes(s["rangees"], s["gestes"]), cles) + [x for x in (s["titre"], s["droite"], s["vide"]) if x]
+            pages += 1
+        assert pages > 40 and len(mots) > 1000
+        assert [m for m in mots if not m.strip() or _IDENTIFIANT.search(m) or m != m.strip()] == []
+
+
+def test_une_page_ou_un_pays_inconnus_se_refusent_en_se_nommant(depart, lus):
+    for nom, sujet, mot in (("peste", None, "'peste'"), ("pays", None, "None"), ("pays", "x", "'x'"), ("pays", SAVOIE, "autre pays")):
+        with pytest.raises(PG.PageInconnue, match=mot):
+            PG.document_de_la_page(depart, SAVOIE, nom, sujet, **lus)
+    # Un vassal se lit à la page de son suzerain, qui parle pour lui.
+    assert _document(depart, "pays", lus, sujet="plausible-10434-0" if D.Lecture(depart).tete("plausible-10434-0") != SAVOIE else GENES)["titre"]
+
+
+def test_les_mots_d_une_date_d_un_nombre_et_d_un_signe():
+    assert [PG.dire_date(t) for t in (0, 58, 59, 364, 365)] == ["1er janvier 1400", "28 février 1400", "1er mars 1400", "31 décembre 1400", "1er janvier 1401"]
+    assert [PG.dire_signe(v, d) for v, d in ((10, 0), (-15, 0), (0.4, 0), (-0.04, 2), (0.0, 2))] == ["+10", "−15", "0", "−0,04", "0"]
+    assert [PG.ton_du_signe(v, d) for v, d in ((10, 0), (-15, 0), (0.4, 0), (0.05, 2))] == [PG.BON, PG.MAUVAIS, PG.SOURD, PG.BON]
+    # Moins de départs est un bien ; moins de récolte, un mal.
+    assert [PG.pour_cent(g, v) for g, v in (("departs", -0.05), ("recolte", -0.05), ("recolte", 0.25))] == [
+        ("−5 %", PG.BON), ("−5 %", PG.MAUVAIS), ("+25 %", PG.BON)]
+
+
+# --- Les gestes ---------------------------------------------------------------------------------
+
+def _deposer(monde, intention) -> str | None:
+    """Ce qui empêche ce dépôt ; le monde est rendu tel quel."""
+    attente = list(monde.intentions_en_attente)
+    try:
+        recevoir_intention(monde, json.loads(intention))
+        return None
+    except IntentionRefusee as refus:
+        return str(refus)
+    finally:
+        monde.intentions_en_attente = attente
+
+
+def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affaire, lus):
+    """Une seule raison n'est qu'à la page : une alliance que l'autre refuserait aujourd'hui ne se propose pas."""
+    vus, lecture = {}, D.Lecture(affaire)
+    gestes = [g for page in _toutes(affaire, lus) for s in page["sections"] for g in _gestes(s["rangees"], s["gestes"])]
+    gestes += [g for d in _decisions(affaire, lus).values() for g in (*(c["geste"] for c in d["choix"]), *_gestes(d["rangees"]))]
+    for g in gestes:
+        if g["intention"] is None:
+            continue
+        intention = json.loads(g["intention"])
+        assert intention["maison"] == SAVOIE
+        attendu = g["refus"]
+        if attendu == "ce pays refuserait aujourd'hui":
+            assert not D.peser_une_alliance(lecture, SAVOIE, intention["cible"])["accepte"]
+            attendu = None
+        assert _deposer(affaire, g["intention"]) == attendu, g
+        vus.setdefault(intention["type"], set()).add(attendu is None)
+    assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
+                        "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande"}
+    assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre"}
+
+
+def test_quitter_la_guerre_d_un_allie_s_offre_a_qui_la_suit_et_la_paix_a_qui_la_mene(depart, lus):
+    monde = _calme(depart)
+    monde.guerres = [G.Guerre(91, BAVIERE, BOURGOGNE, JOUR - 9, None, ((SAVOIE, BOURGOGNE, JOUR - 5),))]
+    (rangee,) = _section(_document(monde, "affaires", lus), "Guerres")["rangees"]
+    (quitter,) = rangee["gestes"]
+    assert (rangee["nom"], quitter["nom"], quitter["engage"]) == ("Bavière", "Quitter la guerre", True) and _deposer(monde, quitter["intention"]) is None
+    (rangee,) = _section(_document(monde, "affaires", lus, BOURGOGNE), "Guerres")["rangees"]
+    (paix,) = rangee["gestes"]
+    assert (paix["nom"], paix["vers"]) == ("Proposer la paix", {"ou": "paix", "quoi": BAVIERE, "sujet": None})
+
+
+def test_un_clic_sur_un_reglage_le_change_au_jour_suivant(depart, lus):
+    monde = copy.deepcopy(depart)
+
+    def choisi(titre):
+        return next(r["cle"] for r in _section(_document(monde, "tresor", lus), titre)["rangees"] if r["choisie"])
+
+    for titre in ("Impôt", "Cour"):
+        avant = choisi(titre)
+        autre = next(r for r in _section(_document(monde, "tresor", lus), titre)["rangees"] if not r["choisie"] and r["agir"]["refus"] is None)
+        recevoir_intention(monde, json.loads(autre["agir"]["intention"]))
+        engine._appliquer_intentions(monde)
+        assert avant != choisi(titre) == autre["cle"]
+
+
+# --- Ce que lit l'IA -----------------------------------------------------------------------------
+
+def _nombre(texte) -> float:
+    return float(texte.replace("−", "-").replace(",", ".").replace("\u202f", "").replace("\xa0", "").replace("+", ""))
+
+
+def test_la_page_d_un_pays_dit_ce_que_l_ia_y_lit(affaire, lus):
+    lecture, retenus = D.Lecture(affaire), 0
+    for page in _toutes(affaire, lus):
+        if page["page"] != "pays":
+            continue
+        eux = page["sujet"]
+        (mesure,), pourquoi = page["sections"][0]["rangees"], _section(page, "Pourquoi")["rangees"]
+        assert mesure["nom"] == PG.dire_signe(lecture.opinion(eux, SAVOIE))
+        assert [(r["nom"], r["cases"][-1]["texte"]) for r in pourquoi] == [(r["nom"], PG.dire_signe(r["points"])) for r in lecture.raisons(eux, SAVOIE)]
+        s_il_attaquait = _section(page, "S'il vous attaquait")
+        raison = None if lecture.lies(eux, SAVOIE) or eux in lecture.ennemis(SAVOIE) else lecture.raison_de_guerre(eux, SAVOIE)
+        assert (s_il_attaquait is None) == (raison is None)
+        if raison is not None:
+            retenues = [r["nom"] for r in DI.retenues(lecture, eux, SAVOIE, raison)]
+            assert [r["nom"] for r in s_il_attaquait["rangees"][1:]] == (retenues or ["Rien ne le retient"])
+            retenus += 1
+    assert retenus > 4
+
+
+def test_les_voisins_passent_devant_puis_les_plus_forts(depart, lus):
+    """Un petit voisin compte plus qu'un grand lointain ; dans chaque liste, les plus nombreux en hommes d'abord."""
+    lecture = D.Lecture(depart)
+    page = _document(depart, "pays_du_monde", lus)
+    voisins, grands = ([r["vers"]["sujet"] for r in _section(page, titre)["rangees"]] for titre in ("Vos voisins", "Les grands pays"))
+    assert set(voisins) == {m for m in lecture.pays if m != SAVOIE and lecture.se_touchent(SAVOIE, m)} and len(voisins) > 5
+    for rang in (voisins, grands):
+        assert [lecture.hommes(m) for m in rang] == sorted((lecture.hommes(m) for m in rang), reverse=True)
+    oublies = set(lecture.pays) - {SAVOIE, *voisins, *grands}
+    assert oublies and max(map(lecture.hommes, oublies)) <= lecture.hommes(grands[-1]) and lecture.hommes(voisins[-1]) < lecture.hommes(grands[0])
+    # Ce que chacun écrit est ce qu'il pense du joueur et ses hommes.
+    (milan,) = [r for r in _rangees(page) if r["vers"]["sujet"] == MILAN]
+    assert _nombre(milan["cases"][-2]["texte"]) == round(lecture.opinion(MILAN, SAVOIE)) and _nombre(milan["cases"][-1]["texte"]) == lecture.hommes(MILAN)
+
+
+def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
+    page = _document(affaire, "affaires", lus)
+    assert [s["titre"] for s in page["sections"]] == ["À répondre", "Guerres", "Vos alliés et vos guerres", "Qui vous convoite", "Alliances et garanties", "Trêves",
+                                                      "Vos demandes"]
+    lu = {s["titre"]: [(r["nom"], [c["texte"] for c in r["cases"]]) for r in s["rangees"]] for s in page["sections"]}
+    assert [nom for nom, _cases in lu["À répondre"]] == ["Bourgogne", "Florence", "France"]
+    assert [r["vers"]["quoi"] for r in page["sections"][0]["rangees"]] == ["demande:0", "demande:1", "offre:0"]
+    lecture = D.Lecture(affaire)
+    (guerre,) = lu["Guerres"]
+    assert guerre == ("France", [f"{G.ecrire_nombre(lecture.hommes(SAVOIE), 0)} contre {G.ecrire_nombre(lecture.hommes(FRANCE) + lecture.hommes(GENES), 0)}"])
+    assert [nom for nom, _cases in lu["Vos alliés et vos guerres"]] == ["Bourgogne", "Castille"]
+    convoitent = DI.convoitises(lecture, SAVOIE)
+    assert [nom for nom, _cases in lu["Qui vous convoite"]] == [lus["pays"][pays] for pays, _raison, _retenues in convoitent]
+    assert lu["Qui vous convoite"][0] == ("Milan", ["rien ne le retient", G.ecrire_nombre(lecture.hommes(MILAN), 0)])
+    assert {nom for nom, _cases in lu["Alliances et garanties"]} == {"Bourgogne", "Castille"}
+    assert lu["Vos demandes"] == [("Confédération des cantons suisses", ["alliance", "refusée"])]
+
+
+# --- Les décisions ---------------------------------------------------------------------------------
+
+def test_chaque_chose_a_trancher_a_sa_decision_la_plus_pressee_devant(affaire, lus):
+    decisions = _decisions(affaire, lus)
+    assert set(decisions) == {"guerre:90", "demande:0", "demande:1", "offre:0", f"evenement:famine:{JOUR}"}
+    assert [d["jours"] for d in decisions.values()] == sorted(d["jours"] for d in decisions.values())
+    mots = []
+    for d in decisions.values():
+        assert set(d) == {"cle", "titre", "icone", "ecu", "dit", "jours", "sinon", "rangees", "choix"} and d["jours"] >= 0 and d["choix"]
+        cases = [{"cle": "raison:cases", "icone": None, "ecu": None, "nom": "x", "ton": "normal", "cases": c["cases"], "part": None, "bulle": {"titre": "x", "phrase": None, "lignes": []},
+                  "vers": None, "agir": None, "gestes": [], "choisie": False} for c in d["choix"]]
+        mots += _controler(affaire, [*d["rangees"], *cases], [*(c["geste"] for c in d["choix"]), *_gestes(d["rangees"])], set(decisions)) + [d["titre"], d["dit"]]
+        assert d["dit"][0].isupper() and d["dit"].endswith(".") and (ICONES / f"{d['icone']}.png").is_file()
+    assert [m for m in mots if not m.strip() or _IDENTIFIANT.search(m)] == []
+    # Ce que le monde fera sans réponse se dit ; une guerre déclarée n'attend pas de réponse.
+    assert decisions[f"evenement:famine:{JOUR}"]["sinon"] and all(c["geste"]["intention"] is None for c in decisions["guerre:90"]["choix"])
+    assert decisions["demande:0"]["dit"] == "La Bourgogne doit se défendre contre la Bavière et vous appelle aux armes."
+
+
+def test_une_decision_garde_sa_cle_et_se_tait_une_fois_tranchee(affaire, lus):
+    monde = copy.deepcopy(affaire)
+    for cle, choix in (("demande:1", 1), ("offre:0", 1), (f"evenement:famine:{JOUR}", 0)):
+        assert _decisions(monde, lus)[cle] == _decisions(affaire, lus)[cle]
+        recevoir_intention(monde, json.loads(_decisions(monde, lus)[cle]["choix"][choix]["geste"]["intention"]))
+        engine._appliquer_intentions(monde)
+        assert cle not in _decisions(monde, lus)
+    monde.ticks_ecoules += DS._JOURS_D_UNE_DECLARATION
+    assert "guerre:90" not in _decisions(monde, lus)
+
+
+def test_une_paix_qui_ne_tient_plus_ne_s_accepte_pas(affaire, lus):
+    """La page le dit avec les mots du dépôt, et la refuser reste possible."""
+    monde = copy.deepcopy(affaire)
+    monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part((10433,)), 5), JOUR - 3)]
+    accepter, refuser = (c["geste"] for c in _decisions(monde, lus)["offre:0"]["choix"])
+    assert accepter["refus"] == _deposer(monde, accepter["intention"]) == "la terre de votre capitale ne se cède pas"
+    assert refuser["refus"] is None and _deposer(monde, refuser["intention"]) is None
+
+
+def _renom(monde) -> float:
+    return J.etat(monde, SAVOIE, J.charger_regles())["renom"]
+
+
+@pytest.mark.parametrize("cle, choix, eux, regle", [
+    ("demande:0", 0, BOURGOGNE, D.APPEL_HONORE), ("demande:0", 1, BOURGOGNE, D.APPEL_REFUSE), ("demande:1", 0, FLORENCE, D.ALLIANCE),
+    ("demande:1", 1, FLORENCE, None)])
+def test_ce_qu_une_reponse_annonce_est_ce_que_le_monde_fait(affaire, lus, cle, choix, eux, regle):
+    """Les cases d'une réponse : ce que l'autre en pensera, et ce que notre Renom y perd. `regle` : la raison qu'elle ajoute à
+    son opinion ; ce qui en découle ailleurs (un ennemi commun) n'est pas son fait."""
+    monde = copy.deepcopy(affaire)
+    dit = _decisions(monde, lus)[cle]["choix"][choix]
+    annonce = {c["icone"]: _nombre(c["texte"]) for c in dit["cases"]}
+    avant, renom = {r["regle"] for r in D.Lecture(monde).raisons(eux, SAVOIE)}, _renom(monde)
+    recevoir_intention(monde, json.loads(dit["geste"]["intention"]))
+    engine._appliquer_intentions(monde)
+    gagnees = {r["regle"]: r["points"] for r in D.Lecture(monde).raisons(eux, SAVOIE) if r["regle"] not in avant}
+    assert (regle in gagnees or regle is None) and gagnees.get(regle, 0) == pytest.approx(annonce.get("Diplomatie/opinion", 0))
+    assert _renom(monde) - renom == pytest.approx(annonce.get("BarreDuPays/renom", 0))
+    assert (SAVOIE in D.Lecture(monde).allies(eux)) == ((cle, choix) in {("demande:0", 0), ("demande:1", 0)})
+
+
+def test_les_reponses_a_un_evenement_disent_leur_cout(affaire, lus):
+    """Le grain que la réponse prend au grenier est celui qu'elle annonce."""
+    monde = copy.deepcopy(affaire)
+    (choix,) = [c for c in _decisions(monde, lus)[f"evenement:famine:{JOUR}"]["choix"] if any(x["icone"] == "BarreDuPays/grain" for x in c["cases"])][:1]
+    avant = monde.greniers[SAVOIE]["nourriture"]
+    recevoir_intention(monde, json.loads(choix["geste"]["intention"]))
+    engine._appliquer_intentions(monde)
+    from sim.province_servie import ecrire_masse
+    pris = avant - monde.greniers[SAVOIE]["nourriture"]
+    assert pris > 0 and next(x["texte"] for x in choix["cases"] if x["icone"] == "BarreDuPays/grain") == f"−{ecrire_masse(pris)}"
+
+
+# --- Le service --------------------------------------------------------------------------------------
+
+def test_lire_ne_change_pas_le_monde_et_le_service_sert_les_pages(affaire, lus):
+    monde = copy.deepcopy(affaire)
+    avant = json.dumps(monde.to_dict(), sort_keys=True)
+    assert len(list(_toutes(monde, lus))) > 40 and _decisions(monde, lus)
+    assert json.dumps(monde.to_dict(), sort_keys=True) == avant
+    with _service_local() as (serveur, port):
+        for chemin, attendue in ((f"/page?maison={SAVOIE}&nom=tresor", ("tresor", None)), (f"/page?maison={SAVOIE}&nom=pays&sujet={FRANCE}", ("pays", FRANCE))):
+            statut, lue, _ = requete_service(port, chemin)
+            assert statut == 200 and lue == json.loads(json.dumps(PG.document_de_la_page(serveur.world, SAVOIE, *attendue)))
+        statut, lue, _ = requete_service(port, f"/decisions?maison={SAVOIE}")
+        assert statut == 200 and lue == json.loads(json.dumps(PG.document_des_decisions(serveur.world, SAVOIE)))
+        for chemin, attendu, mot in (("/page", 400, "paramètres"), (f"/page?maison={SAVOIE}", 400, "nom"), (f"/page?maison={SAVOIE}&nom=tresor&nom=pays", 400, "une fois"),
+                                     (f"/page?maison={SAVOIE}&nom=tresor&couleur=x", 400, "couleur"), ("/page?maison=x&nom=tresor", 404, "maison"),
+                                     (f"/page?maison={SAVOIE}&nom=x", 404, "page inconnue"), (f"/page?maison={SAVOIE}&nom=pays&sujet=x", 404, "pays inconnu"),
+                                     ("/decisions", 400, "maison"), ("/decisions?maison=x", 404, "maison")):
+            statut, refus, _ = requete_service(port, chemin)
+            assert statut == attendu and mot in refus["erreur"], (chemin, refus)
+
+
+def test_un_monde_sans_monnaie_sert_ses_pages_sans_tresor(depart, lus):
+    monde = copy.deepcopy(depart)
+    monde.monnaie = None
+    assert MO.monnaie_de(monde) is None
+    assert _document(monde, "bandeau", lus)["sections"] == [] and _document(monde, "tresor", lus)["sections"][0]["vide"]
+    assert not [g for g in _document(monde, "pays", lus, sujet=FRANCE)["sections"][0]["gestes"] if g["intention"] and "cadeau" in g["intention"]]

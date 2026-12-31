@@ -38,7 +38,7 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Parcelle(Camera camera)
         {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; // une épreuve sans fenêtre n'a jamais le focus
-            GestesDeCapture.Deposer(PanneauLieu.DEFAULT_SERVICE_PORT, "{\"type\":\"choisir_depart\",\"maison\":\"" + SAVOIE + "\"}"); var jours = Jouer(PanneauLieu.DEFAULT_SERVICE_PORT, AVANT_DE_BATIR); while (jours.MoveNext()) yield return null;
+            GestesDeCapture.Deposer(PortDuService.Valeur, "{\"type\":\"choisir_depart\",\"maison\":\"" + SAVOIE + "\"}"); var jours = Jouer(PortDuService.Valeur, AVANT_DE_BATIR); while (jours.MoveNext()) yield return null;
             SceneManager.LoadScene(CiteDeMontagne.SCENE); yield return null; var e = ScenarioChambery.Dressee(); while (e.MoveNext()) yield return null;
             var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); for (var a = AttentesDeCapture.Jusqua(() => poste.Plan != null && !poste.Voilee, () => "l'écran de la ville ne s'ouvre pas"); a.MoveNext();) yield return null;
             if (cite.Etat.Joueur != SAVOIE || cite.Etat.Chantiers.Count > 0) throw Faux("la ville n'est pas au joueur, ou bâtit déjà");

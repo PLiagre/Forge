@@ -25,7 +25,7 @@ namespace Forge.Bataille
 
         // Ce qui n'existe que pour une bataille menée avec le monde.
         public DossierDeBataille Dossier { get; private set; } public Meneur Meneur { get; private set; } public MainDeBataille Main { get; private set; } public CameraDeBataille Oeil { get; private set; }
-        public int Port { get; set; } = PanneauLieu.DEFAULT_SERVICE_PORT; public int Camp { get; private set; } = -1;   // celui du joueur ; −1, il regarde
+        public int Port { get; set; } = PortDuService.Valeur; public int Camp { get; private set; } = -1;   // celui du joueur ; −1, il regarde
         public string Absence { get; private set; }                 // pourquoi le champ ne s'ouvre pas ; nul tant qu'il s'ouvre
         public bool Menee { get; private set; }                     // le joueur donne les ordres ; sinon, son capitaine
         public bool Confiante => confies > 0;                       // le monde n'a pas encore dit qui mène

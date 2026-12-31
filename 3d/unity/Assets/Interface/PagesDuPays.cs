@@ -6,30 +6,46 @@ using UnityEngine;
 
 namespace Forge.Interface
 {
-    // Les pages du volet. Chacune écrit le pays tel que l'état le tient, en listes, et n'explique rien : ce qu'une ligne veut dire est à son icône
-    // et à son infobulle. Ce que le joueur règle avant d'ordonner (une part, des hommes) vit ici, et s'oublie une fois l'ordre reçu.
+    // Les pages du volet. Chacune écrit le pays en listes, et n'explique rien : ce qu'une ligne veut dire est à son icône et à son infobulle. Les unes prennent ce que l'état
+    // tient ; les autres, le trésor et la diplomatie, sont écrites par le monde (`DessinServi`). Ce que le joueur règle avant d'ordonner (une part, des hommes) vit ici, et
+    // s'oublie une fois l'ordre reçu.
     public sealed class PagesDuPays
     {
         public const string PAYS = "Pays", ECONOMIE = "Économie", TERRES = "Terres", ARMEES = "Armées", DIPLOMATIE = "Diplomatie", CHANTIERS = "Chantiers", CHRONIQUE = "Chronique";
+        public const string TRESOR = "Trésor", RESERVES = "Grenier", AFFAIRES = "Vos affaires", LES_PAYS = "Les pays", UN_PAYS = "Un pays";
         public const string GRENIER = "Au grenier", PART = "Part prélevée", FIXER = "Fixer la part";
         // La plus forte part que le monde accepte (`PART_MAXIMALE`), en pour cent ; une réserve se jauge sur une année.
         const float PART_MAXIMALE = 60, ANNEE = 365;
 
-        const int PAYS_AU_PLUS = 40, BATAILLES = 6;
+        const int BATAILLES = 6;
+        // Où se montre chaque page que le monde écrit : la page du volet, et son onglet.
+        static readonly Dictionary<string, (string page, string onglet)> SERVIES = new Dictionary<string, (string, string)> { [PageServie.TRESOR] = (ECONOMIE, TRESOR), [PageServie.AFFAIRES] = (DIPLOMATIE, AFFAIRES), [PageServie.PAYS_DU_MONDE] = (DIPLOMATIE, LES_PAYS) };
+        public static (string page, string onglet) OuSeMontre(string servie) => SERVIES.TryGetValue(servie, out var ou) ? ou : throw new ArgumentException("page sans place au volet : " + servie);
 
-        readonly EtatDuPays e; readonly MainDuJoueur m; readonly Func<string, Color> couleur; float? part, hommes, vivres; float ouvrir;
-        public readonly IReadOnlyList<Page> Pages;
+        readonly EtatDuPays e; readonly MainDuJoueur m; readonly DessinServi dessin; float? part, hommes, vivres; float ouvrir; string regarde;
+        // Celles du rail, et celle d'un autre pays, que le rail ne porte pas.
+        public readonly IReadOnlyList<Page> Pages; public readonly Page Voisin;
 
-        // `couleur` : celle que la carte donne à un pays.
-        public PagesDuPays(EtatDuPays etat, MainDuJoueur main, Func<string, Color> couleur = null)
+        public PagesDuPays(EtatDuPays etat, MainDuJoueur main)
         {
-            e = etat; m = main; this.couleur = couleur ?? (_ => SocleInterface.Couleur("papier")); Pages = new[]
+            e = etat; m = main; dessin = new DessinServi(etat, main); Pages = new[]
             {
-                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet("Gouvernement", "Cabinet/couronne", Pays)), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet("Grenier", "BarreDuPays/grain", Economie)),
+                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet("Gouvernement", "Cabinet/couronne", Pays)), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet(TRESOR, "BarreDuPays/tresor", f => Servie(f, PageServie.TRESOR)), new Onglet(RESERVES, "BarreDuPays/grain", Economie)),
                 new Page(TERRES, "Cabinet/terres", "F3", new Onglet("Vos terres", "Cabinet/capitale", Terres), new Onglet("Vos vassaux", "Cabinet/diplomatie", Vassaux)), new Page(ARMEES, "BarreDuPays/hommes", "F4", new Onglet("Armées", "BarreDuPays/hommes", Armees)),
-                new Page(DIPLOMATIE, "Cabinet/diplomatie", "F5", new Onglet("Vos affaires", "Cabinet/diplomatie", Diplomatie), new Onglet("Les pays", "Cabinet/ecu", AutresPays)), new Page(CHANTIERS, "AlertesEtOrdres/chantier", "F6", new Onglet("Chantiers", "AlertesEtOrdres/chantier", Chantiers)),
+                new Page(DIPLOMATIE, "Cabinet/diplomatie", "F5", new Onglet(AFFAIRES, "Cabinet/diplomatie", f => Servie(f, PageServie.AFFAIRES)), new Onglet(LES_PAYS, "Cabinet/ecu", f => Servie(f, PageServie.PAYS_DU_MONDE))), new Page(CHANTIERS, "AlertesEtOrdres/chantier", "F6", new Onglet("Chantiers", "AlertesEtOrdres/chantier", Chantiers)),
                 new Page(CHRONIQUE, "Cabinet/livre", "F7", new Onglet("Chez vous", "Cabinet/couronne", f => Chronique(f, true)), new Onglet("Le monde", "Cabinet/terres", f => Chronique(f, false))),
             };
+            Voisin = new Page(UN_PAYS, "Cabinet/ecu", null, new Onglet(UN_PAYS, "Cabinet/ecu", f => Servie(f, PageServie.PAYS, regarde))) { Titre = () => DuVoisin?.Titre ?? e.NomDe(regarde) ?? UN_PAYS, Armes = () => DessinServi.Armes(e, DuVoisin?.Ecu) };
+        }
+        // Le pays de cette maison se regarde à la page du voisin.
+        public Page Regarder(string maison) { regarde = maison; return Voisin; }
+        PageServie DuVoisin => regarde != null && m.Page(PageServie.PAYS, regarde) is Lecture<PageServie> lue && lue.Presente ? lue.Donnees : null;
+
+        // Une page que le monde écrit, telle qu'il la sert.
+        void Servie(Feuille f, string nom, string sujet = null)
+        {
+            var lue = e.Panne != null || e.Maison == null ? null : m.Page(nom, sujet); if (lue != null && lue.Presente) { dessin.Ecrire(f, lue.Donnees); return; }
+            f.Note(e.Panne != null ? BandeauDuMonde.PANNE + "." : e.Maison == null ? AccueilDuPays.SANS_PAYS + "." : lue != null ? TexteDuMonde.Absence(lue.Absence) : MotsDuPays.EN_LECTURE, lue != null ? Ton.Mauvais : Ton.Sourd);
         }
 
         // Ce que dit une ligne qui ouvre une autre page.
@@ -46,7 +62,7 @@ namespace Forge.Interface
         void Pays(Feuille f)
         {
             if (Absente(f, e.Pays)) return; var p = e.Pays; f.Section("Gouvernement"); string suzerain = e.Suzerain?.Nom;
-            f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal, Vers(DIPLOMATIE), () => m.Ouvrir(DIPLOMATIE));
+            f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal, Vers(suzerain ?? DIPLOMATIE), e.Suzerain?.Maison is string haut ? () => m.Pays(haut) : (Action)(() => m.Ouvrir(DIPLOMATIE)));
             // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
             string chef = e.Comptes?.Maison.Chef; f.Ligne("Cabinet/couronne", "Chef", chef != null ? chef.Split(',')[0] : e.Comptes == null ? MotsDuPays.ABSENTE : "non connu", chef == null ? Ton.Sourd : Ton.Normal, chef == null ? null : new Bulle("Chef", chef));
             if (p.Competences != null)
@@ -156,7 +172,7 @@ namespace Forge.Interface
         {
             var b = new Bulle("Armée " + DossierTerritoire.De(e.NomDe(a.Maison)), a.Siege is long s ? "Assiège " + e.NomDuLieu(s) + "." : a.Destination != null ? "En marche vers " + e.NomDuLieu(a.Destination.CellId) + "." : "Au camp, " + e.NomDuLieu(a.CellId, a.Rang) + ".");
             b.Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres pour", MotsDuPays.Duree(JoursDeVivres(e, a.Hommes, a.VivresKg))); if (e.Maison == null || a.Maison == e.Maison) return b;
-            var (_, dit, ton) = Lien(e, a.Maison); return b.Ligne("Avec vous", dit, ton);
+            var (dit, ton) = Lien(e, a.Maison); return b.Ligne("Avec vous", dit, ton);
         }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
         public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
@@ -169,42 +185,25 @@ namespace Forge.Interface
 
         // --- La diplomatie -------------------------------------------------------------------------------------------------------------------------
 
-        void Diplomatie(Feuille f)
+        // Ce qui lie une maison au joueur.
+        public static (string dit, Ton ton) Lien(EtatDuPays e, string maison)
         {
-            if (Absente(f, e.Affaires)) return; var offres = e.Offres.ToList(); if (offres.Count > 0) { f.Section("Paix proposées"); foreach (var o in offres) { bool recue = o.A == e.Maison; string autre = e.NomDe(recue ? o.De : o.A); f.Rangee(autre, DeLOffre(e, o), () => m.Offre(o), Case.Icone("AlertesEtOrdres/paix"), Case.Libelle(autre), Case.Valeur(recue ? "à répondre" : "envoyée", recue ? Ton.Attention : Ton.Sourd)); } }
-            f.Section("Guerres"); var guerres = e.Guerres.ToList(); foreach (var g in guerres) Guerre(f, g); if (guerres.Count == 0) f.Note("Aucune guerre.");
-            var treves = e.Treves.ToList(); if (treves.Count > 0) { f.Section("Trêves", "jusqu'au"); foreach (var t in treves) f.Ligne("AlertesEtOrdres/paix", e.NomDe(t.Avec(e.Maison)), MotsDuPays.Date(t.Fin, true), Ton.Normal, t.Cause == null ? null : new Bulle("Trêve", MotsDuPays.Phrase(t.Cause))); }
-            f.Section("Hommages"); string suzerain = e.Suzerain?.Nom; f.Ligne("Cabinet/couronne", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal);
-            if (e.Terres != null) { f.Ligne("Cabinet/ecu", "Vassaux", TexteDuMonde.Nombre(e.Terres.Vassaux.Count), Ton.Normal, Vers(TERRES), () => m.Ouvrir(TERRES)); f.Ligne("AlertesEtOrdres/grenier", "Leurs greniers", MotsDuPays.Masse(e.Terres.GreniersDesVassauxKg)); }
-        }
-        // Les pays qui n'ont pas de suzerain, du plus peuplé au moins peuplé ; ceux que quelque chose lie au joueur passent devant. Un clic mène à leur capitale.
-        void AutresPays(Feuille f)
-        {
-            if (Absente(f, e.Carte)) return; f.Section("Pays", "habitants"); var tous = e.Carte.Pays.Where(p => p.Nom != null && (p.Suzerain == null || Lien(p.Maison?.Id).icone != null) && (p.Maison == null || p.Maison.Id != e.Maison)).ToList();
-            foreach (var p in tous.OrderBy(p => Lien(p.Maison?.Id).icone == null).ThenByDescending(p => e.Carte.HabitantsDu(p.Id) ?? 0).ThenBy(p => p.Nom, StringComparer.Ordinal).Take(PAYS_AU_PLUS))
-            {
-                var (icone, dit, ton) = Lien(p.Maison?.Id); var b = new Bulle(p.Nom); if (p.Maison?.Nom != null) b.Ligne("Maison", p.Maison.Nom); if (p.Suzerain != null) b.Ligne("Suzerain", e.Carte.NomDuPays(p.Suzerain) ?? "un pays sans nom"); if (p.Ensemble != null) b.Ligne("Ensemble", p.Ensemble); b.Ligne("Avec vous", dit, ton);
-                var cases = new List<Case> { Case.Icone("Cabinet/ecu", Pieces.ICONE, couleur(p.Id)), Case.Libelle(p.Nom) }; if (icone != null) cases.Add(Case.Icone(icone)); cases.Add(Case.Valeur(e.Carte.HabitantsDu(p.Id) is long n ? TexteDuMonde.Nombre(n) : MotsDuPays.ABSENTE, Ton.Sourd, 80));
-                f.Rangee(p.Nom, b, e.SiegeDe(p.Maison?.Id) is long siege ? () => m.Garder(siege) : (Action)null, cases.ToArray());
-            }
-        }
-        (string icone, string dit, Ton ton) Lien(string maison) => Lien(e, maison);
-        // Ce qui lie une maison au joueur ; sans icône, rien d'autre que la paix.
-        public static (string icone, string dit, Ton ton) Lien(EtatDuPays e, string maison)
-        {
-            if (e.GuerreAvec(maison) != null) return ("ModesDeCarte/guerres", "guerre", Ton.Mauvais); if (maison != null && maison == e.Suzerain?.Maison) return ("Cabinet/couronne", "votre suzerain", Ton.Titre); if (maison != null && e.EstDesSiens(maison)) return ("Cabinet/diplomatie", "votre vassal", Ton.Bon);
-            var treve = maison == null ? null : e.Treves.FirstOrDefault(t => t.Avec(e.Maison) == maison); return treve != null ? ("AlertesEtOrdres/paix", "trêve jusqu'au " + MotsDuPays.Date(treve.Fin, true), Ton.Bon) : (null, "paix", Ton.Sourd);
+            if (e.GuerreAvec(maison) != null) return ("guerre", Ton.Mauvais); if (e.Guerres.Any(g => g.Tete(maison) != null)) return ("allié de guerre", Ton.Bon);
+            if (maison != null && maison == e.Suzerain?.Maison) return ("votre suzerain", Ton.Titre); if (e.EstDesSiens(maison)) return ("votre vassal", Ton.Bon);
+            var treve = maison == null ? null : e.Treves.FirstOrDefault(t => t.Avec(e.Maison) == maison); return treve != null ? ("trêve jusqu'au " + MotsDuPays.Date(treve.Fin, true), Ton.Bon) : ("paix", Ton.Sourd);
         }
         void Guerre(Feuille f, GuerreEnCours g)
         {
-            string adverse = g.Adversaire(e.Maison), nom = e.NomDe(adverse); var b = DeLaGuerre(e, g);
-            f.Rangee(nom, b, null, Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd), Case.Bouton(new Geste("Proposer la paix", "AlertesEtOrdres/paix", () => m.Paix(adverse), "Compose une paix et montre ce que l'autre en pense.")));
+            string adverse = g.Adversaire(e.Maison), nom = e.NomDe(adverse); var cases = new List<Case> { Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd) };
+            // La paix se fait entre ceux qui mènent la guerre : un allié ne la propose pas.
+            if (g.Mene(e.Maison)) cases.Add(Case.Bouton(new Geste("Proposer la paix", "AlertesEtOrdres/paix", () => m.Paix(adverse), "Compose une paix et montre ce que l'autre en pense."))); f.Rangee(nom, DeLaGuerre(e, g), () => m.Pays(adverse), cases.ToArray());
         }
         public static Bulle DeLaGuerre(EtatDuPays e, GuerreEnCours g)
         {
-            string nom = e.NomDe(g.Adversaire(e.Maison)); return new Bulle("Guerre : " + nom, g.Texte == null ? null : MotsDuPays.Phrase(g.Texte)).Ligne("Déclarée par", g.Agresseur == e.Maison ? "vous" : nom).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true));
+            string tete = g.Tete(e.Maison), nom = e.NomDe(g.Adversaire(e.Maison)); var b = new Bulle("Guerre : " + nom, g.Texte == null ? null : MotsDuPays.Phrase(g.Texte)).Ligne("Déclarée par", g.Agresseur == e.Maison ? "vous" : e.NomDe(g.Agresseur));
+            if (tete != e.Maison) b.Ligne("Vous aidez", e.NomDe(tete)); foreach (var a in g.Allies.Where(a => a.Maison != e.Maison)) b.Ligne(a.Tete == tete ? "Avec vous" : "Contre vous", e.NomDe(a.Maison), a.Tete == tete ? Ton.Bon : Ton.Mauvais);
+            return b.Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true));
         }
-        public static Bulle DeLOffre(EtatDuPays e, PropositionLue o) { bool recue = o.A == e.Maison; string nom = e.NomDe(recue ? o.De : o.A); return new Bulle("Paix proposée").Ligne(recue ? "Par" : "À", nom).Ligne("Vous recevez", MotsDuPays.Cede(e, recue ? o.Donne : o.Recoit, recue ? o.De : o.A), Ton.Bon).Ligne("Vous cédez", MotsDuPays.Cede(e, recue ? o.Recoit : o.Donne, e.Maison), Ton.Mauvais).Ligne("Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); }
 
         // --- Les chantiers et la chronique ---------------------------------------------------------------------------------------------------------
 

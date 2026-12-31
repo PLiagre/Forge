@@ -23,7 +23,7 @@ namespace ForgeLocal3D.Captures
     // Ce que partagent les épreuves qui se jouent sur un champ, en rase campagne comme dans une ville : le vrai service, l'écran tel que le joueur le voit, et sa souris.
     static class EpreuveDeBataille
     {
-        internal static int Port = PanneauLieu.DEFAULT_SERVICE_PORT; internal const int LARGE = 1920, HAUT = 1080, PREMIER_JOUR = 0; internal static readonly TimeSpan DELAI = TimeSpan.FromSeconds(60);
+        internal static int Port = PortDuService.Valeur; internal const int LARGE = 1920, HAUT = 1080, PREMIER_JOUR = 0; internal static readonly TimeSpan DELAI = TimeSpan.FromSeconds(60);
         internal static ChampDeBataille champ; internal static PosteDeLaBataille poste; internal static Camera vitre; static RenderTexture vu, photo;
         internal static InvalidOperationException Faux(string raison) => new InvalidOperationException("bataille : " + raison);
         internal static Camera Vue => champ.Ville.vue;

@@ -2,7 +2,8 @@
 
 Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke, rien ne s'écrit. Une alerte dure tant que
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
-déjà : une guerre, une place prise, une bataille, une paix, un hommage, un feu, une fièvre, la peste, une famine, un chantier achevé.
+déjà : une guerre, une place prise, une bataille, une paix, un hommage, une promesse jurée ou rompue, un cadeau, un feu,
+une fièvre, la peste, une famine, un chantier achevé. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
 vassaux : la guerre, la famine et la peste s'y signalent partout, le grain et les chantiers chez elle seule.
@@ -15,15 +16,17 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 import sim.constants as _constantes
-from sim import batiments as _batiments, cite as _cite, evenements as _evenements, guerre as _guerre
+from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
+from sim import evenements as _evenements, guerre as _guerre
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.model import lire_stock_marchandise
+from sim.pages import UN_VOLET, UNE_DECISION, UNE_PAGE, VOLET_DE_LA_DIPLOMATIE, vers
 from sim.pays_servis import noms_des_pays_tenus
 from sim.phrases import a, accorde, de, le, sujet
 from sim.province_servie import ecrire_masse
-from sim.raisons import en_conflit
+from sim.raisons import camps, en_conflit
 from sim.registre import Releve, chantiers
 from sim.site1400 import villes_dessinees
 
@@ -34,10 +37,12 @@ SIEGE, ATTAQUE, BATAILLE, FAMINE, FIEVRE, INCENDIE = "siege", "attaque", "batail
 GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER = "guerre", "perte", "defaite", "evenement", "vivres", "grenier"
 RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix", "hommage"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
-SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER,
-          RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE, VICTOIRE, PRISE, ACHEVE)
+APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
+SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, PERTE, DEFAITE, EVENEMENT, MENACE,
+          VIVRES, GRENIER, RESERVE, CHANTIER, PACTE, OFFRE, RUPTURE, PAIX, HOMMAGE, ALLIANCE, CADEAU, VICTOIRE,
+          PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours")
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, VICTOIRE, PRISE, ACHEVE)
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE)
 
 
 class AlertesInvalides(ValueError):
@@ -109,6 +114,11 @@ class _Releve(Releve):
 
     def recent(self, sorte, tick) -> bool:
         return self.il_y_a(tick) < self.regles.jours[sorte]
+
+    def siege(self, maison) -> tuple:
+        """`(cellule, rang)` du siège d'une maison ; `(None, None)` quand il est hors de la carte."""
+        fiche = self.par_id.get(maison)
+        return (None, None) if fiche is None or fiche.cell_id not in self.monde.cells else (fiche.cell_id, fiche.rang)
 
 
 def _cas(cle, dit, lieu, mesure, cell_id=None, rang=None, depuis=None, tri=0, **plus) -> dict:
@@ -241,7 +251,74 @@ def _guerres(r):
             siege = r.par_id[guerre.agresseur] if guerre.agresseur in r.par_id else None
             yield GUERRE, _cas(f"{GUERRE}:{guerre.identifiant}", _declare(nom, r.nom(guerre.defenseur)), nom,
                                _il_y_a(r.il_y_a(guerre.debut)), getattr(siege, "cell_id", None), getattr(siege, "rang", None),
-                               guerre.debut, r.il_y_a(guerre.debut), guerre=guerre.identifiant)
+                               guerre.debut, r.il_y_a(guerre.debut), guerre=guerre.identifiant, vers=vers(UN_VOLET, VOLET_DE_LA_DIPLOMATIE))
+        for ici, en_face in (camps(guerre), reversed(camps(guerre))):
+            if r.chaine.isdisjoint(ici):
+                continue
+            for allie, _tete, depuis in guerre.allies:
+                if allie in en_face and r.recent(GUERRE, depuis):
+                    yield GUERRE, _cas(f"{GUERRE}:{guerre.identifiant}:{allie}", f"{sujet(r.nom(allie))} {accorde(r.nom(allie), 'entre', 'entrent')} en guerre contre vous",
+                                       r.nom(allie), _il_y_a(r.il_y_a(depuis)), *r.siege(allie), depuis, r.il_y_a(depuis), guerre=guerre.identifiant,
+                                       vers=vers(UN_VOLET, VOLET_DE_LA_DIPLOMATIE))
+
+
+def _demandes(r):
+    """Ce qu'un autre pays demande à la maison : ses armes ou son alliance."""
+    for demande in getattr(r.monde, "demandes", ()):
+        if demande.a != r.maison or demande.etat != _diplomatie.EN_ATTENTE:
+            continue
+        nom, jours = r.nom(demande.de), _diplomatie.charger_regles().gestes["jours_pour_repondre"] - r.il_y_a(demande.tick)
+        sorte, quoi = ((APPEL, accorde(nom, "vous appelle aux armes", "vous appellent aux armes")) if demande.sorte == _diplomatie.APPEL
+                       else (PACTE, accorde(nom, "vous propose une alliance", "vous proposent une alliance")))
+        yield sorte, _cas(f"{sorte}:{demande.identifiant}", f"{sujet(nom)} {quoi} : {_delai(jours)} pour répondre", nom, _delai(jours),
+                          *r.siege(demande.de), demande.tick, jours, vers=vers(UNE_DECISION, f"demande:{demande.identifiant}"))
+
+
+def _menaces(r):
+    """Les pays qui auraient une raison d'attaquer la maison, une armée à portée, et que plus rien ne retient."""
+    lecture = _diplomatie.Lecture(r.monde, r.par_id)
+    for rang, (pays, _raison, retenues) in enumerate(_diplomatie_ia.convoitises(lecture, r.maison)):
+        if not retenues:
+            nom, hommes = r.nom(pays), _hommes(lecture.hommes(pays))
+            yield MENACE, _cas(f"{MENACE}:{pays}", f"Rien ne retient {le(nom)} de vous attaquer : {hommes}", nom, hommes, *r.siege(pays),
+                               None, rang, vers=vers(UNE_PAGE, "pays", pays))
+
+
+def _dire_la_fin(r, finie, a_vous=False) -> str:
+    """Ce qu'a fait le pays qui a mis fin à une promesse, dit à la maison qu'il quitte ou aux autres."""
+    par, cause = finie["par"], finie["cause"]
+    nom, autre = r.nom(par), r.nom(next(m for m in finie["maisons"] if m != par))
+    if cause != _diplomatie.FIN_ROMPUE:
+        fait = accorde(nom, "refuse", "refusent") if cause == _diplomatie.FIN_REFUS else accorde(nom, "cesse", "cessent")
+        return f"{sujet(nom)} {fait} de se battre {'à vos côtés' if a_vous else f'aux côtés {de(autre)}'}"
+    if finie["sorte"] == _diplomatie.ALLIANCE:
+        return f"{sujet(nom)} {accorde(nom, 'rompt son', 'rompent leur')} alliance avec {'vous' if a_vous else le(autre)}"
+    return f"{sujet(nom)} ne {'vous ' if a_vous else ''}{accorde(nom, 'défend', 'défendent')} plus{'' if a_vous else f' {le(autre)}'}"
+
+
+def _ruptures(r):
+    """Un allié a repris sa parole, ou ne l'a pas tenue."""
+    for finie in getattr(r.monde, "alliances_finies", ()):
+        par = finie["par"]
+        if par not in (None, r.maison) and r.maison in finie["maisons"] and r.recent(RUPTURE, finie["fin"]):
+            jours = r.il_y_a(finie["fin"])
+            yield RUPTURE, _cas(f"{RUPTURE}:{par}:{finie['fin']}", _dire_la_fin(r, finie, a_vous=True), r.nom(par), _il_y_a(jours),
+                                *r.siege(par), finie["fin"], jours, vers=vers(UNE_PAGE, "pays", par))
+
+
+def _cadeaux_recus(r):
+    """`(qui offre, quand, ce qui s'en dit)`, le dernier cadeau de chaque pays."""
+    for souvenir in getattr(r.monde, "souvenirs", ()):
+        if souvenir.regle == _diplomatie.CADEAU and souvenir.de == r.maison:
+            nom = r.nom(souvenir.vers)
+            yield souvenir.vers, souvenir.debut, f"{sujet(nom)} vous {accorde(nom, 'envoie', 'envoient')} un cadeau"
+
+
+def _cadeaux(r):
+    for pays, tick, dit in _cadeaux_recus(r):
+        if r.recent(CADEAU, tick):
+            yield CADEAU, _cas(f"{CADEAU}:{pays}:{tick}", dit, r.nom(pays), _il_y_a(r.il_y_a(tick)), *r.siege(pays), tick, r.il_y_a(tick),
+                               vers=vers(UNE_PAGE, "pays", pays))
 
 
 def _places(r):
@@ -259,7 +336,8 @@ def _evenement(r):
         jours = (evenement["ferme_au_tick"] - r.tick) * _constantes.TICK_DURATION_DAYS
         lieu = evenement["lieux"][0] if evenement["lieux"] else (None, None)
         yield EVENEMENT, _cas(f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}", f"{evenement['nom']} : {_delai(jours)} pour décider",
-                              evenement["nom"], _delai(jours), *lieu, evenement["ouvert"], jours)
+                              evenement["nom"], _delai(jours), *lieu, evenement["ouvert"], jours,
+                              vers=vers(UNE_DECISION, f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}"))
 
 
 def _grenier_et_vivres(r):
@@ -307,11 +385,12 @@ def _offres(r):
             jours = _paix.charger_regles().proposition_jours - r.il_y_a(p.tick)
             fiche = r.par_id.get(p.de)
             yield OFFRE, _cas(f"{OFFRE}:{p.identifiant}", f"{sujet(r.nom(p.de))} {accorde(r.nom(p.de), 'propose', 'proposent')} la paix : {_delai(jours)} pour répondre", r.nom(p.de), _delai(jours),
-                              getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), p.tick, jours, proposition=p.identifiant)
+                              getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), p.tick, jours, proposition=p.identifiant,
+                              vers=vers(UNE_DECISION, f"{OFFRE}:{p.identifiant}"))
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _places, _evenement,
-             _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _places, _evenement,
+             _menaces, _ruptures, _cadeaux, _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
 
 
 def _alertes(r) -> list:
@@ -347,15 +426,27 @@ def _faits(r):
     """Les faits datés que le monde garde, sans ordre."""
     monde, des_miens = r.monde, r.est_des_miens
 
-    def declaration(guerre):
-        agresseur, defenseur = guerre["agresseur"], guerre["defenseur"]
-        fiche = r.par_id.get(agresseur)
-        return _Fait(guerre["debut"], GUERRE, f"{GUERRE}:{guerre['identifiant']}", _declare(r.nom(agresseur), r.nom(defenseur)),
-                     getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), des_miens(agresseur) or des_miens(defenseur) or defenseur in r.chaine)
-
     for guerre in (*(g.en_document() for g in getattr(monde, "guerres", ())), *(p["guerre"] for p in getattr(monde, "paix", ()))):
+        agresseur, defenseur, allies = guerre["agresseur"], guerre["defenseur"], guerre.get("allies", ())
+        chez_vous = defenseur in r.chaine or any(map(des_miens, (agresseur, defenseur, *(allie["maison"] for allie in allies))))
         if guerre["debut"] > 0:
-            yield declaration(guerre)
+            yield _Fait(guerre["debut"], GUERRE, f"{GUERRE}:{guerre['identifiant']}", _declare(r.nom(agresseur), r.nom(defenseur)), *r.siege(agresseur), chez_vous)
+        for allie in allies:
+            nom = r.nom(allie["maison"])
+            yield _Fait(allie["depuis"], GUERRE, f"{GUERRE}:{guerre['identifiant']}:{allie['maison']}",
+                        f"{sujet(nom)} {accorde(nom, 'prend', 'prennent')} les armes aux côtés {de(r.nom(allie['tete']))}", *r.siege(allie["maison"]), chez_vous)
+    for lien in getattr(monde, "alliances", ()):
+        une, autre = r.nom(lien.a), r.nom(lien.b)
+        if lien.debut > 0:
+            dit = (f"{sujet(une)} et {le(autre)} jurent une alliance" if lien.sorte == _diplomatie.ALLIANCE
+                   else f"{sujet(une)} {accorde(une, 'promet', 'promettent')} de défendre {le(autre)}")
+            yield _Fait(lien.debut, ALLIANCE, f"{ALLIANCE}:{lien.a}:{lien.b}:{lien.sorte}", dit, *r.siege(lien.a), des_miens(lien.a) or des_miens(lien.b))
+    for finie in getattr(monde, "alliances_finies", ()):
+        if finie["par"] is not None:
+            yield _Fait(finie["fin"], RUPTURE, f"{RUPTURE}:{':'.join(finie['maisons'])}:{finie['fin']}", _dire_la_fin(r, finie),
+                        *r.siege(finie["par"]), any(map(des_miens, finie["maisons"])))
+    for pays, tick, dit in _cadeaux_recus(r):
+        yield _Fait(tick, CADEAU, f"{CADEAU}:{pays}:{tick}", dit, *r.siege(pays), True)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)

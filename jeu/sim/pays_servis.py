@@ -108,23 +108,30 @@ def _dirigees(maisons) -> dict:
     return gardees[1]
 
 
-def noms_des_pays_tenus(monde, sources=None) -> dict:
-    """Maison qui règne → le nom du pays que la carte écrit pour elle : sa terre de départ, ou, des puissances qu'elle
-    tient, celle où elle siège ; la première, quand son siège n'est dans aucune. `sources` (`sources_des_pays`) se
-    repasse quand il est déjà lu."""
+def pays_tenus(monde, sources=None) -> dict:
+    """Maison qui règne → l'identifiant du pays que la carte écrit pour elle, celui de ses armes : sa terre de départ, ou,
+    des puissances qu'elle tient, celle où elle siège ; la première, quand son siège n'est dans aucune. `sources`
+    (`sources_des_pays`) se repasse quand il est déjà lu."""
     sources = sources_des_pays(monde) if sources is None else sources
-    puissances = {p.id: p.nom for p in sources.table.puissances}
-    terres = {s.id: s.nom for s in sources.seigneuries}
     tenues = _dirigees(sources.maisons)
-    noms = {maison: puissances[siennes[0]] for maison, siennes in tenues.items()}
+    pays = {maison: identifiant_de_puissance(siennes[0]) for maison, siennes in tenues.items()}
     for maison in monde.maisons:
         if maison.sorte == _SORTE_DEPART:
-            noms[maison.id] = terres[numero_de_seigneurie(maison.id)]
+            pays[maison.id] = maison.id
         elif maison.id in tenues and maison.cell_id is not None:
             siege = puissance_du_lieu(maison.cell_id, maison.rang, sources.vue, sources.lieux)
             if siege in tenues[maison.id]:
-                noms[maison.id] = puissances[siege]
-    return noms
+                pays[maison.id] = identifiant_de_puissance(siege)
+    return pays
+
+
+def noms_des_pays_tenus(monde, sources=None) -> dict:
+    """Maison qui règne → le nom de ce pays (`pays_tenus`)."""
+    sources = sources_des_pays(monde) if sources is None else sources
+    puissances = {identifiant_de_puissance(p.id): p.nom for p in sources.table.puissances}
+    terres = {s.id: s.nom for s in sources.seigneuries}
+    return {maison: puissances[pays] if pays in puissances else terres[numero_de_seigneurie(pays)]
+            for maison, pays in pays_tenus(monde, sources).items()}
 
 
 def pays_d_origine(maison, vue, maisons, lieux=None, terres=None) -> str:

@@ -18,7 +18,7 @@ namespace Forge.Interface
         const string PREND_PLACE = "Vos hommes prennent place…", LIVRE = "Votre capitaine livre bataille…", SE_RETIRE = "Vos hommes se retirent…";
 
         public readonly RectTransform Cadre; readonly RawImage icone, signe; readonly Text titre, date, dit; readonly PiecesDeBataille.BandeDesCamps bande; readonly PiecesDeBataille.BarreDesForces forces; readonly PiecesDeBataille.LignesEnMiroir lignes; readonly PiecesDeProvince.RangeeDeChiffres lieu, place; readonly BoutonIcone croix; readonly BoutonIcone[] boutons = new BoutonIcone[3]; readonly RectTransform attente;
-        readonly EtatDuPays e; readonly MainDuJoueur m; readonly Func<ServiceDeBataille> service; readonly Func<long, LieuDeBataille> lireLeLieu; readonly Func<string, MaisonLue> lireLaMaison; readonly Action relire;
+        readonly EtatDuPays e; readonly MainDuJoueur m; readonly Func<ServiceDesEcrans> service; readonly Func<long, LieuDeBataille> lireLeLieu; readonly Func<string, MaisonLue> lireLaMaison; readonly Action relire;
         long? voulue; double limite; string travail; bool cachee, sale; int version = -1; Geste principal; Action aFaire; Task<Lecture<BatailleLue>> livraison;
 
         public bool Ouverte => Cadre.gameObject.activeSelf;
@@ -26,7 +26,7 @@ namespace Forge.Interface
         public long? Montree => Ouverte ? voulue : null; public bool Occupee => voulue != null;
 
         // `service` : ce que la fenêtre demande au monde ; nul, on ne peut ni mener ni confier. `lieu` et `maison` : ce qu'on en a lu, ou nul. `relire` : le monde a changé, qu'on le relise.
-        public FenetreDeBataille(Transform toile, EtatDuPays etat, MainDuJoueur main, Func<ServiceDeBataille> service, Func<long, LieuDeBataille> lieu, Func<string, MaisonLue> maison, Action relire)
+        public FenetreDeBataille(Transform toile, EtatDuPays etat, MainDuJoueur main, Func<ServiceDesEcrans> service, Func<long, LieuDeBataille> lieu, Func<string, MaisonLue> maison, Action relire)
         {
             e = etat; m = main; this.service = service; lireLeLieu = lieu; lireLaMaison = maison; this.relire = relire; Cadre = Pieces.Panneau(toile, NOM, Pieces.CENTRE, 0, 40, LARGEUR, 200); var tete = Pieces.Entete(Cadre, MotsDeLaGuerre.ENGAGER, "", Fermer, "Laisse la bataille en attente."); icone = tete.icone; titre = tete.titre; croix = tete.fermer;
             date = Pieces.Ecrire(titre.transform.parent, "Date", "", 0, 0, DATE, Pieces.ENTETE, Pieces.CORPS, Ton.Sourd, TextAnchor.MiddleRight); Pieces.Ancrer(date.rectTransform, Pieces.HAUT_DROITE, 44, 0);
