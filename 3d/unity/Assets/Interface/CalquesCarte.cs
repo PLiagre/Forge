@@ -381,9 +381,12 @@ namespace Forge.Interface
         // Ce que le mode montré lit du monde.
         void LireLeMode(double t)
         {
-            lectureDesLieux.Pas(t, Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres, LecteurDesLieux ?? LireDuService);
-            string maison = Joueur?.Invoke(); lectureDuCommerce.Pas(t, Mode == ModeDeCarte.Commerce, () => LecteurDuCommerce != null ? LecteurDuCommerce(maison) : LireLeCommerce(maison));
+            lectureDesLieux.Pas(t, Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres, LecteurDesLieux ?? (lireLesLieux ??= LireDuService));
+            maisonDuCommerce = Joueur?.Invoke(); lectureDuCommerce.Pas(t, Mode == ModeDeCarte.Commerce, lireLeCommerce ??= LireLeCommerceDuJoueur);
         }
+        // Les lectures gardent leur fonction d'une image à l'autre ; celle du commerce lit la maison du jour quand elle part.
+        Func<Lecture<LieuxLus>> lireLesLieux; Func<Lecture<CommerceLu>> lireLeCommerce; volatile string maisonDuCommerce;
+        Lecture<CommerceLu> LireLeCommerceDuJoueur() { string maison = maisonDuCommerce; return LecteurDuCommerce != null ? LecteurDuCommerce(maison) : LireLeCommerce(maison); }
         Lecture<LieuxLus> LireDuService() { using (var client = new ClientLieux(carte.port, ClientLieux.DelaiMinimal)) return client.Lire(); }
         Lecture<CommerceLu> LireLeCommerce(string maison) { using (var client = new ClientCommerce(carte.port, ClientLieux.DelaiMinimal)) return client.Lire(maison); }
         void LateUpdate()
@@ -498,15 +501,17 @@ namespace Forge.Interface
             // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
             var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); }
             // Les foires passent avant les noms des pays : une seule lettre en ferait disparaître une.
-            Foires.Poser(() => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre?.ReserverLesNoms(carte.camera, etiquettes);
+            Foires.Poser(ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre?.ReserverLesNoms(carte.camera, etiquettes);
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
             int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_VILLE_PX * regard.Hauteur / ECRAN_DE_REFERENCE_PX)); float encre = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms;
             foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (TextePose nom in noms) if (!nom.Capitale) Espacer(regard, pres, nom, points, encre);
             // De près, chaque lieu nommé dit son nom sous son bourg.
-            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
+            desLieux ??= new NomsDesLieux(carte, ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
         }
+        // Une seule fonction gardée pour toutes les images : une neuve à chaque image laisserait sa trace au ramasse-miettes.
+        Func<Transform> ouPoser;
         NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
         public IReadOnlyList<Rect> PlacesDesNombres => nombres;

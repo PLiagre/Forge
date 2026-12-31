@@ -3011,7 +3011,11 @@ lui reste moins d'un mois de pain. Puis elle fait au plus un geste d'argent, le 
 
 À la terre qu'on lui propose, elle répond quand elle a les pièces, et emprunte ce qui lui manque.
 
-MESURES_ICI
+**Mesuré** (trois ans avec l'IA, graine 0, sans joueur) : l'écart des pièces est nul au premier jour de chaque année.
+La tonne de grain vaut 10,4 à 10,9 florins au bourg médian, 5,4 là où elle abonde, 40 là où elle manque tout à fait.
+La Savoie achète Genève le 30 janvier 1401 pour 42 000 florins, dont 30 500 empruntés aux banquiers, qu'elle rend
+encore deux ans plus tard. Les foires passent de 12 à 21. Aucun pays ne lève un péage au-dessus de la coutume ; de
+12 à 15 la baissent.
 
 ## Les intentions du joueur
 

@@ -355,7 +355,7 @@ namespace Forge.Interface.Tests
             using (var europe = new EuropeDeCarte())
             {
                 var carte = europe.Carte; var calques = europe.Calques; var lu = EuropeDeTest.CommerceEurope; string demandee = null; calques.Joueur = () => "grande-12"; calques.LecteurDuCommerce = maison => { demandee = maison; return Lecture<CommerceLu>.De(lu); };
-                Assert.That(calques.Routes.Montrees, Is.False); Choisir(europe, ModeDeCarte.Commerce); Assert.That(demandee, Is.EqualTo("grande-12"), "les péages d'un autre se marquent"); Assert.That(calques.Routes.Montrees, Is.True);
+                calques.LecteurDesLieux = () => Lecture<LieuxLus>.De(EuropeDeTest.LieuxEurope); Assert.That(calques.Routes.Montrees, Is.False); Choisir(europe, ModeDeCarte.Commerce); Assert.That(demandee, Is.EqualTo("grande-12"), "les péages d'un autre se marquent"); Assert.That(calques.Routes.Montrees, Is.True);
                 Assert.That(calques.Routes.Dessinees, Is.EqualTo((lu.Troncons.Count(t => t.ChezVous), lu.Troncons.Count(t => !t.ChezVous)))); Assert.That(calques.Routes.Dessinees.chezVous, Is.Positive);
                 // La sienne passe devant les autres ; toutes se dessinent après le sol et ses frontières, et avant les noms.
                 int sienne = calques.Routes.Rendu(true).sharedMaterial.renderQueue, autre = calques.Routes.Rendu(false).sharedMaterial.renderQueue; Assert.That(sienne, Is.GreaterThan(autre)); Assert.That(sienne, Is.LessThan(Resources.Load<Shader>("Forge/NomDeCarte").renderQueue - 1), "une route couvre les noms"); foreach (string sous in new[] { CarteDessinee.SHADER_DU_TERRAIN, SolDeCarte.SHADER_DES_TRAITS, BourgsDeCarte.SHADER_DES_ABORDS }) Assert.That(autre, Is.GreaterThan(Resources.Load<Shader>(sous).renderQueue), sous + " couvre les routes");
@@ -416,7 +416,9 @@ namespace Forge.Interface.Tests
         static void Choisir(EuropeDeCarte europe, ModeDeCarte mode)
         {
             europe.Calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); europe.Peindre(); var fin = DateTime.UtcNow.AddSeconds(30);
-            while ((europe.Calques.LieuxEnVol || europe.Calques.CommerceEnVol) && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(10);
+            // Une lecture que le service n'a pas rendue à temps se refait à l'image suivante.
+            bool Lus() => mode == ModeDeCarte.Commerce ? europe.Calques.CommerceLu?.Presente == true : mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres || europe.Calques.LieuxLus?.Presente == true;
+            while ((europe.Calques.LieuxEnVol || europe.Calques.CommerceEnVol || !Lus()) && DateTime.UtcNow < fin) { System.Threading.Thread.Sleep(10); europe.Peindre(); }
             europe.Peindre(); europe.Peindre(); if (mode == ModeDeCarte.Commerce) Assert.That(europe.Calques.CommerceLu?.Presente, Is.True, "les routes des marchands ne sont pas lues");
             if (mode == ModeDeCarte.Population || mode == ModeDeCarte.Vivres) Assert.That(europe.Calques.LieuxLus?.Presente, Is.True, "les lieux servis ne sont pas lus");
         }

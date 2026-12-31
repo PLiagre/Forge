@@ -139,11 +139,12 @@ namespace Forge.Interface
             foreach (var foire in foires)
             {
                 if (!(carte.PositionSurLaCarte(foire, 0f) is Vector3 sol)) continue; Vector3 ici = camera.WorldToScreenPoint(carte.transform.TransformPoint(sol)); if (ici.z <= camera.nearClipPlane) continue;
-                var place = new Rect(Mathf.Round(ici.x - COTE * k / 2f), Mathf.Round(ici.y + AU_DESSUS * k), COTE * k, COTE * k); if (!ecran.Overlaps(place) || prises.Any(p => p.Overlaps(place))) continue;
+                var place = new Rect(Mathf.Round(ici.x - COTE * k / 2f), Mathf.Round(ici.y + AU_DESSUS * k), COTE * k, COTE * k); if (!ecran.Overlaps(place) || Couverte(place, prises)) continue;
                 Signe s = Prendre(toile, montrees.Count); s.Cadre.anchoredPosition = place.center - ecran.min; s.Cadre.sizeDelta = place.size; s.Icone.rectTransform.sizeDelta = new Vector2(DESSIN * k, DESSIN * k); s.Mat.sizeDelta = new Vector2(MAT * k, AU_DESSUS * k); montrees.Add(place); prises.Add(place);
             }
             for (int i = montrees.Count; i < signes.Count; i++) if (signes[i].Cadre.gameObject.activeSelf) signes[i].Cadre.gameObject.SetActive(false);
         }
+        static bool Couverte(Rect place, List<Rect> prises) { for (int i = 0; i < prises.Count; i++) if (prises[i].Overlaps(place)) return true; return false; }
         Signe Prendre(Func<Transform> toile, int i)
         {
             if (i == signes.Count)
