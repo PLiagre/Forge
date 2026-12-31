@@ -7176,10 +7176,10 @@ plus peuplé des fidèles quand une guerre vide son trésor ; revenir à la cout
 en paix, avec soixante de Sceau, une fois en huit ans. **Un prince cassant** presse aussi en paix, ne ménage
 personne et ne cède pas : il lève des hommes et les envoie au siège du révolté (« L'IA et la guerre »).
 
-**Mesuré** (huit ans avec l'IA, graine 0) : de 1 à 5 refus et, à partir de la troisième année, de 1 à 5 révoltes
-par an en Europe, presque toutes chez des princes cassants ; douze vassaux changent de maître, trois sont ramenés
-par une armée, quatorze absorbés. La huitième année, l'humeur va de −44 à 68, médiane 19.
-L'écart des pièces reste nul.
+**Mesuré** (huit ans avec l'IA, graine 0) : de 6 à 19 refus par an en Europe. Les révoltes commencent la troisième
+année et montent avec les lois que les princes cassants donnent contre leur noblesse (« Les lois ») : 5, 2, 4, 5, 10,
+puis 18 la huitième. Des 1 877 vassaux, seize sont alors sous −25, presque tous pressés par un prince cassant ;
+l'humeur va de −56 à 91, médiane 17. L'écart des pièces reste nul.
 
 **Niveau 3**, pas simulé : le siège en règle d'un château de vassal, les ligues de vassaux, l'arrière-vassal qui se
 plaint au roi, la succession contestée d'un fief.
@@ -7238,6 +7238,12 @@ mois ; `to_dict()` le porte dès qu'il y en a.
 dès −15 ; sinon la prochaine loi. **Un prince cassant** n'accorde rien et reprend le privilège d'un ordre qui l'aime
 (30) ; il choisit la loi qui sert son pouvoir, la première des données, les autres celle qui fâche le moins.
 
+**Mesuré** (huit ans avec l'IA, graine 0, sans joueur) : la loyauté médiane passe de 11 à 17 pour la noblesse, de 5 à
+24 pour les villes, de 2 à 13 pour le clergé. La huitième année, 25 noblesses sur 75, 42 villes sur 91 et 15 clergés sur
+98 sont fidèles ; seize privilèges tiennent, trois noblesses au plus ont été mécontentes à la fois, aucun ordre en colère.
+Une Savoie menée durement (impôt et péages écrasants, vassaux pressés) a ses villes en colère et sa noblesse mécontente
+avant la fin de la première année.
+
 **Niveau 3**, pas simulé : les états réunis en assemblée, les évêques un à un, une ville qui se donne à un autre prince.
 
 ## Les lois
@@ -7272,6 +7278,9 @@ insuffisants. Son prix se fixe au dépôt. Ses taux se posent sous la source `lo
 
 **L'IA** met de côté pour sa prochaine loi (`ordres_ia.a_garder`) : d'autant plus que la dernière du même domaine est
 loin, tout son prix au bout de cinq ans. Ce qu'elle dépense dans ses provinces vient après.
+
+**Mesuré** (les mêmes huit ans) : trois pays ont donné une loi au bout d'un an ; au bout de huit, 88 sur 98, la moitié
+cinq ou plus, neuf au plus.
 
 ## Les requêtes
 
@@ -7312,6 +7321,10 @@ faveur ou un refus pour un vassal ou un voisin, un privilège de vassal, un modi
 section `ia`) : les pièces en mois de recettes, d'autant plus chères que son trésor est maigre ; les points et les jauges ;
 l'estime d'un ordre pour ce qu'il tient du pays ; un vassal ou un voisin pour ce qu'il a de gens ; un taux pour ceux qu'il
 touche et le temps qu'il dure. Le caractère du chef y ajoute son penchant.
+
+**Mesuré** (900 jours avec l'IA, graine 0) : 581 requêtes dans 102 pays, toutes répondues par l'IA, six en Savoie ; aucune
+pièce créée ni perdue. La ligue, les villes fermées, l'interdit et les familles qui s'en vont ne viennent qu'à un prince
+dur : l'IA n'en a pas vu en 900 jours, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 226e.
 
 ## La bataille
 
