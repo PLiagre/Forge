@@ -1,4 +1,5 @@
-"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une guerre qu'on lui déclare.
+"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre qu'on lui propose, une
+guerre qu'on lui déclare.
 
 Une vue dérivée (`sim/pages.py`) : chaque source écrit ses décisions, et l'écran n'a qu'une fenêtre pour toutes. Une
 réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle se refuse comme lui. Rien n'est décidé ici.
@@ -16,6 +17,7 @@ from sim.pages import (ATTENTION, BON, MAUVAIS, SOURD, TITRE, UN_VOLET, UNE_TERR
                        compte, decision, dire_jours, geste, icone_de_la_grandeur, jauge, ligne, pour_cent, rangee, signe, vers)
 from sim.phrases import accorde, le, sujet
 from sim.province_servie import ecrire_masse
+from sim.terres_servies import decision_du_marche
 
 # Une guerre qu'on vient de déclarer au pays se présente pendant tant de jours.
 _JOURS_D_UNE_DECLARATION = 10
@@ -150,7 +152,9 @@ def _demandes(c):
     for demande in c.monde.demandes:
         if demande.a != c.maison or demande.etat != _diplomatie.EN_ATTENTE:
             continue
-        if demande.sorte == _diplomatie.ALLIANCE:
+        if demande.sorte in _diplomatie.MARCHES:
+            yield decision_du_marche(c, demande, jours_pour_repondre(c, demande))
+        elif demande.sorte == _diplomatie.ALLIANCE:
             yield _alliance_proposee(c, demande)
         elif (guerre := guerre_de(c, demande)) is not None:
             yield _appel_aux_armes(c, demande, guerre)

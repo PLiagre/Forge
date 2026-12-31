@@ -292,6 +292,10 @@ class World:
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
+        self.negoce = None
+        self.marche = None
+        self.dettes = None
+        self.foncier = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -502,6 +506,12 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
+        from sim import dette, foncier, marche, negoce
+
+        negoce.installer(monde)
+        marche.installer(monde)
+        dette.installer(monde)
+        foncier.installer(monde)
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)
@@ -549,6 +559,9 @@ class World:
             document["parts"] = parts
         if self.monnaie is not None:
             document["monnaie"] = self.monnaie.en_document()
+        for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
+            if etat is not None:
+                document[nom] = etat.en_document()
         if self.convois:
             from sim import prelevement
             document["convois"] = prelevement.charges_en_route(self)

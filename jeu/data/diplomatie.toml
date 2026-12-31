@@ -154,6 +154,20 @@ points = -30
 annees = 10
 au_plus = 60
 
+# Un marché de terre conclu, pour les deux pays.
+[souvenirs.terre_vendue]
+nom = "Terre vendue"
+points = 8
+annees = 10
+au_plus = 24
+
+# Le pays dont les marchands ont perdu ce qu'ils avaient prêté.
+[souvenirs.banqueroute]
+nom = "Banqueroute"
+points = -25
+annees = 12
+au_plus = 50
+
 # Ce que coûte chaque geste, à qui le fait. `sceau` : des points de Sceau ;
 # `renom`, `droit` : ce qui s'ajoute à la jauge.
 [gestes]

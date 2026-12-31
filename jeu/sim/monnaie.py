@@ -11,6 +11,7 @@ la circulation, l'impôt, l'hôtel du prince, la solde. Chaque jour, `avancer` v
 arrivés et fait repartir la part du suzerain. Les chiffres vivent dans `data/monnaie.toml` (niveau 2).
 """
 from dataclasses import dataclass, field, replace
+import functools
 import math
 from pathlib import Path
 
@@ -27,9 +28,15 @@ IMPOT, VASSAUX, MINES, BUTIN = "impot", "vassaux", "mines", "butin"
 SUZERAIN, COUR, SOLDE, CHANTIERS = "suzerain", "cour", "solde", "chantiers"
 # Reçu ou envoyé (`sim.diplomatie`).
 CADEAUX = "cadeaux"
-LIGNES = (IMPOT, VASSAUX, MINES, BUTIN, SUZERAIN, COUR, SOLDE, CHANTIERS, CADEAUX)
+# Ce que les marchands laissent en entrant dans le pays, et ce que ses foires lui coûtent (`sim.negoce`).
+PEAGES, FOIRES = "peages", "foires"
+# Le grain vendu ou acheté (`sim.marche`), les prêts reçus ou rendus, leur intérêt et la monnaie refondue
+# (`sim.dette`), les terres vendues ou achetées (`sim.foncier`).
+GRAIN, EMPRUNTS, INTERETS, REFONTE, TERRES = "grain", "emprunts", "interets", "refonte", "terres"
+LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, SOLDE, CHANTIERS, FOIRES, CADEAUX,
+          TERRES, EMPRUNTS, REFONTE)
 # Les recettes qui reviennent chaque mois : le suzerain en a sa part, la cour vit dessus.
-ORDINAIRES = (IMPOT, VASSAUX, MINES)
+ORDINAIRES = (IMPOT, PEAGES, VASSAUX, MINES)
 # Les comptes d'une maison : le mois en cours et le dernier mois fini.
 EN_COURS, CLOS = "mois", "clos"
 
@@ -197,9 +204,10 @@ def lire_regles(document) -> Regles:
     return Regles(**{section: document[section] for section in _SECTIONS}, niveaux=niveaux, trains=trains)
 
 
-def charger_regles(chemin=None) -> Regles:
-    """Lit `data/monnaie.toml` (ou le fichier donné), à chaque appel."""
-    return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
+@functools.lru_cache(maxsize=None)
+def charger_regles() -> Regles:
+    """`data/monnaie.toml`, lu une fois par processus : nul ne change ce qu'il rend."""
+    return lire_regles(lire_toml(_CHEMIN))
 
 
 # --- Lire et déplacer des pièces -----------------------------------------------------
@@ -213,6 +221,12 @@ def total(etat) -> float:
     """Toutes les pièces : bourses, trésors et coffres en route."""
     return math.fsum([*(p for bourses in etat.bourses.values() for p in bourses), *etat.tresors.values(),
                       *(p for coffres in etat.en_route.values() for p in coffres.values())])
+
+
+def en_route_vers(monde, maison, ligne) -> float:
+    """Les pièces de cette ligne qui voyagent encore vers le trésor de la maison."""
+    etat = monnaie_de(monde)
+    return 0.0 if etat is None else math.fsum(coffres.get((maison, ligne), 0) for coffres in etat.en_route.values())
 
 
 def tresor_de(monde, maison) -> float:
@@ -238,7 +252,7 @@ def _noter(etat, maison, ligne, pieces) -> None:
     mois[ligne] = mois.get(ligne, 0.0) + pieces
 
 
-def _envoyer(etat, arrivee, maison, ligne, pieces) -> None:
+def envoyer(etat, arrivee, maison, ligne, pieces) -> None:
     """Un coffre part vers le trésor de la maison ; il y entre au tick `arrivee`."""
     coffres = etat.en_route.setdefault(arrivee, {})
     coffres[maison, ligne] = coffres.get((maison, ligne), 0.0) + pieces
@@ -253,7 +267,8 @@ def dire_florins(pieces) -> str:
 
 def refus_faute_de_pieces(voulues, libres) -> str:
     """Pourquoi un geste que le trésor ne paie pas est refusé, tel que le joueur le lit."""
-    return f"le trésor ne suffit pas : {dire_florins(math.ceil(voulues))}, et il en a {dire_florins(max(0.0, libres))}"
+    from sim.guerre import ecrire_nombre
+    return f"le trésor ne suffit pas : {dire_florins(math.ceil(voulues))}, il en a {ecrire_nombre(int(max(0.0, libres)), 0)}"
 
 
 def payer(monde, maison, pieces, ligne, cell_id, rang=0) -> float:
@@ -269,15 +284,22 @@ def payer(monde, maison, pieces, ligne, cell_id, rang=0) -> float:
     return verse
 
 
-def offrir(monde, maison, beneficiaire, pieces) -> None:
-    """Un cadeau d'une maison à une autre : les pièces quittent son trésor et voyagent jusqu'au siège qui les reçoit."""
+def encaisser(etat, maison, ligne, pieces) -> None:
+    """Des pièces déjà prises à une bourse entrent sur-le-champ au trésor de la maison."""
+    etat.tresors[maison] = etat.tresors.get(maison, 0.0) + pieces
+    _noter(etat, maison, ligne, pieces)
+
+
+def offrir(monde, maison, beneficiaire, pieces, ligne=CADEAUX) -> None:
+    """D'une maison à une autre, un cadeau ou le prix d'une terre : les pièces quittent son trésor et voyagent jusqu'au
+    siège qui les reçoit."""
     from sim.convois import jours_entre_sieges
     from sim.raisons import index_des_maisons
     etat, par_id = monnaie_de(monde), index_des_maisons(monde)
     etat.tresors[maison] -= pieces
-    _noter(etat, maison, CADEAUX, -pieces)
+    _noter(etat, maison, ligne, -pieces)
     jours = jours_entre_sieges(monde, par_id[maison], par_id[beneficiaire])
-    _envoyer(etat, monde.ticks_ecoules + jours, beneficiaire, CADEAUX, pieces)
+    envoyer(etat, monde.ticks_ecoules + jours, beneficiaire, ligne, pieces)
 
 
 def prendre_le_butin(monde, cell_id, vaincu, vainqueur, sa_capitale, regles=None) -> None:
@@ -294,7 +316,7 @@ def prendre_le_butin(monde, cell_id, vaincu, vainqueur, sa_capitale, regles=None
         _noter(etat, vaincu, BUTIN, -pris)
     if butin + pris > 0:
         _indices, jours = monde.routes_des_lieux.par_cellule[cell_id]
-        _envoyer(etat, monde.ticks_ecoules + jours[0], vainqueur, BUTIN, butin + pris)
+        envoyer(etat, monde.ticks_ecoules + jours[0], vainqueur, BUTIN, butin + pris)
 
 
 # --- Le premier jour ----------------------------------------------------------------
@@ -339,11 +361,14 @@ def au_mois(monde, regles=None) -> None:
     _frapper(monde, etat, regles)
     _faire_circuler(monde, etat, regles)
     _lever_l_impot(monde, etat, regles)
-    # Ce que des gestes déjà déposés prendront au trésor leur est gardé.
+    # Ce que des gestes déjà déposés prendront au trésor leur est gardé. Les banquiers passent avant la cour.
+    from sim import dette, negoce
     from sim.intentions import pieces_engagees
     engagees = pieces_engagees(monde)
+    dette.au_mois(monde, engagees)
     _tenir_les_cours(monde, etat, regles, engagees)
     _payer_les_soldes(monde, etat, regles, engagees)
+    negoce.tenir_les_foires(monde, engagees)
 
 
 def _pieces_du_minerai(metal, kg, regles) -> float:
@@ -368,7 +393,7 @@ def _frapper(monde, etat, regles) -> None:
             indices, durees = par_cellule.get(cid, ((-1,), (0,)))
             au_maitre = pieces * regles.frappe["part_du_maitre"] if indices[0] >= 0 else 0.0
             if au_maitre:
-                _envoyer(etat, monde.ticks_ecoules + durees[0] - 1, noms[indices[0]], MINES, au_maitre)
+                envoyer(etat, monde.ticks_ecoules + durees[0] - 1, noms[indices[0]], MINES, au_maitre)
             etat.bourses[cid][0] += pieces - au_maitre
 
 
@@ -385,7 +410,7 @@ def _voisines(monde) -> list:
                    if a["a"] in cellules and a["b"] in cellules and a["a"] != a["b"]})
 
 
-def _part_du_mois() -> float:
+def part_du_mois() -> float:
     """La part d'une année que dure un mois de comptes."""
     return _constantes.FENETRE_FLUX_TICKS * _constantes.TICK_DURATION_DAYS / _constantes.CALENDAR_DAYS_PER_YEAR
 
@@ -393,7 +418,7 @@ def _part_du_mois() -> float:
 def _faire_circuler(monde, etat, regles) -> None:
     """L'usure du mois, puis les pièces qui vont où elles manquent : entre provinces voisines, de celle où chacun en
     porte le plus à celle où chacun en porte le moins, puis entre les lieux de chaque province."""
-    garde = 1 - regles.pieces["perte_par_an"] * _part_du_mois()
+    garde = 1 - regles.pieces["perte_par_an"] * part_du_mois()
     entre, dedans = regles.circulation["entre_voisines"], regles.circulation["dans_la_province"]
     poids = {cid: [_poids(lieu, regles) for lieu in monde.cells[cid].lieux] for cid in etat.bourses}
     sommes = {cid: sum(p) for cid, p in poids.items()}
@@ -437,7 +462,7 @@ def _lever_l_impot(monde, etat, regles) -> None:
             pieces = min(bourses[rang], bourses[rang] * taux[indice] * facteurs.get((cid, rang), 1))
             if pieces > 0:
                 bourses[rang] -= pieces
-                _envoyer(etat, monde.ticks_ecoules + jours - 1, noms[indice], IMPOT, pieces)
+                envoyer(etat, monde.ticks_ecoules + jours - 1, noms[indice], IMPOT, pieces)
 
 
 def recettes_ordinaires(etat, maison) -> float:
@@ -519,7 +544,7 @@ def avancer(monde) -> None:
             du = pieces * part
             etat.tresors[maison] -= du
             _noter(etat, maison, SUZERAIN, -du)
-            _envoyer(etat, monde.ticks_ecoules + jours, suzerain, VASSAUX, du)
+            envoyer(etat, monde.ticks_ecoules + jours, suzerain, VASSAUX, du)
 
 
 # --- Les choix d'une maison ------------------------------------------------------------
@@ -550,15 +575,19 @@ def tenir_la_cour(monde, maison, train, regles=None) -> None:
 
 
 def depenses_courantes(monde, maison, regles) -> float:
-    """Ce que la maison a dépensé pour sa cour le mois fini, et ce que ses armées lui coûtent par mois aujourd'hui."""
+    """Ce que la maison a dépensé pour sa cour le mois fini, et ce que ses armées et ses dettes lui coûtent par mois
+    aujourd'hui."""
+    from sim import dette
     clos = monde.monnaie.comptes.get(maison, {}).get(CLOS, {})
     hommes = sum(a.hommes for a in monde.armees if a.maison == maison)
-    return hommes * regles.solde["par_homme_et_par_mois"] - clos.get(COUR, 0.0)
+    return hommes * regles.solde["par_homme_et_par_mois"] - clos.get(COUR, 0.0) + dette.interets_du_mois(monde, maison)
 
 
 def derives_du_mois(monde, maison, regles) -> dict:
-    """jauge → ce que l'impôt et la cour de la maison y ajoutent chaque mois."""
-    return {"concorde": niveau_d_impot(monde, maison, regles).concorde,
+    """jauge → ce que l'impôt, le péage, la monnaie affaiblie et la cour de la maison y ajoutent chaque mois."""
+    from sim import dette, negoce
+    return {"concorde": math.fsum((niveau_d_impot(monde, maison, regles).concorde, negoce.derive_de_la_concorde(monde, maison),
+                                   dette.derive_de_la_concorde(monde, maison))),
             "renom": train_de_la_cour(monde, maison, regles).renom}
 
 
@@ -595,8 +624,9 @@ def _mines_du_mois(monde, regles) -> dict:
 
 
 def prevoir(monde, maison, regles=None) -> dict:
-    """ligne → pièces d'un mois ordinaire si rien ne change : ce que l'impôt, les vassaux et les mines rapporteront,
-    ce que le suzerain, la cour et la solde prendront."""
+    """ligne → pièces d'un mois ordinaire si rien ne change : ce que l'impôt, les péages, les vassaux et les mines
+    rapporteront, ce que le suzerain, les banquiers, la cour, la solde et les foires prendront, et le grain du marché."""
+    from sim import dette, marche, negoce
     regles = charger_regles() if regles is None else regles
     etat = monde.monnaie
     assiettes, mines = _assiettes(monde, etat), _mines_du_mois(monde, regles)
@@ -605,17 +635,25 @@ def prevoir(monde, maison, regles=None) -> dict:
         vassaux.setdefault(suzerain, []).append(vassal)
 
     def recettes(qui) -> tuple:
-        return (assiettes.get(qui, 0.0) * niveau_d_impot(monde, qui, regles).par_mois,
+        return (assiettes.get(qui, 0.0) * niveau_d_impot(monde, qui, regles).par_mois, negoce.recettes_du_mois(monde, qui),
                 math.fsum(part * sum(recettes(v)) for v in vassaux.get(qui, ())), mines.get(qui, 0.0))
 
-    impot, des_vassaux, des_mines = recettes(maison)
-    brut = impot + des_vassaux + des_mines
+    impot, peages, des_vassaux, des_mines = recettes(maison)
+    brut = impot + peages + des_vassaux + des_mines
     du = 0.0 if _route_du_du(monde, maison) is None else brut * part
     train = train_de_la_cour(monde, maison, regles)
     solde = regles.solde["par_homme_et_par_mois"] * sum(a.hommes for a in monde.armees if a.maison == maison)
-    lignes = {IMPOT: impot, VASSAUX: des_vassaux, MINES: des_mines, SUZERAIN: -du,
-              COUR: -depense_de_la_cour(train, brut - du, etat.tresors.get(maison, 0.0)), SOLDE: -solde}
+    lignes = {IMPOT: impot, PEAGES: peages, VASSAUX: des_vassaux, MINES: des_mines, SUZERAIN: -du,
+              COUR: -depense_de_la_cour(train, brut - du, etat.tresors.get(maison, 0.0)), SOLDE: -solde,
+              FOIRES: -negoce.depenses_du_mois(monde, maison), INTERETS: -dette.interets_du_mois(monde, maison),
+              GRAIN: marche.florins_du_mois(monde, maison)}
     return {ligne: pieces for ligne, pieces in lignes.items() if pieces}
+
+
+def recettes_prevues(monde, maison) -> float:
+    """Ce qu'un mois ordinaire rapporterait à la maison de recettes qui reviennent, la part du suzerain ôtée."""
+    prevues = prevoir(monde, maison)
+    return max(0.0, math.fsum(prevues.get(ligne, 0.0) for ligne in (*ORDINAIRES, SUZERAIN)))
 
 
 def _lignes_servies(lignes, regles) -> list:

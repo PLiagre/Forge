@@ -1,0 +1,71 @@
+# Le prix du grain et le grenier des princes (sim/marche.py, MODELE.md « Le prix
+# du grain »).
+#
+# Une terre qui a du grain pour longtemps le vend peu cher, une terre qui en
+# manque le paie cher ; le grain d'une voisine y vient à son prix, charroi
+# compris. Le commerce entre provinces se paie à ce prix.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : l'ordre de
+# grandeur d'un setier de blé à Paris vers 1420, plausible, jamais sourcé ici.
+
+[prix]
+# Le prix d'une tonne de grain dans une terre qui en a pour ce nombre de jours.
+florins_par_tonne = 10
+jours_ordinaires = 180
+# Quatre fois moins de grain le renchérit deux fois ; jamais moins que la moitié du
+# prix ordinaire, jamais plus de quatre fois.
+elasticite = 0.5
+au_moins = 0.5
+au_plus = 4.0
+# Ce que coûte une journée de charroi, puis de mer, pour une tonne.
+charroi_par_jour = 0.8
+mer_par_jour = 0.2
+
+[commerce]
+# Une province ne met pas plus de cette part de ses pièces en un jour dans le grain
+# de ses voisines : au-delà, il lui arrive quand même, à crédit ou par charité.
+part_des_pieces_par_jour = 0.01
+
+# Ce qu'un prince fait de son grenier, une fois par mois, au marché de son siège.
+[grenier]
+par_defaut = "garder"
+# Ce que gardent les marchands sur ce qu'il leur vend ou leur achète.
+marge = 0.05
+# Au plus cette part des pièces de la province dans une vente, et de celles de son
+# trésor dans un achat ; et il n'achète pas plus que cette part du grain qu'elle porte.
+part_des_pieces = 0.04
+part_du_tresor = 0.10
+part_du_grain = 0.03
+
+# `sens` : 1 vend ce qui dépasse, -1 achète ce qui manque, 0 ne fait rien. `mois` : le
+# pain de ses propres terres, en mois, qu'il garde ou qu'il veut.
+[[grenier.ordres]]
+id = "garder"
+nom = "Garder"
+sens = 0
+mois = 0
+
+[[grenier.ordres]]
+id = "vendre_le_surplus"
+nom = "Vendre au-delà de 12 mois"
+sens = 1
+mois = 12
+
+[[grenier.ordres]]
+id = "vendre"
+nom = "Vendre au-delà de 4 mois"
+sens = 1
+mois = 4
+
+[[grenier.ordres]]
+id = "acheter"
+nom = "Acheter jusqu'à 12 mois"
+sens = -1
+mois = 12
+
+# Ce que l'IA juge : elle vend quand son trésor est court, ou quand le grain est à
+# tant de fois son prix ordinaire ; elle achète quand son grenier porte moins de
+# tant de mois et que son trésor est au large.
+[ia]
+cher = 1.6
+mois_au_plus_bas = 1

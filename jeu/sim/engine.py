@@ -38,6 +38,9 @@ from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import monnaie as _monnaie
+from sim import negoce as _negoce
+from sim import marche as _marche
+from sim import foncier as _foncier
 from sim import quartiers as _quartiers
 from sim import siege as _siege
 from sim import peste as _peste
@@ -1661,6 +1664,7 @@ def _apply_commerce(
         total_transported[0] += transfer
         consomme_par_arête[cle] += transfer
     _flux.noter_commerce(world, final_transfers)
+    _marche.payer_le_grain(world, final_transfers)
 
     for cle, qty in consomme_par_arête.items():
         if cle in capacite_restante:
@@ -2357,6 +2361,9 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Siège       (guerre.prendre_la_recolte) — la récolte du bourg assiégé à l'assiégeant
         8. Prélèvement (prelevement.prelever) — perte, arrivée puis départ de la récolte
            Trésor      (monnaie.avancer) — les coffres arrivés, et la part du suzerain qui repart
+           Négoce      (negoce.avancer) — les courants dont c'est le jour : leur route, leurs péages
+           Marché      (marche.avancer) — un jour par mois, le prix du grain et les greniers des princes
+           Terres      (foncier.avancer) — les gages dont le délai est passé
         9. Chemins intérieurs (_remplir_chemins_interieurs) — capacités avec les routes achevées
            Commerce    (_apply_commerce)     — sur le monde entier (snapshot)
         10. Consommation (_apply_consumption) — pour chaque cellule ; les chemins
@@ -2451,8 +2458,12 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pesee.noter(_livre.RECOLTE)
     prelevement.prelever(world, recoltes)
     pesee.noter(_livre.LEVEES)
-    # Les coffres du jour entrent au trésor : des pièces, hors des paniers et du livre du grain.
+    # Les coffres du jour entrent au trésor, puis les marchands partent : des pièces, hors des paniers et du livre du grain.
     _monnaie.avancer(world)
+    _negoce.avancer(world)
+    _foncier.avancer(world)
+    # Le grain qu'un prince vend ou achète change de panier : il se pèse avec le commerce.
+    _marche.avancer(world)
     assiegees = _guerre.places_assiegees(world)
     facteurs_routes = routes.facteurs_des_routes(world)
     if facteurs_routes:
