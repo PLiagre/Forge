@@ -69,7 +69,9 @@ class Ordre:
     nom: str
     dit: str
     portee: str
+    pese: str
     oppose: str
+    tranquille: str
     etats: dict
 
 
@@ -79,6 +81,7 @@ class Privilege:
     ordre: str
     nom: str
     dit: str
+    icone: str
     loyaute: dict
     effets: Effets
     facteurs: dict
@@ -137,7 +140,7 @@ def lire_les_facteurs(brute, ou, noms) -> dict:
 
 def _lire_un_ordre(identifiant, brute) -> Ordre:
     ou = f"ordres.{identifiant}"
-    table(brute, ou, ("nom", "dit", "portee", "oppose", *ETATS))
+    table(brute, ou, ("nom", "dit", "portee", "pese", "oppose", "tranquille", *ETATS))
     if brute["portee"] not in (ROYAUME, BOURGS, FIEFS):
         raise OrdreInvalide(f"{ou}.portee : {ROYAUME}, {BOURGS} ou {FIEFS} attendu, reçu {brute['portee']!r}")
     etats = {}
@@ -146,7 +149,7 @@ def _lire_un_ordre(identifiant, brute) -> Ordre:
         etats[etat] = SimpleNamespace(nom=mot(lue["nom"], f"{ou}.{etat}.nom"),
                                       effets=lire_les_effets(lue, f"{ou}.{etat}", brute["portee"]))
     return Ordre(identifiant, mot(brute["nom"], f"{ou}.nom"), mot(brute["dit"], f"{ou}.dit"), brute["portee"],
-                 mot(brute["oppose"], f"{ou}.oppose"), etats)
+                 mot(brute["pese"], f"{ou}.pese"), mot(brute["oppose"], f"{ou}.oppose"), mot(brute["tranquille"], f"{ou}.tranquille"), etats)
 
 
 def _lire_les_raisons(document) -> dict:
@@ -172,14 +175,14 @@ def _lire_les_raisons(document) -> dict:
 
 def _lire_un_privilege(identifiant, brute) -> Privilege:
     ou = f"privileges.{identifiant}"
-    table(brute, ou, ("ordre", "nom", "dit", "loyaute"), ("modificateurs", "jauges", *_FACTEURS))
+    table(brute, ou, ("ordre", "nom", "dit", "icone", "loyaute"), ("modificateurs", "jauges", *_FACTEURS))
     if brute["ordre"] not in ORDRES:
         raise OrdreInvalide(f"{ou}.ordre : {', '.join(ORDRES)} attendu, reçu {brute['ordre']!r}")
     loyaute = lire_la_loyaute(brute["loyaute"], ou)
     if loyaute.get(brute["ordre"], 0) <= 0:
         raise OrdreInvalide(f"{ou}.loyaute : un privilège plaît à l'ordre qui le reçoit")
-    return Privilege(identifiant, brute["ordre"], mot(brute["nom"], f"{ou}.nom"), mot(brute["dit"], f"{ou}.dit"), loyaute,
-                     lire_les_effets(brute, ou), lire_les_facteurs(brute, ou, _FACTEURS))
+    return Privilege(identifiant, brute["ordre"], mot(brute["nom"], f"{ou}.nom"), mot(brute["dit"], f"{ou}.dit"),
+                     mot(brute["icone"], f"{ou}.icone"), loyaute, lire_les_effets(brute, ou), lire_les_facteurs(brute, ou, _FACTEURS))
 
 
 def lire_regles(document) -> SimpleNamespace:

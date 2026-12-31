@@ -1,0 +1,696 @@
+# Les requêtes (sim/requetes.py, MODELE.md « Les requêtes ») : ce que les gens
+# d'un pays viennent demander à leur prince, et ce que change chacune de ses réponses.
+#
+# Une requête naît d'une cause du monde (`cause`, avec ses `seuils`). Sans réponse au
+# bout du délai, la réponse par défaut vaut : elle ne prend ni pièce ni point.
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : les affaires
+# courantes d'une cour de 1400, leurs montants plausibles, jamais sourcés.
+#
+# Une réponse (`choix`) porte :
+#   florins       des mois de recettes : négatif, le trésor paie ; positif, il reçoit ;
+#   avec          qui touche ces pièces, ou qui les donne : lieu, vassal, meneurs, villes ;
+#   points        ce que gagne ou perd une réserve ;    jauges  une jauge du pays ;
+#   ordres        ce qu'en retient un ordre ;           gens    faveur ou refus pour un des acteurs ;
+#   privilege     un privilège de vassal, accordé ;     penchant  ce qu'y ajoute le caractère d'un prince de l'IA ;
+#   modificateurs des taux, par portée (lieu, cellule, bourgs, fiefs, royaume), pendant `annees` ans, et `trace`,
+#                 le nom que le joueur leur lira.
+# Dans un texte, « {vassal} » s'écrit avec son article, « {vassal:sujet} » en tête de phrase,
+# « {vassal:de} » et « {vassal:a} » avec leur préposition, « {vassal:court} » par le nom de son
+# siège, « {vassal:demande|demandent} » accorde le verbe.
+
+[regles]
+delai_jours = 40           # pour répondre
+jours_entre_deux = 140     # entre deux requêtes d'un même pays
+premiere_jours = 70        # la première d'un pays, au plus tôt
+etalement_jours = 70       # ... et d'un pays à l'autre, d'au plus autant plus tard
+annees_de_memoire = 8      # ce qu'un ordre retient d'une réponse
+florins_au_moins = 20      # un mois de recettes ne compte jamais pour moins
+arrondi_florins = 10
+part_d_une_bourse = 0.25   # au plus ce que donne qui paie, de sa bourse ou de son trésor
+
+# Ce que pèse une réponse pour un prince de l'IA (sim/requetes_ia.py) ; à égalité, il laisse la réponse par défaut.
+[ia]
+mois_de_recettes = 6.0     # payer un mois de recettes ; en recevoir un vaut autant
+mois_a_l_aise = 6.0        # au-delà de tant de mois au trésor, la dépense lui pèse d'autant moins
+mois_a_garder = 1.0        # ce qu'il garde au trésor après avoir payé
+point = 0.25               # un point de Plume, de Sceau ou d'Épée
+vassal = 15.0              # une faveur à un vassal qui aurait tous les gens du pays
+voisin = 4.0               # une faveur à un voisin au moins aussi peuplé
+refus = 1.5                # un refus pèse autant de fois une faveur
+deja_fidele = 0.3          # ce que vaut encore l'estime de qui est déjà fidèle ...
+mecontent = 2.0            # ... et celle de qui est mécontent
+annees_au_plus = 3         # ce qui dure plus longtemps ne pèse pas davantage
+
+[ia.jauges]
+concorde = 12.0
+droit = 0.6
+renom = 0.5
+
+# Un taux de +100 % qui toucherait tous les gens du pays, pendant un an ; une grandeur absente d'ici ne lui dit rien.
+[ia.grandeurs]
+recolte = 40.0
+impot = 40.0
+ventes = 20.0
+levee = 24.0
+natalite = 15.0
+departs = -20.0
+cout_chantier = -3.0
+duree_chantier = -2.0
+
+# --- Les vassaux -----------------------------------------------------------------------------
+
+[requetes.haute_justice]
+nom = "La haute justice"
+dit = "{vassal:sujet} {vassal:demande|demandent} à juger les crimes de sang sur ses terres, sans en répondre à vos juges."
+icone = "BarreDuPays/droit"
+cause = "vassal_sans_privilege"
+seuils = { privilege = "haute_justice", humeur_au_moins = -45, humeur_au_plus = 35, parmi = 4 }
+annees_entre = 6
+par_defaut = "refuser"
+
+[[requetes.haute_justice.choix]]
+id = "accorder"
+nom = "Accorder ce droit"
+dit = "Il juge sans appel et garde les amendes."
+privilege = "haute_justice"
+jauges = { droit = -3 }
+gens = { vassal = "faveur" }
+
+[[requetes.haute_justice.choix]]
+id = "vendre"
+nom = "Le lui vendre"
+dit = "Il paie ce qu'il voulait recevoir, et vos juges s'en souviennent aussi."
+privilege = "haute_justice"
+florins = 0.5
+avec = "vassal"
+jauges = { droit = -5 }
+
+[[requetes.haute_justice.choix]]
+id = "refuser"
+nom = "Refuser"
+dit = "Le sang se juge à votre cour."
+gens = { vassal = "refus" }
+penchant = { cassant = 3 }
+
+[requetes.lisiere]
+nom = "Une lisière disputée"
+dit = "{vassal:sujet} et {autre} se disputent un bois entre leurs terres ; leurs gens s'y battent déjà."
+icone = "Cabinet/scierie"
+cause = "deux_vassaux_voisins"
+seuils = {}
+annees_entre = 7
+par_defaut = "laisser_faire"
+
+[[requetes.lisiere.choix]]
+id = "au_premier"
+nom = "Raison à {vassal:court}"
+dit = "Le bois est à lui, et l'autre s'en souviendra."
+gens = { vassal = "faveur", autre = "refus" }
+
+[[requetes.lisiere.choix]]
+id = "au_second"
+nom = "Raison à {autre:court}"
+dit = "Le bois est à lui, et l'autre s'en souviendra."
+gens = { vassal = "refus", autre = "faveur" }
+
+[[requetes.lisiere.choix]]
+id = "juger"
+nom = "Envoyer vos juges"
+dit = "Le bois se partage, bornes et témoins."
+points = { sceau = -10 }
+jauges = { droit = 4 }
+
+[[requetes.lisiere.choix]]
+id = "laisser_faire"
+nom = "Laisser faire"
+dit = "Le plus fort aura le bois."
+jauges = { concorde = -0.3 }
+
+# --- La noblesse -----------------------------------------------------------------------------
+
+[requetes.tournoi]
+nom = "Un tournoi attendu"
+dit = "Vos chevaliers attendent un tournoi : la cour n'en a pas donné depuis longtemps."
+icone = "BarreDuPays/hommes"
+cause = "paix_et_tresor"
+seuils = { mois = 3.0, renom_au_plus = 75 }
+annees_entre = 6
+par_defaut = "refuser"
+
+[[requetes.tournoi.choix]]
+id = "tournoi"
+nom = "Donner un grand tournoi"
+dit = "Trois jours de joutes, et des hôtes venus de loin."
+florins = -2.0
+avec = "lieu"
+jauges = { renom = 8 }
+ordres = { noblesse = 8 }
+
+[[requetes.tournoi.choix]]
+id = "banquet"
+nom = "Donner un banquet"
+dit = "On mange bien, on ne joute pas."
+florins = -0.5
+avec = "lieu"
+jauges = { renom = 2 }
+ordres = { noblesse = 3 }
+
+[[requetes.tournoi.choix]]
+id = "refuser"
+nom = "Refuser"
+dit = "Le trésor a mieux à faire."
+ordres = { noblesse = -4 }
+penchant = { cassant = 1 }
+
+[requetes.ligue]
+nom = "La ligue des seigneurs"
+dit = "Vos seigneurs se sont juré aide, et réclament d'une seule voix leurs anciens droits."
+icone = "AlertesEtOrdres/defi"
+cause = "ordre_mecontent"
+seuils = { ordre = "noblesse", loyaute = -35 }
+urgente = true
+annees_entre = 5
+par_defaut = "tenir"
+
+[[requetes.ligue.choix]]
+id = "ceder"
+nom = "Leur céder"
+dit = "Vous jurez leurs libertés devant tous."
+jauges = { droit = -6, renom = -4 }
+ordres = { noblesse = 18 }
+penchant = { cassant = -60 }
+
+[[requetes.ligue.choix]]
+id = "acheter"
+nom = "Acheter les meneurs"
+dit = "Vos florins vont aux deux plus fâchés ; la ligue se défait."
+florins = -3.0
+avec = "meneurs"
+ordres = { noblesse = 10 }
+penchant = { cassant = -25 }
+
+[[requetes.ligue.choix]]
+id = "tenir"
+nom = "Ne rien céder"
+dit = "Ils rentrent chez eux plus fâchés qu'avant."
+jauges = { concorde = -0.4, renom = 3 }
+ordres = { noblesse = -5 }
+penchant = { cassant = 6 }
+
+# --- La guerre --------------------------------------------------------------------------------
+
+[requetes.capitaine]
+nom = "Un capitaine et ses lances"
+dit = "Un capitaine campe avec ses lances près {lieu:de} : il attend une solde, ou il vivra sur le pays."
+icone = "AlertesEtOrdres/camp"
+cause = "en_guerre"
+seuils = { jours = 30 }
+urgente = true
+annees_entre = 4
+par_defaut = "chasser"
+
+[[requetes.capitaine.choix]]
+id = "engager"
+nom = "L'engager"
+dit = "Ses lances ouvrent vos rangs à qui veut servir."
+florins = -2.0
+avec = "lieu"
+annees = 1
+trace = "Des lances à votre solde"
+modificateurs = { royaume = { levee = 0.2 } }
+
+[[requetes.capitaine.choix]]
+id = "payer"
+nom = "Payer son départ"
+dit = "Il passe la frontière, et va vivre ailleurs."
+florins = -0.7
+avec = "lieu"
+
+[[requetes.capitaine.choix]]
+id = "chasser"
+nom = "Le chasser"
+dit = "Il rançonne les marchands en s'en allant."
+jauges = { concorde = -0.2 }
+annees = 0.5
+trace = "Un capitaine chassé"
+modificateurs = { bourgs = { ventes = -0.2 } }
+penchant = { vaillant = 2 }
+
+# --- Les villes ------------------------------------------------------------------------------
+
+[requetes.charte]
+nom = "Une charte de franchises"
+dit = "{lieu} demande une charte : ses propres juges, son marché, et une taille fixée une fois pour toutes."
+icone = "Cabinet/sceau_cire"
+cause = "bourg_du_domaine"
+seuils = { habitants = 1500 }
+annees_entre = 6
+par_defaut = "refuser"
+
+[[requetes.charte.choix]]
+id = "accorder"
+nom = "Accorder la charte"
+dit = "La ville s'enrichit, et rend moins."
+ordres = { villes = 10 }
+annees = 12
+trace = "Charte de franchises"
+modificateurs = { lieu = { ventes = 0.15, departs = -0.2, impot = -0.3 } }
+
+[[requetes.charte.choix]]
+id = "vendre"
+nom = "La lui vendre"
+dit = "Les bourgeois paient le parchemin son poids d'or."
+florins = 0.7
+avec = "lieu"
+ordres = { villes = 3 }
+annees = 12
+trace = "Charte de franchises"
+modificateurs = { lieu = { ventes = 0.1, impot = -0.3 } }
+
+[[requetes.charte.choix]]
+id = "refuser"
+nom = "Refuser"
+dit = "Vos officiers gardent les clefs."
+ordres = { villes = -8 }
+penchant = { cassant = 3 }
+
+[requetes.marchands]
+nom = "Des marchands détroussés"
+dit = "Des marchands ont été dépouillés sur la route {lieu:de} ; les autres menacent de passer ailleurs."
+icone = "Cabinet/charrette"
+cause = "route_marchande"
+seuils = { droit_au_plus = 70 }
+annees_entre = 5
+par_defaut = "laisser_faire"
+
+[[requetes.marchands.choix]]
+id = "gens_d_armes"
+nom = "Envoyer des gens d'armes"
+dit = "On pend trois brigands, et la route rouvre."
+points = { epee = -12 }
+jauges = { droit = 3 }
+annees = 2
+trace = "Routes gardées"
+modificateurs = { bourgs = { ventes = 0.04 } }
+
+[[requetes.marchands.choix]]
+id = "dedommager"
+nom = "Les dédommager"
+dit = "Vous payez les balles perdues."
+florins = -0.6
+avec = "lieu"
+ordres = { villes = 6 }
+
+[[requetes.marchands.choix]]
+id = "laisser_faire"
+nom = "Laisser faire"
+dit = "Les marchands passent au large pendant un an."
+annees = 1
+trace = "Routes peu sûres"
+modificateurs = { bourgs = { ventes = -0.08 } }
+
+[requetes.lombards]
+nom = "Une table de change"
+dit = "Des Lombards veulent ouvrir une table de change {lieu:a} ; l'évêque y voit de l'usure."
+icone = "Commerce/pret"
+cause = "grande_ville"
+seuils = { habitants = 2500 }
+annees_entre = 8
+par_defaut = "refuser"
+
+[[requetes.lombards.choix]]
+id = "permettre"
+nom = "Les laisser s'établir"
+dit = "Les marchands y trouvent de quoi acheter."
+ordres = { villes = 4, clerge = -8 }
+annees = 6
+trace = "Table de change"
+modificateurs = { lieu = { ventes = 0.15 } }
+
+[[requetes.lombards.choix]]
+id = "vendre"
+nom = "Leur vendre ce droit"
+dit = "Ils paient d'avance, et le reprennent sur leurs prêts."
+florins = 0.5
+avec = "lieu"
+ordres = { clerge = -8 }
+annees = 6
+trace = "Table de change"
+modificateurs = { lieu = { ventes = 0.08 } }
+
+[[requetes.lombards.choix]]
+id = "refuser"
+nom = "Refuser"
+dit = "On prêtera sur gages, comme avant."
+ordres = { clerge = 5 }
+
+[requetes.villes_fermees]
+nom = "Les villes ne paient plus"
+dit = "Vos villes ferment leurs portes à vos receveurs."
+icone = "AlertesEtOrdres/cadenas"
+cause = "ordre_mecontent"
+seuils = { ordre = "villes", loyaute = -40 }
+urgente = true
+annees_entre = 4
+par_defaut = "laisser_faire"
+
+[[requetes.villes_fermees.choix]]
+id = "alleger"
+nom = "Alléger leurs tailles"
+dit = "Les portes se rouvrent, et la recette baisse."
+ordres = { villes = 18 }
+penchant = { cassant = -30 }
+annees = 2
+trace = "Tailles allégées"
+modificateurs = { bourgs = { impot = -0.25 } }
+
+[[requetes.villes_fermees.choix]]
+id = "sergents"
+nom = "Envoyer les sergents"
+dit = "On compte les meubles des échevins."
+points = { epee = -20 }
+jauges = { droit = 3 }
+ordres = { villes = -8 }
+penchant = { cassant = 5 }
+
+[[requetes.villes_fermees.choix]]
+id = "laisser_faire"
+nom = "Attendre"
+dit = "L'impôt des villes ne rentre qu'à moitié cette année."
+jauges = { concorde = -0.3 }
+annees = 1
+trace = "Villes fermées à vos receveurs"
+modificateurs = { bourgs = { impot = -0.4 } }
+
+[requetes.don]
+nom = "Le don des villes"
+dit = "Vos villes, contentes de vous, vous offrent un don."
+icone = "Diplomatie/cadeau"
+cause = "ordre_fidele"
+seuils = { ordre = "villes", loyaute = 20 }
+annees_entre = 6
+par_defaut = "remercier"
+
+[[requetes.don.choix]]
+id = "accepter"
+nom = "Accepter le don"
+dit = "Chaque bourg vide un peu sa bourse."
+florins = 1.5
+avec = "villes"
+ordres = { villes = -6 }
+
+[[requetes.don.choix]]
+id = "remercier"
+nom = "Les en tenir quittes"
+dit = "On en parlera longtemps au marché."
+jauges = { renom = 3 }
+ordres = { villes = 6 }
+
+[requetes.etoffes]
+nom = "Drapiers contre marchands"
+dit = "Les drapiers {lieu:de} veulent fermer la halle aux étoffes étrangères."
+icone = "Commerce/balance"
+cause = "place_de_commerce"
+seuils = {}
+annees_entre = 7
+par_defaut = "ouvrir"
+
+[[requetes.etoffes.choix]]
+id = "fermer"
+nom = "Fermer la halle"
+dit = "Les métiers vendent mieux, le marché vend moins."
+ordres = { villes = 7 }
+annees = 3
+trace = "Halle fermée aux étrangers"
+modificateurs = { lieu = { ventes = -0.2, departs = -0.15 } }
+
+[[requetes.etoffes.choix]]
+id = "ouvrir"
+nom = "La laisser ouverte"
+dit = "Les marchands reviennent, les métiers grondent."
+ordres = { villes = -5 }
+annees = 3
+trace = "Halle ouverte à tous"
+modificateurs = { lieu = { ventes = 0.12 } }
+
+# --- Les terres ------------------------------------------------------------------------------
+
+[requetes.paysans]
+nom = "Des familles qui s'en vont"
+dit = "Autour {lieu:de}, des familles quittent leurs champs la nuit."
+icone = "Grandeurs/baluchon"
+cause = "campagne_chargee"
+seuils = { impots = ["lourd", "ecrasant"] }
+annees_entre = 4
+par_defaut = "laisser_faire"
+
+[[requetes.paysans.choix]]
+id = "alleger"
+nom = "Alléger leurs redevances"
+dit = "Les champs restent tenus."
+annees = 3
+trace = "Redevances allégées"
+modificateurs = { cellule = { impot = -0.3, departs = -0.3 } }
+
+[[requetes.paysans.choix]]
+id = "retenir"
+nom = "Les retenir de force"
+dit = "On garde les ponts et les gués."
+points = { epee = -8 }
+jauges = { concorde = -0.2 }
+annees = 2
+trace = "Ponts et gués gardés"
+modificateurs = { cellule = { departs = -0.5 } }
+penchant = { cassant = 3 }
+
+[[requetes.paysans.choix]]
+id = "laisser_faire"
+nom = "Les laisser partir"
+dit = "D'autres suivront."
+annees = 1
+trace = "Des familles s'en vont"
+modificateurs = { cellule = { departs = 0.4 } }
+
+[requetes.pont]
+nom = "Le pont emporté"
+dit = "Les eaux ont emporté le pont {lieu:de}."
+icone = "Cabinet/eau"
+cause = "crue"
+seuils = { saisons = [[60, 151], [274, 334]] }
+annees_entre = 7
+par_defaut = "attendre"
+
+[[requetes.pont.choix]]
+id = "pierre"
+nom = "Le refaire en pierre"
+dit = "Il tiendra cent ans, et les charrois passent en toute saison."
+florins = -2.0
+avec = "lieu"
+jauges = { renom = 2 }
+annees = 12
+trace = "Pont de pierre"
+modificateurs = { cellule = { ventes = 0.12 } }
+
+[[requetes.pont.choix]]
+id = "bois"
+nom = "Le refaire en bois"
+dit = "Il tiendra jusqu'à la prochaine crue."
+florins = -0.5
+avec = "lieu"
+
+[[requetes.pont.choix]]
+id = "attendre"
+nom = "Attendre"
+dit = "On passe au gué quand l'eau le veut bien."
+annees = 2
+trace = "Pont emporté"
+modificateurs = { cellule = { ventes = -0.12 } }
+
+[requetes.maitre_d_oeuvre]
+nom = "Un maître d'œuvre"
+dit = "Un maître d'œuvre de passage {lieu:a} offre de mener vos chantiers."
+icone = "Cabinet/construire"
+cause = "paix_et_tresor"
+seuils = { mois = 2.0, renom_au_plus = 100 }
+annees_entre = 7
+par_defaut = "laisser_partir"
+
+[[requetes.maitre_d_oeuvre.choix]]
+id = "retenir"
+nom = "Le retenir deux ans"
+dit = "Vos chantiers vont plus vite et gâchent moins."
+florins = -1.0
+avec = "lieu"
+annees = 2
+trace = "Un maître d'œuvre à la cour"
+modificateurs = { royaume = { cout_chantier = -0.2, duree_chantier = -0.2 } }
+
+[[requetes.maitre_d_oeuvre.choix]]
+id = "laisser_partir"
+nom = "Le laisser partir"
+dit = "Il ira bâtir chez un autre."
+
+# --- Le clergé --------------------------------------------------------------------------------
+
+[requetes.clerc]
+nom = "Le clerc meurtrier"
+dit = "Un clerc a tué un homme {lieu:a} : vos juges le tiennent, l'évêque le réclame."
+icone = "Batiments/hospice"
+cause = "un_bourg"
+seuils = {}
+annees_entre = 7
+par_defaut = "rendre"
+
+[[requetes.clerc.choix]]
+id = "rendre"
+nom = "Le rendre à l'évêque"
+dit = "Il fera pénitence au pain et à l'eau."
+jauges = { droit = -4 }
+ordres = { clerge = 7 }
+penchant = { craintif = 2 }
+
+[[requetes.clerc.choix]]
+id = "juger"
+nom = "Le juger"
+dit = "Le sang se juge à votre cour, même tonsuré."
+jauges = { droit = 4 }
+ordres = { clerge = -10 }
+penchant = { cassant = 3 }
+
+[[requetes.clerc.choix]]
+id = "accord"
+nom = "S'entendre avec l'évêque"
+dit = "Un juge de chaque côté, et une règle pour les suivants."
+points = { sceau = -10 }
+jauges = { droit = 2 }
+ordres = { clerge = 3 }
+penchant = { lettre = 2, eloquent = 2 }
+
+[requetes.precheur]
+nom = "Un prêcheur"
+dit = "Un prêcheur soulève les foules {lieu:a} contre le luxe et les marchands."
+icone = "Cabinet/cloche"
+cause = "grande_ville"
+seuils = { habitants = 1500 }
+annees_entre = 7
+par_defaut = "laisser_faire"
+
+[[requetes.precheur.choix]]
+id = "ecouter"
+nom = "L'écouter"
+dit = "On brûle les fards et les dés ; les étals se vident."
+ordres = { villes = -6, clerge = 8 }
+annees = 1
+trace = "Un prêcheur écouté"
+modificateurs = { bourgs = { ventes = -0.1 } }
+
+[[requetes.precheur.choix]]
+id = "faire_taire"
+nom = "Le faire taire"
+dit = "Vos sergents le mènent à la frontière."
+points = { epee = -8 }
+ordres = { villes = 5, clerge = -8 }
+penchant = { cassant = 3 }
+
+[[requetes.precheur.choix]]
+id = "laisser_faire"
+nom = "Le laisser prêcher"
+dit = "Les esprits s'échauffent."
+jauges = { concorde = -0.25 }
+
+[requetes.interdit]
+nom = "La menace d'interdit"
+dit = "L'évêque menace de fermer toutes les églises du pays si vous ne réparez pas vos torts."
+icone = "Etat/clerge"
+cause = "ordre_mecontent"
+seuils = { ordre = "clerge", loyaute = -35 }
+urgente = true
+annees_entre = 5
+par_defaut = "passer_outre"
+
+[[requetes.interdit.choix]]
+id = "amende"
+nom = "Faire amende"
+dit = "Un cierge, une chapelle, et beaucoup de florins."
+florins = -2.0
+avec = "lieu"
+ordres = { clerge = 16 }
+penchant = { cassant = -20 }
+
+[[requetes.interdit.choix]]
+id = "plaider"
+nom = "Plaider à la cour du pape"
+dit = "Vos clercs partent avec des lettres et des patiences."
+points = { sceau = -25 }
+ordres = { clerge = 10 }
+penchant = { cassant = -10 }
+
+[[requetes.interdit.choix]]
+id = "passer_outre"
+nom = "Passer outre"
+dit = "Les cloches se taisent, et l'on enterre sans prêtre."
+jauges = { concorde = -0.4, droit = -5 }
+penchant = { cassant = 4 }
+
+# --- Les voisins et la cour --------------------------------------------------------------------
+
+[requetes.frontiere]
+nom = "Une querelle de frontière"
+dit = "Vos gens {lieu:de} et ceux {voisin:de} se battent pour un pâturage."
+icone = "Commerce/betail"
+cause = "voisin_a_la_frontiere"
+seuils = {}
+annees_entre = 5
+par_defaut = "laisser_faire"
+
+[[requetes.frontiere.choix]]
+id = "soutenir"
+nom = "Soutenir vos gens"
+dit = "Le pâturage est à vous, l'offense aussi."
+gens = { voisin = "refus" }
+ordres = { noblesse = 6 }
+jauges = { renom = 2 }
+penchant = { vaillant = 2 }
+
+[[requetes.frontiere.choix]]
+id = "partager"
+nom = "Partager le pâturage"
+dit = "Chacun ses bêtes, chacun ses jours."
+gens = { voisin = "faveur" }
+ordres = { noblesse = -5 }
+
+[[requetes.frontiere.choix]]
+id = "arbitres"
+nom = "Prendre des arbitres"
+dit = "Deux de chaque côté, et un du dehors."
+points = { sceau = -10 }
+jauges = { renom = 3 }
+
+[[requetes.frontiere.choix]]
+id = "laisser_faire"
+nom = "Laisser faire"
+dit = "On se bat encore, et l'on vous en veut des deux côtés."
+jauges = { concorde = -0.15 }
+ordres = { noblesse = -3 }
+
+[requetes.chroniqueur]
+nom = "Un chroniqueur"
+dit = "Un clerc de passage offre d'écrire l'histoire de votre maison."
+icone = "Cabinet/plan"
+cause = "paix_et_tresor"
+seuils = { mois = 1.5, renom_au_plus = 85 }
+annees_entre = 9
+par_defaut = "renvoyer"
+
+[[requetes.chroniqueur.choix]]
+id = "garder"
+nom = "Le garder à la cour"
+dit = "Il écrit bien de qui le nourrit bien."
+florins = -0.7
+avec = "lieu"
+jauges = { renom = 7 }
+
+[[requetes.chroniqueur.choix]]
+id = "renvoyer"
+nom = "Le renvoyer"
+dit = "D'autres raconteront."

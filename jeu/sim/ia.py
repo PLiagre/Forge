@@ -1217,7 +1217,9 @@ def decider_intentions(monde, releve, maisons=None):
         # Ses vassaux ensuite : ceux qu'il faut ménager, presser ou reprendre.
         from sim import vassalite_ia
         propositions.extend(vassalite_ia.decider(guerre_[-1], maisons, choix, pleine))
-        # Ses trois ordres et ses lois, de même.
+        # Ce que ses gens lui demandent, puis ses trois ordres et ses lois, qui se paient des mêmes points.
+        from sim import requetes_ia
+        propositions.extend(requetes_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         from sim import ordres_ia
         propositions.extend(ordres_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.

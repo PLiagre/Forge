@@ -60,6 +60,8 @@ TERRE_VENDUE, BANQUEROUTE = "terre_vendue", "banqueroute"
 # Ce qu'un vassal retient de son suzerain, puis ce qu'un prince retient de qui lui a pris un vassal.
 ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS = "accord", "bati_chez_lui", "privilege_repris"
 VASSAL_ABSORBE, REVOLTE_MATEE, HOMMAGE_DETOURNE = "vassal_absorbe", "revolte_matee", "hommage_detourne"
+# Ce qu'un vassal ou un voisin retient d'une réponse à une requête (`sim.requetes`).
+FAVEUR, DEMANDE_REFUSEE = "faveur", "demande_refusee"
 
 # Ce qui met fin à une promesse : l'un la reprend, manque à l'appel ou quitte la guerre ; ou les faits la défont.
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
@@ -70,7 +72,7 @@ RAISONS = ("alliance", "mariage", "protection", "vassalite", "ami_d_un_proche", 
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
              GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF, TERRE_VENDUE,
-             BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, HOMMAGE_DETOURNE)
+             BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, FAVEUR, DEMANDE_REFUSEE, HOMMAGE_DETOURNE)
 _SECTIONS = {
     "gestes": ("cadeau_florins", "cadeau_minimum", "cadeau_jours", "alliance_sceau", "garantie_sceau",
                "jours_pour_repondre", "demandes_gardees_jours", "rupture_renom", "rupture_treve_annees", "refus_renom",

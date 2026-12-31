@@ -788,11 +788,13 @@ def _ce_qui_change(lien, humeur, tick, seuils) -> dict | None:
 
 def _le_mois(monde, etat) -> None:
     """Chaque vassal mécontent refuse, se révolte ou se calme, et chaque prince qui reprend des terres paie son mois. Les trois
-    ordres de chaque pays se jugent sur la même lecture."""
+    ordres de chaque pays se jugent sur la même lecture, et ses gens viennent à la requête."""
     from sim import ordres as _ordres
+    from sim import requetes as _requetes
     from sim.diplomatie import Lecture
     lecture, seuils = Lecture(monde), charger_regles().seuils
     _ordres.juger(lecture)
+    _requetes.ouvrir(lecture)
     vassaux = [vassal for suzerain in lecture.suzerains for vassal in lecture.vassaux(suzerain)]
     _oublier_les_vieux_faits(monde, etat, set(vassaux))
     changes = {vassal: _ce_qui_change(vassal_de(monde, vassal), lecture.humeur(vassal), lecture.tick, seuils)

@@ -33,6 +33,7 @@ class Loi:
     identifiant: str
     nom: str
     dit: str
+    icone: str
     domaine: str
     cout: float
     apres: str | None
@@ -46,15 +47,16 @@ class Loi:
 
 def _lire_une_loi(identifiant, brute, domaines) -> Loi:
     ou = f"lois.{identifiant}"
-    _ordres.table(brute, ou, ("nom", "dit", "domaine", "cout"),
+    _ordres.table(brute, ou, ("nom", "dit", "icone", "domaine", "cout"),
                   ("apres", "contre", "loyaute", "modificateurs", "jauges", "points", METIER, *_FACTEURS))
     if brute["domaine"] not in domaines:
         raise _ordres.OrdreInvalide(f"{ou}.domaine : {', '.join(domaines)} attendu, reçu {brute['domaine']!r}")
     points = _ordres.table(brute.get("points", {}), f"{ou}.points", (), tuple(domaines))
     for reserve, gain in points.items():
         _ordres.nombre(gain, f"{ou}.points.{reserve}", 0)
-    lue = Loi(identifiant, _ordres.mot(brute["nom"], f"{ou}.nom"), _ordres.mot(brute["dit"], f"{ou}.dit"), brute["domaine"],
-              _ordres.nombre(brute["cout"], f"{ou}.cout", 1), brute.get("apres"), brute.get("contre"),
+    lue = Loi(identifiant, _ordres.mot(brute["nom"], f"{ou}.nom"), _ordres.mot(brute["dit"], f"{ou}.dit"),
+              _ordres.mot(brute["icone"], f"{ou}.icone"), brute["domaine"], _ordres.nombre(brute["cout"], f"{ou}.cout", 1),
+              brute.get("apres"), brute.get("contre"),
               _ordres.lire_la_loyaute(brute.get("loyaute", {}), ou), _ordres.lire_les_effets(brute, ou), dict(sorted(points.items())),
               _ordres.lire_les_facteurs(brute, ou, _FACTEURS), _ordres.nombre(brute.get(METIER, 0), f"{ou}.{METIER}", 0))
     if not (lue.effets.modificateurs or lue.effets.jauges or lue.points or lue.facteurs or lue.metier):

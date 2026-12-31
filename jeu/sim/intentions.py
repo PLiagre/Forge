@@ -13,6 +13,7 @@ from sim import evenements as _evenements
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
 from sim import gestes_d_etat as _etat
+from sim import requetes as _requetes
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
 from sim.plan import Batiment, Enceinte, Parcelle, Plan, PlanInvalide, Rue, _points
 from sim.puissances import PuissanceInvalide
@@ -113,6 +114,7 @@ CHAMPS_OBLIGATOIRES = {
     **_economie.CHAMPS,
     **_maisonnee.CHAMPS,
     **_etat.CHAMPS,
+    **_requetes.CHAMPS,
 }
 
 
@@ -237,7 +239,7 @@ def pieces_engagees(monde) -> dict:
             types = batiments.charger_types() if types is None else types
             prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
             engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
-        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, *_GESTES_A_DOT)):
+        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, _requetes.RepondreAUneRequete, *_GESTES_A_DOT)):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
         elif florins := _economie.florins_engages(depose):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + florins
@@ -841,12 +843,12 @@ def gestes_de_diplomatie(monde, maison, classe) -> list:
 
 def points_des_gestes(monde, maison) -> dict:
     """réserve → les points que lui prendront les gestes déjà déposés par la maison, hors de ses jauges et de ses provinces :
-    une alliance, une garantie, et chaque geste d'État qui en coûte (`points`)."""
+    une alliance, une garantie, et chaque geste qui dit ce qu'il en coûte (`points`)."""
     from sim import diplomatie
     couts = diplomatie.charger_regles().gestes
     lus = {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
-    for geste in gestes_de_diplomatie(monde, maison, _etat.QUI_COUTENT):
+    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, _requetes.RepondreAUneRequete)):
         for reserve, points in geste.points().items():
             lus[reserve] = lus.get(reserve, 0) + points
     return lus
@@ -872,8 +874,21 @@ def points_d_une_intention(monde, intention) -> dict:
         return regles.gestes[intention["geste"]]["cout"]
     if sorte == TYPE_AMELIORER_UNE_PROVINCE:
         return {regles.amelioration["reserve"]: jauges.cout_du_niveau_suivant(monde, intention["cell"], regles)}
+    if sorte == _requetes.REPONDRE:
+        requete = _requetes.requete_de(monde, intention["maison"])
+        return _requetes.points_demandes(_requetes.charger_regles().requetes[requete.identifiant].choix[intention["choix"]])
     sceau = {TYPE_PROPOSER_ALLIANCE: couts["alliance_sceau"], TYPE_GARANTIR: couts["garantie_sceau"]}.get(sorte)
     return {} if sceau is None else {diplomatie.SCEAU: sceau}
+
+
+def points_pris(monde, propositions) -> dict:
+    """maison → {réserve: ce qu'y prendront les gestes que l'IA a déjà décidés ce jour-là}."""
+    pris = {}
+    for intention in (p["intention"] for p in propositions):
+        for reserve, points in points_d_une_intention(monde, intention).items():
+            siens = pris.setdefault(intention["maison"], {})
+            siens[reserve] = siens.get(reserve, 0) + points
+    return pris
 
 
 def sceau_libre(monde, maison) -> float:
@@ -1420,7 +1435,7 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    for gestes in (_economie, _etat, _maisonnee):
+    for gestes in (_economie, _etat, _maisonnee, _requetes):
         if type_intention in gestes.CHAMPS:
             refus, geste = gestes.deposer(monde, intention)
             if refus is not None:

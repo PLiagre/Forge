@@ -26,7 +26,7 @@ import sys
 import pytest
 
 import sim.constants as c
-from sim import chantiers, engine, modificateurs as M, ordres as O
+from sim import chantiers, engine, modificateurs as M, ordres as O, requetes as R
 from sim.model import ecrire_maitre
 from sim.raisons import index_des_maisons, pays_du_registre, tete_du_pays
 from sim.snapshot_export import build_snapshot_document, serialize_snapshot
@@ -193,7 +193,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     # déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
     assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
-                                    "impot", "mission", "ordre", "privilege"}
+                                    "impot", "mission", "ordre", "privilege", "requete"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 
@@ -387,10 +387,11 @@ def _provinces_des_ordres(monde) -> set:
 
 
 def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee_et_ce_que_font_les_ordres(monkeypatch):
-    # La famine pose un modificateur au lieu affamé, et une ville affamée garde sa réserve :
-    # cette année se joue sans l'une ni l'autre, pour ne voir que ce que le monde pose de lui-même.
+    # La famine pose un modificateur au lieu affamé, une ville affamée garde sa réserve, et une requête restée sans réponse
+    # a la sienne : cette année se joue sans elles, pour ne voir que ce que le monde pose de lui-même.
     couper_la_famine(monkeypatch)
     garder_le_commerce_d_avant(monkeypatch)
+    monkeypatch.setattr(R, "ouvrir", lambda _lecture: None)
     monde, rng = World.charger(0), random.Random(0)
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)

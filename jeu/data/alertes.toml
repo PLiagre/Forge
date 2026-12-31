@@ -96,6 +96,10 @@ gravite = "attention"
 nom = "Promesse rompue"
 gravite = "attention"
 
+[sortes.ordre]
+nom = "Un ordre mécontent"
+gravite = "attention"
+
 [sortes.refus]
 nom = "Vassal qui refuse"
 gravite = "attention"

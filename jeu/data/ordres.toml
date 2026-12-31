@@ -20,13 +20,16 @@ clerge = 0.2
 # --- Les ordres --------------------------------------------------------------------------------------------
 # `portee` : les lieux où l'ordre agit (« fiefs » : les terres des vassaux ; « bourgs » ; « royaume » : tout le pays).
 # Selon ce qu'il pense, il y change des taux (data/modificateurs.toml, les grandeurs), et une jauge bouge chaque mois.
-# `oppose` : ce qu'on répond au prince dont il refuse la loi.
+# `pese` : ce dont il tient sa part. `oppose` : ce qu'on répond au prince dont il refuse la loi. `tranquille` : le nom de
+# celui que rien n'émeut.
 
 [ordres.noblesse]
 nom = "Noblesse"
 dit = "Les seigneurs qui tiennent leurs terres de vous."
 portee = "fiefs"
+pese = "des habitants"
 oppose = "vos seigneurs, mécontents, s'y opposent"
+tranquille = "Noblesse tranquille"
 
 [ordres.noblesse.fidele]
 nom = "Noblesse fidèle"
@@ -45,7 +48,9 @@ jauges = { concorde = -0.04 }
 nom = "Villes"
 dit = "Les bourgeois de vos bourgs, leurs métiers et leurs marchands."
 portee = "bourgs"
+pese = "de l'argent"
 oppose = "vos villes, mécontentes, s'y opposent"
+tranquille = "Villes tranquilles"
 
 [ordres.villes.fidele]
 nom = "Villes fidèles"
@@ -64,7 +69,9 @@ jauges = { concorde = -0.04 }
 nom = "Clergé"
 dit = "Les évêques, les abbés et les curés de vos terres."
 portee = "royaume"
+pese = "du pays"
 oppose = "votre clergé, mécontent, s'y oppose"
+tranquille = "Clergé tranquille"
 
 [ordres.clerge.fidele]
 nom = "Clergé fidèle"
@@ -173,6 +180,7 @@ repris_annees = 10
 ordre = "noblesse"
 nom = "Exemption de taille"
 dit = "Vos seigneurs gardent une part de ce qu'ils vous rendaient."
+icone = "Tresor/impot"
 loyaute = { noblesse = 12, villes = -5 }
 dus = 0.75
 
@@ -180,6 +188,7 @@ dus = 0.75
 ordre = "noblesse"
 nom = "Guerre privée"
 dit = "Ils vident leurs querelles par les armes, et vous amènent plus d'hommes."
+icone = "ModesDeCarte/guerres"
 loyaute = { noblesse = 12, villes = -10 }
 hommes = 1.10
 jauges = { droit = -0.25, concorde = -0.02 }
@@ -188,6 +197,7 @@ jauges = { droit = -0.25, concorde = -0.02 }
 ordre = "noblesse"
 nom = "Assemblée des nobles"
 dit = "Aucune loi ne se donne sans les entendre."
+icone = "Etat/conseil"
 loyaute = { noblesse = 10 }
 lois = 1.25
 
@@ -195,6 +205,7 @@ lois = 1.25
 ordre = "villes"
 nom = "Franchises des bourgs"
 dit = "Les bourgeois élisent leurs syndics et lèvent eux-mêmes ce qu'ils vous doivent."
+icone = "Etat/lois"
 loyaute = { villes = 20, noblesse = -5 }
 
 [privileges.franchises.modificateurs]
@@ -204,6 +215,7 @@ bourgs = { impot = -0.15, departs = -0.10 }
 ordre = "villes"
 nom = "Marchés francs"
 dit = "Les jours de marché, rien ne se lève sur ce qui se vend."
+icone = "Commerce/foire"
 loyaute = { villes = 10 }
 
 [privileges.marches_francs.modificateurs]
@@ -213,6 +225,7 @@ bourgs = { ventes = 0.10, impot = -0.10 }
 ordre = "villes"
 nom = "Milice bourgeoise"
 dit = "Les bourgeois gardent leurs murs, et ne vous suivent plus à la guerre."
+icone = "Cabinet/murs"
 loyaute = { villes = 10 }
 
 [privileges.milice.modificateurs]
@@ -222,6 +235,7 @@ bourgs = { siege = 0.15, levee = -0.50 }
 ordre = "clerge"
 nom = "Juge des clercs"
 dit = "Un clerc ne répond que devant l'évêque, quoi qu'il ait fait."
+icone = "BarreDuPays/droit"
 loyaute = { clerge = 15 }
 jauges = { droit = -0.15 }
 
@@ -229,6 +243,7 @@ jauges = { droit = -0.15 }
 ordre = "clerge"
 nom = "Dîme levée par ses gens"
 dit = "Le clergé prend lui-même sa part dans les champs."
+icone = "BarreDuPays/grain"
 loyaute = { clerge = 15, villes = -5 }
 
 [privileges.dime_levee.modificateurs]
@@ -238,6 +253,7 @@ royaume = { departs = 0.08 }
 ordre = "clerge"
 nom = "Terres d'Église exemptes"
 dit = "Leurs terres et leurs maisons ne vous paient plus rien."
+icone = "Missions/eglise"
 loyaute = { clerge = 15, villes = -5 }
 
 [privileges.exempt_d_impot.modificateurs]

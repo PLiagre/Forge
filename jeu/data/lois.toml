@@ -5,7 +5,7 @@
 # (data/modificateurs.toml). `jauges` : ce qu'une jauge gagne ou perd par mois ; `points` : ce qu'une réserve gagne par mois.
 # `loyaute` : ce que les ordres en pensent le premier jour ; ils s'y font en `annees_pour_s_y_faire`. `dus`, `hommes` : ce que
 # devient ce que les vassaux doivent. `metier` : ce que la loi ajoute au métier de ceux qui mènent vos hommes au combat ;
-# `solde` : ce que devient leur solde.
+# `solde` : ce que devient leur solde. `icone` : celle que l'écran lui donne.
 #
 # Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
 
@@ -21,6 +21,7 @@ epee = "Armes"
 [lois.comptes]
 nom = "Chambre des comptes"
 dit = "Des maîtres vérifient ce que chaque châtelain vous rend."
+icone = "Cabinet/coffre"
 domaine = "plume"
 cout = 80
 loyaute = { noblesse = -5 }
@@ -31,6 +32,7 @@ royaume = { impot = 0.05 }
 [lois.chatelains]
 nom = "Officiers du prince"
 dit = "Vos gens lèvent l'impôt et les hommes, et non plus ceux des seigneurs."
+icone = "Cabinet/chateau"
 domaine = "plume"
 cout = 140
 apres = "comptes"
@@ -43,6 +45,7 @@ royaume = { impot = 0.10, levee = 0.05 }
 [lois.villes_franches]
 nom = "Villes franches"
 dit = "Qui passe un an dans vos bourgs y est libre ; les marchands s'y installent."
+icone = "Etat/villes"
 domaine = "plume"
 cout = 140
 apres = "comptes"
@@ -53,8 +56,9 @@ loyaute = { villes = 20, noblesse = -10 }
 bourgs = { ventes = 0.15, departs = -0.20, impot = -0.05 }
 
 [lois.mesures]
-nom = "Poids et mesures du prince"
+nom = "Poids et mesures"
 dit = "Une aune, une livre et un setier pour tout le pays."
+icone = "Commerce/balance"
 domaine = "plume"
 cout = 180
 apres = "comptes"
@@ -67,6 +71,7 @@ bourgs = { ventes = 0.05 }
 [lois.feux]
 nom = "Compte des feux"
 dit = "Chaque foyer du pays est écrit, et paie sa part."
+icone = "Cabinet/maisons"
 domaine = "plume"
 cout = 240
 apres = "mesures"
@@ -80,6 +85,7 @@ royaume = { impot = 0.15 }
 [lois.juges]
 nom = "Juges du prince"
 dit = "Vos juges vont de bourg en bourg, et l'on peut en appeler à vous."
+icone = "BarreDuPays/droit"
 domaine = "sceau"
 cout = 40
 loyaute = { noblesse = -5, villes = 5 }
@@ -88,6 +94,7 @@ jauges = { droit = 0.15 }
 [lois.statuts]
 nom = "Un seul droit"
 dit = "Un même livre de lois pour tous, du premier seigneur au dernier vilain."
+icone = "Etat/lois"
 domaine = "sceau"
 cout = 80
 apres = "juges"
@@ -98,6 +105,7 @@ jauges = { droit = 0.20, concorde = 0.02 }
 [lois.coutumes]
 nom = "Coutumes gardées"
 dit = "Chaque vallée garde ses usages, écrits et scellés de votre main."
+icone = "Cabinet/livre"
 domaine = "sceau"
 cout = 80
 apres = "juges"
@@ -110,6 +118,7 @@ royaume = { departs = -0.08 }
 [lois.chancellerie]
 nom = "Chancellerie"
 dit = "Des secrétaires tiennent vos lettres et connaissent les cours d'Europe."
+icone = "Etat/chancelier"
 domaine = "sceau"
 cout = 100
 apres = "juges"
@@ -118,6 +127,7 @@ points = { sceau = 0.5 }
 [lois.hommage_lige]
 nom = "Hommage lige"
 dit = "Vos vassaux vous servent avant tout autre seigneur."
+icone = "Cabinet/ecu"
 domaine = "sceau"
 cout = 130
 apres = "chancellerie"
@@ -130,6 +140,7 @@ hommes = 1.15
 [lois.montres]
 nom = "Montres d'armes"
 dit = "Deux fois l'an, chacun paraît devant vos maréchaux avec ses armes."
+icone = "BarreDuPays/hommes"
 domaine = "epee"
 cout = 80
 loyaute = { noblesse = -5 }
@@ -140,6 +151,7 @@ royaume = { levee = 0.05 }
 [lois.milices]
 nom = "Milices des paroisses"
 dit = "Chaque paroisse arme et exerce les siens."
+icone = "AlertesEtOrdres/defi"
 domaine = "epee"
 cout = 140
 apres = "montres"
@@ -152,6 +164,7 @@ royaume = { levee = 0.15, siege = 0.10 }
 [lois.compagnies]
 nom = "Compagnies soldées"
 dit = "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs."
+icone = "Etat/marechal"
 domaine = "epee"
 cout = 140
 apres = "montres"
@@ -166,6 +179,7 @@ royaume = { levee = -0.10 }
 [lois.places]
 nom = "Gardes des places"
 dit = "Chaque place a son capitaine, ses vivres et ses maçons."
+icone = "Cabinet/murs"
 domaine = "epee"
 cout = 180
 apres = "montres"
@@ -176,6 +190,7 @@ royaume = { siege = 0.20, cout_chantier = -0.10 }
 [lois.arriere_ban]
 nom = "Arrière-ban"
 dit = "Quand vous appelez, tout homme qui peut porter une arme vous doit la guerre."
+icone = "Cabinet/cloche"
 domaine = "epee"
 cout = 240
 apres = "places"

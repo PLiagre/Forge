@@ -12,6 +12,7 @@
 #   vassal         `maison` : elle prête l'hommage au pays, ou il tient sa `terre`
 #   provinces, habitants, tresor, peages (florins par mois), foires, allies, batiments, specialites, ameliorations
 #   fideles        en pour cent, les gens de ses vassaux dont le seigneur lui est fidèle (data/vassalite.toml, seuils.fidele)
+#   lois           les lois qu'il a données (data/lois.toml)
 #   renom, concorde, droit
 #   opinion        `maison` : ce qu'elle pense du pays
 #   foire          `terre` : le pays y tient une foire
@@ -161,7 +162,7 @@ colonne = 2
 ligne = 3
 apres = ["duche"]
 source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "droit", au_moins = 65 }, { quoi = "concorde", au_moins = 1 }]
+buts = [{ quoi = "lois", au_moins = 4 }, { quoi = "droit", au_moins = 65 }, { quoi = "concorde", au_moins = 1 }]
 recompense = { jauges = { droit = 10 }, points = { plume = 40 }, modificateurs = ["mission_statuts"] }
 
 [[arbres.missions]]

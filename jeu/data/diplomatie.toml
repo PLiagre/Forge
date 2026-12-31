@@ -207,6 +207,19 @@ points = -20
 annees = 10
 au_plus = 40
 
+# Ce qu'un vassal ou un voisin retient de la réponse d'un prince à une requête (sim/requetes.py).
+[souvenirs.faveur]
+nom = "Faveur reçue"
+points = 15
+annees = 8
+au_plus = 30
+
+[souvenirs.demande_refusee]
+nom = "Demande refusée"
+points = -12
+annees = 8
+au_plus = 36
+
 # Ce qu'un prince retient de qui a reçu l'hommage d'un de ses vassaux.
 [souvenirs.hommage_detourne]
 nom = "Vassal débauché"

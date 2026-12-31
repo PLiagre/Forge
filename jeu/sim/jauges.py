@@ -339,7 +339,8 @@ def _deplacer(regles, valeurs, ecarts):
 
 def refus_faute_de_points(regles, nom, voulus, libres) -> str:
     """Pourquoi un geste que la réserve ne paie pas est refusé, tel que le joueur le lit."""
-    return (f"pas assez de points de {regles.points[nom]['nom']} : {_points(voulus)} {_accord(voulus, 'demandé')}, "
+    from sim.phrases import de
+    return (f"pas assez de points {de(regles.points[nom]['nom'])} : {_points(voulus)} {_accord(voulus, 'demandé')}, "
             f"{_points(libres)} {_accord(libres, 'disponible')}")
 
 

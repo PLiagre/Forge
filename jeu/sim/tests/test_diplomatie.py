@@ -18,7 +18,7 @@ import pytest
 import sim.constants as c
 from sim import diplomatie as D, diplomatie_ia as DI, engine, guerre as G, ia, jauges as J, monnaie as MO, paix as P, raisons as R
 from sim.capitales import toutes_les_maisons_de_l_ia
-from sim.intentions import IntentionRefusee, points_de_la_diplomatie, recevoir_intention, sceau_libre, verifier_diplomatie
+from sim.intentions import IntentionRefusee, points_des_gestes, recevoir_intention, sceau_libre, verifier_diplomatie
 from sim.tests.test_guerre import _illisible
 from sim.world import World
 
@@ -374,7 +374,7 @@ def test_le_sceau_engage_par_les_gestes_deposes_ne_sert_pas_deux_fois(monde, reg
     couts = regles.gestes
     _riche(monde, SAVOIE, sceau=couts["alliance_sceau"] + couts["garantie_sceau"] - 1)
     recevoir_intention(monde, _geste("proposer_alliance", SAVOIE, MONTFERRAT))
-    assert points_de_la_diplomatie(monde, SAVOIE) == {"sceau": couts["alliance_sceau"]}
+    assert points_des_gestes(monde, SAVOIE) == {"sceau": couts["alliance_sceau"]}
     assert sceau_libre(monde, SAVOIE) == couts["garantie_sceau"] - 1
     with pytest.raises(IntentionRefusee, match="points de Sceau"):
         recevoir_intention(monde, _geste("garantir", SAVOIE, SION))

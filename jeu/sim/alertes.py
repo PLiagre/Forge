@@ -19,8 +19,9 @@ from typing import NamedTuple
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
-from sim import missions as _missions, monnaie as _monnaie, negoce_servi
-from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres, vassalite as _vassalite
+from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
+from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
+from sim import requetes as _requetes, vassalite as _vassalite
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.model import lire_stock_marchandise
@@ -41,9 +42,9 @@ RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
 DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_perdue", "route_gagnee", "mission"
-REVOLTE, REFUS = "revolte", "refus"
+REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MENACE,
-          REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
+          ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
           ALLIANCE, CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
@@ -321,6 +322,18 @@ def _vassaux(r):
                               *r.siege(fait["vassal"]), fait["tick"], jours, vers=vers(UNE_PAGE, "pays", fait["nouveau"]))
 
 
+def _ordres_mecontents(r):
+    """Les ordres du pays que le dernier jugement a trouvés mécontents ou en colère : ce qu'ils lui ôtent déjà."""
+    regles, etat = _ordres.charger_regles(), _ordres.ordres_de(r.monde)
+    if etat is None:
+        return
+    for ordre, (juge, depuis) in etat.etats.get(r.maison, {}).items():
+        if juge in (_ordres.MECONTENT, _ordres.COLERE) and ordre in r.lecture.poids_des_ordres(r.maison):
+            jours, nom = r.il_y_a(depuis), regles.ordres[ordre].etats[juge].nom
+            yield ORDRE, _cas(f"{ORDRE}:{ordre}:{juge}:{depuis}", f"{nom}, {_depuis(jours)}", nom, _depuis(jours), *r.siege(r.maison), depuis,
+                              (juge != _ordres.COLERE, -jours), vers=vers(UNE_PAGE, "ordres"))
+
+
 def _dire_le_depart(r, fait) -> str:
     """« Le Seigneur de Nice quitte la Savoie pour Milan », et ce que deviennent les autres révoltes."""
     vassal, ancien = r.nom(fait["vassal"]), r.nom(fait["suzerain"])
@@ -394,6 +407,17 @@ def _evenement(r):
         yield EVENEMENT, _cas(f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}", f"{evenement['nom']} : {_delai(jours)} pour décider",
                               evenement["nom"], _delai(jours), *lieu, evenement["ouvert"], jours,
                               vers=vers(UNE_DECISION, f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}"))
+
+
+def _requete(r):
+    """Ce que ses gens lui demandent, tant que ceux que la requête nomme sont là."""
+    from sim.requetes_servies import cle
+    requete = _requetes.requete_de(r.monde, r.maison)
+    if requete is not None and _requetes.tient(r.lecture, r.maison, requete):
+        nom, jours = _requetes.charger_regles().requetes[requete.identifiant].nom, _requetes.jours_pour_repondre(r.monde, requete)
+        lieu = r.siege(r.maison) if requete.cell_id is None else (requete.cell_id, requete.rang)
+        yield EVENEMENT, _cas(cle(requete), f"{nom} : {_delai(jours)} pour décider", nom, _delai(jours), *lieu, requete.ouverte, jours,
+                              vers=vers(UNE_DECISION, cle(requete)))
 
 
 def _grenier_et_vivres(r):
@@ -484,7 +508,7 @@ def _missions_a_prendre(r):
                             tri=mission.ligne, vers=vers(UNE_PAGE, _missions.PAGE))
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _places, _evenement,
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete,
              _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves)
 

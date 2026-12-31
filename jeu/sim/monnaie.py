@@ -31,13 +31,15 @@ SUZERAIN, COUR, SOLDE, CHANTIERS = "suzerain", "cour", "solde", "chantiers"
 CADEAUX = "cadeaux"
 # Les dots des mariages, reçues ou données (`sim.mariage`).
 DOTS = "dots"
+# Ce que le prince paie ou reçoit en répondant à ses gens (`sim.requetes`).
+REQUETES = "requetes"
 # Ce que les marchands laissent en entrant dans le pays, et ce que ses foires lui coûtent (`sim.negoce`).
 PEAGES, FOIRES = "peages", "foires"
 # Le grain vendu ou acheté (`sim.marche`), les prêts reçus ou rendus, leur intérêt et la monnaie refondue
 # (`sim.dette`), les terres vendues ou achetées (`sim.foncier`).
 GRAIN, EMPRUNTS, INTERETS, REFONTE, TERRES = "grain", "emprunts", "interets", "refonte", "terres"
 LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, SOLDE, CHANTIERS, FOIRES, CADEAUX,
-          DOTS, TERRES, EMPRUNTS, REFONTE)
+          DOTS, REQUETES, TERRES, EMPRUNTS, REFONTE)
 # Les recettes qui reviennent chaque mois : le suzerain en a sa part, la cour vit dessus.
 ORDINAIRES = (IMPOT, PEAGES, VASSAUX, MINES)
 # Les comptes d'une maison : le mois en cours et le dernier mois fini.

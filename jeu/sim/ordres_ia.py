@@ -104,16 +104,6 @@ def _donner_une_loi(lecture, maison, prises):
     return None
 
 
-def _points_pris(monde, propositions) -> dict:
-    """maison → {réserve: ce qu'y prennent déjà ses gestes du jour}."""
-    pris = {}
-    for intention in (p["intention"] for p in propositions):
-        for reserve, points in _intentions.points_d_une_intention(monde, intention).items():
-            siens = pris.setdefault(intention["maison"], {})
-            siens[reserve] = siens.get(reserve, 0) + points
-    return pris
-
-
 def decider(lecture, maisons, joueur, pleine, propositions=()) -> list:
     """`[{maison, intention, raison}]`, `maisons` étant celles que mène l'IA. `pleine` : la fenêtre des flux est pleine ;
     `propositions` : ce qu'elle a déjà décidé ce jour."""
@@ -121,7 +111,7 @@ def decider(lecture, maisons, joueur, pleine, propositions=()) -> list:
     if not pleine or _ordres.ordres_de(monde) is None or _lois.lois_de(monde) is None:
         return []
     fiches, decisions = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}, []
-    pris = _points_pris(monde, propositions)
+    pris = _intentions.points_pris(monde, propositions)
     for maison in lecture.pays:
         if maison == joueur or not _jour_de_la_part(maison, monde.ticks_ecoules):
             continue

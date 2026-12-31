@@ -33,7 +33,7 @@ _BUTS = {
     "sans_dette": ((), ()),
     **{quoi: (("au_moins",), ()) for quoi in (
         "provinces", "habitants", "tresor", "peages", "foires", "allies", "fideles", "batiments", "specialites", "ameliorations",
-        "renom", "concorde", "droit")},
+        "lois", "renom", "concorde", "droit")},
 }
 
 
@@ -214,6 +214,9 @@ def mesurer(lecture, maison, but) -> tuple:
     if quoi == "fideles":
         from sim.vassalite import part_des_fideles
         return _POUR_CENT * part_des_fideles(lecture, maison), but.au_moins
+    if quoi == "lois":
+        from sim.lois import donnees_par
+        return len(donnees_par(monde, maison)), but.au_moins
     if quoi == "habitants":
         return lecture.habitants(maison), but.au_moins
     provinces = _au_pays(lecture, maison)

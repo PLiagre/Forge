@@ -199,9 +199,9 @@ class Lecteur:
 
 
 def _pages() -> dict:
-    from sim import dette_servie, diplomatie_servie, missions_servies, negoce_servi, tresor_servi, vassaux_servis
+    from sim import dette_servie, diplomatie_servie, missions_servies, negoce_servi, ordres_servis, tresor_servi, vassaux_servis
     return {**tresor_servi.PAGES, **negoce_servi.PAGES, **dette_servie.PAGES, **diplomatie_servie.PAGES, **missions_servies.PAGES,
-            **vassaux_servis.PAGES}
+            **vassaux_servis.PAGES, **ordres_servis.PAGES}
 
 
 def noms_des_pages() -> tuple:

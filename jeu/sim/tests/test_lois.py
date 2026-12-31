@@ -132,7 +132,7 @@ def test_deux_voies_se_ferment_l_une_l_autre(riche, regles):
 
 REFUS = [
     (None, _loi("tout"), "loi inconnue"),
-    (None, _loi("feux"), "il faut d'abord : Poids et mesures du prince"),
+    (None, _loi("feux"), "il faut d'abord : Poids et mesures"),
     (lambda m: _jauge(m, "plume", 79.0), _loi("comptes"), "pas assez de points de Plume : 80 points demandés, 79 points disponibles"),
     (lambda m: _amener(m, O.NOBLESSE, -40), _loi("comptes"), "vos seigneurs, mécontents, s'y opposent"),
     (lambda m: I.recevoir_intention(m, _loi("juges")), _loi("comptes"), "votre parole est déjà partie"),

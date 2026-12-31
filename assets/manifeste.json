@@ -401,6 +401,29 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/chancelier.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/clerge.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/conseil.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/lois.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/marechal.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/noblesse.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/privilege.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/requete.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/tresorier.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Etat/villes.png"
+      ],
+      "id": "icones-etat",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/baluchon.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/berceau.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/tombe.png"

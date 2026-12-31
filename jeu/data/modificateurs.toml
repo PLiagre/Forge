@@ -13,7 +13,7 @@
 # Ce qui peut poser un modificateur. Une pose sans l'une de ces sources est
 # refusée : un modificateur qui ne dit pas d'où il vient n'existe pas.
 sources = ["batiment", "mission", "loi", "idee", "conseiller", "evenement", "jauge", "impot", "atelier", "incendie", "maladie", "plan",
-           "ordre", "privilege"]
+           "ordre", "privilege", "requete"]
 
 # Le mot de chaque sorte de source, que l'infobulle dit au joueur (« Moulin ·
 # bâtiment · … ») : chaque source admise en a un, et seulement elles. Niveau 2.
@@ -32,6 +32,7 @@ maladie = "maladie"
 plan = "plan de la ville"
 ordre = "ordre du pays"
 privilege = "privilège"
+requete = "requête"
 
 # Les grandeurs du moteur. `lue = false` : le moteur ne la lit pas encore, un
 # modificateur posé dessus est refusé avec sa raison.
