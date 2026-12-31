@@ -10,12 +10,14 @@ namespace Forge.Interface
     public sealed class Case
     {
         internal enum Matiere { Icone, Texte, Jauge, Bouton, Avance }
-        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif, Plie, Eteinte; internal Color? Teinte; internal float Cote; internal Texture Armes;
+        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif, Plie, Eteinte, Cede; internal Color? Teinte; internal float Cote; internal Texture Armes;
         public static Case Icone(string chemin, float cote = Pieces.ICONE, Color? teinte = null) => new Case { De = Matiere.Icone, Contenu = chemin, Largeur = cote, Teinte = teinte };
         // La même, pâlie : ce qu'elle désigne ne se peut pas.
         public Case Eteindre(bool oui = true) { Eteinte = oui; return this; }
         // La même, large de tant : une colonne qui se règle sur ses voisines.
         public Case Large(float largeur) { Largeur = largeur; return this; }
+        // Le libellé de sa rangée passe d'abord : trop longue, c'est elle qui se coupe, mais elle garde toujours la moitié de ce qu'ils se partagent.
+        public Case Cedant() { Cede = true; return this; }
         // L'écu d'un pays (`Blasons`), large de tant.
         public static Case Ecu(Texture armes, float largeur) => new Case { De = Matiere.Icone, Armes = armes, Largeur = largeur };
         public static Case Libelle(string texte, Ton ton = Ton.Normal, int taille = Pieces.CORPS, bool serif = false) => new Case { De = Matiere.Texte, Contenu = texte, Ton = ton, Taille = taille, Serif = serif, Largeur = 0 };
@@ -190,12 +192,13 @@ namespace Forge.Interface
                 Avancer(largeur, hauteur, Array.Find(cases, c => c.De == Case.Matiere.Avance)); cases = Array.FindAll(cases, c => c.De != Case.Matiere.Avance);
                 int i = 0, t = 0, j = 0, b = 0; float fixe = 0, reste; int n = cases.Length;
                 // Les largeurs d'abord : ce que les cases fixes laissent va aux libellés, à parts égales.
-                var larges = new float[n]; int libres = 0;
+                var larges = new float[n]; int libres = 0, cede = -1; Text libelle = null;
                 for (int k = 0; k < n; k++)
                 {
-                    var c = cases[k]; if (c.De == Case.Matiere.Texte) { var x = Texte(t++); x.font = SocleInterface.Police(c.Serif); x.fontSize = c.Taille; x.color = Pieces.Couleur(choisie && c.Ton == Ton.Sourd ? Ton.Normal : c.Ton); x.alignment = c.Place; if (x.text != c.Contenu) x.text = c.Contenu; larges[k] = c.Largeur < 0 ? Mathf.Ceil(x.preferredWidth) : c.Largeur; if (c.Largeur == 0) libres++; }
+                    var c = cases[k]; if (c.De == Case.Matiere.Texte) { var x = Texte(t++); x.font = SocleInterface.Police(c.Serif); x.fontSize = c.Taille; x.color = Pieces.Couleur(choisie && c.Ton == Ton.Sourd ? Ton.Normal : c.Ton); x.alignment = c.Place; if (x.text != c.Contenu) x.text = c.Contenu; larges[k] = c.Largeur < 0 ? Mathf.Ceil(x.preferredWidth) : c.Largeur; if (c.Cede) cede = k; if (c.Largeur == 0) { libres++; if (libelle == null) libelle = x; } }
                     else larges[k] = c.Largeur; fixe += larges[k];
                 }
+                if (cede >= 0 && libelle != null) { float ensemble = largeur - 2 * RETRAIT - (n - 1) * ENTRE - fixe + larges[cede], tenue = Mathf.Min(larges[cede], Mathf.Max(ensemble - Mathf.Ceil(libelle.preferredWidth), ensemble / 2)); fixe += tenue - larges[cede]; larges[cede] = tenue; }
                 Prise = fixe + n * ENTRE; reste = Mathf.Max(0, largeur - 2 * RETRAIT - (n - 1) * ENTRE - fixe) / Mathf.Max(1, libres); float ici = RETRAIT; t = 0;
                 for (int k = 0; k < n; k++)
                 {

@@ -19,7 +19,7 @@ namespace Forge.Interface.Editor
         const int LARGEUR = 1920, HAUTEUR = 1080;
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
-            { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) },
+            { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) }, { "pages-5", t => LesPages(t, 16) },
             { "province", LaProvince }, { "province-batir", CeQuiSeBatit }, { "decisions", LesDecisions }, { "paix", LaPaix },
         };
 

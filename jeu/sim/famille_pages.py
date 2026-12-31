@@ -14,7 +14,9 @@ from sim.intentions import pieces_libres
 from sim.pages import BON, MAUVAIS, SOURD, TITRE, bulle, case, compte, decision, geste, ligne, rangee, signe
 from sim.phrases import accorde, sujet
 
-_I_PERSONNE, _I_AGE, _I_PLACE = "Cabinet/pastille", "Grandeurs/berceau", "Cabinet/couronne"
+_I_AGE, _I_PLACE = "Grandeurs/berceau", "Cabinet/couronne"
+# Ses qualités et ses défauts : la clé de la rangée, son nom, son icône, son ton.
+_CARACTERE = {True: ("qualites", "Qualités", "Cabinet/plus", BON), False: ("defauts", "Défauts", "Cabinet/moins", MAUVAIS)}
 _I_FLORINS, _I_GRAIN, _I_TERRE = "BarreDuPays/tresor", "BarreDuPays/grain", "Cabinet/terres"
 _ICONES_DES_DOTS = {_mariage.FLORINS: _I_FLORINS, _mariage.GRAIN: _I_GRAIN, _mariage.TERRE: _I_TERRE}
 
@@ -30,7 +32,17 @@ def _place(c, individu) -> str:
         if identifiant == individu.id:
             nom = regles["titres"][titre][individu.sexe]
             return f"Premier dans la succession · {nom}" if rang == 0 else f"{nom} · {rang + 1}e dans la succession"
-    return "De la maison, hors de la succession"
+    return "Hors de la succession"
+
+
+def _caractere(individu):
+    """Une rangée pour ses qualités, une pour ses défauts, s'il en a ; ce que chacun veut dire se lit au survol."""
+    traits = _famille.regles_de_la_famille()["traits"]
+    for qualite, (cle, nom, icone, ton) in _CARACTERE.items():
+        siens = [(traits[t]["noms"][individu.sexe], traits[t]["dit"]) for t in individu.traits if traits[t]["qualite"] == qualite]
+        if siens:
+            yield rangee(cle, nom, case(", ".join(dit.lower() for dit, _ in siens), ton), icone=icone,
+                         infobulle=bulle(nom, *(ligne(dit, sens) for dit, sens in siens)))
 
 
 def _dot(c, demande, recue) -> tuple:
@@ -71,20 +83,21 @@ def _mariage_propose(c, examen, demande) -> dict:
         dit = f"{sujet(nom)} vous {accorde(nom, 'propose', 'proposent')} {eux.nom} pour {mien.nom}."
     jauges = c.lecture._regles_des_jauges
     competences = _famille.competences(eux, c.tick, jauges)
-    traits = ", ".join(regles["traits"][t]["noms"][eux.sexe] for t in eux.traits)
+    reserves = {reserve["domaine"]: nom for nom, reserve in jauges.points.items()}
     rangees = [
         rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=I_ALLIANCE),
         rangee("age", "Âge", case(f"{_famille.age(eux, c.tick)} ans"), case(f"contre {_famille.age(mien, c.tick)} ans", SOURD),
                icone=_I_AGE),
-        *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=_I_PERSONNE)
+        *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=f"BarreDuPays/{reserves[domaine]}")
           for domaine, valeur in competences.items()),
-        rangee("traits", "Traits", case(traits or "aucun", SOURD), icone=_I_PERSONNE),
+        *_caractere(eux),
         rangee("place", "Dans sa maison", case(_place(c, eux)), icone=_I_PLACE),
     ]
     epouse = eux if eux.sexe == _famille.FEMME else mien
     epoux = mien if epouse is eux else eux
     vient, hote = (epoux, epouse) if examen.est_chef(epouse) else (epouse, epoux)
-    part = rangee("depart", "Qui part", case(f"{vient.nom} rejoint la maison de {hote.nom}", SOURD), icone=_I_PLACE)
+    part = rangee("depart", "Qui part", case(vient.nom, SOURD), icone=_I_PLACE,
+                  infobulle=bulle("Qui part", phrase=f"{vient.nom} rejoint la maison de {hote.nom}."))
     rangee_de_la_dot, cases_de_la_dot, lignes_de_la_dot = _dot(c, demande, recue=epouse.maison != c.maison)
     rangees += [part, rangee_de_la_dot]
     la, ici = c.lecture.tete(demande.de), c.lecture.tete(c.maison)

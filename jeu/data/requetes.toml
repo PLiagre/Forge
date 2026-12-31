@@ -54,8 +54,8 @@ ventes = 20.0
 levee = 24.0
 natalite = 15.0
 departs = -20.0
-cout_chantier = -3.0
-duree_chantier = -2.0
+cout_chantier = -9.0
+duree_chantier = -5.0
 
 # --- Les vassaux -----------------------------------------------------------------------------
 

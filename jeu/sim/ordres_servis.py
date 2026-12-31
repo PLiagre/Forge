@@ -27,7 +27,7 @@ PORTEES = {_modificateurs.ROYAUME: "tout le pays", _modificateurs.BOURGS: "vos b
 # Ce que devient une part due ou un prix : son nom, son icône, et s'il est bon qu'il monte.
 _FACTEURS = {DUS: ("Ce que vos vassaux vous doivent", I_FLORINS, True), HOMMES: ("Les hommes de vos vassaux", I_HOMMES, True),
              _ordres.LOIS: ("Le prix des lois", I_LOIS, False), _lois.SOLDE: ("La solde de vos hommes", I_FLORINS, False)}
-_METIER = "Le métier de vos capitaines"
+_METIER, _I_METIER = "Le métier de vos capitaines", "Bataille/capitaine"
 _POUR_CENT, _DECIMALES = 100, 2
 
 
@@ -160,7 +160,7 @@ def _une_loi(c, loi, donnees, libres) -> dict:
     donnee, cout = loi.identifiant in donnees, _lois.cout(c.monde, c.maison, loi.identifiant)
     cases, lignes = _joindre(_dire_les_effets(loi.effets), dire_les_points(loi.points, par_mois=True), _dire_les_facteurs(loi.facteurs))
     if loi.metier:
-        cases.append(signe(loi.metier, I_HOMMES))
+        cases.append(signe(loi.metier, _I_METIER))
         lignes.append(compte(_METIER, loi.metier))
     if loi.loyaute:
         lignes += [*_dire_la_loyaute(c, loi.loyaute), ligne("On s'y fait en", dire_annees(regles.annees_pour_s_y_faire), SOURD)]

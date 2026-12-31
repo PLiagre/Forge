@@ -306,6 +306,7 @@ def lire_regles(document) -> dict:
     _exiger(BATARD in traits, f"traits.{BATARD}")
     for nom, trait in traits.items():
         _exiger(_accords(trait.get("noms")) and _texte(trait.get("dit")), f"traits.{nom}")
+        _exiger(isinstance(trait.get("qualite"), bool) and trait["qualite"] == (trait.get("sens", 1 if trait["qualite"] else -1) > 0), f"traits.{nom}.qualite")
         _exiger(("domaine" in trait) == ("sens" in trait), f"traits.{nom}.sens")
         _exiger("domaine" not in trait or (trait["domaine"] in competences["noms"] and trait["sens"] in (1, -1)),
                 f"traits.{nom}.domaine")

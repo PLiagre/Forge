@@ -141,6 +141,17 @@ namespace Forge.Interface.Tests
             Cliquer(page.Sections[0].Gestes[1].Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(ordres, Is.Empty);
         }
 
+        // Une loi ou un privilège se confirme avant de partir ; ce qu'un ordre refuse, ce qui attend une autre loi ou d'autres points dit pourquoi, et une loi donnée ne se clique plus.
+        [Test] public void Une_loi_et_un_privilege_se_confirment()
+        {
+            Demande demandee = null; main.Demander = d => demandee = d; var lois = PartieFigee.Page(PageServie.LOIS).Donnees; Page(PartieFigee.Etat(), PagesDuPays.PAYS, 2); var offertes = lois.Sections.SelectMany(s => s.Rangees).Where(r => r.Agir != null && r.Agir.Refus == null).ToList(); Assert.That(offertes.Count, Is.EqualTo(2), "échantillon : deux lois se donnent aujourd'hui");
+            foreach (var r in offertes) { Cliquer(r.Nom); Assert.That(ordres, Is.Empty, "une loi part sans se confirmer"); Assert.That(demandee.Titre, Is.EqualTo(r.Nom)); demandee.Gestes[0].Agir(); Parti("donner_une_loi", ("loi", r.Cle)); }
+            foreach (string cle in new[] { "chatelains", "feux", "montres" }) Eteinte(lois.Rangee(cle).Nom, lois.Rangee(cle).Agir.Refus); Assert.That(lois.Rangee("comptes").Choisie && lois.Rangee("comptes").Agir == null, Is.True, "échantillon : une loi est donnée"); Assert.That(JugesDeLEcran.Commande(toile, lois.Rangee("comptes").Nom).interactable, Is.False);
+            Fermer(); Ouvrir(); main.Demander = d => demandee = d; var brute = PartieFigee.Document("partie-savoie"); foreach (var s in Liste(brute["page_ordres"], "sections")) foreach (var r in Liste(s, "rangees")) if (Objet(r)["agir"] != null) Objet(r, "agir")["refus"] = null; main.Page = (nom, sujet) => PartieFigee.PageDe(brute, nom, sujet);
+            Page(PartieFigee.Etat(), PagesDuPays.PAYS, 1); var ordre = PartieFigee.PageDe(brute, PageServie.ORDRES, null).Donnees; foreach (var (cle, accorde) in new[] { ("franchises", true), ("juge_des_clercs", false) }) { Cliquer(ordre.Rangee("privilege:" + cle).Nom); Assert.That(ordres, Is.Empty); demandee.Gestes[0].Agir(); Parti("accorder_a_un_ordre", ("privilege", cle), ("accorde", accorde)); }
+            Cliquer(ordre.Rangee("loyaute:noblesse").Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
+        }
+
         // La levée : au plus ce que les lieux peuvent donner, répartie entre eux ; les vivres se comptent en jours et partent en kilos.
         [Test] public void Lever_l_ost_repartit_les_hommes_et_compte_leurs_vivres()
         {
@@ -181,7 +192,7 @@ namespace Forge.Interface.Tests
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
         }
         // Le trésor, le commerce, les dettes, les vassaux, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
-        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Pays / Ordres", PageServie.ORDRES, null)] [TestCase("Pays / Lois", PageServie.LOIS, null)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
         public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
         {
             var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
@@ -575,13 +586,13 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure, un vassal qui se révolte, une terre à vendre.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, une charte, un vassal qui se révolte, une terre à vendre.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "requete:charte:55", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {
             var etat = PartieFigee.Etat(); var d = etat.Decisions.De(cle); Assert.That(d.Choix.Count, Is.GreaterThan(1)); var f = new FenetreAChoix(toile, etat, main); f.Decider(cle); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(f.Cadre.Find("En-tête/Titre").GetComponent<Text>().text, Is.EqualTo(d.Titre)); Assert.That(JugesDeLEcran.Montre(toile, d.Dit), Is.True); Assert.That(Ligne("Pour décider").Last(), Is.EqualTo(TexteDuMonde.Jours(d.Jours)));
-            Assert.That(f.Cadre.sizeDelta.y, Is.LessThan(toile.rect.height - 120), "la fenêtre sort de l'écran"); Assert.That(f.Valider(), Is.False, "une touche tranche une décision"); Cliquer(FenetreAChoix.PLUS_TARD); Assert.That(f.Ouverte, Is.False); Assert.That(main.Depot.EnVol, Is.False);
+            Assert.That(f.Cadre.sizeDelta.y, Is.LessThan(toile.rect.height - 120), "la fenêtre sort de l'écran"); Assert.That(DefautsDeLEcran.Coupes(f.Cadre), Is.Empty, "un mot de la fenêtre est coupé"); Assert.That(f.Valider(), Is.False, "une touche tranche une décision"); Cliquer(FenetreAChoix.PLUS_TARD); Assert.That(f.Ouverte, Is.False); Assert.That(main.Depot.EnVol, Is.False);
             foreach (var c in d.Choix)
             {
                 f.Decider(cle); var g = c.Geste; Assert.That(Bulle(g.Nom), Does.StartWith(g.Bulle.Titre)); var ecrits = JugesDeLEcran.Commande(toile, g.Nom).GetComponentsInChildren<Text>().Where(t => t.enabled).Select(t => t.text).ToList(); Assert.That(ecrits, Does.Contain(g.Libelle)); foreach (var x in c.Cases) Assert.That(ecrits, Does.Contain(x.Texte), g.Nom);
