@@ -4445,9 +4445,8 @@ def _verifier_raisons(ticks):
         'declarer_guerre', 'lever_armee', 'marcher', 'assieger', 'renvoyer_armee', *GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ARGENT,
         *GESTES_D_ECONOMIE, *GESTES_D_ETAT, *GESTES_DE_FAMILLE}
     assert releve and not inconnus, inconnus
-    de_famille = [e for e in releve if e['intention']['type'] in GESTES_DE_FAMILLE]
-    assert all('refus' not in e for e in de_famille)
-    assert all(e['raison']['tuteur'] > e['raison']['parent'] for e in de_famille if e['intention']['type'] == 'confier_l_education')
+    assert all('refus' not in e for e in releve if e['intention']['type'] in GESTES_DE_FAMILLE)
+    assert all(e['raison']['tuteur'] > e['raison']['parent'] for e in releve if e['intention']['type'] == 'confier_l_education')
     _controler_raisons(releve, lectures_champ)
     _controler_raisons_du_pays(releve, lectures_pays)
     _verifier_raisons.secours = lectures_secours
