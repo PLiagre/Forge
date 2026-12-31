@@ -152,6 +152,10 @@ def lire_arbres(document, regles=None, donnees=None) -> dict:
         for mission in missions.values():
             if any(avant not in missions or missions[avant].ligne >= mission.ligne for avant in mission.apres):
                 _refuser(f"{mission.id}.apres", "des missions de l'arbre, sur une ligne au-dessus", mission.apres)
+            # Le trait d'une mission descend par sa colonne jusqu'à la ligne d'au-dessus de celle qui la suit.
+            if any((missions[avant].colonne, ligne) in places for avant in mission.apres
+                   for ligne in range(missions[avant].ligne + 1, mission.ligne)):
+                _refuser(f"{mission.id}.apres", "des missions qu'aucune autre ne sépare d'elle", mission.apres)
         arbres[maison] = missions
     if not arbres:
         _refuser("arbres", "au moins un arbre", document)
@@ -255,7 +259,8 @@ def verifier(lecture, maison, identifiant) -> str | None:
     if etat == ACCOMPLIE:
         return "cette mission est déjà accomplie"
     if etat == FERMEE:
-        return "une autre mission doit s'accomplir d'abord"
+        prises, missions = _prises(lecture.monde, maison), missions_de(maison)
+        return "il faut d'abord " + " et ".join(f"« {missions[avant].nom} »" for avant in mission.apres if avant not in prises)
     return None if etat == PRETE else "ses buts ne sont pas encore atteints"
 
 

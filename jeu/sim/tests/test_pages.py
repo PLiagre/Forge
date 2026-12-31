@@ -309,7 +309,7 @@ def test_chaque_chose_a_trancher_a_sa_decision_la_plus_pressee_devant(affaire, l
     for d in decisions.values():
         assert set(d) == {"cle", "titre", "icone", "ecu", "dit", "jours", "sinon", "rangees", "choix"} and d["jours"] >= 0 and d["choix"]
         cases = [{"cle": "raison:cases", "icone": None, "ecu": None, "nom": "x", "ton": "normal", "cases": c["cases"], "part": None, "bulle": {"titre": "x", "phrase": None, "lignes": []},
-                  "vers": None, "agir": None, "gestes": [], "choisie": False} for c in d["choix"]]
+                  "vers": None, "agir": None, "gestes": [], "choisie": False, "place": None} for c in d["choix"]]
         mots += _controler(affaire, [*d["rangees"], *cases], [*(c["geste"] for c in d["choix"]), *_gestes(d["rangees"])], set(decisions)) + [d["titre"], d["dit"]]
         assert d["dit"][0].isupper() and d["dit"].endswith(".") and (ICONES / f"{d['icone']}.png").is_file()
     assert [m for m in mots if not m.strip() or _IDENTIFIANT.search(m)] == []

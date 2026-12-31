@@ -10,8 +10,8 @@ from sim import jauges as _jauges
 from sim import missions as _missions
 from sim import modificateurs as _modificateurs
 from sim.guerre import ecrire_nombre
-from sim.pages import (ARBRE, ATTENTION, BON, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, bulle, case, dire_signe, geste, ligne,
-                       place_dans_l_arbre, pour_cent, rangee, section)
+from sim.pages import (ARBRE, ATTENTION, BON, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, UN_VOLET, UNE_PAGE, UNE_TERRE,
+                       VOLET_DU_GOUVERNEMENT, bulle, case, dire_signe, geste, ligne, place_dans_l_arbre, pour_cent, rangee, section, vers)
 
 
 I_ARBRE, I_PRENDRE = "Missions/arbre", "AlertesEtOrdres/coche"
@@ -24,6 +24,9 @@ _MOTS = {
     "batiments": ("Bâtiments de province", ""), "specialites": ("Provinces spécialisées", ""),
     "ameliorations": ("Niveaux d'amélioration", ""),
 }
+# La page où se joue un but qui n'est ni sur une terre ni auprès d'un pays.
+_PAGES_DES_BUTS = {"peages": "commerce", "foires": "commerce", "tresor": "tresor", "sans_dette": "dettes", "allies": "pays_du_monde"}
+_CHEZ_SOI = ("provinces", "habitants", "batiments", "specialites", "ameliorations")
 
 
 def _nombre(valeur) -> str:
@@ -55,6 +58,21 @@ def _mot_du_but(c, but) -> tuple:
 def _de(c, maison) -> str:
     from sim.phrases import de
     return de(c.nom(maison)) if maison in c.releve.par_id else "d'une maison éteinte"
+
+
+def _ou_se_joue(c, mesures) -> dict:
+    """Où mène une mission ouverte : là où se joue le premier de ses buts qui manque."""
+    but = next(but for but, (a, voulu) in mesures if a < voulu)
+    if but.quoi in ("tenir", "foire"):
+        terres = [cid for cid in but.terres if cid in c.monde.cells]
+        return vers(UNE_TERRE, next((cid for cid in terres if c.lecture.tenants.get(cid) != c.maison), terres[0]))
+    if but.quoi in ("vassal", "opinion") and but.maison in c.lecture.pays:
+        return vers(UNE_PAGE, "pays", but.maison)
+    if but.quoi in _PAGES_DES_BUTS:
+        return vers(UNE_PAGE, _PAGES_DES_BUTS[but.quoi])
+    if but.quoi in _CHEZ_SOI:
+        return vers(UNE_TERRE, c.lecture.par_id[c.maison].cell_id)
+    return vers(UN_VOLET, VOLET_DU_GOUVERNEMENT)
 
 
 def _part(mesures) -> float:
@@ -89,17 +107,14 @@ def _rangee_de_la_mission(c, mission) -> dict:
     mesures = [(but, _missions.mesurer(c.lecture, c.maison, but)) for but in mission.buts]
     lignes = [_ligne_du_but(c, but, mesure) for but, mesure in mesures]
     lignes += [ligne("Récompense", None, TITRE), *_lignes_de_la_recompense(c, mission)]
-    if etat == _missions.FERMEE:
-        manque = [m.nom for m in _missions.missions_de(c.maison).values()
-                  if m.id in mission.apres and m.id not in _missions._prises(c.monde, c.maison)]
-        lignes.append(ligne("Après", ", ".join(manque), ATTENTION))
+    # Prête, un clic la prend ; ouverte, il mène là où elle se joue ; fermée, il dit laquelle vient d'abord.
     prendre = geste(f"Prendre « {mission.nom} »", I_PRENDRE, {"type": "accomplir_mission", "maison": c.maison, "mission": mission.id},
-                    infobulle=bulle(mission.nom, *lignes, phrase=mission.dit)) if etat == _missions.PRETE else None
-    atteints = sum(a >= voulu for _but, (a, voulu) in mesures)
-    cases = () if etat in (_missions.ACCOMPLIE, _missions.FERMEE) else (case(f"{atteints} sur {len(mesures)}", SOURD),)
-    return rangee(mission.id, mission.nom, *cases, icone=mission.icone, ton=_TONS[etat],
-                  part=None if etat == _missions.ACCOMPLIE else _part([m for _b, m in mesures]),
+                    refus=_missions.verifier(c.lecture, c.maison, mission.id),
+                    infobulle=bulle(mission.nom, *lignes, phrase=mission.dit)) if etat in (_missions.PRETE, _missions.FERMEE) else None
+    return rangee(mission.id, mission.nom, *((case("À prendre", ATTENTION),) if etat == _missions.PRETE else ()), icone=mission.icone,
+                  ton=_TONS[etat], part=None if etat == _missions.ACCOMPLIE else _part([m for _b, m in mesures]),
                   infobulle=bulle(mission.nom, *lignes, phrase=mission.dit), agir=prendre, choisie=etat == _missions.ACCOMPLIE,
+                  mene=_ou_se_joue(c, mesures) if etat == _missions.OUVERTE else None,
                   place=place_dans_l_arbre(mission.colonne, mission.ligne, mission.apres))
 
 

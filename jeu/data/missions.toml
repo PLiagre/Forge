@@ -6,7 +6,8 @@
 # pièce, un kilo, un homme ni une terre. Aucune n'est obligatoire.
 #
 # `colonne`, `ligne` : sa place dans l'arbre. `apres` : les missions à accomplir avant
-# elle, sur une ligne au-dessus. `buts` : ce qu'elle demande, chacun mesuré sur le monde :
+# elle, sur une ligne au-dessus ; leur trait descend par leur colonne, où rien d'autre ne
+# se trouve jusqu'à elle. `buts` : ce qu'elle demande, chacun mesuré sur le monde :
 #   tenir          `terres` (cell_id) : le pays en tient `au_moins` (toutes sinon) ; `lieux = "tous"`, chaque lieu compte
 #   vassal         `maison` : elle prête l'hommage au pays, ou il tient sa `terre`
 #   provinces, habitants, tresor, peages (florins par mois), foires, allies, batiments, specialites, ameliorations
@@ -21,66 +22,52 @@
 [[arbres]]
 maison = "grande-12"
 
-# --- Du comté au duché ---
+# --- Le pays au-dedans : ses vallées, ses bâtiments, ses vassaux, son trésor ---
 
 [[arbres.missions]]
-id = "geneve"
-nom = "Acheter Genève"
-dit = "Le comté de Genève enserre vos terres, et son comte n'a pas d'héritier sûr."
-icone = "Missions/geneve"
+id = "vallees"
+nom = "Des vallées qui travaillent"
+dit = "Vin, fromages, sel, fer : ce que vos vallées font mieux que d'autres."
+icone = "Missions/vallees"
 colonne = 0
 ligne = 0
-source = "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/"
-buts = [{ quoi = "tenir", terres = [10434], lieux = "tous" }]
-recompense = { jauges = { renom = 10 }, points = { sceau = 20 }, modificateurs = ["mission_geneve"], ou = [10434] }
+buts = [{ quoi = "specialites", au_moins = 3 }]
+recompense = { points = { plume = 25 }, modificateurs = ["mission_vallees"] }
 
 [[arbres.missions]]
-id = "empereur"
-nom = "L'amitié de l'empereur"
-dit = "Lui seul fait un duc : il faut d'abord qu'il vous estime."
-icone = "Missions/empereur"
+id = "batir"
+nom = "Bâtir partout"
+dit = "Moulins, halles, hospices et canaux : un pays qui se tient."
+icone = "Cabinet/construire"
 colonne = 0
 ligne = 1
-apres = ["geneve"]
-buts = [{ quoi = "opinion", maison = "grande-9", au_moins = 30 }, { quoi = "droit", au_moins = 55 }]
-recompense = { jauges = { droit = 5 }, points = { sceau = 30 } }
+apres = ["vallees"]
+buts = [{ quoi = "batiments", au_moins = 12 }, { quoi = "ameliorations", au_moins = 4 }]
+recompense = { jauges = { renom = 5 }, points = { plume = 20 }, modificateurs = ["mission_batir"] }
 
 [[arbres.missions]]
-id = "duche"
-nom = "Duc de Savoie"
-dit = "Un comte de votre rang et de vos terres porte le titre de duc."
-icone = "Missions/duche"
+id = "vassaux"
+nom = "Des vassaux fidèles"
+dit = "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent."
+icone = "Cabinet/diplomatie"
 colonne = 0
 ligne = 2
-apres = ["empereur", "saluces"]
-source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "renom", au_moins = 40 }, { quoi = "provinces", au_moins = 4 }, { quoi = "habitants", au_moins = 450000 }]
-recompense = { jauges = { renom = 20, droit = 5 }, modificateurs = ["mission_duche"], droits = [10446] }
+apres = ["batir"]
+buts = [{ quoi = "concorde", au_moins = 2 }]
+recompense = { points = { sceau = 15, epee = 20 }, modificateurs = ["mission_vassaux"] }
 
 [[arbres.missions]]
-id = "statuts"
-nom = "Donner des lois"
-dit = "Un seul recueil de lois pour toutes vos terres, juges et notaires tenus de le suivre."
-icone = "Missions/statuts"
+id = "tresor"
+nom = "Un trésor pour durer"
+dit = "Riche assez pour ne dépendre d'aucun banquier."
+icone = "Cabinet/coffre"
 colonne = 0
 ligne = 3
-apres = ["duche"]
-source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "droit", au_moins = 65 }, { quoi = "concorde", au_moins = 1 }]
-recompense = { jauges = { droit = 10 }, points = { plume = 40 }, modificateurs = ["mission_statuts"] }
+apres = ["vassaux"]
+buts = [{ quoi = "tresor", au_moins = 60000 }, { quoi = "sans_dette" }]
+recompense = { jauges = { droit = 5 }, points = { sceau = 20 }, modificateurs = ["mission_tresor"] }
 
-[[arbres.missions]]
-id = "royaume"
-nom = "Un royaume des Alpes"
-dit = "De la Saône à la mer, un pays assez grand pour une couronne."
-icone = "Missions/royaume"
-colonne = 0
-ligne = 5
-apres = ["statuts", "mer", "eglise", "tresor"]
-buts = [{ quoi = "renom", au_moins = 75 }, { quoi = "provinces", au_moins = 9 }, { quoi = "habitants", au_moins = 900000 }]
-recompense = { jauges = { renom = 25 }, modificateurs = ["mission_royaume"] }
-
-# --- Les Alpes et les cols ---
+# --- Les marchands, les voisins et l'Église ---
 
 [[arbres.missions]]
 id = "cols"
@@ -97,7 +84,7 @@ recompense = { points = { plume = 20 }, modificateurs = ["mission_cols"] }
 id = "foires"
 nom = "Les foires de Genève"
 dit = "Quatre fois l'an, tout ce qui se vend entre Rhin et Rhône."
-icone = "Missions/foires"
+icone = "Commerce/foire"
 colonne = 1
 ligne = 1
 apres = ["cols", "geneve"]
@@ -106,47 +93,108 @@ buts = [{ quoi = "foire", terre = 10434 }, { quoi = "foires", au_moins = 3 }]
 recompense = { jauges = { renom = 5 }, points = { sceau = 10 }, modificateurs = ["mission_foires"], ou = [10434] }
 
 [[arbres.missions]]
-id = "vallees"
-nom = "Des vallées qui travaillent"
-dit = "Vin, fromages, sel, fer : ce que vos vallées font mieux que d'autres."
-icone = "Missions/vallees"
+id = "voisins"
+nom = "L'estime des voisins"
+dit = "La cour de France et celle de Bourgogne vous ouvrent leurs portes."
+icone = "Diplomatie/opinion"
 colonne = 1
 ligne = 2
-apres = ["cols"]
-buts = [{ quoi = "specialites", au_moins = 3 }]
-recompense = { points = { plume = 25 }, modificateurs = ["mission_vallees"] }
+apres = ["empereur"]
+buts = [{ quoi = "opinion", maison = "grande-3", au_moins = 40 }, { quoi = "opinion", maison = "grande-27", au_moins = 40 }]
+recompense = { jauges = { renom = 5 }, points = { sceau = 25 } }
 
 [[arbres.missions]]
-id = "batir"
-nom = "Bâtir partout"
-dit = "Moulins, halles, hospices et canaux : un pays qui se tient."
-icone = "Missions/batir"
+id = "eglise"
+nom = "Protecteur de l'Église"
+dit = "Deux papes se disputent la chrétienté ; votre parole pèse."
+icone = "Missions/eglise"
 colonne = 1
 ligne = 3
-apres = ["vallees"]
-buts = [{ quoi = "batiments", au_moins = 12 }, { quoi = "ameliorations", au_moins = 4 }]
-recompense = { jauges = { renom = 5 }, points = { plume = 20 }, modificateurs = ["mission_batir"] }
+apres = ["voisins"]
+source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
+buts = [{ quoi = "opinion", maison = "institution-17", au_moins = 40 }, { quoi = "droit", au_moins = 60 }]
+recompense = { jauges = { droit = 5, renom = 10 } }
+
+# --- Du comté au duché, puis à la couronne ---
 
 [[arbres.missions]]
-id = "tresor"
-nom = "Un trésor pour durer"
-dit = "Riche assez pour ne dépendre d'aucun banquier."
-icone = "Missions/tresor"
+id = "geneve"
+nom = "Acheter Genève"
+dit = "Le comté de Genève enserre vos terres, et son comte n'a pas d'héritier sûr."
+icone = "Missions/geneve"
+colonne = 2
+ligne = 0
+source = "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/"
+buts = [{ quoi = "tenir", terres = [10434], lieux = "tous" }]
+recompense = { jauges = { renom = 10 }, points = { sceau = 20 }, modificateurs = ["mission_geneve"], ou = [10434] }
+
+[[arbres.missions]]
+id = "empereur"
+nom = "L'amitié de l'empereur"
+dit = "Lui seul fait un duc : il faut d'abord qu'il vous estime."
+icone = "Missions/empereur"
+colonne = 2
+ligne = 1
+apres = ["geneve"]
+buts = [{ quoi = "opinion", maison = "grande-9", au_moins = 30 }, { quoi = "droit", au_moins = 55 }]
+recompense = { jauges = { droit = 5 }, points = { sceau = 30 } }
+
+[[arbres.missions]]
+id = "duche"
+nom = "Duc de Savoie"
+dit = "Un comte de votre rang et de vos terres porte le titre de duc."
+icone = "Missions/duche"
+colonne = 2
+ligne = 2
+apres = ["empereur"]
+source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
+buts = [{ quoi = "renom", au_moins = 40 }, { quoi = "provinces", au_moins = 4 }, { quoi = "habitants", au_moins = 450000 }]
+recompense = { jauges = { renom = 20, droit = 5 }, modificateurs = ["mission_duche"], droits = [10446] }
+
+[[arbres.missions]]
+id = "statuts"
+nom = "Donner des lois"
+dit = "Un seul recueil de lois pour toutes vos terres, juges et notaires tenus de le suivre."
+icone = "Cabinet/livre"
+colonne = 2
+ligne = 3
+apres = ["duche"]
+source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
+buts = [{ quoi = "droit", au_moins = 65 }, { quoi = "concorde", au_moins = 1 }]
+recompense = { jauges = { droit = 10 }, points = { plume = 40 }, modificateurs = ["mission_statuts"] }
+
+[[arbres.missions]]
+id = "royaume"
+nom = "Un royaume des Alpes"
+dit = "De la Saône à la mer, un pays assez grand pour une couronne."
+icone = "Missions/royaume"
 colonne = 1
 ligne = 4
-apres = ["foires", "batir"]
-buts = [{ quoi = "tresor", au_moins = 60000 }, { quoi = "sans_dette" }]
-recompense = { jauges = { droit = 5 }, points = { sceau = 20 }, modificateurs = ["mission_tresor"] }
+apres = ["tresor", "eglise", "statuts"]
+buts = [{ quoi = "renom", au_moins = 75 }, { quoi = "provinces", au_moins = 9 }, { quoi = "habitants", au_moins = 900000 },
+        { quoi = "tenir", terres = [10447, 10456, 10436], au_moins = 1 }]
+recompense = { jauges = { renom = 25 }, modificateurs = ["mission_royaume"] }
 
-# --- Le Piémont ---
+# --- Les alliés, le Piémont et la mer ---
+
+[[arbres.missions]]
+id = "allies"
+nom = "Des alliés sûrs"
+dit = "Seul, un petit pays entre France et Milan ne dure pas."
+icone = "Diplomatie/alliance"
+colonne = 3
+ligne = 0
+buts = [{ quoi = "allies", au_moins = 2 }]
+recompense = { points = { sceau = 20 } }
 
 [[arbres.missions]]
 id = "saluces"
 nom = "L'hommage de Saluces"
 dit = "Le marquis vous doit l'hommage, et le rend au roi de France."
 icone = "Missions/saluces"
-colonne = 2
-ligne = 0
+colonne = 3
+ligne = 1
+apres = ["allies"]
 source = "https://serval.unil.ch/resource/serval:BIB_56D7F67A756A.P001/REF"
 buts = [{ quoi = "vassal", maison = "grande-72", terre = 10447 }]
 recompense = { jauges = { renom = 10 }, points = { epee = 20 }, droits = [10446] }
@@ -156,78 +204,32 @@ id = "turin"
 nom = "Turin et le Piémont"
 dit = "Vos cousins d'Achaïe tiennent Turin ; Chivasso est aux Montferrat."
 icone = "Missions/turin"
-colonne = 2
-ligne = 1
+colonne = 3
+ligne = 2
 apres = ["saluces"]
 source = "https://en.wikipedia.org/wiki/Louis_of_Piedmont"
 buts = [{ quoi = "tenir", terres = [10446] }]
 recompense = { jauges = { renom = 10 }, points = { plume = 10 }, modificateurs = ["mission_turin"], ou = [10446] }
 
 [[arbres.missions]]
-id = "milan"
-nom = "Au-delà du Tessin"
-dit = "Le duc de Milan est riche et mal aimé de ses voisins."
-icone = "Missions/milan"
-colonne = 2
-ligne = 2
-apres = ["turin"]
-source = "https://en.wikipedia.org/wiki/Wars_in_Lombardy"
-buts = [{ quoi = "tenir", terres = [10454, 10466, 10255, 10256], au_moins = 1 }]
-recompense = { jauges = { renom = 15 }, points = { epee = 30 }, droits = [10466] }
-
-[[arbres.missions]]
 id = "mer"
 nom = "Une porte sur la mer"
 dit = "Un port à vous : le sel et les épices sans payer le passage."
 icone = "Missions/mer"
-colonne = 2
+colonne = 3
 ligne = 3
 apres = ["turin"]
 buts = [{ quoi = "tenir", terres = [10447, 10456, 10436], au_moins = 1 }]
 recompense = { jauges = { renom = 10 }, points = { sceau = 20 }, modificateurs = ["mission_mer"] }
 
-# --- La maison, ses alliés et l'Église ---
-
 [[arbres.missions]]
-id = "allies"
-nom = "Des alliés sûrs"
-dit = "Seul, un petit pays entre France et Milan ne dure pas."
-icone = "Missions/allies"
+id = "milan"
+nom = "Au-delà du Tessin"
+dit = "Le duc de Milan est riche et mal aimé de ses voisins."
+icone = "Missions/milan"
 colonne = 3
-ligne = 0
-buts = [{ quoi = "allies", au_moins = 2 }]
-recompense = { points = { sceau = 20 } }
-
-[[arbres.missions]]
-id = "voisins"
-nom = "L'estime des voisins"
-dit = "La cour de France et celle de Bourgogne vous ouvrent leurs portes."
-icone = "Missions/voisins"
-colonne = 3
-ligne = 1
-apres = ["allies"]
-buts = [{ quoi = "opinion", maison = "grande-3", au_moins = 40 }, { quoi = "opinion", maison = "grande-27", au_moins = 40 }]
-recompense = { jauges = { renom = 5 }, points = { sceau = 25 } }
-
-[[arbres.missions]]
-id = "vassaux"
-nom = "Des vassaux fidèles"
-dit = "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent."
-icone = "Missions/vassaux"
-colonne = 3
-ligne = 2
-apres = ["allies"]
-buts = [{ quoi = "concorde", au_moins = 2 }]
-recompense = { points = { sceau = 15, epee = 20 }, modificateurs = ["mission_vassaux"] }
-
-[[arbres.missions]]
-id = "eglise"
-nom = "Protecteur de l'Église"
-dit = "Deux papes se disputent la chrétienté ; votre parole pèse."
-icone = "Missions/eglise"
-colonne = 3
-ligne = 3
-apres = ["voisins"]
-source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "opinion", maison = "institution-17", au_moins = 40 }, { quoi = "droit", au_moins = 60 }]
-recompense = { jauges = { droit = 5, renom = 10 } }
+ligne = 4
+apres = ["mer"]
+source = "https://en.wikipedia.org/wiki/Wars_in_Lombardy"
+buts = [{ quoi = "tenir", terres = [10454, 10466, 10255, 10256], au_moins = 1 }]
+recompense = { jauges = { renom = 15 }, points = { epee = 30 }, droits = [10466] }

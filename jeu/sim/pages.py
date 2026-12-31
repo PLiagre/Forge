@@ -34,8 +34,8 @@ FORMES = (LISTE, MESURE, REGLAGE, ARBRE)
 UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET = "page", "terre", "paix", "decision", "volet"
 DESTINATIONS = (UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET)
 # Les volets où mène une page servie.
-VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE = "armees", "diplomatie"
-VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE)
+VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT = "armees", "diplomatie", "gouvernement"
+VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT)
 _MOIS = (("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30), ("juillet", 31),
          ("août", 31), ("septembre", 30), ("octobre", 31), ("novembre", 30), ("décembre", 31))
 _MOINS = "−"

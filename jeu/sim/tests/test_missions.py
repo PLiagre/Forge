@@ -15,7 +15,8 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, dette as DE, diplomatie as D, engine, ia, jauges as J, missions as MI, modificateurs as M, monnaie as MO, negoce as N, paix as P
+from sim import (batiments as B, dette as DE, diplomatie as D, engine, ia, jauges as J, missions as MI, missions_servies as MS, modificateurs as M,
+                 monnaie as MO, negoce as N, pages as PG, paix as P)
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre
 from sim.world import World
@@ -77,7 +78,7 @@ def test_l_arbre_de_la_savoie_se_lit_et_ne_nomme_que_le_monde(depart, arbre):
         assert set(mission.ou) | set(mission.droits) <= set(depart.cells), mission.id
         assert mission.jauges or mission.points or mission.modificateurs or mission.droits, f"{mission.id} ne donne rien"
         assert all(donnees.definitions[nom].duree_jours > 0 or mission.id == "royaume" for nom in mission.modificateurs), mission.id
-    # Du premier jour au royaume : tout l'arbre mène à une seule fin, et chaque mission y sert ou s'y arrête.
+    # Au premier jour, aucune ne se prend sans rien faire, et seules les premières de chaque colonne sont ouvertes.
     lecture = D.Lecture(depart)
     etats = {id_: MI.etat_de(lecture, SAVOIE, m) for id_, m in arbre.items()}
     assert MI.PRETE not in etats.values(), "une mission se prend sans rien faire"
@@ -114,6 +115,7 @@ def _changer(document, id_, **champs):
     ("geneve", {"recompense": {"ou": [10434]}}, "un modificateur à y poser"),
     ("empereur", {"apres": ["duche"]}, "sur une ligne au-dessus"),
     ("empereur", {"apres": ["couronne"]}, "sur une ligne au-dessus"),
+    ("royaume", {"apres": ["foires"]}, "qu'aucune autre ne sépare d'elle"),
     ("empereur", {"ligne": 0}, "un id et une place à elle"),
     ("empereur", {"id": "geneve"}, "un id et une place à elle"),
 ])
@@ -248,7 +250,8 @@ def test_une_mission_se_refuse_avec_sa_raison(monde):
     avant = json.dumps(monde.to_dict(), sort_keys=True)
     for intention, motif in [
         (_prendre("geneve"), "ses buts ne sont pas encore atteints"),
-        (_prendre("empereur"), "une autre mission doit s'accomplir d'abord"),
+        (_prendre("empereur"), "il faut d'abord « Acheter Genève »"),
+        (_prendre("foires"), "il faut d'abord « Maîtres des cols » et « Acheter Genève »"),
         (_prendre("couronne"), "votre pays n'a pas cette mission"),
         (_prendre(3), "votre pays n'a pas cette mission"),
         (_prendre("geneve", FRANCE), "votre pays n'a pas cette mission"),
@@ -298,6 +301,7 @@ def test_une_mission_perd_sa_recompense_si_ses_buts_ne_tiennent_plus_le_jour_dit
 
 def test_une_mission_ouvre_un_droit_sur_une_terre_et_l_oublie_si_on_la_tient_deja(monde, arbre):
     from sim import raisons as R
+    monde.missions = {SAVOIE: {"allies": 0}}
     P._preter_hommage(monde, SALUCES, SAVOIE)
     assert arbre["saluces"].droits == (TURIN,)
     deja = copy.deepcopy(monde)
@@ -312,10 +316,9 @@ def test_une_mission_ouvre_un_droit_sur_une_terre_et_l_oublie_si_on_la_tient_dej
 
 
 def test_une_recompense_sans_lieu_se_pose_sur_chaque_province_du_pays(monde, arbre):
-    monde.missions = {SAVOIE: {}}
+    monde.missions = {SAVOIE: {"vallees": 0, "batir": 0}}
     monde.jauges = {**monde.jauges, SAVOIE: {**_jauges(monde), "concorde": 2.0}}
-    _lier(monde, MILAN)
-    assert not arbre["vassaux"].ou and MI.accomplir(monde, SAVOIE, "allies") and MI.accomplir(monde, SAVOIE, "vassaux")
+    assert not arbre["vassaux"].ou and MI.accomplir(monde, SAVOIE, "vassaux")
     tenues = {cid for cid, pays in D.Lecture(monde).tenants.items() if pays == SAVOIE}
     assert {p.cible for p in monde.modificateurs if p.source.startswith(f"{MI.SOURCE}:vassaux")} == {("cellule", cid) for cid in tenues}
     assert len(tenues) == 3
@@ -364,10 +367,11 @@ def test_les_missions_se_gardent_avec_la_partie_et_se_lisent_dans_la_photographi
     _tenir(monde, TERRE_DE_GENEVE)
     assert "missions" not in monde.to_dict()
     assert MI.accomplir(monde, SAVOIE, "geneve")
+    monde.missions[SAVOIE]["allies"] = 7
     P._preter_hommage(monde, SALUCES, SAVOIE)
     assert MI.accomplir(monde, SAVOIE, "saluces")
     document = monde.to_dict()
-    assert document["missions"] == {SAVOIE: {"geneve": 60, "saluces": 60}}
+    assert document["missions"] == {SAVOIE: {"geneve": 60, "allies": 7, "saluces": 60}}
     [gagne] = document["droits_gagnes"]
     assert (gagne["maison"], gagne["raison"]["cell_id"]) == (SAVOIE, TURIN)
     relu = pickle.loads(pickle.dumps(monde))
@@ -383,6 +387,21 @@ def service_ouvert():
     serveur.jouer_un_tick()
     yield serveur
     serveur.server_close()
+
+
+def test_une_mission_ouverte_mene_la_ou_se_joue_son_premier_but_qui_manque(monde, arbre):
+    lecteur = PG.Lecteur(monde, SAVOIE)
+    sortes = {"tenir": "terre", "foire": "terre", "vassal": "page", "opinion": "page", "peages": "page", "foires": "page", "tresor": "page",
+              "sans_dette": "page", "allies": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
+    vues = {}
+    for mission in arbre.values():
+        for but in mission.buts:
+            # Les buts atteints avant lui ne mènent nulle part.
+            ou = MS._ou_se_joue(lecteur, [*((atteint, (1, 1)) for atteint in mission.buts if atteint is not but), (but, (0, 1))])
+            vues.setdefault(but.quoi, set()).add(ou["ou"])
+            assert ou["ou"] != "terre" or int(ou["quoi"]) in monde.cells
+            assert (ou["quoi"], ou["sujet"]) == ("pays", but.maison) or ou["sujet"] is None
+    assert vues == {quoi: {sortes.get(quoi, "terre")} for quoi in vues} and set(vues) == {b.quoi for m in arbre.values() for b in m.buts}
 
 
 def test_la_page_l_alerte_et_la_nouvelle_disent_le_meme_etat(service_ouvert, arbre):
@@ -401,15 +420,21 @@ def test_la_page_l_alerte_et_la_nouvelle_disent_le_meme_etat(service_ouvert, arb
     for cle, rangee in rangees.items():
         mission = arbre[cle]
         assert rangee["place"] == {"colonne": mission.colonne, "ligne": mission.ligne, "apres": list(mission.apres)}
-        assert rangee["agir"] is None and not rangee["choisie"] and 0 <= rangee["part"] <= 1
-        dits = [ligne["libelle"] for ligne in rangee["bulle"]["lignes"]]
-        assert dits.index("Récompense") == len(mission.buts) and ("Après" in dits) is bool(mission.apres)
+        assert not rangee["choisie"] and rangee["cases"] == [] and 0 <= rangee["part"] <= 1
+        assert [ligne["libelle"] for ligne in rangee["bulle"]["lignes"]].index("Récompense") == len(mission.buts)
+        # Fermée, elle nomme celles qui viennent d'abord ; ouverte, elle mène là où elle se joue.
+        assert (rangee["vers"] is None) is (rangee["agir"] is not None) is bool(mission.apres)
+        assert all(f"« {arbre[avant].nom} »" in rangee["agir"]["refus"] for avant in mission.apres)
+    assert {cle: (r["vers"]["ou"], r["vers"]["quoi"]) for cle, r in rangees.items() if r["vers"]} == {
+        "vallees": ("terre", str(CHAMBERY)), "cols": ("page", "commerce"), "geneve": ("terre", str(TERRE_DE_GENEVE)),
+        "allies": ("page", "pays_du_monde")}
     assert alertes() == []
     # Genève toute au pays : une alerte, un bouton, le même geste que l'IA.
     _tenir(monde, TERRE_DE_GENEVE)
     serveur.jouer_un_tick()
     geneve = next(r for r in page()["sections"][1]["rangees"] if r["cle"] == "geneve")
-    assert json.loads(geneve["agir"]["intention"]) == _prendre("geneve") and geneve["ton"] == "attention"
+    assert json.loads(geneve["agir"]["intention"]) == _prendre("geneve") and geneve["ton"] == "attention" and geneve["agir"]["refus"] is None
+    assert [c["texte"] for c in geneve["cases"]] == ["À prendre"] and geneve["vers"] is None
     [cas] = alertes()
     assert arbre["geneve"].nom in cas["dit"] and cas["vers"] == {"ou": "page", "quoi": "missions", "sujet": None}
     recevoir_intention(monde, json.loads(geneve["agir"]["intention"]))
