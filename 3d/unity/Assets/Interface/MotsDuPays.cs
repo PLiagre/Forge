@@ -21,7 +21,8 @@ namespace Forge.Interface
         {
             ["siege"] = "AlertesEtOrdres/siege", ["attaque"] = "AlertesEtOrdres/attaque", ["bataille"] = "AlertesEtOrdres/bataille", ["famine"] = "AlertesEtOrdres/famine", ["reserve"] = "AlertesEtOrdres/sac_vide", ["incendie"] = "AlertesEtOrdres/incendie",
             ["peste"] = "AlertesEtOrdres/peste", ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "Bataille/defaite", ["victoire"] = "Bataille/victoire", ["evenement"] = "AlertesEtOrdres/evenement",
-            ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie", ["acheve"] = "AlertesEtOrdres/coche",
+            ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
+            ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
         };
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string> { ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes" };
         static readonly Dictionary<string, string> Grandeurs = new Dictionary<string, string> { ["concorde"] = "BarreDuPays/concorde", ["renom"] = "BarreDuPays/renom", ["droit"] = "BarreDuPays/droit", ["plume"] = "BarreDuPays/plume", ["sceau"] = "BarreDuPays/sceau", ["epee"] = "BarreDuPays/epee" };

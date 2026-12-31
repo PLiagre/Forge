@@ -41,6 +41,9 @@ namespace Forge.Interface
         public Demande Avec(Bulle detail) { Detail = detail; return this; }
     }
 
+    // Ouvre une page du volet, à cet onglet s'il est dit, à celui qu'elle montrait sinon.
+    public delegate void OuvertureDePage(string page, string onglet = null);
+
     // Ce que les écrans du pays peuvent faire pour le joueur. Une page ne connaît que ces gestes : elle ne tient ni la caméra, ni le service, ni un autre
     // écran, et un test lui en donne de faux.
     public sealed class MainDuJoueur
@@ -49,7 +52,9 @@ namespace Forge.Interface
         public Action<long> Voir = _ => { };          // mène la carte sur une terre ; nul là où il n'y a pas de carte
         public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
         public Action<long, long> Lieu = (_, __) => { }; // choisit un lieu de la province ouverte, terre et rang : la carte l'entoure
-        public Action<string> Ouvrir = _ => { };      // ouvre une page du volet
+        public OuvertureDePage Ouvrir = (_, __) => { };
+        public Action<string> Pays = _ => { };        // ouvre la page d'un autre pays, par la maison qui le tient
+        public Func<string, string, Lecture<PageServie>> Page = (_, __) => null; // une page que le monde écrit, par son nom et ce qu'elle regarde ; nulle tant qu'il n'a rien dit
         public Action<long> Armee = _ => { };         // choisit une de ses armées
         public Action<ChantierDuRegistre> Chantier;   // mène à un de ses chantiers : à sa terre, ou dans la ville à la maison qui monte
         public Action<Demande> Demander = _ => { };   // ouvre la petite fenêtre
@@ -57,13 +62,16 @@ namespace Forge.Interface
         public Func<string> RefusDeLaVille = () => null;
         public Action<long> Bourg = _ => { };         // ouvre le plan du bourg de cette terre
         public Action<string> Paix = _ => { };        // ouvre la paix qu'on peut proposer à cette maison
-        public Action<PropositionLue> Offre = _ => { }; // ouvre une paix proposée
+        public Action<string> Decider = _ => { };     // ouvre une décision du pays, par sa clé
         public Action<long> Bataille = _ => { };      // ouvre une bataille : ce qu'on peut en faire, ou ce qu'elle a coûté
         public Func<long, DevisDeChantier> Reparation = _ => null; // ce que coûte de relever les murs d'une de ses terres ; nul tant que le monde ne l'a pas dit
         public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
         public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
 
         public MainDuJoueur() { Chantier = c => Garder(c.CellId); }
+
+        // Une page que le monde écrit, là où le volet la montre.
+        public void Montrer(string page, string sujet) { if (page == PageServie.PAYS) { Pays(sujet); return; } var (ou, onglet) = PagesDuPays.OuSeMontre(page); Ouvrir(ou, onglet); }
 
         // Un ordre simple part au clic. Pendant qu'un ordre attend son reçu, aucun autre ne part.
         public void Ordonner(string json, string nom, Action reussi = null) => Depot?.Envoyer(json, nom, reussi);

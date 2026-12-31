@@ -154,7 +154,7 @@ namespace ForgeLocal3D
             var defaut=Forge.Pont.MateriauDeBase.Prendre();
             if(defaut){var go=new GameObject("Tracé en cours");go.transform.SetParent(transform,false);Trace=go.AddComponent<LineRenderer>();Trace.loop=true;
                 Trace.widthMultiplier=1.5f;Trace.material=new Material(defaut){name="Tracé en cours",color=new Color(.6f,.05f,.05f)};Trace.positionCount=0;Trace.enabled=false;}
-            Port=PanneauLieu.DEFAULT_SERVICE_PORT;commandes=new CommandesDeVille(Port);
+            Port=PortDuService.Valeur;commandes=new CommandesDeVille(Port);
             PoserLaBarre(cabinet.Toile);
             // Une ville ouverte depuis la carte prend la cellule que le passage a remise à sa scène.
             Lancer(Environment.GetCommandLineArgs(),Application.isEditor,FindFirstObjectByType<PanneauLieu>(),PassageALaCapitale.PrendreCelluleRemise(gameObject.scene.name));

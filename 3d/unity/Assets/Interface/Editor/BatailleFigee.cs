@@ -15,7 +15,7 @@ namespace Forge.Interface.Editor
         public static Dictionary<string, object> Moment(string nom) => O(PartieFigee.Document("batailles-savoie")[nom]);
 
         // La lecture de la partie à ce moment ; `changer` retouche le moment avant.
-        public static LecturePartie Partie(string moment, Action<Dictionary<string, object>> changer = null) { var m = Moment(moment); changer?.Invoke(m); var partie = PartieFigee.Lecture(d => Poser(d, m), O(m["alertes"]), PartieFigee.Flux); partie.Batailles = Service(m); return partie; }
+        public static LecturePartie Partie(string moment, Action<Dictionary<string, object>> changer = null) { var m = Moment(moment); changer?.Invoke(m); var partie = PartieFigee.Lecture(d => Poser(d, m), O(m["alertes"]), PartieFigee.Flux); partie.Service = Service(m); return partie; }
         public static EtatDuPays Etat(string moment, Action<Dictionary<string, object>> changer = null) { var etat = new EtatDuPays { LireLeNom = PartieFigee.NomDuLieu }; etat.Lire(PartieFigee.Lire(Partie(moment, changer)), PartieFigee.Carte(), Armees(moment)); return etat; }
 
         // Les armées du monde à ce moment, telles que la carte les lit.
@@ -35,14 +35,14 @@ namespace Forge.Interface.Editor
         }
 
         // Ce que le service répond à ce moment : le lieu, les maisons et leurs chefs, le prix des murs. Il accepte tout, et ne livre aucune bataille.
-        static ServiceDeBataille Service(Dictionary<string, object> m)
+        static ServiceDesEcrans Service(Dictionary<string, object> m)
         {
             Lecture<T> Rendre<T>(string cle, Func<object, Lecture<T>> lire) where T : class => m.TryGetValue(cle, out var brut) && brut != null ? lire(brut) : Lecture<T>.Absent(cle + " : rien de figé");
-            return new ServiceDeBataille
+            return new ServiceDesEcrans
             {
                 Lieu = _ => Rendre("lieu", x => { var l = O(x); return Lecture<LieuDeBataille>.De(new LieuDeBataille { Saison = (string)l["saison"], Sol = (string)l["sol"], Relief = (string)l["relief"], LargeurDeLEau = l["eau"] == null ? 0 : (float)(double)O(l["eau"])["largeur_m"], Bois = ((List<object>)l["bois"]).Count, Hauteurs = ((List<object>)l["collines"]).Count }); }),
                 Maison = id => Rendre("maisons", x => O(x).TryGetValue(id, out var m2) ? Lecture<MaisonLue>.De(new MaisonLue(id, (string)O(m2)["nom"], new SiegeDeMaison(null, null, null, null), new LieuTenu[0], new Dictionary<string, string>(), (string)O(m2)["chef"])) : Lecture<MaisonLue>.Absent(id + " : rien de figé")), Reparation = (cellule, maison) => Rendre("devis", x => ClientCite.RelireUnDevis(PartieFigee.Ecrire(x))),
-                Deposer = _ => RecuIntention.AccepteeAu(0), Entrer = _ => true, Achever = _ => Lecture<BatailleLue>.Absent("rien de figé"),
+                Page = (_, nom, sujet) => PartieFigee.Page(nom, sujet), Deposer = _ => RecuIntention.AccepteeAu(0), Entrer = _ => true, Achever = _ => Lecture<BatailleLue>.Absent("rien de figé"),
             };
         }
     }

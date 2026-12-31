@@ -22,6 +22,7 @@ RACINE = JEU.parent
 EPREUVE = RACINE / "pc" / "epreuve_jalon1.py"
 PANNEAU_CS = RACINE / "3d" / "unity" / "Assets" / "ForgeLocal3D" / "Pont" / "PanneauLieu.cs"
 CAPTURE_CS = RACINE / "3d" / "unity" / "Assets" / "ForgeLocal3D" / "Editor" / "ForgeCapture.cs"
+PORT_CS = RACINE / "3d" / "unity" / "Assets" / "ForgeLocal3D" / "Pont" / "PortDuService.cs"
 GRAINE = 0
 # Les naissances se comptent lieu par lieu : entre les ticks 3 et 4,
 # la cellule du désert ne bouge plus ; entre 4 et 5, la faim arrive et des
@@ -210,12 +211,14 @@ def test_les_libelles_sont_ceux_du_panneau(epreuve):
 
 
 def test_la_capture_lance_le_service_sur_le_port_du_panneau():
-    if not CAPTURE_CS.is_file():
-        pytest.fail(f"fichier introuvable : {CAPTURE_CS}")
-    trouve = re.search(r"const int PORT_SERVICE = (\d+);", CAPTURE_CS.read_text(encoding="utf-8"))
-    if trouve is None:
-        pytest.fail(f"constante PORT_SERVICE introuvable dans {CAPTURE_CS.name}")
-    assert int(trouve[1]) == DEFAULT_SERVICE_PORT
+    """La capture et le panneau lisent le même port, `PortDuService.Valeur` ; sans `-forgePort`, c'est celui du service."""
+    for chemin, attendu in ((CAPTURE_CS, r"PORT_SERVICE => Forge\.Pont\.PortDuService\.Valeur;"),
+                            (PANNEAU_CS, r"int port = PortDuService\.Valeur;"),
+                            (PORT_CS, r"if \(i < 0\) return PanneauLieu\.DEFAULT_SERVICE_PORT;"),
+                            (PANNEAU_CS, rf"const int DEFAULT_SERVICE_PORT = {DEFAULT_SERVICE_PORT};")):
+        if not chemin.is_file():
+            pytest.fail(f"fichier introuvable : {chemin}")
+        assert re.search(attendu, chemin.read_text(encoding="utf-8")), f"{attendu} introuvable dans {chemin.name}"
 
 
 def test_un_unity_introuvable_sort_a_2_en_le_nommant(epreuve, tmp_path, capsys):

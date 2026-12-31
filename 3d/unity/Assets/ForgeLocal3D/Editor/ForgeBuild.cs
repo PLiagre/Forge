@@ -96,7 +96,7 @@ namespace ForgeLocal3D
             try
             {
                 if (!Capture.LancerLeService(monde.graine, monde.jours, monde.ia, temp)) return "non vérifiée : le service du monde ne démarre pas (voir « CAPTURE : service absent » au journal)";
-                var lues = System.Threading.Tasks.Task.Run(() => { using (var c = new Forge.Pont.ClientGuerre(Forge.Pont.PanneauLieu.DEFAULT_SERVICE_PORT, TimeSpan.FromSeconds(60))) return c.LireTerres(); }).GetAwaiter().GetResult();
+                var lues = System.Threading.Tasks.Task.Run(() => { using (var c = new Forge.Pont.ClientGuerre(Forge.Pont.PortDuService.Valeur, TimeSpan.FromSeconds(60))) return c.LireTerres(); }).GetAwaiter().GetResult();
                 if (!lues.Presente) return "non vérifiée : les terres ne se lisent pas (" + lues.Absence + ")";
                 string empreinte = Captures.ScenarioCarteEtAtlas.Empreinte(lues.Donnees);
                 return empreinte == monde.empreinte ? "à jour : le monde que ce build sert donne les mêmes terres au même jour (empreinte " + empreinte.Substring(0, 12) + ")"

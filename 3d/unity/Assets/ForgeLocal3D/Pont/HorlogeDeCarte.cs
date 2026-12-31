@@ -24,7 +24,7 @@ namespace Forge.Pont {
         private static readonly Color FOND = new Color(0.05f, 0.05f, 0.07f, 0.78f), BOUTON = new Color(0.22f, 0.24f, 0.3f, 1f);
         private const float ECART_PLAN = 0.2f, MARGE = 16f; private const int RETRAIT = 12, TAILLE_POLICE = 24;
 
-        public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public new Camera camera; // vide : celle de la CarteDessinee du même objet
         // Un écran montre lui-même la date et la vitesse : l'horloge ne pose pas son panneau, et n'a pas besoin de caméra.
         public bool SansPanneau;

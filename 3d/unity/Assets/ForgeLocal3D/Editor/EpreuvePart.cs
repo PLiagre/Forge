@@ -137,8 +137,8 @@ namespace ForgeLocal3D
                 throw new InvalidOperationException("maison non publiée : " + (apresChoix.Result == null ? "aucune lecture" : apresChoix.Result.Absence));
             r.tick_apres_choix = apresChoix.Result.Donnees.Monde.Tick; r.maison = apresChoix.Result.Donnees.MaisonDuJoueur;
             // La page de l'économie, son curseur, puis « Fixer la part », qui ne paraît que si la part voulue n'est pas la part servie.
-            cabinet.Volet.Ouvrir(PagesDuPays.ECONOMIE); yield return null;
-            Slider curseur = volet.GetComponentsInChildren<Slider>().FirstOrDefault(s => s.transform.parent.name == PagesDuPays.PART) ?? throw new InvalidOperationException("curseur de part absent de la page « " + PagesDuPays.ECONOMIE + " »");
+            cabinet.Volet.Ouvrir(PagesDuPays.ECONOMIE, PagesDuPays.RESERVES); yield return null;
+            Slider curseur = volet.GetComponentsInChildren<Slider>().FirstOrDefault(s => s.transform.parent.name == PagesDuPays.PART) ?? throw new InvalidOperationException("curseur de part absent de la page « " + PagesDuPays.ECONOMIE + " », à l'onglet « " + PagesDuPays.RESERVES + " »");
             curseur.value = r.part_demandee_pct; yield return null; r.curseur_pct = Mathf.RoundToInt(curseur.value);
             var depot = cabinet.Ecran.Main.Depot; r.intention_json = IntentionsDuPays.FixerLaPart(r.maison, r.curseur_pct);
             if (!Environment.GetCommandLineArgs().Contains(SANS))

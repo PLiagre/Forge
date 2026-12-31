@@ -1,6 +1,7 @@
 """Les alertes et les nouvelles d'une maison (`sim/alertes.py`, `GET /alertes`).
 
-- Une alerte naît avec sa cause, la nomme et mène à son lieu ; elle se tait dès que la cause cesse.
+- Une alerte naît avec sa cause, la nomme et mène à son lieu ; elle se tait dès que la cause cesse. Ce que la maison
+  tranche mène à sa décision, et ce qui tient à un pays, à la page de ce pays.
 - La guerre et la famine se signalent aussi chez les vassaux ; le grain et les chantiers, chez la maison seule.
 - Une nouvelle est un fait daté que le monde garde ; aucun texte ne montre un identifiant.
 - Lire ne change pas le monde.
@@ -15,9 +16,12 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R
+from sim import alertes as A, batiments as B, cite as C, diplomatie as D, evenements as E, guerre as G, paix as P, peste as X, phrases as F
+from sim import quartiers as Q, rencontres as R
 from sim.model import ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
+from sim.pages import document_des_decisions, noms_des_pages
+from sim.raisons import REGLE_REVENDICATION, Raison, Revendication
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.tests.test_rencontres import FLORENCE, MILAN, _face_a_face
@@ -25,6 +29,7 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 SAVOIE, FRANCE, CHAMBERY, PARIS = "grande-12", "grande-3", 10433, 10322
+BOURGOGNE, GENES, BAVIERE = "grande-27", "institution-16", "grande-38"
 JOUR = 60
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/alertes-savoie.json"
 
@@ -145,6 +150,33 @@ def _grange(monde, fin=JOUR - 1):
     monde.batiments_de_province = [B.BatimentDeProvince(0, "grange", CHAMBERY, SAVOIE, 400, 400, False, 20, fin)]
 
 
+def _demande(monde, sorte, de=BOURGOGNE, guerre=None, etat=D.EN_ATTENTE):
+    monde.demandes = [*monde.demandes, D.Demande(len(monde.demandes), sorte, de, SAVOIE, JOUR - 2, guerre, etat)]
+
+
+def _appelee(monde, ennemi=MILAN):
+    """La Bourgogne, qu'on attaque, appelle la Savoie."""
+    monde.guerres = [*monde.guerres, G.Guerre(91, ennemi, BOURGOGNE, JOUR - 2)]
+    _demande(monde, D.APPEL, guerre=91)
+
+
+def _convoitee(monde, par=GENES):
+    """Un pays plus fort et tout proche tient une revendication : rien ne le retient plus."""
+    raison = Raison(REGLE_REVENDICATION, "Il réclame Chambéry.", "Chambéry", depuis=1400)
+    monde.revendications = [*monde.revendications, Revendication(par, SAVOIE, raison)]
+
+
+def _trahie(monde, cause=D.FIN_ROMPUE, sorte=D.ALLIANCE, maisons=(BOURGOGNE, SAVOIE)):
+    monde.alliances_finies = [{"maisons": list(maisons), "sorte": sorte, "debut": 0, "fin": JOUR - 5, "cause": cause, "par": maisons[0]}]
+
+
+def _comblee(monde):
+    """La France, qui ne lui avait jamais rien offert, envoie un cadeau."""
+    monde.ticks_ecoules = JOUR - 3
+    D._retenir(monde, [(SAVOIE, FRANCE, D.CADEAU)])
+    monde.ticks_ecoules = JOUR
+
+
 def _sans(champ, vide):
     return lambda monde: setattr(monde, champ, vide)
 
@@ -158,6 +190,11 @@ CAUSES = [
     ("peste", _pestiferee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 70)),
     ("fievre", _malade, lambda monde: _malade(monde, JOUR)),
     ("guerre", _guerre, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
+    ("appel", _appelee, _sans("demandes", [])),
+    ("pacte", lambda monde: _demande(monde, D.ALLIANCE), lambda monde: (_sans("demandes", [])(monde), _demande(monde, D.ALLIANCE, etat=D.REFUSEE))),
+    ("menace", _convoitee, _sans("revendications", [])),
+    ("rupture", _trahie, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
+    ("cadeau", _comblee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 8)),
     ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
     ("prise", lambda monde: _prise(monde, FRANCE, SAVOIE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 7)),
     ("evenement", _evenement, _sans("evenements", {})),
@@ -180,13 +217,19 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     assert cas["cell_id"] in calme.cells and any(l.rang == cas["rang"] for l in calme.cells[cas["cell_id"]].lieux)
     assert cas["dit"] and cas["lieu"] and cas["mesure"]
     assert not re.search(r"grande-|plausible-|institution-|_|None|\{", cas["dit"] + cas["lieu"] + cas["mesure"]), cas
+    # Où mène l'alerte existe : la décision attend, ou la page se sert.
+    decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
+    ou = cas.get("vers") or {"ou": None, "quoi": None}
+    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte")) and (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau"))
+    assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
 
 
 def test_les_alertes_couvrent_toutes_les_sortes_du_fichier():
-    """La bataille, la victoire et la défaite se jouent dans une vraie rencontre ; la paix et l'hommage ne sont que des nouvelles."""
-    assert {cause[0] for cause in CAUSES} | {"bataille", "victoire", "defaite", "paix", "hommage"} == set(A.SORTES)
+    """La bataille, la victoire et la défaite se jouent dans une vraie rencontre ; la paix, l'hommage et l'alliance jurée ne
+    sont que des nouvelles."""
+    assert {cause[0] for cause in CAUSES} | {"bataille", "victoire", "defaite", "paix", "hommage", "alliance"} == set(A.SORTES)
 
 
 def test_ce_qu_une_alerte_mesure(calme, noms):
@@ -204,6 +247,43 @@ def test_ce_qu_une_alerte_mesure(calme, noms):
     # De la plus grave à la moins grave.
     gravites = [A.GRAVITES.index(a["gravite"]) for a in A.document_des_alertes(calme, SAVOIE, noms)["alertes"]]
     assert gravites == sorted(gravites) and len(set(gravites)) > 1
+
+
+def test_un_pays_que_plus_rien_ne_retient_menace_et_un_allie_le_retient(calme, noms):
+    """L'alerte suit ce que lit l'IA : le même pays se tait quand une retenue revient."""
+    _convoitee(calme)
+    (cas,) = _alertes(calme, noms)["menace"]["cas"]
+    hommes = G.ecrire_nombre(D.Lecture(calme).hommes(GENES), 0)
+    assert (cas["dit"], cas["vers"]) == (f"Rien ne retient Gênes de vous attaquer : {hommes} hommes", {"ou": "page", "quoi": "pays", "sujet": GENES})
+    calme.alliances = [*calme.alliances, D.Alliance(*sorted((GENES, SAVOIE)), D.ALLIANCE, JOUR)]
+    assert "menace" not in _alertes(calme, noms)
+
+
+def test_l_allie_qui_entre_en_guerre_contre_nous_se_signale_et_le_notre_non(calme, noms):
+    """Une guerre de l'année d'avant ne se signale plus ; l'allié que l'ennemi vient de gagner, si."""
+    calme.ticks_ecoules = 500
+    calme.guerres = [G.Guerre(90, FRANCE, SAVOIE, 100, None, ((GENES, FRANCE, 495), (BOURGOGNE, SAVOIE, 495)))]
+    (cas,) = _alertes(calme, noms)["guerre"]["cas"]
+    assert (cas["dit"], cas["mesure"], cas["guerre"]) == ("Gênes entre en guerre contre vous", "il y a 5 jours", 90)
+    # Vue de la France, c'est la Bourgogne qui entre.
+    assert [x["dit"] for x in _alertes(calme, noms, FRANCE)["guerre"]["cas"]] == ["La Bourgogne entre en guerre contre vous"]
+
+
+@pytest.mark.parametrize("cause, sorte, dit, aux_autres", [
+    (D.FIN_ROMPUE, D.ALLIANCE, "La Bourgogne rompt son alliance avec vous", "La Bourgogne rompt son alliance avec la Savoie"),
+    (D.FIN_ROMPUE, D.GARANTIE, "La Bourgogne ne vous défend plus", "La Bourgogne ne défend plus la Savoie"),
+    (D.FIN_REFUS, D.ALLIANCE, "La Bourgogne refuse de se battre à vos côtés", "La Bourgogne refuse de se battre aux côtés de la Savoie"),
+    (D.FIN_RETRAIT, D.ALLIANCE, "La Bourgogne cesse de se battre à vos côtés", "La Bourgogne cesse de se battre aux côtés de la Savoie"),
+])
+def test_une_parole_reprise_se_dit_a_qui_la_perd_et_aux_autres(calme, noms, cause, sorte, dit, aux_autres):
+    _trahie(calme, cause, sorte)
+    assert _alertes(calme, noms)["rupture"]["cas"][0]["dit"] == dit
+    # Celui qui l'a reprise n'est pas prévenu de son propre geste ; une promesse que les faits ont défaite n'accuse personne.
+    assert "rupture" not in _alertes(calme, noms, BOURGOGNE)
+    (nouvelle,) = [n for n in A.document_des_alertes(calme, FRANCE, noms)["nouvelles"] if n["sorte"] == "rupture"]
+    assert nouvelle["dit"] == aux_autres
+    calme.alliances_finies = [{**calme.alliances_finies[0], "cause": D.FIN_HOMMAGE, "par": None}]
+    assert "rupture" not in _alertes(calme, noms)
 
 
 def test_un_compte_nul_se_dit_en_mots(calme, noms):
@@ -313,6 +393,13 @@ def test_les_nouvelles_sont_les_faits_de_l_annee(calme, noms):
     # Un seigneur qui n'a plus rien garde le nom de son siège.
     orphelins = {cid: {**bloc, "maisons": {}} for cid, bloc in noms.items()}
     assert A.document_des_alertes(calme, SAVOIE, orphelins)["nouvelles"][5]["dit"] == dits[5]
+    # Ce que les pays se promettent, et l'allié qui prend les armes.
+    calme.guerres = [G.Guerre(90, FRANCE, SAVOIE, 450, None, ((GENES, FRANCE, 470),))]
+    calme.alliances = [D.Alliance(BOURGOGNE, SAVOIE, D.ALLIANCE, 0), D.Alliance(MILAN, FLORENCE, D.ALLIANCE, 480), D.Alliance(FRANCE, SAVOIE, D.GARANTIE, 490)]
+    lues = [(n["tick"], n["sorte"], n["dit"], n["chez_vous"]) for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"]]
+    assert [n for n in lues if n[1] in ("alliance", "guerre")][:4] == [
+        (490, "alliance", "La France promet de défendre la Savoie", True), (480, "alliance", "Milan et Florence jurent une alliance", False),
+        (470, "guerre", "Gênes prend les armes aux côtés de la France", True), (450, "guerre", "La France déclare la guerre à la Savoie", True)]
 
 
 def test_la_peste_se_compte_puis_s_annonce_a_nos_portes_jusqu_a_ce_qu_on_ferme(calme, noms):
@@ -403,13 +490,20 @@ def reponse_figee():
     _evenement(monde)
     monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part(), 5), JOUR - 3)]
     _grange(monde)
+    _appelee(monde, BAVIERE)
+    _demande(monde, D.ALLIANCE, FLORENCE)
+    # Milan, en paix, n'attend plus que son heure ; Gênes suit la France, déjà en guerre.
+    monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
+    _convoitee(monde, MILAN)
+    _trahie(monde)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms)}))
 
 
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
-    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve"} <= {a["sorte"] for a in reponse["tout"]["alertes"]}
+    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture"} <= {
+        a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
 

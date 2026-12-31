@@ -130,7 +130,12 @@
       "guerre": 90,
       "lieu": "France",
       "mesure": "il y a 5 jours",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "volet",
+       "quoi": "diplomatie",
+       "sujet": null
+      }
      }
     ],
     "gravite": "danger",
@@ -141,19 +146,90 @@
    {
     "cas": [
      {
+      "cell_id": 10420,
+      "cle": "appel:0",
+      "depuis": 58,
+      "dit": "La Bourgogne vous appelle aux armes : 18 jours pour répondre",
+      "lieu": "Bourgogne",
+      "mesure": "18 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:0",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Appel aux armes",
+    "nombre": 1,
+    "sorte": "appel"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "evenement:famine:60",
       "depuis": 60,
       "dit": "La famine dure : 30 jours pour décider",
       "lieu": "La famine dure",
       "mesure": "30 jours",
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "evenement:famine:60",
+       "sujet": null
+      }
      }
     ],
     "gravite": "attention",
     "nom": "Décision attendue",
     "nombre": 1,
     "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10466,
+      "cle": "menace:grande-10",
+      "depuis": null,
+      "dit": "Rien ne retient Milan de vous attaquer : 10 660 hommes",
+      "lieu": "Milan",
+      "mesure": "10 660 hommes",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-10"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Un pays vous convoite",
+    "nombre": 1,
+    "sorte": "menace"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10420,
+      "cle": "rupture:grande-27:55",
+      "depuis": 55,
+      "dit": "La Bourgogne rompt son alliance avec vous",
+      "lieu": "Bourgogne",
+      "mesure": "il y a 5 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Promesse rompue",
+    "nombre": 1,
+    "sorte": "rupture"
    },
    {
     "cas": [
@@ -221,6 +297,28 @@
    {
     "cas": [
      {
+      "cell_id": 10260,
+      "cle": "pacte:1",
+      "depuis": 58,
+      "dit": "Florence vous propose une alliance : 18 jours pour répondre",
+      "lieu": "Florence",
+      "mesure": "18 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:1",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Alliance proposée",
+    "nombre": 1,
+    "sorte": "pacte"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10322,
       "cle": "offre:0",
       "depuis": 57,
@@ -228,7 +326,12 @@
       "lieu": "France",
       "mesure": "27 jours",
       "proposition": 0,
-      "rang": 0
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "offre:0",
+       "sujet": null
+      }
      }
     ],
     "gravite": "information",
@@ -306,6 +409,21 @@
     "tick": 58
    },
    {
+    "cell_id": 10264,
+    "chez_vous": false,
+    "cle": "guerre:91",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 59
+    },
+    "dit": "La Bavière déclare la guerre à la Bourgogne",
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "rang": 0,
+    "sorte": "guerre",
+    "tick": 58
+   },
+   {
     "cell_id": 10322,
     "chez_vous": true,
     "cle": "guerre:90",
@@ -318,6 +436,21 @@
     "nom": "Guerre déclarée",
     "rang": 0,
     "sorte": "guerre",
+    "tick": 55
+   },
+   {
+    "cell_id": 10420,
+    "chez_vous": true,
+    "cle": "rupture:grande-27:grande-12:55",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 56
+    },
+    "dit": "La Bourgogne rompt son alliance avec la Savoie",
+    "gravite": "attention",
+    "nom": "Promesse rompue",
+    "rang": 0,
+    "sorte": "rupture",
     "tick": 55
    },
    {

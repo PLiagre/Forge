@@ -35,7 +35,7 @@ namespace Forge.Pont
         private static readonly Color FOND = new Color(0.05f, 0.05f, 0.07f, 0.78f);
 
         public long cellule = CELLULE_PAR_DEFAUT;
-        public int port = DEFAULT_SERVICE_PORT;
+        [NonSerialized] public int port = PortDuService.Valeur;
         public new Camera camera;
 
         private Text texte;

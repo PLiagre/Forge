@@ -18,7 +18,7 @@ namespace Forge.Interface.Tests
     {
         const string SAVOIE = PartieFigee.SAVOIE, FRANCE = PartieFigee.FRANCE; const long CHAMBERY = PartieFigee.CHAMBERY, PARIS = 10322; const string REFUS = "votre pays n'en a pas les moyens", PLUS_LONG_CHEF = "Muircheartach Bachach Ó Conchobhair Sligigh";
         static readonly string[] IDENTIFIANTS = { SAVOIE, FRANCE, "puissance-20", "plausible-10434-0", "10433", "10434", "10322" };
-        GameObject objet; RectTransform toile; Camera camera; RenderTexture ecran; MainDuJoueur main; RecuIntention recu; readonly List<string> ordres = new List<string>(), pagesOuvertes = new List<string>(); readonly List<long> vues = new List<long>(), gardees = new List<long>(); readonly List<GameObject> aJeter = new List<GameObject>();
+        GameObject objet; RectTransform toile; Camera camera; RenderTexture ecran; MainDuJoueur main; RecuIntention recu; readonly List<string> ordres = new List<string>(), pagesOuvertes = new List<string>(), voisins = new List<string>(), decidees = new List<string>(); readonly List<long> vues = new List<long>(), gardees = new List<long>(); readonly List<GameObject> aJeter = new List<GameObject>();
         int taille; float volume; bool tailleReglee, volumeRegle;
         const string CLE_DE_LA_TAILLE = "forge.interface.taille", CLE_DU_VOLUME = "forge.volume";
 
@@ -27,15 +27,17 @@ namespace Forge.Interface.Tests
             tailleReglee = PlayerPrefs.HasKey(CLE_DE_LA_TAILLE); taille = PlayerPrefs.GetInt(CLE_DE_LA_TAILLE, 100); volumeRegle = PlayerPrefs.HasKey(CLE_DU_VOLUME); volume = AudioListener.volume; PlayerPrefs.DeleteKey(CLE_DE_LA_TAILLE); Oublier();
             camera = new GameObject("Caméra de contrôle").AddComponent<Camera>(); ecran = new RenderTexture(1920, 1080, 0); camera.targetTexture = ecran; aJeter.Add(camera.gameObject);
             objet = new GameObject("Toile de contrôle", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster)); var canvas = objet.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1; toile = (RectTransform)objet.transform; aJeter.Add(objet); Canvas.ForceUpdateCanvases();
-            recu = RecuIntention.AccepteeAu(60); main = new MainDuJoueur { Depot = new Depot(json => { lock (ordres) ordres.Add(json); return recu; }, () => SAVOIE), Ouvrir = pagesOuvertes.Add, Voir = vues.Add, Garder = gardees.Add };
+            recu = RecuIntention.AccepteeAu(60); main = new MainDuJoueur { Depot = new Depot(json => { lock (ordres) ordres.Add(json); return recu; }, () => SAVOIE), Page = PartieFigee.Page, Ouvrir = Inscrire, Pays = voisins.Add, Decider = decidees.Add, Voir = vues.Add, Garder = gardees.Add };
         }
+        // Une page demandée s'inscrit avec l'onglet qu'on lui demande.
+        void Inscrire(string page, string onglet) => pagesOuvertes.Add(onglet == null ? page : page + " / " + onglet);
         [TearDown] public void Fermer()
         {
-            camera.targetTexture = null; foreach (var o in aJeter) if (o != null) Object.DestroyImmediate(o); aJeter.Clear(); Object.DestroyImmediate(ecran); ordres.Clear(); pagesOuvertes.Clear(); vues.Clear(); gardees.Clear(); Oublier();
+            camera.targetTexture = null; foreach (var o in aJeter) if (o != null) Object.DestroyImmediate(o); aJeter.Clear(); Object.DestroyImmediate(ecran); ordres.Clear(); pagesOuvertes.Clear(); voisins.Clear(); decidees.Clear(); vues.Clear(); gardees.Clear(); Oublier();
             if (tailleReglee) PlayerPrefs.SetInt(CLE_DE_LA_TAILLE, taille); else PlayerPrefs.DeleteKey(CLE_DE_LA_TAILLE); if (volumeRegle) PlayerPrefs.SetFloat(CLE_DU_VOLUME, volume); else PlayerPrefs.DeleteKey(CLE_DU_VOLUME); AudioListener.volume = volume;
         }
-        // L'événement déjà ouvert de lui-même se retient d'un écran à l'autre : chaque test repart sans.
-        static void Oublier() => typeof(EcranDuPays).GetField("ouvert", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null);
+        // Une décision déjà ouverte d'elle-même se retient d'un écran à l'autre : chaque test repart sans.
+        static void Oublier() => ((HashSet<string>)typeof(EcranDuPays).GetField("ouvertes", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).Clear();
 
         // --- Les aides -----------------------------------------------------------------------------------------------------------------------------
 
@@ -61,8 +63,10 @@ namespace Forge.Interface.Tests
 
         // --- Les pages du volet --------------------------------------------------------------------------------------------------------------------
 
-        static IEnumerable<string> PAGES => new PagesDuPays(new EtatDuPays(), new MainDuJoueur()).Pages.SelectMany(p => p.Onglets.Select((o, i) => p.Nom + " / " + o.Nom));
-        Volet PageNommee(EtatDuPays etat, string nom) { string[] deux = nom.Split(new[] { " / " }, StringSplitOptions.None); var page = new PagesDuPays(etat, main).Pages.First(p => p.Nom == deux[0]); return Montrer(page, page.Onglets.ToList().FindIndex(o => o.Nom == deux[1])); }
+        // Celles du rail, puis celle d'un voisin.
+        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PartieFigee.MILAN));
+        static IEnumerable<string> PAGES => Toutes(new PagesDuPays(new EtatDuPays(), new MainDuJoueur())).SelectMany(p => p.Onglets.Select(o => p.Nom + " / " + o.Nom));
+        Volet PageNommee(EtatDuPays etat, string nom) { string[] deux = nom.Split(new[] { " / " }, StringSplitOptions.None); var page = Toutes(new PagesDuPays(etat, main)).First(p => p.Nom == deux[0]); return Montrer(page, page.Onglets.ToList().FindIndex(o => o.Nom == deux[1])); }
 
         [TestCaseSource(nameof(PAGES))] public void Une_page_pleine_tient_dans_ses_lignes(string nom)
         {
@@ -98,23 +102,24 @@ namespace Forge.Interface.Tests
             string premier = etat.Gestes.Gestes[0].Nom; Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => { foreach (var g in Objet(d["pays"], "jauges", "gestes").Values) Objet(g)["refus"] = REFUS; }), PagesDuPays.PAYS); Eteinte(premier, REFUS);
         }
 
+        const int GRENIER = 1; // l'onglet de l'économie qui tient le grain
         // Le grenier : ce que trente jours y ont changé est la somme de ses lignes.
         [Test] public void L_economie_ecrit_ce_que_le_grenier_a_change()
         {
-            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.ECONOMIE); var f = PartieFigee.Flux; double reste = f.PreleveKg + f.RecuKg - f.DuEnvoyeKg - f.MangeEnRouteKg - f.RenduKg - (f.SalairesPayesKg ?? 0); Assert.That(reste, Is.Not.Zero);
+            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.ECONOMIE, GRENIER); var f = PartieFigee.Flux; double reste = f.PreleveKg + f.RecuKg - f.DuEnvoyeKg - f.MangeEnRouteKg - f.RenduKg - (f.SalairesPayesKg ?? 0); Assert.That(reste, Is.Not.Zero);
             Assert.That(Ligne("Au grenier"), Is.EqualTo(new[] { MotsDuPays.Masse(etat.Grenier.Value), MotsDuPays.Flux(reste) })); Assert.That(Ligne("Prélevé sur vos terres")[1], Is.EqualTo(MotsDuPays.Flux(f.PreleveKg))); Assert.That(Ligne("Mangé en route")[1], Is.EqualTo(MotsDuPays.Flux(-f.MangeEnRouteKg)));
             foreach (var t in etat.Registre.Terres) Assert.That(Ligne(t.Nom), Is.EqualTo(new[] { t.Nom, MotsDuPays.Duree(t.ReserveJours) }));
         }
         // La glissière propose, le bouton ordonne : rien ne part avant lui, et l'ordre reçu la remet à ce que le monde sert.
         [Test] public void La_part_se_choisit_puis_se_fixe()
         {
-            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ECONOMIE); float servie = Mathf.Round((float)etat.Comptes.Part.Value * 100); Assert.That(Curseur("Part prélevée").value, Is.EqualTo(servie)); Assert.That(Offerte("Fixer la part"), Is.False);
+            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ECONOMIE, GRENIER); float servie = Mathf.Round((float)etat.Comptes.Part.Value * 100); Assert.That(Curseur("Part prélevée").value, Is.EqualTo(servie)); Assert.That(Offerte("Fixer la part"), Is.False);
             Curseur("Part prélevée").value = 12; volet.Afficher(); Assert.That(ordres, Is.Empty, "un ordre part au glissement"); Assert.That(JugesDeLEcran.Montre(toile, "Fixer à 12 %"), Is.True); Cliquer("Annuler"); volet.Afficher(); Assert.That(Curseur("Part prélevée").value, Is.EqualTo(servie));
             Curseur("Part prélevée").value = 12; volet.Afficher(); Cliquer("Fixer la part"); Parti("fixer_part", ("part", .12)); volet.Recrire(); volet.Afficher(); Assert.That(Offerte("Fixer la part"), Is.False, "l'ordre reçu, la glissière revient à la part servie");
         }
         [Test] public void Le_grenier_ne_s_ouvre_que_de_ce_qui_est_libre()
         {
-            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ECONOMIE); var c = Curseur("Grain à rendre"); Assert.That(c.maxValue, Is.EqualTo((float)etat.Ordres.Levee.GrainLibreKg)); Assert.That(c.value, Is.Zero); Assert.That(Offerte("Ouvrir le grenier"), Is.False);
+            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ECONOMIE, GRENIER); var c = Curseur("Grain à rendre"); Assert.That(c.maxValue, Is.EqualTo((float)etat.Ordres.Levee.GrainLibreKg)); Assert.That(c.value, Is.Zero); Assert.That(Offerte("Ouvrir le grenier"), Is.False);
             c.value = 250000; volet.Afficher(); Cliquer("Ouvrir le grenier"); Parti("ouvrir_grenier", ("kg", 250000));
         }
 
@@ -139,36 +144,72 @@ namespace Forge.Interface.Tests
             Cliquer("Bâtir la caserne"); Parti("batir_dans_une_province", ("nature", "caserne"));
         }
 
-        [Test] public void La_diplomatie_montre_les_guerres_du_pays_et_l_offre_recue()
+        [Test] public void La_diplomatie_mene_a_la_paix_et_a_ce_qui_attend_une_reponse()
         {
-            var etat = PartieFigee.Etat(); PropositionLue offerte = null; string adverse = null; main.Offre = o => offerte = o; main.Paix = m => adverse = m; Page(etat, PagesDuPays.DIPLOMATIE); var guerres = etat.Guerres.ToList(); Assert.That(guerres.Count, Is.GreaterThan(0)); Assert.That(guerres.Count, Is.LessThan(etat.Affaires.Guerres.Count), "les guerres des autres ne sont pas les siennes");
-            Cliquer("Proposer la paix"); Assert.That(adverse, Is.EqualTo(guerres[0].Adversaire(SAVOIE))); var ligne = DefautsDeLEcran.Textes(toile).First(t => t.text == "à répondre").transform.parent; ligne.GetComponent<Button>().onClick.Invoke(); Assert.That(offerte, Is.SameAs(etat.Offres.First()));
-            foreach (var g in etat.Affaires.Guerres.Where(g => g.Adversaire(SAVOIE) == null)) Assert.That(JugesDeLEcran.Montre(toile, etat.NomDe(g.Agresseur)), Is.False, "la guerre de " + etat.NomDe(g.Agresseur) + " se montre");
+            var etat = PartieFigee.Etat(); string adverse = null; main.Paix = m => adverse = m; Page(etat, PagesDuPays.DIPLOMATIE); Cliquer("Proposer la paix"); Assert.That(adverse, Is.EqualTo(etat.Guerres.Single().Adversaire(SAVOIE)));
+            void Suivre(string dit) => DefautsDeLEcran.Textes(toile).First(t => t.text == dit).transform.parent.GetComponent<Button>().onClick.Invoke(); Suivre("paix proposée"); Suivre("appel aux armes"); Assert.That(decidees, Is.EqualTo(new[] { "offre:0", "demande:0" })); Assert.That(decidees.All(d => etat.Decisions.De(d) != null), Is.True);
+            Suivre("allié"); Assert.That(voisins, Is.EqualTo(new[] { "grande-27" })); Assert.That(ordres, Is.Empty);
+        }
+        // À la page des armées, seules les guerres du pays se montrent, et un allié ne propose pas la paix à la place de celui qui mène.
+        [Test] public void Les_guerres_du_pays_se_lisent_a_ses_armees()
+        {
+            var etat = PartieFigee.Etat(); string adverse = null; main.Paix = m => adverse = m; Page(etat, PagesDuPays.ARMEES); var guerre = etat.Guerres.Single(); Assert.That(etat.Affaires.Guerres.Count, Is.GreaterThan(1), "les guerres des autres ne sont pas les siennes"); string france = etat.NomDe(FRANCE);
+            foreach (var g in etat.Affaires.Guerres.Where(g => g.Tete(SAVOIE) == null)) Assert.That(JugesDeLEcran.Montre(toile, etat.NomDe(g.Agresseur)), Is.False, "la guerre de " + etat.NomDe(g.Agresseur) + " se montre");
+            Cliquer("Proposer la paix"); Assert.That(adverse, Is.EqualTo(FRANCE)); Cliquer(france); Assert.That(voisins, Is.EqualTo(new[] { FRANCE })); Assert.That(Bulle(france), Does.Contain("Déclarée par : France").And.Contain(MotsDuPays.Phrase(guerre.Texte)));
+            // Le même pays, entré dans la guerre d'un autre : l'infobulle dit qui il aide, et la paix n'est plus à lui.
+            Fermer(); Ouvrir(); etat = PartieFigee.Etat(d => { var g = Liste(d["guerres"], "guerres").Select(x => Objet(x)).Single(x => (string)x["defenseur"] == SAVOIE); g["defenseur"] = "grande-27"; Liste(g, "allies").Add(new Dictionary<string, object> { ["maison"] = SAVOIE, ["tete"] = "grande-27", ["depuis"] = g["debut"] }); });
+            Page(etat, PagesDuPays.ARMEES); Assert.That(Offerte(france), Is.True); Assert.That(Bulle(france), Does.Contain("Vous aidez : Bourgogne")); Assert.That(Offerte("Proposer la paix"), Is.False, "un allié propose la paix"); Assert.That(PagesDuPays.Lien(etat, FRANCE).dit, Is.EqualTo("guerre")); Assert.That(PagesDuPays.Lien(etat, "grande-27").dit, Is.EqualTo("allié de guerre"));
         }
         // Une réponse que l'écran ne sait pas lire se dit à la page qui l'attend, avec sa raison, au lieu d'une attente sans fin ; bien lue ensuite, la page s'écrit.
         [Test] public void Une_lecture_refusee_se_dit_a_sa_page()
         {
-            var etat = PartieFigee.Etat(d => Objet(d["guerres"]).Remove("sieges")); var volet = Page(etat, PagesDuPays.DIPLOMATIE); string raison = etat.Manque<AffairesDeGuerre>(); Assert.That(raison, Does.Contain("sieges")); Assert.That(etat.Manques, Is.EqualTo(new[] { raison }));
-            Assert.That(JugesDeLEcran.Montre(toile, TexteDuMonde.Absence(raison)), Is.True, string.Join(" | ", DefautsDeLEcran.Textes(toile).Select(t => t.text))); Assert.That(JugesDeLEcran.Montre(toile, MotsDuPays.EN_LECTURE), Is.False); Assert.That(etat.Guerres, Is.Empty);
-            etat.Lire(PartieFigee.Lire(PartieFigee.Lecture())); volet.Recrire(); volet.Afficher(); Assert.That(etat.Manques, Is.Empty); Assert.That(JugesDeLEcran.Montre(toile, etat.NomDe(etat.Guerres.First().Adversaire(SAVOIE))), Is.True);
+            var etat = PartieFigee.Etat(d => Objet(d["registre"]).Remove("vassaux")); var volet = Page(etat, PagesDuPays.TERRES); string raison = etat.Manque<RegistreLu>(); Assert.That(raison, Does.Contain("vassaux")); Assert.That(etat.Manques, Is.EqualTo(new[] { raison }));
+            void Dit(string quoi) => Assert.That(JugesDeLEcran.Montre(toile, quoi), Is.True, string.Join(" | ", DefautsDeLEcran.Textes(toile).Select(t => t.text))); Dit(TexteDuMonde.Absence(raison)); Assert.That(JugesDeLEcran.Montre(toile, MotsDuPays.EN_LECTURE), Is.False); Assert.That(etat.Registre, Is.Null);
+            etat.Lire(PartieFigee.Lire(PartieFigee.Lecture())); volet.Recrire(); volet.Afficher(); Assert.That(etat.Manques, Is.Empty); Dit(etat.Registre.Terres[0].Nom);
+            // Une page que le monde écrit : pas encore lue, refusée, puis servie.
+            Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
+        }
+        // Le trésor, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)]
+        public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
+        {
+            var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
+            string[] Mots(Transform rangee) => DefautsDeLEcran.Textes(rangee).Where(t => t.transform.parent == rangee).OrderBy(t => t.rectTransform.anchoredPosition.x).Select(t => t.text).ToArray(); var ecrites = volet.Cadre.GetComponentsInChildren<Button>(false).Where(b => b.name != "Fermer" && DefautsDeLEcran.Textes(b.transform).Any(t => t.name == "Texte" && t.transform.parent == b.transform)).OrderByDescending(b => ((RectTransform)b.transform).anchoredPosition.y).ToList();
+            Assert.That(ecrites.Select(b => b.name), Is.EqualTo(attendues.Select(r => r.Nom))); for (int i = 0; i < attendues.Count; i++) { Assert.That(Mots(ecrites[i].transform).Skip(1), Is.EqualTo(attendues[i].Cases.Where(c => !string.IsNullOrEmpty(c.Texte)).Select(c => c.Texte)), attendues[i].Cle); Assert.That(ecrites[i].interactable, Is.EqualTo(attendues[i].Vers != null || attendues[i].Agir != null && attendues[i].Agir.Refus == null), attendues[i].Cle); }
+            foreach (var s in p.Sections.Where(s => s.Titre != null)) Assert.That(JugesDeLEcran.Montre(volet.Cadre, s.Titre), Is.True, s.Titre); foreach (var g in p.Sections.SelectMany(s => s.Gestes)) { if (g.Refus == null) Assert.That(Offerte(g.Nom), Is.True, g.Nom); else Eteinte(g.Nom, g.Refus); }
+        }
+        // Le train de vie et l'impôt se règlent d'un clic ; ce qui vaut porte une coche, et ce que le monde refuserait ne se clique pas.
+        [Test] public void Un_reglage_du_tresor_part_tel_que_le_monde_l_a_ecrit()
+        {
+            Page(PartieFigee.Etat(), PagesDuPays.ECONOMIE); var reglages = PartieFigee.Page(PageServie.TRESOR).Donnees.Sections.Where(s => s.Forme == FormeServie.Reglage).ToList(); Assert.That(reglages.Count, Is.GreaterThan(1)); int partis = 0;
+            foreach (var s in reglages) { Assert.That(s.Rangees.Count(r => r.Choisie), Is.EqualTo(1), s.Titre); foreach (var r in s.Rangees.Where(r => r.Agir != null && r.Agir.Refus == null)) { Cliquer(r.Nom); PartieFigee.Attendre(() => { main.Depot.Pas(); return !main.Depot.EnVol; }); Assert.That(ordres, Is.EqualTo(new[] { r.Agir.Intention }), r.Cle); ordres.Clear(); partis++; } } Assert.That(partis, Is.GreaterThan(3));
+            Assert.That(toile.GetComponentsInChildren<RawImage>(false).Count(i => i.name == "Icône" && i.texture == SocleInterface.Planche("AlertesEtOrdres/coche")), Is.EqualTo(reglages.Count), "une coche par réglage");
+        }
+        // Les gestes d'un voisin : le cadeau part au clic, la guerre se confirme, et ce qu'il refuserait dit pourquoi.
+        [Test] public void Un_geste_envers_un_voisin_part_ou_se_confirme()
+        {
+            Demande demandee = null; main.Demander = d => demandee = d; var servie = PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees; var gestes = servie.Sections.SelectMany(s => s.Gestes).ToList(); var cadeau = gestes.Single(g => g.Intention != null && g.Intention.Contains("cadeau")); var guerre = gestes.Single(g => g.Engage); Assert.That(guerre.Refus, Is.Not.Null, "échantillon : Milan ne donne aucune raison de guerre");
+            string refus = guerre.Refus; guerre.Refus = null; try { PageNommee(PartieFigee.Etat(), "Un pays / Un pays"); } finally { guerre.Refus = refus; } Cliquer(cadeau.Nom); Parti("envoyer_un_cadeau", ("cible", PartieFigee.MILAN)); Cliquer(guerre.Nom); Assert.That(ordres, Is.Empty, "une guerre part sans se confirmer"); Assert.That(demandee.Titre, Is.EqualTo(guerre.Bulle.Titre)); demandee.Gestes[0].Agir(); Parti("declarer_guerre", ("cible", PartieFigee.MILAN));
+        }
+        // Le volet d'un voisin porte ses armes et son nom, et le suit quand le joueur en regarde un autre.
+        [Test] public void La_page_d_un_voisin_porte_ses_armes()
+        {
+            var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, main); var volet = Montrer(pages.Regarder(PartieFigee.MILAN)); var tete = volet.Cadre.Find("En-tête"); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo(PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees.Titre));
+            Assert.That(tete.GetComponentsInChildren<RawImage>().Any(i => i.texture == Blasons.De(etat.Armes.De("puissance-14").Ecu)), Is.True, "les armes de Milan"); volet.Montrer(pages.Regarder(FRANCE), true); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo("France"), "une page pas encore lue porte déjà le nom du pays");
         }
         // Un hommage prêté par un traité ne se lit que sur la carte ; une maison qui règne sur plusieurs pays n'est la vassale de personne parce qu'un de ses fiefs relève d'un autre.
         [Test] public void Le_suzerain_est_celui_du_pays_ou_la_maison_siege()
         {
             var d = PartieFigee.Document("terres-graine0-europe"); var pays = Liste(d, "pays").Select(p => Objet(p)).ToList(); Dictionary<string, object> Du(string maison, string nom) => pays.Single(p => p["maison"] != null && (string)Objet(p["maison"])["id"] == maison && (string)p["nom"] == nom);
-            var etat = PartieFigee.Etat(x => Liste(x["guerres"], "guerres").Clear()); TerresDeLaCarte Relire() { var l = ClientGuerre.RelireTerres(PartieFigee.Ecrire(d)); Assert.That(l.Presente, Is.True, l.Absence); return l.Donnees; } void Poser() { Fermer(); Ouvrir(); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(x => Liste(x["guerres"], "guerres").Clear())), Relire(), PartieFigee.Armees()); Page(etat, PagesDuPays.DIPLOMATIE); }
-            var savoie = Du(SAVOIE, etat.Nom); string france = (string)Du(FRANCE, "France")["id"]; Assert.That(savoie["suzerain"], Is.Null); Poser(); Assert.That(etat.Suzerain, Is.Null); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("aucun"));
-            savoie["suzerain"] = france; Poser(); Assert.That(etat.Suzerain, Is.EqualTo((FRANCE, "France"))); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("France")); Fermer(); Ouvrir(); Page(etat, PagesDuPays.DIPLOMATIE, 1); Assert.That(Bulle("France"), Does.Contain("Avec vous : votre suzerain"));
+            var etat = PartieFigee.Etat(x => Liste(x["guerres"], "guerres").Clear()); TerresDeLaCarte Relire() { var l = ClientGuerre.RelireTerres(PartieFigee.Ecrire(d)); Assert.That(l.Presente, Is.True, l.Absence); return l.Donnees; } void Poser() { Fermer(); Ouvrir(); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(x => Liste(x["guerres"], "guerres").Clear())), Relire(), PartieFigee.Armees()); Page(etat, PagesDuPays.PAYS); }
+            var savoie = Du(SAVOIE, etat.Nom); string france = (string)Du(FRANCE, "France")["id"]; Assert.That(savoie["suzerain"], Is.Null); Poser(); Assert.That(etat.Suzerain, Is.Null); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("aucun")); Cliquer("Suzerain"); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.DIPLOMATIE }));
+            savoie["suzerain"] = france; Poser(); Assert.That(etat.Suzerain, Is.EqualTo((FRANCE, "France"))); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("France")); Assert.That(PagesDuPays.Lien(etat, FRANCE).dit, Is.EqualTo("votre suzerain")); Cliquer("Suzerain"); Assert.That(voisins, Is.EqualTo(new[] { FRANCE }), "le suzerain ne mène pas à sa page");
             savoie["suzerain"] = null; var fief = pays.First(p => p["maison"] == null || (string)Objet(p["maison"])["id"] != SAVOIE && (string)Objet(p["maison"])["id"] != FRANCE); fief["maison"] = savoie["maison"]; fief["suzerain"] = france; Poser(); Assert.That(etat.Suzerain, Is.Null, "un fief qui relève de la France ne donne pas de suzerain à la Savoie");
         }
-        // Les pays : ceux que quelque chose lie au joueur devant, puis du plus peuplé au moins peuplé ; un clic mène à leur capitale.
-        [Test] public void Les_pays_se_rangent_par_lien_puis_par_habitants()
+        // Chaque pays de la liste mène à sa page.
+        [Test] public void Un_pays_de_la_liste_mene_a_sa_page()
         {
-            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.DIPLOMATIE, 1); var noms = volet.Cadre.GetComponentsInChildren<Button>(false).Where(b => etat.Carte.Pays.Any(p => p.Nom == b.name)).OrderByDescending(b => ((RectTransform)b.transform).anchoredPosition.y).Select(b => b.name).ToList(); Assert.That(noms.Count, Is.GreaterThan(10));
-            // Ce qui tient au joueur passe devant, l'ennemi, puis celui d'une trêve ; tous les autres viennent après.
-            var pays = noms.ConvertAll(n => etat.Carte.Pays.First(p => p.Nom == n)); var treves = etat.Treves.Select(t => t.Avec(SAVOIE)).Where(a => a != null).ToList(); var tient = pays.ConvertAll(p => p.Maison?.Id == FRANCE || p.Suzerain != null || p.Maison != null && treves.Contains(p.Maison.Id)); int lies = tient.TakeWhile(t => t).Count(); Assert.That(lies, Is.GreaterThan(1), "une trêve attendue"); Assert.That(tient.Skip(lies), Has.No.Member(true)); Assert.That(noms[0], Is.EqualTo(etat.NomDe(FRANCE)), "l'ennemi d'abord");
-            var habitants = pays.ConvertAll(p => etat.Carte.HabitantsDu(p.Id) ?? 0); Assert.That(habitants.Take(lies), Is.Ordered.Descending); Assert.That(habitants.Skip(lies), Is.Ordered.Descending); Assert.That(habitants[lies], Is.GreaterThan(habitants[lies - 1]), "un pays lié passe devant plus peuplé que lui"); Assert.That(noms, Has.No.Member(etat.Nom));
-            Cliquer(noms[0]); Assert.That(gardees, Is.EqualTo(new[] { PARIS }));
+            Page(PartieFigee.Etat(), PagesDuPays.DIPLOMATIE, 1); var rangees = PartieFigee.Page(PageServie.PAYS_DU_MONDE).Donnees.Sections.SelectMany(s => s.Rangees).ToList(); Assert.That(rangees.Count, Is.GreaterThan(30)); foreach (var r in rangees.Take(5)) Cliquer(r.Nom); Assert.That(voisins, Is.EqualTo(rangees.Take(5).Select(r => r.Vers.Sujet)));
         }
 
         [Test] public void Les_chantiers_et_la_chronique_sont_ceux_du_monde()
@@ -185,12 +226,15 @@ namespace Forge.Interface.Tests
             var etat = PartieFigee.Etat(); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(Color.blue); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(b.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(etat.Couronne, Is.EqualTo("puissance-20")); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.De(etat.Armes.De(etat.Couronne).Ecu)), "le bandeau ne porte pas les armes du pays");
             Assert.That(b.Valeur("Grain"), Is.EqualTo(MotsDuPays.Masse(etat.Grenier.Value))); Assert.That(b.Valeur("Hommes"), Is.EqualTo(TexteDuMonde.Nombre(etat.Ordres.Levee.Lieux.Sum(l => l.HommesMax)))); Assert.That(b.Valeur("Habitants"), Is.EqualTo(TexteDuMonde.Nombre(etat.Terres.Habitants)));
             foreach (string cle in MotsDuPays.JAUGES) Assert.That(b.Valeur(etat.Pays.Jauges[cle].Nom), Is.EqualTo(MotsDuPays.Entier(etat.Pays.Jauges[cle].Valeur))); foreach (string cle in MotsDuPays.POINTS) { var p = etat.Pays.Points[cle]; Assert.That(b.Valeur(p.Nom), Is.EqualTo(MotsDuPays.Entier(p.Valeur))); Assert.That(b.Tendance(p.Nom), Is.EqualTo(MotsDuPays.Signe(p.ParMois.Value))); }
-            Assert.That(b.Tendance("Grain"), Does.StartWith("+")); foreach (string cellule in BandeauDuMonde.CELLULES) { Assert.That(Bulle(cellule), Is.Not.Empty); Cliquer(cellule); } Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ECONOMIE, PagesDuPays.ARMEES, PagesDuPays.TERRES }.Concat(Enumerable.Repeat(PagesDuPays.PAYS, 6))));
+            Assert.That(b.Tendance("Grain"), Does.StartWith("+")); foreach (string cellule in BandeauDuMonde.CELLULES) { Assert.That(Bulle(cellule), Is.Not.Empty); Cliquer(cellule); } Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ECONOMIE + " / " + PagesDuPays.TRESOR, PagesDuPays.ECONOMIE + " / " + PagesDuPays.RESERVES, PagesDuPays.ARMEES, PagesDuPays.TERRES }.Concat(Enumerable.Repeat(PagesDuPays.PAYS, 6))));
+            // Le trésor est la rangée que le monde écrit pour le bandeau : son nombre, ce qu'un mois y change, et ce que dit son infobulle.
+            var florins = PartieFigee.Page(PageServie.BANDEAU).Donnees.Rangee("florins"); Assert.That((b.Valeur("Trésor"), b.Tendance("Trésor")), Is.EqualTo((florins.Cases[0].Texte, florins.Cases[1].Texte))); Assert.That(florins.Bulle.Lignes, Is.Not.Empty); foreach (var l in florins.Bulle.Lignes) Assert.That(Bulle("Trésor"), Does.Contain(l.Libelle)); Assert.That(DefautsDeLEcran.Textes(b.Cadre).Single(t => t.text == florins.Cases[1].Texte).color, Is.EqualTo(Pieces.Couleur(DessinServi.De(florins.Cases[1].Ton))));
         }
         // Une lecture refusée s'écrit « — », jamais zéro ; un monde muet le dit et ne laisse aucun nombre d'avant.
         [Test] public void Le_bandeau_ne_remplace_pas_une_absence_par_zero()
         {
-            var etat = PartieFigee.Etat(d => { d["ordres"] = new Dictionary<string, object>(); Objet(d["pays"], "jauges", "points").Remove("plume"); }); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(null); Assert.That(b.Valeur("Hommes"), Is.EqualTo(MotsDuPays.ABSENTE)); Assert.That(b.Valeur("Grain"), Is.Not.EqualTo(MotsDuPays.ABSENTE));
+            var etat = PartieFigee.Etat(d => { d["ordres"] = new Dictionary<string, object>(); Objet(d["pays"], "jauges", "points").Remove("plume"); }); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(null); Assert.That(b.Valeur("Hommes"), Is.EqualTo(MotsDuPays.ABSENTE)); Assert.That(b.Valeur("Grain"), Is.Not.EqualTo(MotsDuPays.ABSENTE)); Assert.That(b.Valeur("Trésor"), Is.Not.EqualTo(MotsDuPays.ABSENTE));
+            foreach (var muette in new Func<string, string, Lecture<PageServie>>[] { (nom, sujet) => null, (nom, sujet) => Lecture<PageServie>.Absent("muet") }) { main.Page = muette; etat.Recrire(); b.Afficher(null); Assert.That((b.Valeur("Trésor"), b.Tendance("Trésor")), Is.EqualTo((MotsDuPays.ABSENTE, ""))); }
             etat.Lire(Muette()); b.Afficher(Color.blue); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.Uni(Color.blue)), "sans pays connu, l'écu est uni, à la couleur que la carte donne"); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
         }
 
@@ -250,7 +294,7 @@ namespace Forge.Interface.Tests
         // Toutes les sortes à la fois : chacune a sa place, dans l'ordre de gravité du monde, son icône, sa matière, et le compte de ses cas. Rien ne s'annonce à l'ouverture.
         [Test] public void Les_alertes_se_rangent_de_la_plus_grave_a_la_moins_grave()
         {
-            var etat = PartieFigee.Etat(null, Alertes("tout")); var r = new RangeeDAlertes(toile, etat, main, null); r.Afficher(0); Assert.That(DefautsDeLEcran.Debordent(toile).Concat(DefautsDeLEcran.Fuites(toile, IDENTIFIANTS)), Is.Empty); var servies = etat.Alertes.Alertes; Assert.That(servies.Count, Is.GreaterThan(8)); Assert.That(r.AnnonceEcrite, Is.Null, "une partie qui s'ouvre n'annonce rien");
+            var etat = PartieFigee.Etat(null, Alertes("tout")); var r = new RangeeDAlertes(toile, etat, main, null); r.Afficher(0); Assert.That(DefautsDeLEcran.Debordent(toile).Concat(DefautsDeLEcran.Fuites(toile, IDENTIFIANTS)), Is.Empty); var servies = etat.Alertes.Alertes.Take(RangeeDAlertes.AU_PLUS).ToList(); Assert.That(servies.Count, Is.GreaterThan(14)); Assert.That(r.AnnonceEcrite, Is.Null, "une partie qui s'ouvre n'annonce rien");
             var fanions = Fanions(r); Assert.That(fanions.Select(f => f.name), Is.EqualTo(servies.Select(a => a.Nom))); Assert.That(servies.Select(a => (int)a.Gravite), Is.Ordered, "du danger à la bonne nouvelle"); for (int i = 0; i < fanions.Length; i++) { var a = servies[i]; Assert.That(fanions[i].GetComponent<Image>().sprite, Is.SameAs(MatieresCabinet.De(MotsDuPays.Fanion(a.Gravite)))); Assert.That(fanions[i].GetComponentsInChildren<Text>(false).Select(t => t.text), Is.EqualTo(a.Nombre > 1 ? new[] { TexteDuMonde.Nombre(a.Nombre) } : new string[0]), a.Nom); foreach (var c in a.Cas) Assert.That(Bulle(a.Nom), Does.Contain(a.Nombre == 1 ? c.Dit : c.Lieu)); }
             Assert.That(DefautsDeLEcran.Recouvrements(fanions.Select(f => (RectTransform)f).ToArray()), Is.Empty); Assert.That(servies.Where(a => a.Sorte != "defaite" && MotsDuPays.IconeDAlerte(a.Sorte) == "AlertesEtOrdres/alerte").Select(a => a.Sorte), Is.Empty, "des alertes n'ont que l'icône de repli");
         }
@@ -485,21 +529,29 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Un événement : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; tranché ailleurs, il se ferme seul.
-        [Test] public void Un_evenement_se_tranche_a_la_souris()
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60" };
+        // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
+        [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {
-            var etat = PartieFigee.Etat(); var f = new FenetreAChoix(toile, etat, main); f.Trancher(etat.Evenement); JugesDeLEcran.Juger(toile, IDENTIFIANTS); var x = etat.Evenement; Assert.That(x.Choix.Count, Is.GreaterThan(1)); foreach (var c in x.Choix) Assert.That(Bulle(c.Nom), Does.Contain(MotsDuPays.Phrase(c.Dit))); Assert.That(Ligne("Pour décider").Last(), Is.EqualTo(TexteDuMonde.Jours(x.FermeAuTick - etat.Tick)));
-            Assert.That(f.Valider(), Is.False, "une touche tranche l'événement"); Assert.That(f.Ouverte, Is.True); Cliquer(x.Choix[0].Nom); Assert.That(f.Ouverte, Is.False); Parti("repondre_evenement", ("choix", x.Choix[0].Id));
-            f.Trancher(x); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(d => Objet(d["evenement"])["evenement"] = null))); f.Afficher(); Assert.That(f.Ouverte, Is.False, "l'événement tranché reste ouvert");
+            var etat = PartieFigee.Etat(); var d = etat.Decisions.De(cle); Assert.That(d.Choix.Count, Is.GreaterThan(1)); var f = new FenetreAChoix(toile, etat, main); f.Decider(cle); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(f.Cadre.Find("En-tête/Titre").GetComponent<Text>().text, Is.EqualTo(d.Titre)); Assert.That(JugesDeLEcran.Montre(toile, d.Dit), Is.True); Assert.That(Ligne("Pour décider").Last(), Is.EqualTo(TexteDuMonde.Jours(d.Jours)));
+            Assert.That(f.Cadre.sizeDelta.y, Is.LessThan(toile.rect.height - 120), "la fenêtre sort de l'écran"); Assert.That(f.Valider(), Is.False, "une touche tranche une décision"); Cliquer(FenetreAChoix.PLUS_TARD); Assert.That(f.Ouverte, Is.False); Assert.That(main.Depot.EnVol, Is.False);
+            foreach (var c in d.Choix)
+            {
+                f.Decider(cle); var g = c.Geste; Assert.That(Bulle(g.Nom), Does.StartWith(g.Bulle.Titre)); var ecrits = JugesDeLEcran.Commande(toile, g.Nom).GetComponentsInChildren<Text>().Where(t => t.enabled).Select(t => t.text).ToList(); Assert.That(ecrits, Does.Contain(g.Libelle)); foreach (var x in c.Cases) Assert.That(ecrits, Does.Contain(x.Texte), g.Nom);
+                if (g.Refus != null) { Eteinte(g.Nom, g.Refus); f.Fermer(); continue; } pagesOuvertes.Clear(); Cliquer(g.Nom); Assert.That(f.Ouverte, Is.False); if (g.Vers != null) { Assert.That(pagesOuvertes, Is.EqualTo(new[] { g.Vers.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : PagesDuPays.DIPLOMATIE })); Assert.That(main.Depot.EnVol, Is.False); continue; }
+                PartieFigee.Attendre(() => { main.Depot.Pas(); return !main.Depot.EnVol; }); Assert.That(ordres, Is.EqualTo(new[] { g.Intention })); ordres.Clear();
+            }
+        }
+        // Le monde l'a tranchée autrement : la fenêtre se ferme seule. Une lecture qui manque, elle, ne la ferme pas.
+        [Test] public void Une_decision_qui_ne_se_pose_plus_se_ferme()
+        {
+            var etat = PartieFigee.Etat(); var f = new FenetreAChoix(toile, etat, main); f.Decider("offre:0"); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(d => Objet(d["decisions"]).Remove("decisions")))); f.Afficher(); Assert.That(etat.Decisions, Is.Null); Assert.That(f.Ouverte, Is.True, "une lecture manquée ferme la décision"); Assert.That(JugesDeLEcran.Montre(toile, MotsDuPays.EN_LECTURE), Is.True);
+            etat.Lire(PartieFigee.Lire(PartieFigee.Lecture())); f.Afficher(); Assert.That(f.Cle, Is.EqualTo("offre:0")); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(d => Liste(d["decisions"], "decisions").RemoveAll(x => (string)Objet(x)["cle"] == "offre:0")))); f.Afficher(); Assert.That(f.Ouverte, Is.False, "une décision tranchée reste ouverte"); f.Decider("offre:0"); Assert.That(f.Ouverte, Is.False, "une décision inconnue s'ouvre");
         }
         [Test] public void Un_choix_refuse_dit_pourquoi()
         {
-            var etat = PartieFigee.Etat(d => Objet(Liste(Objet(d["evenement"], "evenement"), "choix")[0])["refus"] = REFUS); new FenetreAChoix(toile, etat, main).Trancher(etat.Evenement); Eteinte(etat.Evenement.Choix[0].Nom, REFUS);
-        }
-        [Test] public void Une_paix_recue_s_accepte_se_refuse_ou_attend()
-        {
-            var etat = PartieFigee.Etat(); var offre = etat.Offres.First(); Assert.That(offre.A, Is.EqualTo(SAVOIE)); var f = new FenetreAChoix(toile, etat, main); foreach (var (geste, type) in new[] { (FenetreAChoix.ACCEPTER, "accepter_paix"), (FenetreAChoix.REFUSER, "refuser_paix") }) { f.Repondre(offre); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(f.Valider(), Is.False, "une touche répond à une paix"); Cliquer(geste); Assert.That(f.Ouverte, Is.False); Parti(type, ("proposition", offre.Identifiant)); }
-            f.Repondre(offre); Cliquer(FenetreAChoix.PLUS_TARD); Assert.That(f.Ouverte, Is.False); Assert.That(ordres, Is.Empty);
+            var etat = PartieFigee.Etat(d => Objet(Liste(Liste(d["decisions"], "decisions").Single(x => (string)Objet(x)["cle"] == "offre:0"), "choix")[0], "geste")["refus"] = REFUS); new FenetreAChoix(toile, etat, main).Decider("offre:0"); Eteinte("Accepter la paix", REFUS);
         }
         // Un ordre qui engage attend sa confirmation, au clic ou par Entrée ; renoncer n'envoie rien.
         [Test] public void Un_ordre_grave_se_confirme_ou_s_abandonne()
@@ -510,17 +562,20 @@ namespace Forge.Interface.Tests
 
         // --- L'écran entier et le menu -------------------------------------------------------------------------------------------------------------
 
-        // L'événement s'ouvre une fois, et le temps s'arrête ; remis à plus tard, il attend parmi les alertes, et ne se rouvre pas dans l'écran d'une autre vue.
-        [Test] public void Un_evenement_neuf_s_ouvre_une_fois_et_arrete_le_temps()
+        // Chaque décision s'ouvre une fois, la plus pressée d'abord, et le temps s'arrête ; remise à plus tard, elle attend parmi les alertes, et ne se rouvre pas dans l'écran d'une autre vue.
+        [Test] public void Une_decision_neuve_s_ouvre_une_fois_et_arrete_le_temps()
         {
             var partie = PartieFigee.Lire(PartieFigee.Lecture()); var reglees = new List<double>(); var temps = new ReglageDuTemps { JoursParSeconde = () => 2, Regler = reglees.Add }; EcranDuPays Ecran() { var e = new EcranDuPays(null, partie, temps, main.Depot); aJeter.Add(e.Objet); return e; }
-            var carte = Ecran(); carte.Afficher(); Assert.That(carte.Fenetre.Cle, Is.EqualTo(carte.Etat.Evenement.Cle)); Assert.That(reglees, Is.EqualTo(new[] { 0d })); Assert.That(carte.Reculer(), Is.True); carte.Afficher(); Assert.That(carte.Fenetre.Ouverte, Is.False); var ville = Ecran(); ville.Afficher(); Assert.That(ville.Fenetre.Ouverte, Is.False, "l'événement remis se rouvre"); Assert.That(ville.Etat.Evenement, Is.Not.Null);
-            Clic(ville.Alertes.Cadre.Cast<Transform>().First(t => t.name == ville.Etat.Alertes.Alertes.First(a => a.Sorte == "evenement").Nom), PointerEventData.InputButton.Left); Assert.That(ville.Fenetre.Cle, Is.EqualTo(ville.Etat.Evenement.Cle), "l'alerte ne rouvre pas l'événement");
+            var carte = Ecran(); foreach (string cle in DECISIONS) { reglees.Clear(); carte.Afficher(); Assert.That(carte.Fenetre.Cle, Is.EqualTo(cle)); Assert.That(reglees, Is.EqualTo(new[] { 0d }), cle); carte.Afficher(); Assert.That(carte.Fenetre.Cle, Is.EqualTo(cle), "une autre décision prend la place"); Assert.That(carte.Reculer(), Is.True); }
+            carte.Afficher(); Assert.That(carte.Fenetre.Ouverte, Is.False); var ville = Ecran(); ville.Afficher(); Assert.That(ville.Fenetre.Ouverte, Is.False, "une décision remise se rouvre"); Assert.That(ville.Etat.Decisions.Decisions.Select(d => d.Cle), Is.EqualTo(DECISIONS));
+            foreach (var (sorte, cle) in new[] { ("evenement", "evenement:famine:60"), ("appel", "demande:0"), ("offre", "offre:0") }) { Clic(ville.Alertes.Cadre.Cast<Transform>().First(t => t.name == ville.Etat.Alertes.Alertes.First(a => a.Sorte == sorte).Nom), PointerEventData.InputButton.Left); Assert.That(ville.Fenetre.Cle, Is.EqualTo(cle), "l'alerte ne rouvre pas la décision"); ville.Fenetre.Fermer(); }
+            // Tranchée, puis posée de nouveau un autre jour sous la même clé, elle se rouvre.
+            partie = PartieFigee.Lire(PartieFigee.Lecture(d => Liste(d["decisions"], "decisions").RemoveAll(x => (string)Objet(x)["cle"] == "offre:0"))); ville = Ecran(); ville.Afficher(); Assert.That(ville.Fenetre.Ouverte, Is.False); partie = PartieFigee.Lire(PartieFigee.Lecture()); ville = Ecran(); ville.Afficher(); Assert.That(ville.Fenetre.Cle, Is.EqualTo("offre:0"));
         }
         // Une alerte mène là où l'on y répond.
         [Test] public void Une_alerte_mene_la_ou_l_on_y_repond()
         {
-            var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = pagesOuvertes.Add; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; e.Afficher(); e.Fenetre.Fermer(); int suivies = 0;
+            var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = Inscrire; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; Assert.That(PartieFigee.Remettre(e, () => e.Afficher()), Is.EqualTo(DECISIONS)); int suivies = 0;
             foreach (var a in e.Etat.Alertes.Alertes) { pagesOuvertes.Clear(); gardees.Clear(); vues.Clear(); e.Fenetre.Fermer(); Clic(e.Alertes.Cadre.Cast<Transform>().First(t => t.gameObject.activeSelf && t.name == a.Nom), PointerEventData.InputButton.Left); Assert.That(pagesOuvertes.Count + gardees.Count + (e.Fenetre.Ouverte ? 1 : 0), Is.EqualTo(1), a.Nom + " ne mène nulle part"); if (a.Cas[0].CellId is long c) Assert.That(vues, Is.EqualTo(new[] { c })); suivies++; } Assert.That(suivies, Is.GreaterThan(4));
         }
         // La fenêtre grandit, le monde en pause : les écrans se récrivent sans attendre une réponse du monde, et chaque texte tient encore dans sa boîte.

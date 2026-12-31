@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Forge.Pont;
+using UnityEngine;
+
+namespace Forge.Interface
+{
+    // Dessine ce que le monde écrit : une page du pays, les rangées et les réponses d'une décision. Chaque pièce servie prend sa place, la couleur de son ton et son clic ;
+    // aucun nombre, aucun mot ni aucun refus ne se décide ici, et une intention servie se dépose telle quelle.
+    public sealed class DessinServi
+    {
+        const float ECU = 17, PETITE = 18, JAUGE = 66, BOUTON = 26, COCHE = 16;
+        readonly EtatDuPays e; readonly MainDuJoueur m;
+        public DessinServi(EtatDuPays etat, MainDuJoueur main) { e = etat; m = main; }
+
+        public static Ton De(TonServi t) => t == TonServi.Bon ? Ton.Bon : t == TonServi.Mauvais ? Ton.Mauvais : t == TonServi.Attention ? Ton.Attention : t == TonServi.Sourd ? Ton.Sourd : t == TonServi.Titre ? Ton.Titre : Ton.Normal;
+        public static Bulle De(BulleServie b) { var dite = new Bulle(b.Titre, b.Phrase); foreach (var l in b.Lignes) dite.Ligne(l.Libelle, l.Valeur, De(l.Ton)); return dite; }
+        // Les armes d'un pays, ou un écu uni à la couleur que la carte lui donne ; nulles sans pays.
+        public static Texture Armes(EtatDuPays e, string pays) => pays == null ? null : Blasons.De(e.Armes, pays, CabinetDeCarte.Couleurs?.Couleur(pays) ?? CouleursDesPays.Repli(pays));
+
+        // --- Une page ------------------------------------------------------------------------------------------------------------------------------
+
+        public void Ecrire(Feuille f, PageServie p)
+        {
+            foreach (var s in p.Sections)
+            {
+                if (s.Titre != null) f.Section(s.Titre, s.Droite); if (s.Forme == FormeServie.Mesure) foreach (var r in s.Rangees) Mesure(f, r); else Rangees(f, s.Rangees, s.Forme == FormeServie.Reglage);
+                if (s.Rangees.Count == 0 && s.Vide != null) f.Note(s.Vide); if (s.Gestes.Count > 0) f.Gestes(s.Gestes.Select(Geste).ToArray());
+            }
+        }
+        void Mesure(Feuille f, RangeeServie r)
+        {
+            var dits = r.Cases.Where(c => c.Texte != null).ToList(); f.Mesure(r.Bulle.Titre, r.Icone, r.Nom, string.Join(" · ", dits.Select(c => c.Texte)), dits.Count == 0 ? Ton.Sourd : De(dits[0].Ton), (float?)r.Part, De(r.Bulle), Armes(e, r.Ecu), De(r.Ton));
+        }
+
+        // Des rangées, l'une sous l'autre : les textes de leurs cases se rangent en colonnes, comptées depuis la droite, et un bouton que l'une n'a pas garde sa place. Dans un `reglage`, une coche dit
+        // celle qui vaut.
+        public void Rangees(Feuille f, IReadOnlyList<RangeeServie> rangees, bool reglage = false)
+        {
+            var larges = new List<float>(); int boutons = rangees.Count == 0 ? 0 : rangees.Max(r => r.Gestes.Count);
+            foreach (var r in rangees) for (int i = 0; i < r.Cases.Count; i++) { string dit = r.Cases[r.Cases.Count - 1 - i].Texte; float l = dit == null ? 0 : f.Mesurer(dit); if (i == larges.Count) larges.Add(l); else larges[i] = Mathf.Max(larges[i], l); }
+            foreach (var r in rangees)
+            {
+                var cases = new List<Case>(); if (r.Ecu != null) cases.Add(Case.Ecu(Armes(e, r.Ecu), ECU)); else if (r.Icone != null) cases.Add(Case.Icone(r.Icone)); cases.Add(Case.Libelle(r.Nom, De(r.Ton)));
+                for (int i = 0; i < r.Cases.Count; i++) { var c = r.Cases[i]; if (c.Icone != null) cases.Add(Case.Icone(c.Icone, PETITE)); if (c.Texte != null) cases.Add(Case.Valeur(c.Texte, De(c.Ton), larges[r.Cases.Count - 1 - i])); }
+                if (r.Part is double part) cases.Add(Case.Jauge((float)part, JAUGE, De(r.Ton))); if (reglage) cases.Add(r.Choisie ? Case.Icone("AlertesEtOrdres/coche", COCHE) : Case.Valeur("", Ton.Normal, COCHE));
+                foreach (var g in r.Gestes) cases.Add(Case.Bouton(Geste(g), BOUTON)); for (int i = r.Gestes.Count; i < boutons; i++) cases.Add(Case.Valeur("", Ton.Normal, BOUTON));
+                Action clic = r.Agir != null ? Geste(r.Agir).Agir : r.Vers != null ? () => Mener(r.Vers) : (Action)null; var bulle = De(r.Bulle); if (r.Agir?.Refus != null) { bulle.Non(MotsDuPays.Raison(r.Agir.Refus, e.Maison)); clic = null; }
+                f.Rangee(r.Nom, Pieces.LIGNE, bulle, clic, r.Choisie, cases.ToArray());
+            }
+        }
+
+        // --- Un geste ------------------------------------------------------------------------------------------------------------------------------
+
+        // Il dépose son intention, ou mène ailleurs ; celui qui engage se confirme d'abord.
+        public Geste Geste(GesteServi g) => new Geste(g.Nom, g.Icone, g.Vers == null && g.Engage ? () => m.Confirmer("geste " + g.Intention, g.Bulle.Titre, g.Icone, g.Bulle.Phrase, g.Intention, g.Nom, null, De(g.Bulle)) : (Action)(() => Faire(g)), De(g.Bulle))
+            .Avec(g.Libelle).Si(MotsDuPays.Raison(g.Refus, e.Maison)).Grave(g.Engage);
+        // Sans confirmer : le joueur vient de lire ce que la réponse change.
+        public void Faire(GesteServi g) { if (g.Vers != null) Mener(g.Vers); else m.Ordonner(g.Intention, g.Nom); }
+
+        // Une réponse à une décision : sur toute la largeur, ce qu'elle change écrit à côté.
+        public void Reponse(Feuille f, ChoixServi c, Action avant)
+        {
+            var g = c.Geste; var cases = new List<Case>(); foreach (var x in c.Cases) { if (x.Icone != null) cases.Add(Case.Icone(x.Icone, PETITE)); if (x.Texte != null) cases.Add(Case.Valeur(x.Texte, De(x.Ton))); }
+            f.Choix(new Geste(g.Nom, g.Icone, () => { avant(); Faire(g); }, De(g.Bulle)).Avec(g.Libelle ?? g.Nom).Si(MotsDuPays.Raison(g.Refus, e.Maison)).Grave(g.Engage), cases.ToArray());
+        }
+
+        public void Mener(Destination v)
+        {
+            switch (v.Ou)
+            {
+                case Destination.PAGE: m.Montrer(v.Quoi, v.Sujet); return;
+                case Destination.TERRE: m.Garder(long.Parse(v.Quoi, CultureInfo.InvariantCulture)); return;
+                case Destination.PAIX: m.Paix(v.Quoi); return;
+                case Destination.DECISION: m.Decider(v.Quoi); return;
+                default: m.Ouvrir(v.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : PagesDuPays.DIPLOMATIE); return;
+            }
+        }
+    }
+}
