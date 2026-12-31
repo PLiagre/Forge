@@ -578,10 +578,10 @@ def _remettre_ses_coffres(monde, vassal, suzerain) -> None:
 
 
 def _remettre_son_grain(monde, vassal, suzerain) -> None:
-    from sim.paix import _envoyer_la_rancon
+    from sim.paix import envoyer_le_grain
     noms = monde.routes_des_lieux.noms
     if (kg := monde.greniers.get(vassal, {}).get(_constantes.MARCHANDISE_NOURRITURE, 0.0)) > 0:
-        _envoyer_la_rancon(monde, vassal, suzerain, kg)
+        envoyer_le_grain(monde, vassal, suzerain, kg)
     if vassal not in noms:
         return
     ici, la = noms.index(vassal), noms.index(suzerain)
