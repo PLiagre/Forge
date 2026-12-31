@@ -100,9 +100,10 @@ resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id
             "epreuve": epreuve, "arguments": sys.argv[1:]}
 if reprise is not None:
     if "-forgeCarte" in sys.argv:
-        # Comme la carte : elle a lu ses contours avant que le joueur puisse lancer le temps.
-        with urllib.request.urlopen(f"{base}/formes") as r:
-            r.read()
+        # Comme la carte : elle a tout lu avant que le joueur puisse lancer le temps, et le service ne calcule plus rien d'elle.
+        for lecture in LECTURES:
+            with urllib.request.urlopen(base + lecture) as r:
+                r.read()
     # Comme Unity à la reprise : la vitesse de la vue part au service, puis l'horloge se relit.
     requete = urllib.request.Request(f"{base}/vitesse?jours_par_seconde={reprise}", method="POST")
     with urllib.request.urlopen(requete):
@@ -115,7 +116,7 @@ if reprise is not None:
 with open(sortie, "w", encoding="utf-8") as f:
     json.dump(resultat, f)
 sys.exit(code)
-'''.replace("ECART", repr(ECART_ENTRE_HORLOGES_S))
+'''.replace("ECART", repr(ECART_ENTRE_HORLOGES_S)).replace("LECTURES", repr(_charger("jouer", LANCEUR).LECTURES_DE_LA_CARTE))
 
 
 @pytest.fixture(autouse=True)
