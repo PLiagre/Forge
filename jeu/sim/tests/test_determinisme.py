@@ -1259,10 +1259,12 @@ def test_du_au_suzerain_bit_pres():
 
 def _sans_personnes_ni_guerres(monde):
     """Le document du monde sans ses personnes, ni les guerres et les trêves de 1400 que son registre porte :
-    sans joueur ni IA, aucun tick ne les change (jugé ici) ; un monde sans registre n'en a pas."""
+    sans joueur ni IA, aucun tick ne les change (jugé ici) ; un monde sans registre n'en a pas. La famille,
+    état vivant des mêmes personnes, sort avec elles (jugée par test_famille.py)."""
     document = monde.to_dict()
     for cle in ('personnages', 'chefs'):
         document.pop(cle)
+    document.pop('famille', None)
     guerres, treves = document.pop('guerres', []), document.pop('treves', [])
     if monde.maisons:
         table = charger_table_de_1400()

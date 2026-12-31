@@ -139,6 +139,8 @@ def _empreintes(monde, ticks):
     document, photographie = monde.to_dict(), build_snapshot_document(monde, 0, ticks)
     for lu in (document, photographie):
         assert lu.pop("guerres") and lu.pop("treves")
+    # Ni la famille des maisons, posée de même par le chargement (test_famille.py) : aucun tick ne la change.
+    assert document.pop("famille")
     texte = json.dumps(document, sort_keys=True, ensure_ascii=False)
     photo = serialize_snapshot(photographie)
     return hashlib.sha256(texte.encode()).hexdigest(), hashlib.sha256(photo).hexdigest()

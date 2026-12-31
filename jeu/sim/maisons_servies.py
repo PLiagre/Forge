@@ -5,6 +5,7 @@ from functools import cached_property, reduce
 from operator import add
 
 from sim import constants as constantes
+from sim.famille import date_iso, famille_de
 from sim.flux import _jours_de_fenetre, est_clos
 from sim.vassaux import identifiant_de_vassal
 
@@ -49,6 +50,7 @@ class MatiereMaisons:
     routes: tuple
     chefs: dict
     personnages: tuple
+    vivantes: dict  # id → `sim.famille.Personne`, pour un chef que la table de 1400 ne porte pas
 
     @cached_property
     def personnes_par_id(self) -> dict:
@@ -117,6 +119,7 @@ def matiere_des_maisons(monde, noms, places) -> MatiereMaisons:
                 tenus[lieu.maitre].append(cle)
                 maitres[cle] = lieu.maitre
     routes = getattr(monde, 'routes_des_lieux', None)
+    famille = famille_de(monde)
     return MatiereMaisons(
         tick=monde.ticks_ecoules, date=monde.date_simulation, registre=registre,
         noms=noms, places=places,
@@ -126,6 +129,8 @@ def matiere_des_maisons(monde, noms, places) -> MatiereMaisons:
         jours=tuple(_jour_des_maisons(monde, jour) for jour in _jours_de_fenetre(monde)),
         maitres=maitres, routes=tuple(getattr(routes, 'noms', ())),
         chefs=dict(monde.chefs), personnages=monde.personnages,
+        # Les personnes se remplacent sans jamais se muter : la table seule se copie.
+        vivantes={} if famille is None else dict(famille.personnes),
     )
 
 
@@ -230,8 +235,12 @@ def avec_les_sources(document, matiere, sources) -> dict:
         absents['source'] = "seigneur plausible : aucune source ne l'atteste"
     lien = matiere.chefs.get(identifiant, {})
     personne = matiere.personnes_par_id.get(lien.get('personnage'))
+    vivante = matiere.vivantes.get(lien.get('personnage'))
     chef = None
-    if personne is None:
+    if personne is None and vivante is not None:
+        chef = {'nom': vivante.nom,
+                'naissance': {'valeur': date_iso(vivante.naissance), 'precision': vivante.precision}, 'source': None}
+    elif personne is None:
         absents['chef'] = lien.get('lacune') or 'aucun chef connu pour cette maison'
     else:
         naissance, identite = personne['naissance'], personne['sources']['identite']
