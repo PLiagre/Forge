@@ -24,7 +24,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import bataille as BA, jauges as J
+from sim import bataille as BA, conseil, famille as F, jauges as J, siege
 from sim import batiments as B, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
@@ -1681,12 +1681,22 @@ def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia,
 
 # --- La preuve de l'IA sur un an -----------------------------------------------------------
 
-def _force_lue(monde, maison, hommes, faim=0.0, marche=False):
-    """Ce que le capitaine compte à `hommes` sous le chef de `maison`, relu sur les données de la bataille."""
+def _force_lue(monde, maison, hommes, faim=0.0, marche=False, armees=()):
+    """Ce que le capitaine compte à `hommes` sous qui commande pour `maison`, relu sur les données de la bataille : son chef
+    s'il mène une de ces `armees`, sinon le meilleur de qui la gouverne et de son maréchal."""
     regles = BA.charger_regles()
     reglage, moyenne = regles.rencontre, regles.troupes["competence_moyenne"]
     competences = J.competences(monde, maison, J.charger_regles())
     chef = moyenne if competences is None else competences["guerre"]
+    famille, tenue, lues = monde.famille, monde.famille.conseils.get(maison, {}).get("marechal"), J.charger_regles()
+    if tenue is not None:
+        marechal = famille.personnes[tenue["personne"]]
+        if conseil.peut_sieger(monde, maison, marechal):
+            chef = max(chef, F.competences(marechal, monde.ticks_ecoules, lues)["guerre"])
+    meneur = next((famille.meneurs[a] for a in armees if a in famille.meneurs), None)
+    if meneur is not None:
+        presence = F.regles_de_la_famille()["a_l_armee"]["presence"]
+        chef = min(lues.competence_max, F.competences(famille.personnes[meneur], monde.ticks_ecoules, lues)["guerre"] + presence)
     fatigue = reglage["fatigue_de_la_marche"] if marche else 0.0
     return (hommes * (1 - reglage["force_perdue_par_faim"] * faim) * (1 - reglage["force_perdue_par_fatigue"] * fatigue)
             * (1 + reglage["force_par_competence"] * (chef - moyenne)))
@@ -1713,7 +1723,8 @@ def _force_des_ennemies_lue(monde, armees, regles):
     parle = (joueur if any(a.maison == joueur for a in armees)
              else max(armees, key=lambda a: (a.hommes, -a.identifiant)).maison)
     part = BA.charger_regles().rencontre["force_perdue_par_faim"]
-    return _force_lue(monde, parle, sum(a.hommes * (1 - part * _faim_lue(a, regles)) for a in armees))
+    return _force_lue(monde, parle, sum(a.hommes * (1 - part * _faim_lue(a, regles)) for a in armees),
+                      armees=[a.identifiant for a in armees if a.maison == parle])
 
 
 def _barree_lue(monde, cle, depart, notre_force, regles):
@@ -1830,8 +1841,8 @@ def _lire_guerre(monde, cle, regles):
 
 
 def _battue_lue(monde, identifiant):
-    """Vrai si l'armée a perdu son dernier engagement clos."""
-    clos = [e for e in monde.batailles if e.etat in ("finie", "derobee")
+    """Vrai si l'armée a perdu son dernier engagement clos en rase campagne : un assaut repoussé ne la bat pas."""
+    clos = [e for e in monde.batailles if e.assaut is None and e.etat in ("finie", "derobee")
             and any(identifiant in camp.armees for camp in e.camps)]
     if not clos:
         return False
@@ -1852,9 +1863,12 @@ def _lire_armee(monde, cle, identifiant, regles):
         return "renvoyer_armee", {"regle": "armee_affamee", **base}
     if _battue_lue(monde, identifiant):
         return "renvoyer_armee", {"regle": "armee_battue", **base}
+    if siege.camp_a_lever(monde, armee):
+        return "renvoyer_armee", {"regle": "assaut_repousse", **base, "place": armee.siege,
+                                  "garnison": siege.garnison(monde, armee.siege)}
 
     def notre_force(_jours, marche):
-        return _force_lue(monde, cle, armee.hommes, _faim_lue(armee, regles), marche)
+        return _force_lue(monde, cle, armee.hommes, _faim_lue(armee, regles), marche, (identifiant,))
 
     secours = _secours_lu(monde, cle, armee.cell_id, notre_force, regles,
                           None if armee.siege is None else capitale)

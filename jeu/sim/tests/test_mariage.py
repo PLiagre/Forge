@@ -393,6 +393,15 @@ def test_un_petit_parti_se_marie_au_tick_suivant(monde):
     assert petit.id not in [p.id for p in M.petits_partis(M.Examen(monde), SAVOIE, _ne(monde, "personne-soeur", 20, sexe=F.FEMME))]
 
 
+def test_une_maison_sans_vassal_trouve_un_petit_parti_chez_ceux_de_son_suzerain(monde):
+    """Evrenos n'a pas de vassal, et aucun prince n'a de fille à lui donner : ses pairs chez Osman en ont."""
+    examen, evrenos = M.Examen(monde), "seigneurie-5"
+    par_id = examen.par_id
+    assert not [m for m in monde.maisons if m.suzerain == evrenos]
+    petits = M.petits_partis(examen, evrenos, F.chef_de(monde, evrenos))
+    assert petits and all(par_id[p.maison].suzerain == par_id[evrenos].suzerain and p.sexe == F.FEMME for p in petits)
+
+
 def test_un_fils_recoit_la_fille_d_un_petit_seigneur(monde):
     fils = _personne(monde, "personne-fils-savoie")
     petit = M.petits_partis(M.Examen(monde), SAVOIE, fils)[0]

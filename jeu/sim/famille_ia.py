@@ -341,7 +341,8 @@ def _a_la_tete(monde, maison) -> tuple | None:
 def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) -> list:
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
-    répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue ; `propositions` : ce que l'IA a déjà décidé ce jour."""
+    répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue ; `propositions` : ce que l'IA a déjà décidé ce jour,
+    dont les points et les pièces ne sont plus libres."""
     from sim.intentions import pieces_prises, points_pris
 
     famille = _famille.famille_de(monde)
