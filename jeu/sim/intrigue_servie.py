@@ -109,11 +109,12 @@ def _la_sienne(c) -> dict:
     renoncer = _offert(c, "Renoncer à votre intrigue", I_NON, {"type": _gestes.CESSER_UNE_INTRIGUE, "maison": c.maison}, engage=True,
                        infobulle=bulle("Renoncer", phrase="Le Sceau et les florins déjà dépensés sont perdus."))
     return section("Votre intrigue", [
-        rangee("affaire", sorte.nom if vise is None else vise, case(dire_date(affaire.fin), SOURD), signe(-affaire.florins), icone=sorte.icone,
+        rangee("affaire", sorte.nom if vise is None else vise, case(_mois((affaire.fin - c.tick) * _constantes.TICK_DURATION_DAYS), SOURD),
+               signe(-affaire.florins), icone=sorte.icone,
                part=min(1, faits / tout), infobulle=bulle(sorte.nom, *lignes, phrase=sorte.dit), gestes=[renoncer]),
         c.pays("contre", affaire.cible, case("d'être découverte", SOURD), case(*_risque(reste)),
                infobulle=bulle(eux, ligne("Découverte chaque mois", *_risque(affaire.risque)), ligne("D'ici la fin", *_risque(reste))),
-               mene=la_page_d_intrigue(affaire.cible))], droite="aboutit le · florins par mois")
+               mene=la_page_d_intrigue(affaire.cible))], droite="reste · florins par mois")
 
 
 def _un_homme_en_place(c, eux, homme) -> dict:
@@ -146,7 +147,7 @@ def _fin_du_droit(revendication) -> str:
 
 def _un_droit(c, rang, revendication, autre, ton) -> dict:
     raison = revendication.raison
-    dit = dire_la_raison(c, raison) if raison.cell_id is None else c.releve.lieu(raison.cell_id)
+    dit = "Intrigue" if _intrigue.est_une_offense(revendication) else dire_la_raison(c, raison) if raison.cell_id is None else c.releve.lieu(raison.cell_id)
     return c.pays(f"droit:{rang}", autre, case(dit, ton), case(_fin_du_droit(revendication), SOURD), mene=la_page_de(autre),
                   infobulle=bulle(dire_la_raison(c, raison), ligne("Contre", c.nom(revendication.cible)), ligne("Vaut", _fin_du_droit(revendication)),
                                   phrase=raison.texte))
@@ -300,10 +301,10 @@ def _un_vassal(c, eux) -> dict:
     menee, souvenirs, seuils = _Intrigue(c, _intrigue.MECONTENT, eux), c.lecture.regles.souvenirs, _vassalite.charger_regles().seuils
     appui, rangees = souvenirs[_diplomatie.APPUI_ETRANGER], []
     for v in vassaux:
-        humeur = c.lecture.humeur(v)
+        humeur, chef = c.lecture.humeur(v), _famille.chef_de(c.monde, v)
         refuserait = humeur + appui.points <= seuils["refuse"]
-        rangees.append(_offrir(f"vassal:{v}", c.nom(v), menee.geste(
-            f"Appui {a(c.nom(v))}", v, compte("Son humeur envers son suzerain", appui.points), compte("Vous estime", souvenirs[_diplomatie.FAVEUR].points),
+        rangees.append(_offrir(f"vassal:{v}", c.nom(v) if chef is None else chef.nom, menee.geste(
+            f"Appui {a(c.nom(v))}", v, ligne("Ses habitants", nombre(c.lecture.habitants(v))), compte("Son humeur envers son suzerain", appui.points), compte("Vous estime", souvenirs[_diplomatie.FAVEUR].points),
             ligne("Ses devoirs", "il les refuserait" if refuserait else "il les rendrait encore", BON if refuserait else MAUVAIS)),
             signe(humeur, I_OPINION), case("refuserait" if refuserait else "obéirait", BON if refuserait else SOURD), icone=menee.sorte.icone))
     return section("Soutenir un vassal", rangees, droite=menee.droite)

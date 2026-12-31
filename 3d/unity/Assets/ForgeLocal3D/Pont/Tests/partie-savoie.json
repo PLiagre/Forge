@@ -10360,7 +10360,7 @@
   "page": "intrigue",
   "sections": [
    {
-    "droite": "aboutit le · florins par mois",
+    "droite": "reste · florins par mois",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -10405,7 +10405,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "24 février 1402",
+        "texte": "25 mois",
         "ton": "sourd"
        },
        {
@@ -10634,7 +10634,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "Intrigue découverte",
+        "texte": "Intrigue",
         "ton": "bon"
        },
        {
@@ -10688,7 +10688,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "Intrigue découverte",
+        "texte": "Intrigue",
         "ton": "mauvais"
        },
        {
@@ -11842,6 +11842,11 @@
           "valeur": "9 mois"
          },
          {
+          "libelle": "Ses habitants",
+          "ton": "normal",
+          "valeur": "89 085"
+         },
+         {
           "libelle": "Son humeur envers son suzerain",
           "ton": "mauvais",
           "valeur": "−30"
@@ -11906,6 +11911,11 @@
          "valeur": "9 mois"
         },
         {
+         "libelle": "Ses habitants",
+         "ton": "normal",
+         "valeur": "89 085"
+        },
+        {
          "libelle": "Son humeur envers son suzerain",
          "ton": "mauvais",
          "valeur": "−30"
@@ -11961,7 +11971,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Intrigue/mecontent",
-      "nom": "Seigneur de la campagne de Gênes, à 74 km au nord",
+      "nom": "Francesco, seigneur de la campagne de Gênes, à 74 km au nord",
       "part": null,
       "place": null,
       "ton": "sourd",
@@ -11985,6 +11995,11 @@
           "libelle": "Dure",
           "ton": "normal",
           "valeur": "9 mois"
+         },
+         {
+          "libelle": "Ses habitants",
+          "ton": "normal",
+          "valeur": "18 423"
          },
          {
           "libelle": "Son humeur envers son suzerain",
@@ -12051,6 +12066,11 @@
          "valeur": "9 mois"
         },
         {
+         "libelle": "Ses habitants",
+         "ton": "normal",
+         "valeur": "18 423"
+        },
+        {
          "libelle": "Son humeur envers son suzerain",
          "ton": "mauvais",
          "valeur": "−30"
@@ -12106,7 +12126,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Intrigue/mecontent",
-      "nom": "Seigneur de la campagne de Sondrio, à 65 km au nord-est",
+      "nom": "Matteo, seigneur de la campagne de Sondrio, à 65 km au nord-est",
       "part": null,
       "place": null,
       "ton": "sourd",
@@ -12130,6 +12150,11 @@
           "libelle": "Dure",
           "ton": "normal",
           "valeur": "9 mois"
+         },
+         {
+          "libelle": "Ses habitants",
+          "ton": "normal",
+          "valeur": "18 423"
          },
          {
           "libelle": "Son humeur envers son suzerain",
@@ -12196,6 +12221,11 @@
          "valeur": "9 mois"
         },
         {
+         "libelle": "Ses habitants",
+         "ton": "normal",
+         "valeur": "18 423"
+        },
+        {
          "libelle": "Son humeur envers son suzerain",
          "ton": "mauvais",
          "valeur": "−30"
@@ -12251,7 +12281,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Intrigue/mecontent",
-      "nom": "Seigneur de la campagne de Sondrio, à 87 km au nord",
+      "nom": "Giovanni, seigneur de la campagne de Sondrio, à 87 km au nord",
       "part": null,
       "place": null,
       "ton": "sourd",

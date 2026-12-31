@@ -181,8 +181,9 @@ def test_la_page_dit_l_intrigue_en_cours_ses_hommes_et_ses_droits(monde, page, s
     _des_mois(monde, 5)
     lue = page("intrigue")
     en_cours, contre = _section(lue, "Votre intrigue")["rangees"]
-    assert en_cours["part"] == pytest.approx(5 * 30 / (affaire.fin - affaire.debut)) and _textes(en_cours) == [PG.dire_date(affaire.fin), PG.dire_signe(-affaire.florins)]
     restent = math.ceil((affaire.fin - monde.ticks_ecoules) / 30)
+    assert en_cours["part"] == pytest.approx(5 * 30 / (affaire.fin - affaire.debut)) and _textes(en_cours) == [f"{restent} mois", PG.dire_signe(-affaire.florins)]
+    assert _lignes(en_cours["bulle"])["Aboutit le"] == PG.dire_date(affaire.fin)
     assert _textes(contre)[1] == f"{round(100 * (1 - (1 - affaire.risque) ** restent))} %"
     hommes = {r["cle"]: _textes(r) for r in _section(lue, "Vos hommes")["rangees"]}
     assert hommes == {f"homme:{FRANCE}": ["agent retourné"], f"homme:{MILAN}": ["5 %", "−20"]}
@@ -201,7 +202,7 @@ def test_la_page_nomme_ceux_qui_ont_une_raison_contre_soi(monde, page):
     assert _section(page("intrigue"), "Qui vous a surpris") is None
     N._decouvrir(monde, SAVOIE, N.Affaire(N.DROIT, SALUCES, 0, JOUR, 50, 0.01, 10447))
     (rangee,) = _section(page("intrigue"), "Qui vous a surpris")["rangees"]
-    assert rangee["nom"] == "Marquisat de Saluces" and _textes(rangee) == ["Intrigue découverte", f"jusqu'en {1400 + N.charger_regles().decouverte['offense_annees']}"]
+    assert rangee["nom"] == "Marquisat de Saluces" and _textes(rangee) == ["Intrigue", f"jusqu'en {1400 + N.charger_regles().decouverte['offense_annees']}"]
 
 
 def test_ou_intriguer_commence_par_ses_hommes_puis_par_ceux_qui_menacent(monde, page):
