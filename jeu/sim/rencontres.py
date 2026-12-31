@@ -21,6 +21,7 @@ from sim import champ as _champ
 import sim.constants as _constantes
 from sim import guerre as _guerre
 from sim import jauges as _jauges
+from sim import lois as _lois
 from sim import siege as _siege
 from sim.lieux import partager
 from sim.model import _NoBadSpatialField
@@ -288,9 +289,10 @@ def _regles_des_competences():
 
 
 def _competence(monde, maison, regles) -> float:
-    """La compétence de guerre du chef de la maison, ou la moyenne s'il n'est pas connu."""
+    """La compétence de guerre du chef de la maison, ou la moyenne s'il n'est pas connu, et le métier que ses lois y ajoutent."""
     competences = _jauges.competences(monde, maison, _regles_des_competences())
-    return regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
+    du_chef = regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
+    return min(_bataille._COMPETENCE_MAXIMALE, du_chef + _lois.metier(monde, maison))
 
 
 def _engager(monde, armee, regles, regles_guerre, marcheuses):

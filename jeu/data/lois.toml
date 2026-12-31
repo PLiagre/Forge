@@ -1,0 +1,185 @@
+# Les lois d'un pays : des choix durables, payés en Plume, en Sceau ou en Épée (sim/lois.py, MODELE.md « Les lois »).
+#
+# Une loi donnée ne se reprend pas. `domaine` : la réserve qui la paie. `apres` : la loi qu'il faut avoir donnée avant elle.
+# `contre` : celle qu'elle exclut pour toujours. `modificateurs` : par portée, les taux qu'elle change
+# (data/modificateurs.toml). `jauges` : ce qu'une jauge gagne ou perd par mois ; `points` : ce qu'une réserve gagne par mois.
+# `loyaute` : ce que les ordres en pensent le premier jour ; ils s'y font en `annees_pour_s_y_faire`. `dus`, `hommes` : ce que
+# devient ce que les vassaux doivent. `metier` : ce que la loi ajoute au métier de ceux qui mènent vos hommes au combat ;
+# `solde` : ce que devient leur solde.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+annees_pour_s_y_faire = 15
+
+[domaines]
+plume = "Administration"
+sceau = "Cour et justice"
+epee = "Armes"
+
+# --- Administration ------------------------------------------------------------------------------------------
+
+[lois.comptes]
+nom = "Chambre des comptes"
+dit = "Des maîtres vérifient ce que chaque châtelain vous rend."
+domaine = "plume"
+cout = 80
+loyaute = { noblesse = -5 }
+
+[lois.comptes.modificateurs]
+royaume = { impot = 0.05 }
+
+[lois.chatelains]
+nom = "Officiers du prince"
+dit = "Vos gens lèvent l'impôt et les hommes, et non plus ceux des seigneurs."
+domaine = "plume"
+cout = 140
+apres = "comptes"
+contre = "villes_franches"
+loyaute = { noblesse = -15, villes = -5 }
+
+[lois.chatelains.modificateurs]
+royaume = { impot = 0.10, levee = 0.05 }
+
+[lois.villes_franches]
+nom = "Villes franches"
+dit = "Qui passe un an dans vos bourgs y est libre ; les marchands s'y installent."
+domaine = "plume"
+cout = 140
+apres = "comptes"
+contre = "chatelains"
+loyaute = { villes = 20, noblesse = -10 }
+
+[lois.villes_franches.modificateurs]
+bourgs = { ventes = 0.15, departs = -0.20, impot = -0.05 }
+
+[lois.mesures]
+nom = "Poids et mesures du prince"
+dit = "Une aune, une livre et un setier pour tout le pays."
+domaine = "plume"
+cout = 180
+apres = "comptes"
+loyaute = { villes = 10, noblesse = -5 }
+
+[lois.mesures.modificateurs]
+royaume = { commerce = 0.10 }
+bourgs = { ventes = 0.05 }
+
+[lois.feux]
+nom = "Compte des feux"
+dit = "Chaque foyer du pays est écrit, et paie sa part."
+domaine = "plume"
+cout = 240
+apres = "mesures"
+loyaute = { noblesse = -10, villes = -10, clerge = -5 }
+
+[lois.feux.modificateurs]
+royaume = { impot = 0.15 }
+
+# --- Cour et justice -----------------------------------------------------------------------------------------
+
+[lois.juges]
+nom = "Juges du prince"
+dit = "Vos juges vont de bourg en bourg, et l'on peut en appeler à vous."
+domaine = "sceau"
+cout = 40
+loyaute = { noblesse = -5, villes = 5 }
+jauges = { droit = 0.15 }
+
+[lois.statuts]
+nom = "Un seul droit"
+dit = "Un même livre de lois pour tous, du premier seigneur au dernier vilain."
+domaine = "sceau"
+cout = 80
+apres = "juges"
+contre = "coutumes"
+loyaute = { noblesse = -15, villes = 10, clerge = -5 }
+jauges = { droit = 0.20, concorde = 0.02 }
+
+[lois.coutumes]
+nom = "Coutumes gardées"
+dit = "Chaque vallée garde ses usages, écrits et scellés de votre main."
+domaine = "sceau"
+cout = 80
+apres = "juges"
+contre = "statuts"
+loyaute = { noblesse = 20, clerge = 5 }
+
+[lois.coutumes.modificateurs]
+royaume = { departs = -0.08 }
+
+[lois.chancellerie]
+nom = "Chancellerie"
+dit = "Des secrétaires tiennent vos lettres et connaissent les cours d'Europe."
+domaine = "sceau"
+cout = 100
+apres = "juges"
+points = { sceau = 0.5 }
+
+[lois.hommage_lige]
+nom = "Hommage lige"
+dit = "Vos vassaux vous servent avant tout autre seigneur."
+domaine = "sceau"
+cout = 130
+apres = "chancellerie"
+loyaute = { noblesse = -15 }
+dus = 1.15
+hommes = 1.15
+
+# --- Armes ---------------------------------------------------------------------------------------------------
+
+[lois.montres]
+nom = "Montres d'armes"
+dit = "Deux fois l'an, chacun paraît devant vos maréchaux avec ses armes."
+domaine = "epee"
+cout = 80
+loyaute = { noblesse = -5 }
+
+[lois.montres.modificateurs]
+royaume = { levee = 0.05 }
+
+[lois.milices]
+nom = "Milices des paroisses"
+dit = "Chaque paroisse arme et exerce les siens."
+domaine = "epee"
+cout = 140
+apres = "montres"
+contre = "compagnies"
+loyaute = { noblesse = -10, villes = 5 }
+
+[lois.milices.modificateurs]
+royaume = { levee = 0.15, siege = 0.10 }
+
+[lois.compagnies]
+nom = "Compagnies soldées"
+dit = "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs."
+domaine = "epee"
+cout = 140
+apres = "montres"
+contre = "milices"
+loyaute = { noblesse = 5 }
+metier = 2
+solde = 1.20
+
+[lois.compagnies.modificateurs]
+royaume = { levee = -0.10 }
+
+[lois.places]
+nom = "Gardes des places"
+dit = "Chaque place a son capitaine, ses vivres et ses maçons."
+domaine = "epee"
+cout = 180
+apres = "montres"
+
+[lois.places.modificateurs]
+royaume = { siege = 0.20, cout_chantier = -0.10 }
+
+[lois.arriere_ban]
+nom = "Arrière-ban"
+dit = "Quand vous appelez, tout homme qui peut porter une arme vous doit la guerre."
+domaine = "epee"
+cout = 240
+apres = "places"
+loyaute = { noblesse = -10, villes = -10 }
+
+[lois.arriere_ban.modificateurs]
+royaume = { levee = 0.15, departs = 0.05 }

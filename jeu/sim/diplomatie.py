@@ -26,6 +26,7 @@ from sim import foncier as _foncier
 from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
+from sim import ordres as _ordres
 from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import _NoBadSpatialField
@@ -477,6 +478,64 @@ class Lecture:
         """Ce que ce vassal pense de son suzerain, de -100 à 100."""
         return max(-_BORNE, min(_BORNE, math.fsum(r["points"] for r in self.raisons_du_vassal(vassal))))
 
+    # Les trois ordres.
+
+    @une_fois
+    def bourgs(self, maison) -> tuple:
+        """Les cellules dont le pays tient le bourg, triées."""
+        return tuple(sorted(self._terres.bourgs.get(maison, ())))
+
+    @functools.cached_property
+    def _argent(self) -> dict:
+        """pays → `[les florins de ses bourgs, ceux de tous ses lieux]`, sans les trésors."""
+        tenu, lus = _monnaie.monnaie_de(self.monde), {}
+        for cid, cellule in self.monde.cells.items() if tenu is not None else ():
+            for lieu, florins in zip(cellule.lieux, tenu.bourses[cid]):
+                if lieu.maitre is not None:
+                    des_bourgs, de_tous = lus.setdefault(self.tete(lieu.maitre), ([], []))
+                    de_tous.append(florins)
+                    if lieu.rang == 0:
+                        des_bourgs.append(florins)
+        return {maison: tuple(math.fsum(parts) for parts in lues) for maison, lues in lus.items()}
+
+    def argent(self, maison) -> tuple:
+        """`(les florins de ses bourgs, ceux de tous ses lieux)`, sans les trésors."""
+        return self._argent.get(maison, (0.0, 0.0))
+
+    @functools.cached_property
+    def batis(self):
+        """`(pays, nature)` → les provinces du pays où ce bâtiment est achevé."""
+        return _ordres.compter_les_batiments(self.monde, self.tenants)
+
+    @functools.cached_property
+    def affames(self) -> frozenset:
+        """Les lieux qui portent la famine : elle y a tué dans l'année."""
+        from sim.evenements import IDENTIFIANT_FAMINE
+        return frozenset(p.cible[1:] for p in self.monde.modificateurs if p.identifiant == IDENTIFIANT_FAMINE and p.cible[0] == "lieu")
+
+    @une_fois
+    def ecarts_des_jauges(self, maison) -> dict:
+        """jauge → ce que la maison en a au-dessus de l'ordinaire, ou en dessous."""
+        valeurs = _jauges.etat(self.monde, maison, self._regles_des_jauges)
+        return {nom: valeurs[nom] - jauge["neutre"] for nom, jauge in self._regles_des_jauges.jauges.items()}
+
+    @une_fois
+    def poids_des_ordres(self, maison) -> dict:
+        """ordre → la part du pays qu'il tient ; un ordre absent du pays n'y est pas (`sim.ordres.poids`)."""
+        return _ordres.poids(self, maison)
+
+    @une_fois
+    def raisons_de_l_ordre(self, maison, ordre) -> tuple:
+        """Ce que cet ordre pense de son prince, raison par raison (`sim.ordres.raisons`)."""
+        return _ordres.raisons(self, maison, ordre)
+
+    @une_fois
+    def loyaute(self, maison, ordre) -> float | None:
+        """Ce que cet ordre pense de son prince, de -100 à 100 ; None quand le pays ne l'a pas."""
+        if ordre not in self.poids_des_ordres(maison):
+            return None
+        return max(-_BORNE, min(_BORNE, math.fsum(r["points"] for r in self.raisons_de_l_ordre(maison, ordre))))
+
     # Les promesses.
 
     @functools.cached_property
@@ -712,7 +771,7 @@ def _sans_pieces(lecture, maison) -> bool:
     if _monnaie.monnaie_de(lecture.monde) is None:
         return False
     comptes = _regles_de_la_monnaie()
-    armee = (lecture.regles_de_guerre.ia_hommes_minimum * comptes.solde["par_homme_et_par_mois"]
+    armee = (lecture.regles_de_guerre.ia_hommes_minimum * _monnaie.solde_d_un_homme(lecture.monde, maison, comptes)
              * comptes.ia["mois_de_solde"])
     return _monnaie.tresor_de(lecture.monde, maison) < armee + _monnaie.depenses_courantes(lecture.monde, maison, comptes)
 
@@ -784,6 +843,10 @@ def prix_du_cadeau(lecture, cible) -> int:
 
 
 def _dans(jours) -> str:
+    """Un délai dans une phrase : « 12 jours », et « 5 ans » quand il en dure au moins deux."""
+    annees = math.ceil(jours / _constantes.CALENDAR_DAYS_PER_YEAR)
+    if jours // _constantes.CALENDAR_DAYS_PER_YEAR > 1:
+        return f"{annees} ans"
     return f"{jours} jour{'s' if jours > 1 else ''}"
 
 

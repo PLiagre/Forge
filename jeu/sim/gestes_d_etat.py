@@ -1,15 +1,18 @@
 """Les gestes d'un prince envers ceux qui relèvent de lui : ce qu'il exige de ses vassaux, ce qu'il leur accorde, les terres
-qu'il reprend, le révolté à qui il cède.
+qu'il reprend, le révolté à qui il cède, le privilège d'un ordre, une loi.
 
 `verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Un réglage redonné avant
-le tick remplace celui qui attend. Chaque geste s'applique au tick suivant (`sim.vassalite`).
+le tick remplace celui qui attend. Chaque geste s'applique au tick suivant (`sim.vassalite`, `sim.ordres`, `sim.lois`).
 """
 from dataclasses import dataclass
 
+from sim import lois as _lois
+from sim import ordres as _ordres
 from sim import vassalite as _vassalite
 
 REGLER_LES_DEVOIRS, REGLER_UN_VASSAL = "regler_les_devoirs", "regler_un_vassal"
 ACCORDER_UN_PRIVILEGE, ABSORBER_UN_VASSAL, APAISER_UN_VASSAL = "accorder_un_privilege", "absorber_un_vassal", "apaiser_un_vassal"
+ACCORDER_A_UN_ORDRE, DONNER_UNE_LOI = "accorder_a_un_ordre", "donner_une_loi"
 
 CHAMPS = {
     REGLER_LES_DEVOIRS: ("type", "maison", "niveau"),
@@ -20,6 +23,9 @@ CHAMPS = {
     # `commence` : faux pour y renoncer.
     ABSORBER_UN_VASSAL: ("type", "maison", "vassal", "commence"),
     APAISER_UN_VASSAL: ("type", "maison", "vassal"),
+    # `privilege` : un privilège de `data/ordres.toml` ; `accorde` : faux pour le reprendre.
+    ACCORDER_A_UN_ORDRE: ("type", "maison", "privilege", "accorde"),
+    DONNER_UNE_LOI: ("type", "maison", "loi"),
 }
 
 
@@ -72,6 +78,32 @@ class ApaiserUnVassal:
         _vassalite.apaiser_un_vassal(monde, self.maison, self.vassal)
 
 
+@dataclass(frozen=True)
+class AccorderAUnOrdre:
+    maison: str
+    privilege: str
+    accorde: bool
+
+    def appliquer(self, monde):
+        _ordres.accorder(monde, self.maison, self.privilege, self.accorde)
+
+
+@dataclass(frozen=True)
+class DonnerUneLoi:
+    maison: str
+    loi: str
+    cout: float  # les points dits au dépôt : un privilège accordé le même jour ne la rend pas plus chère
+
+    def points(self) -> dict:
+        """réserve → les points qu'elle prendra."""
+        return {_lois.charger_regles().lois[self.loi].domaine: self.cout}
+
+    def appliquer(self, monde):
+        _lois.donner(monde, self.maison, self.loi, self.cout)
+
+
+# Les gestes qui prennent des points à une réserve, chacun disant lesquels (`points`).
+QUI_COUTENT = (DonnerUneLoi,)
 # Un réglage tient jusqu'au suivant : redonné avant le tick, il remplace celui qui attend pour le même vassal.
 REGLAGES = (ReglerLesDevoirs, ReglerUnVassal)
 _DEJA = "votre parole est déjà partie"
@@ -93,6 +125,15 @@ def verifier(monde, intention, lecture=None) -> tuple:
     type_, maison = intention["type"], intention["maison"]
     if type_ == REGLER_LES_DEVOIRS:
         return _vassalite.verifier_les_devoirs(lecture, maison, intention["niveau"]), ReglerLesDevoirs(maison, intention["niveau"])
+    if type_ == ACCORDER_A_UN_ORDRE:
+        geste = AccorderAUnOrdre(maison, intention["privilege"], intention["accorde"])
+        refus = _refus_d_un_booleen(intention, "accorde") or _ordres.verifier_un_privilege(lecture, maison, geste.privilege, geste.accorde)
+        return refus or (_DEJA if deposes(monde, maison, AccorderAUnOrdre) else None), geste
+    if type_ == DONNER_UNE_LOI:
+        from sim.intentions import points_libres
+        loi, attendent = intention["loi"], deposes(monde, maison, DonnerUneLoi)
+        refus = _DEJA if attendent else _lois.verifier(lecture, maison, loi, lambda: points_libres(monde, maison))
+        return refus, None if refus else DonnerUneLoi(maison, loi, _lois.cout(monde, maison, loi))
     vassal = intention["vassal"]
     if type_ == REGLER_UN_VASSAL:
         return (_vassalite.verifier_un_vassal(lecture, maison, vassal, intention["niveau"]),

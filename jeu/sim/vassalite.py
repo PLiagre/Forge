@@ -259,20 +259,28 @@ def facteur(regles, lien, niveau, sorte) -> float:
 
 
 def facteurs(monde, sorte) -> dict:
-    """maison → ce que devient sa part due (`DUS`), ou celle de ses gens qui servent (`HOMMES`) ; un vassal absent rend la
-    coutume. Gardés au monde avec ce dont ils sortent, et refaits quand cela change."""
-    etat = vassalite_de(monde)
-    if etat is None or not (etat.vassaux or etat.niveaux):
+    """maison → ce que devient sa part due (`DUS`), ou celle de ses gens qui servent (`HOMMES`), d'après son lien et d'après les
+    privilèges et les lois de son prince ; un vassal absent rend la coutume. Gardés au monde avec ce dont ils sortent, et refaits
+    quand cela change."""
+    from sim import lois as _lois, ordres as _ordres
+    etat, ordres, des_lois = vassalite_de(monde), _ordres.ordres_de(monde), _lois.lois_de(monde)
+    if etat is None:
         return {}
-    sources, (vues, lus) = (monde.maisons, etat.vassaux, etat.niveaux), vars(monde).get("_devoirs_lus") or ((), None)
+    privileges, donnees = {} if ordres is None else ordres.privileges, {} if des_lois is None else des_lois.donnees
+    if not (etat.vassaux or etat.niveaux or privileges or donnees):
+        return {}
+    sources = (monde.maisons, etat.vassaux, etat.niveaux, privileges, donnees)
+    vues, lus = vars(monde).get("_devoirs_lus") or ((), None)
     if lus is None or any(vue is not source for vue, source in zip(vues, sources)):
-        regles, lus = charger_regles(), {DUS: {}, HOMMES: {}}
+        regles, lus, princes = charger_regles(), {DUS: {}, HOMMES: {}}, {*etat.niveaux, *privileges, *donnees}
+        communs = {prince: {cle: _ordres.facteur(monde, prince, cle) * _lois.facteur(monde, prince, cle) for cle in lus}
+                   for prince in princes}
         for fiche in monde.maisons:
-            if not est_vassal(fiche) or (fiche.id not in etat.vassaux and fiche.suzerain not in etat.niveaux):
+            if not est_vassal(fiche) or (fiche.id not in etat.vassaux and fiche.suzerain not in princes):
                 continue
             lien, (niveau, _depuis) = vassal_de(monde, fiche.id), niveau_d_un_vassal(monde, fiche.id, fiche.suzerain, regles)
             for cle, par_maison in lus.items():
-                if (reste := facteur(regles, lien, niveau, cle)) != 1:
+                if (reste := facteur(regles, lien, niveau, cle) * communs.get(fiche.suzerain, {}).get(cle, 1)) != 1:
                     par_maison[fiche.id] = reste
         vars(monde)["_devoirs_lus"] = (sources, lus)
     return lus[sorte]
@@ -314,13 +322,13 @@ def _raison(regle, nom, points, fin=None) -> dict:
 
 def _borne(regle, mesure) -> float:
     """Les points d'une raison qui grandit avec sa mesure, jusqu'à sa borne."""
-    return max(-regle.au_plus, regle.points * mesure)
+    return max(-regle.au_plus, min(regle.au_plus, regle.points * mesure))
 
 
 def ce_que_vaut_le_prince(lecture, suzerain) -> tuple:
     """Les raisons que tous ses vassaux partagent : le serment, sa justice, la Concorde, son Renom, son trop jeune âge, sa plus
-    vieille guerre, et son caractère."""
-    from sim import famille as _famille, jauges as _jauges
+    vieille guerre, son caractère, et ce que la noblesse entière pense de ses privilèges, de ses lois et de ses gestes."""
+    from sim import famille as _famille, jauges as _jauges, ordres as _ordres
     toutes, des_jauges, monde = charger_regles(), lecture._regles_des_jauges, lecture.monde
     regles = toutes.raisons
     valeurs, chef = _jauges.etat(monde, suzerain, des_jauges), _famille.chef_de(monde, suzerain)
@@ -331,7 +339,8 @@ def ce_que_vaut_le_prince(lecture, suzerain) -> tuple:
               (REGENCE, regles[REGENCE].points * (chef is not None and _famille.age(chef, lecture.tick) < _famille.regles_de_la_famille()["ages"]["majorite"])),
               (GUERRE, _borne(regles[GUERRE], annees)))
     return (*(_raison(regle, regles[regle].nom, points) for regle, points in pesees if points),
-            *_caractere(monde, suzerain, "prince", "Votre caractère", toutes.prince))
+            *_caractere(monde, suzerain, "prince", "Votre caractère", toutes.prince),
+            *_ordres.raisons_communes(lecture, suzerain, _ordres.NOBLESSE))
 
 
 def _caractere(monde, maison, cle, nom, points_des_traits) -> list:
@@ -778,9 +787,12 @@ def _ce_qui_change(lien, humeur, tick, seuils) -> dict | None:
 
 
 def _le_mois(monde, etat) -> None:
-    """Chaque vassal mécontent refuse, se révolte ou se calme, et chaque prince qui reprend des terres paie son mois."""
+    """Chaque vassal mécontent refuse, se révolte ou se calme, et chaque prince qui reprend des terres paie son mois. Les trois
+    ordres de chaque pays se jugent sur la même lecture."""
+    from sim import ordres as _ordres
     from sim.diplomatie import Lecture
     lecture, seuils = Lecture(monde), charger_regles().seuils
+    _ordres.juger(lecture)
     vassaux = [vassal for suzerain in lecture.suzerains for vassal in lecture.vassaux(suzerain)]
     _oublier_les_vieux_faits(monde, etat, set(vassaux))
     changes = {vassal: _ce_qui_change(vassal_de(monde, vassal), lecture.humeur(vassal), lecture.tick, seuils)

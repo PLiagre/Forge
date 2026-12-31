@@ -304,7 +304,7 @@ def refus_d_une_depense(monde, maison, geste, regles=None) -> str | None:
                      if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
     return jauges.verifier_geste(monde, maison, geste, jauges.charger_regles() if regles is None else regles, engages,
                                  ameliorations=ameliorations, effets=effets,
-                                 depenses=points_de_la_diplomatie(monde, maison))
+                                 depenses=points_des_gestes(monde, maison))
 
 
 def _depenser_jauge(monde, intention):
@@ -423,7 +423,8 @@ def refus_d_une_amelioration(monde, maison, cell_id, regles=None) -> str | None:
                if isinstance(i, DepenserJauge) and i.maison == maison]
     cellules = [i.cell_id for i in monde.intentions_en_attente
                 if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages, cellules)
+    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages, cellules,
+                                        depenses=points_des_gestes(monde, maison))
 
 
 def _ameliorer_une_province(monde, intention):
@@ -838,22 +839,47 @@ def gestes_de_diplomatie(monde, maison, classe) -> list:
     return [i for i in monde.intentions_en_attente if isinstance(i, classe) and i.maison == maison]
 
 
-def points_de_la_diplomatie(monde, maison) -> dict:
-    """Les points de Sceau que les gestes de diplomatie déjà déposés par la maison prendront à sa réserve."""
+def points_des_gestes(monde, maison) -> dict:
+    """réserve → les points que lui prendront les gestes déjà déposés par la maison, hors de ses jauges et de ses provinces :
+    une alliance, une garantie, et chaque geste d'État qui en coûte (`points`)."""
     from sim import diplomatie
     couts = diplomatie.charger_regles().gestes
-    return {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
-            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
+    lus = {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
+           + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
+    for geste in gestes_de_diplomatie(monde, maison, _etat.QUI_COUTENT):
+        for reserve, points in geste.points().items():
+            lus[reserve] = lus.get(reserve, 0) + points
+    return lus
+
+
+def points_libres(monde, maison) -> dict:
+    """réserve → les points de la maison qu'aucun geste déjà déposé n'engage : une réserve ne paie jamais deux fois."""
+    from sim import jauges
+    regles = jauges.charger_regles()
+    valeurs = jauges.etat(monde, maison, regles)
+    couts = [regles.gestes[i.geste]["cout"] for i in gestes_de_diplomatie(monde, maison, DepenserJauge)]
+    provinces = [i.cell_id for i in gestes_de_diplomatie(monde, maison, AmeliorerUneProvince)]
+    couts += [{regles.amelioration["reserve"]: jauges._cout_des_ameliorations(monde, regles, provinces)}, points_des_gestes(monde, maison)]
+    return {reserve: valeurs[reserve] - sum(cout.get(reserve, 0) for cout in couts) for reserve in regles.points}
+
+
+def points_d_une_intention(monde, intention) -> dict:
+    """réserve → les points que prendra cette intention, avant son dépôt : l'IA décide de tous ses gestes du jour avant d'en
+    déposer un."""
+    from sim import diplomatie, jauges
+    regles, couts, sorte = jauges.charger_regles(), diplomatie.charger_regles().gestes, intention["type"]
+    if sorte == TYPE_DEPENSER_JAUGE:
+        return regles.gestes[intention["geste"]]["cout"]
+    if sorte == TYPE_AMELIORER_UNE_PROVINCE:
+        return {regles.amelioration["reserve"]: jauges.cout_du_niveau_suivant(monde, intention["cell"], regles)}
+    sceau = {TYPE_PROPOSER_ALLIANCE: couts["alliance_sceau"], TYPE_GARANTIR: couts["garantie_sceau"]}.get(sorte)
+    return {} if sceau is None else {diplomatie.SCEAU: sceau}
 
 
 def sceau_libre(monde, maison) -> float:
     """Les points de Sceau de la maison qu'aucun geste déjà déposé n'engage."""
-    from sim import diplomatie, jauges
-    regles = jauges.charger_regles()
-    des_jauges = sum(regles.gestes[i.geste]["cout"].get(diplomatie.SCEAU, 0)
-                     for i in gestes_de_diplomatie(monde, maison, DepenserJauge))
-    return (jauges.etat(monde, maison, regles)[diplomatie.SCEAU] - des_jauges
-            - points_de_la_diplomatie(monde, maison)[diplomatie.SCEAU])
+    from sim import diplomatie
+    return points_libres(monde, maison)[diplomatie.SCEAU]
 
 
 def verifier_diplomatie(monde, intention, lecture=None) -> tuple:

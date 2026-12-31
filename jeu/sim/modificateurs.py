@@ -237,6 +237,23 @@ def poser(monde, identifiant, source, cible, donnees=None) -> Pose:
     return pose
 
 
+def poses_d_un_choix(monde, identifiant, nom, source, maison, par_portee) -> None:
+    """Pose les taux qu'un privilège ou une loi change dans le pays de cette maison, portée → {grandeur: valeur}, jusqu'à ce que
+    leur source se retire."""
+    neuves = [Pose(identifiant, nom, grandeur, valeur, source, (portee, maison), monde.ticks_ecoules, None)
+              for portee, taux in par_portee.items() for grandeur, valeur in taux.items()]
+    if neuves:
+        monde.modificateurs = sorted((*monde.modificateurs, *neuves), key=_ordre)
+
+
+def remplacer_les_poses(monde, prefixes, neuves) -> None:
+    """Remplace en une fois toutes les poses dont la source commence par un de ces préfixes ; rien à changer, rien ne bouge."""
+    autres = [p for p in monde.modificateurs if not p.source.startswith(prefixes)]
+    rangees = sorted((*autres, *neuves), key=_ordre)
+    if rangees != monde.modificateurs:
+        monde.modificateurs = rangees
+
+
 def retirer(monde, source) -> int:
     """Retire toutes les poses d'une source (un bâtiment détruit, une loi abolie)."""
     restantes = [p for p in monde.modificateurs if p.source != source]

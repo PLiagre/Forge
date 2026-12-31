@@ -1,0 +1,254 @@
+# Les trois ordres d'un pays : ce qu'ils pensent de leur prince, ce qu'ils lui apportent ou lui refusent, et les
+# privilèges qu'il leur accorde (sim/ordres.py, MODELE.md « Les trois ordres »).
+#
+# La loyauté d'un ordre va de -100 à 100. C'est une somme de raisons nommées que le joueur lit une à une. Celle de la
+# noblesse est l'humeur de ses vassaux (data/vassalite.toml), chacun comptant pour ses habitants. Ce fichier se modifie
+# sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+# À partir de quelle loyauté un ordre est fidèle, mécontent, puis en colère.
+[seuils]
+fidele = 25
+mecontent = -25
+colere = -50
+# Un ordre qui tient au moins cette part du pays, mécontent, s'oppose aux lois qui lui déplaisent.
+poids_pour_s_opposer = 0.2
+
+[poids]
+# La noblesse pèse par les gens de ses terres, les villes par l'argent des bourgs. Le clergé vit partout : une part fixe.
+clerge = 0.2
+
+# --- Les ordres --------------------------------------------------------------------------------------------
+# `portee` : les lieux où l'ordre agit (« fiefs » : les terres des vassaux ; « bourgs » ; « royaume » : tout le pays).
+# Selon ce qu'il pense, il y change des taux (data/modificateurs.toml, les grandeurs), et une jauge bouge chaque mois.
+# `oppose` : ce qu'on répond au prince dont il refuse la loi.
+
+[ordres.noblesse]
+nom = "Noblesse"
+dit = "Les seigneurs qui tiennent leurs terres de vous."
+portee = "fiefs"
+oppose = "vos seigneurs, mécontents, s'y opposent"
+
+[ordres.noblesse.fidele]
+nom = "Noblesse fidèle"
+modificateurs = { levee = 0.20 }
+
+[ordres.noblesse.mecontent]
+nom = "Noblesse mécontente"
+modificateurs = { levee = -0.20 }
+
+[ordres.noblesse.colere]
+nom = "Noblesse en colère"
+modificateurs = { levee = -0.40 }
+jauges = { concorde = -0.04 }
+
+[ordres.villes]
+nom = "Villes"
+dit = "Les bourgeois de vos bourgs, leurs métiers et leurs marchands."
+portee = "bourgs"
+oppose = "vos villes, mécontentes, s'y opposent"
+
+[ordres.villes.fidele]
+nom = "Villes fidèles"
+modificateurs = { ventes = 0.10, impot = 0.05 }
+
+[ordres.villes.mecontent]
+nom = "Villes mécontentes"
+modificateurs = { ventes = -0.10, impot = -0.15 }
+
+[ordres.villes.colere]
+nom = "Villes en colère"
+modificateurs = { ventes = -0.20, impot = -0.35 }
+jauges = { concorde = -0.04 }
+
+[ordres.clerge]
+nom = "Clergé"
+dit = "Les évêques, les abbés et les curés de vos terres."
+portee = "royaume"
+oppose = "votre clergé, mécontent, s'y oppose"
+
+[ordres.clerge.fidele]
+nom = "Clergé fidèle"
+modificateurs = { mort_ordinaire = -0.02 }
+jauges = { droit = 0.15 }
+
+[ordres.clerge.mecontent]
+nom = "Clergé mécontent"
+jauges = { droit = -0.15 }
+
+[ordres.clerge.colere]
+nom = "Clergé en colère"
+jauges = { droit = -0.35, concorde = -0.04 }
+
+# --- Ce que pensent les villes ------------------------------------------------------------------------------
+# `points` : ce que pèse la raison, ou chacune de ses unités ; `au_plus` : sa borne ; `niveaux` : ce que pèse chaque
+# réglage du prince ; `batiments` : ceux qui comptent, achevés, chacun dans sa province.
+
+[raisons.villes.impot]
+nom = "L'impôt"
+niveaux = { franchises = 20, leger = 10, coutume = 0, lourd = -15, ecrasant = -30 }
+
+[raisons.villes.peages]
+nom = "Les péages"
+niveaux = { franchise = 10, leger = 5, coutume = 0, lourd = -10, ecrasant = -20 }
+
+[raisons.villes.foires]
+nom = "Vos foires"
+points = 5
+au_plus = 15
+
+[raisons.villes.batiments]
+nom = "Vos marchés et vos halles"
+points = 3
+au_plus = 12
+batiments = ["marche", "halle", "draperie"]
+
+# Par point de Concorde.
+[raisons.villes.concorde]
+nom = "La Concorde du pays"
+points = 4
+
+# La part de leurs habitants qui a connu la famine dans l'année.
+[raisons.villes.famine]
+nom = "La faim dans les bourgs"
+points = -25
+
+[raisons.villes.monnaie]
+nom = "Votre monnaie affaiblie"
+points = -15
+
+[raisons.villes.banqueroute]
+nom = "Votre banqueroute"
+points = -20
+
+# Par année entière de la plus vieille guerre du pays.
+[raisons.villes.guerre]
+nom = "Une guerre qui dure"
+points = -5
+au_plus = 15
+
+# --- Ce que pense le clergé ---------------------------------------------------------------------------------
+
+[raisons.clerge.impot]
+nom = "L'impôt"
+niveaux = { franchises = 5, leger = 0, coutume = 0, lourd = -10, ecrasant = -20 }
+
+# Par point de Droit au-dessus de l'ordinaire, ou en dessous.
+[raisons.clerge.droit]
+nom = "Votre Droit"
+points = 0.3
+
+[raisons.clerge.batiments]
+nom = "Vos hôtels-Dieu et vos hospices"
+points = 4
+au_plus = 16
+batiments = ["hotel_dieu", "hospice"]
+
+[raisons.clerge.eglise]
+nom = "Votre guerre contre l'Église"
+points = -40
+maison = "institution-17"
+
+# Ce que le caractère du prince y ajoute : les traits de `data/famille.toml`. La noblesse le juge par ses vassaux.
+[prince.villes]
+eloquent = 5
+cassant = -5
+
+[prince.clerge]
+lettre = 10
+brouillon = -5
+
+# --- Les privilèges -----------------------------------------------------------------------------------------
+# Accordés à tout un ordre, un par an au plus. `loyaute` : ce que chaque ordre en pense tant qu'il tient.
+# `modificateurs` : par portée, les taux qu'il change. `jauges` : ce qu'une jauge gagne ou perd par mois. `dus`, `hommes` :
+# ce que devient ce que les vassaux doivent. `lois` : ce que devient le prix d'une loi.
+
+[regles_des_privileges]
+jours_entre_deux = 365
+# Un privilège ne se reprend pas avant tant d'années, et l'ordre s'en souvient.
+annees_avant_de_reprendre = 5
+repris_points = -25
+repris_annees = 10
+
+[privileges.exemption_de_taille]
+ordre = "noblesse"
+nom = "Exemption de taille"
+dit = "Vos seigneurs gardent une part de ce qu'ils vous rendaient."
+loyaute = { noblesse = 12, villes = -5 }
+dus = 0.75
+
+[privileges.guerre_privee]
+ordre = "noblesse"
+nom = "Guerre privée"
+dit = "Ils vident leurs querelles par les armes, et vous amènent plus d'hommes."
+loyaute = { noblesse = 12, villes = -10 }
+hommes = 1.10
+jauges = { droit = -0.25, concorde = -0.02 }
+
+[privileges.assemblee]
+ordre = "noblesse"
+nom = "Assemblée des nobles"
+dit = "Aucune loi ne se donne sans les entendre."
+loyaute = { noblesse = 10 }
+lois = 1.25
+
+[privileges.franchises]
+ordre = "villes"
+nom = "Franchises des bourgs"
+dit = "Les bourgeois élisent leurs syndics et lèvent eux-mêmes ce qu'ils vous doivent."
+loyaute = { villes = 20, noblesse = -5 }
+
+[privileges.franchises.modificateurs]
+bourgs = { impot = -0.15, departs = -0.10 }
+
+[privileges.marches_francs]
+ordre = "villes"
+nom = "Marchés francs"
+dit = "Les jours de marché, rien ne se lève sur ce qui se vend."
+loyaute = { villes = 10 }
+
+[privileges.marches_francs.modificateurs]
+bourgs = { ventes = 0.10, impot = -0.10 }
+
+[privileges.milice]
+ordre = "villes"
+nom = "Milice bourgeoise"
+dit = "Les bourgeois gardent leurs murs, et ne vous suivent plus à la guerre."
+loyaute = { villes = 10 }
+
+[privileges.milice.modificateurs]
+bourgs = { siege = 0.15, levee = -0.50 }
+
+[privileges.juge_des_clercs]
+ordre = "clerge"
+nom = "Juge des clercs"
+dit = "Un clerc ne répond que devant l'évêque, quoi qu'il ait fait."
+loyaute = { clerge = 15 }
+jauges = { droit = -0.15 }
+
+[privileges.dime_levee]
+ordre = "clerge"
+nom = "Dîme levée par ses gens"
+dit = "Le clergé prend lui-même sa part dans les champs."
+loyaute = { clerge = 15, villes = -5 }
+
+[privileges.dime_levee.modificateurs]
+royaume = { departs = 0.08 }
+
+[privileges.exempt_d_impot]
+ordre = "clerge"
+nom = "Terres d'Église exemptes"
+dit = "Leurs terres et leurs maisons ne vous paient plus rien."
+loyaute = { clerge = 15, villes = -5 }
+
+[privileges.exempt_d_impot.modificateurs]
+royaume = { impot = -0.06 }
+
+# Ce que fait un pays mené par l'IA, un geste par mois au plus.
+[ia]
+# Elle accorde un privilège à un ordre dont la loyauté passe sous ce seuil...
+loyaute_a_gagner = -15
+# ... sauf un prince de ce caractère, qui reprend même celui d'un ordre qui l'aime au moins autant.
+dur = "cassant"
+loyaute_pour_reprendre = 30
+# Une loi tous les tant d'ans dans chaque domaine : elle garde de quoi la payer à mesure que ce temps passe.
+annees_entre_deux_lois = 5

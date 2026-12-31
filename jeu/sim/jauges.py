@@ -247,7 +247,7 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import monnaie
+    from sim import lois, monnaie, ordres
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
     for maison in sorted(monde.maisons, key=lambda m: m.id):
         valeurs = etat(monde, maison.id, regles)
@@ -257,6 +257,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
             for nom, reserve in regles.points.items():
                 gain = comp[reserve["domaine"]] * reserve["par_point_de_competence_par_mois"]
                 valeurs[nom] = min(reserve["plafond"], valeurs[nom] + gain)
+        for nom, gain in lois.points_du_mois(monde, maison.id).items():
+            valeurs[nom] = min(regles.points[nom]["plafond"], valeurs[nom] + gain)
         lieux = tenus.get(maison.id, ())
         if lieux:
             part_affamee = sum(cle in affames for cle in lieux) / len(lieux)
@@ -269,6 +271,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         valeurs["renom"] = _borner(regles, "renom", renom)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
+        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id)):
+            _deplacer(regles, valeurs, derives)
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:
             raisons[maison.id] = {"avant": avant, "apres": valeurs, "competences": comp,
@@ -458,11 +462,12 @@ def _cout_des_ameliorations(monde, regles, cellules) -> float:
     return total
 
 
-def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules=(), registre=True):
+def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules=(), registre=True, depenses=None):
     """La raison du refus d'une amélioration de province, ou None : maison, cellule, terres, Plume.
 
     `gestes` et `cellules` : ce que la maison a déjà déposé pour le tick (ses `depenser_jauge`, ses
     améliorations) ; leur Plume est engagée, et une cellule redéposée coûte le niveau d'après.
+    `depenses` : les points, par réserve, qu'engagent ses autres gestes déjà déposés.
     `registre=False` : la maison et ses terres ont été vérifiées au dépôt ; au tick, on ne les relit pas.
     """
     if not isinstance(maison_id, str) or (registre and not any(m.id == maison_id for m in monde.maisons)):
@@ -480,7 +485,7 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
                   - sum(regles.gestes[g]["cout"].get(reserve, 0) for g in gestes)
-                  - _cout_des_ameliorations(monde, regles, cellules))
+                  - _cout_des_ameliorations(monde, regles, cellules) - (depenses or {}).get(reserve, 0))
     cout = cout_du_niveau_suivant(monde, cell_id, regles, list(cellules).count(cell_id))
     if disponible < cout:
         return refus_faute_de_points(regles, reserve, cout, disponible)

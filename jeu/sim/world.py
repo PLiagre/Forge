@@ -192,6 +192,8 @@ class World:
         foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.
         vassalite  : ce que chaque prince demande à ses vassaux, ce qu'il leur a accordé et ceux qui lui refusent leurs devoirs
                      (`sim.vassalite.Vassalite`) ; None à la main ; dans to_dict quand il s'y est passé quelque chose.
+        ordres     : les privilèges, l'état et les souvenirs des trois ordres de chaque pays (`sim.ordres.Ordres`), et
+        lois       : celles que chaque prince a données (`sim.lois.Lois`) ; comme `vassalite`.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -315,6 +317,8 @@ class World:
         self.dettes = None
         self.foncier = None
         self.vassalite = None
+        self.ordres = None
+        self.lois = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -529,13 +533,15 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import dette, foncier, marche, negoce, vassalite
+        from sim import dette, foncier, lois, marche, negoce, ordres, vassalite
 
         negoce.installer(monde)
         marche.installer(monde)
         dette.installer(monde)
         foncier.installer(monde)
         vassalite.installer(monde)
+        ordres.installer(monde)
+        lois.installer(monde)
         # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
         from sim.diplomatie import noter_les_promesses_jugees
 
@@ -594,8 +600,9 @@ class World:
         for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
-        if self.vassalite is not None and (vassaux := self.vassalite.en_document()):
-            document["vassalite"] = vassaux
+        for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois)):
+            if etat is not None and (lu := etat.en_document()):
+                document[nom] = lu
         if self.missions:
             document["missions"] = {maison: dict(sorted(prises.items())) for maison, prises in sorted(self.missions.items())}
         from sim.missions import SOURCE as _mission

@@ -518,13 +518,19 @@ def _tenir_les_cours(monde, etat, regles, engagees) -> None:
         payer(monde, maison.id, min(depense, libres), COUR, *lieu)
 
 
+def solde_d_un_homme(monde, maison, regles) -> float:
+    """Les pièces qu'un homme de cette maison reçoit par mois : la solde du monde, et ce que ses lois en font."""
+    from sim import lois
+    return regles.solde["par_homme_et_par_mois"] * lois.facteur(monde, maison, lois.SOLDE)
+
+
 def _payer_les_soldes(monde, etat, regles, engagees) -> None:
     """Chaque armée reçoit sa solde, dépensée au lieu où elle se tient ; devant une place, aux champs qui la nourrissent.
     Une part des hommes que le trésor ne paie pas rentre chez elle, sauf d'une bataille encore ouverte."""
     from sim.guerre import deserter
     from sim.rencontres import en_bataille
     for armee in sorted(getattr(monde, "armees", ()), key=lambda a: a.identifiant):
-        du = armee.hommes * regles.solde["par_homme_et_par_mois"]
+        du = armee.hommes * solde_d_un_homme(monde, armee.maison, regles)
         if du <= 0:
             continue
         rang = armee.rang
@@ -606,7 +612,7 @@ def depenses_courantes(monde, maison, regles) -> float:
     from sim import dette
     clos = monde.monnaie.comptes.get(maison, {}).get(CLOS, {})
     hommes = sum(a.hommes for a in monde.armees if a.maison == maison)
-    return hommes * regles.solde["par_homme_et_par_mois"] - clos.get(COUR, 0.0) + dette.interets_du_mois(monde, maison)
+    return hommes * solde_d_un_homme(monde, maison, regles) - clos.get(COUR, 0.0) + dette.interets_du_mois(monde, maison)
 
 
 def derives_du_mois(monde, maison, regles) -> dict:
@@ -681,7 +687,7 @@ def prevoir(monde, maison, regles=None) -> dict:
     brut = impot + peages + des_vassaux + des_mines
     du = 0.0 if _route_du_du(monde, maison) is None else brut * part_due(monde, maison, regles)
     train = train_de_la_cour(monde, maison, regles)
-    solde = regles.solde["par_homme_et_par_mois"] * sum(a.hommes for a in monde.armees if a.maison == maison)
+    solde = solde_d_un_homme(monde, maison, regles) * sum(a.hommes for a in monde.armees if a.maison == maison)
     lignes = {IMPOT: impot, PEAGES: peages, VASSAUX: des_vassaux, MINES: des_mines, SUZERAIN: -du,
               COUR: -depense_de_la_cour(train, brut - du, etat.tresors.get(maison, 0.0)), SOLDE: -solde,
               FOIRES: -negoce.depenses_du_mois(monde, maison), INTERETS: -dette.interets_du_mois(monde, maison),
@@ -725,7 +731,7 @@ def document_du_tresor(monde, maison, regles=None) -> dict:
         "cour": {"choisi": train_de_la_cour(monde, maison, regles).id,
                  "choix": [{"id": c.id, "nom": c.nom, "florins": -depense_de_la_cour(c, recettes, tresor),
                             "renom": c.renom} for c in regles.trains.values()]},
-        "solde_par_homme": regles.solde["par_homme_et_par_mois"],
+        "solde_par_homme": solde_d_un_homme(monde, maison, regles),
     }
 
 
