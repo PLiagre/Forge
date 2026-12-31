@@ -178,7 +178,7 @@ namespace Forge.Interface.Tests
             Assert.That(Mode(ModeDeCarte.Population).Echelle.Paliers && Mode(ModeDeCarte.Vivres).Echelle.Paliers, Is.True, "la densité ou les vivres sans paliers fixes");
             Assert.That(Mode(ModeDeCarte.Guerres).Echelle.Degrade, Is.False, "des catégories en dégradé");
             Assert.That(Dit(Mode(ModeDeCarte.Politique)), Does.Contain("Flèche : plus de départs que d'arrivées"));
-            Assert.That(Dit(Mode(ModeDeCarte.Commerce)), Is.EqualTo("mode\nRoute dorée : vous laisse un péage\nRoute brune : passe ailleurs\nTirets : par mer\nRoutes chez vous : 1\nFoires : 1\nRelevé au : 6 janvier 1400"));
+            Assert.That(Dit(Mode(ModeDeCarte.Commerce)), Is.EqualTo("mode\nRoute dorée : vous laisse un péage\nRoute brune : passe ailleurs\nTirets : par mer\nFoires : 1\nRelevé au : 6 janvier 1400"));
         }
 
         // Ce que le mode montré dit d'un lieu s'ajoute à son infobulle ; un lieu que le mode n'a pas lu n'en dit rien.

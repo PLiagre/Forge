@@ -175,7 +175,7 @@ namespace Forge.Interface
         static string Routes(long n) => n == 0 ? "aucune" : TexteDuMonde.Nombre(n);
         public void Dire(Bulle b)
         {
-            b.Ligne("Route dorée", "vous laisse un péage").Ligne("Route brune", "passe ailleurs").Ligne("Tirets", "par mer").Ligne("Routes chez vous", Routes(Lu.Troncons.Count(t => t.ChezVous)));
+            b.Ligne("Route dorée", "vous laisse un péage").Ligne("Route brune", "passe ailleurs").Ligne("Tirets", "par mer");
             b.Ligne("Foires", TexteDuMonde.Nombre(Lu.Terres.Count(t => t.Foire != null))).Ligne("Relevé au", TexteDuMonde.Date(Lu.Date));
         }
         // Ce qui passe sur une terre, le péage qu'on y prend, et ce que son marché fait payer le grain.
