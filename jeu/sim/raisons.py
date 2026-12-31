@@ -1,8 +1,8 @@
 """Les raisons de guerre, les camps d'une guerre, la paix entre maisons liées, et la table de 1400
 (`data/guerres-1400.json`).
 
-Une guerre se déclare entre pays, pour une raison que le monde sert : une revendication de la table,
-une place perdue encore aux mains de l'adversaire, ou une terre dont les lieux obéissent aux deux pays
+Une guerre se déclare entre pays, pour une raison que le monde sert : une revendication (de la table,
+d'une mission, d'un prétendant ou d'un héritage), une place perdue encore aux mains de l'adversaire, ou une terre dont les lieux obéissent aux deux pays
 (les deux dernières de niveau 2). Elle se refuse contre son suzerain, son vassal, une maison du même
 suzerain, ou sous une trêve ; entre deux membres du même ensemble, elle se paie (`sim/diplomatie.py`).
 La table de 1400 pose les guerres, les trêves et les alliances en cours à l'ouverture du monde, et les
@@ -40,6 +40,9 @@ REGLE_ALLIANCE_DE_1400 = "alliance_de_1400"
 REGLE_REVENDICATION = "revendication"
 REGLE_PLACE_PERDUE = "place_perdue"
 REGLE_TERRE_DISPUTEE = "terre_disputee"
+# Les revendications nées des siens (`sim.heritage`).
+REGLE_PRETENDANT = "pretendant"
+REGLE_HERITAGE = "heritage"
 _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
 # Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.

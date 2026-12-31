@@ -262,8 +262,10 @@ def test_vingt_ans_de_familles_se_tiennent(vingt_ans, depart):
     assert _incoherences(monde) == []
     assert len({p.id for p in famille.personnes.values()}) == len(famille.personnes)
     # Les petits seigneurs ne laissent ni mort dans la table, sauf les maîtres d'un enfant et ceux qu'un mariage a liés
-    # à une maison suivie, ni chronique.
-    petits = {m.id for m in monde.maisons if m.sorte == "plausible"}
+    # à une maison suivie, ni chronique. Une petite maison passée en apanage a vécu
+    # comme une maison suivie.
+    apanages = {f["chez"] for f in famille.chronique if f["sorte"] == "apanage"}
+    petits = {m.id for m in monde.maisons if m.sorte == "plausible"} - apanages
     maries = {i for f in famille.chronique if f["sorte"] == "mariage" for i in f["couple"]}
     assert not [p for p in famille.personnes.values()
                 if p.maison in petits and p.mort is not None and p.id not in maries | maitres]

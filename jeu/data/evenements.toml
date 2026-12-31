@@ -35,3 +35,34 @@ id = "laisser_faire"
 nom = "Laisser faire"
 dit = "rien n'est tenté ; le maître perd de sa légitimité"
 jauges = { droit = -5 }
+
+# La succession contestée : un des siens réclame la place du nouveau chef (sim/succession.py). `pretendant` dit ce qu'on
+# fait de lui : `terre`, la plus petite des terres que la maison tient elle-même ; `silence`, des florins ; `exil`, il part
+# chez un prince qui soutiendra son droit. Une réponse ne tue ni ne crée rien.
+[evenements.succession]
+nom = "La succession est contestée"
+dit = "un des vôtres réclame la place du chef"
+cause = "succession"
+delai_jours = 30
+par_defaut = "le_chasser"
+
+[[evenements.succession.choix]]
+id = "lui_donner_une_terre"
+nom = "Lui donner une terre"
+dit = "il la tiendra de vous, avec les siens ; elle quitte votre domaine"
+pretendant = "terre"
+jauges = { droit = 5 }
+
+[[evenements.succession.choix]]
+id = "acheter_son_silence"
+nom = "Acheter son silence"
+dit = "il renonce devant témoins, contre des florins ; cela se sait"
+pretendant = "silence"
+jauges = { renom = -5 }
+
+[[evenements.succession.choix]]
+id = "le_chasser"
+nom = "Le chasser"
+dit = "il part demander des armes à un autre prince"
+pretendant = "exil"
+jauges = { droit = -8, concorde = -1 }

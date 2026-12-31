@@ -1,16 +1,23 @@
 """Ce que l'IA fait des siens (MODELE.md, « La famille »), par les intentions du joueur et jamais pour la maison du joueur.
 
-Chaque jour, elle répond aux demandes en mariage faites à ses maisons. Au jour du mois de chaque maison suivie, elle fait
-un seul geste : donner une charge vide au conseil, à défaut marier l'un des siens, à défaut confier un enfant à un meilleur
-maître que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur.
+Chaque jour, elle répond aux demandes en mariage faites à ses maisons. Au jour du mois de chaque maison suivie, elle
+répond à la succession contestée de cette maison, puis fait un seul geste : quitter le partage quand son Droit le permet, à
+défaut donner une charge vide au conseil, à défaut marier l'un des siens, à défaut confier un enfant à un meilleur maître
+que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur.
 """
 import math
+from dataclasses import replace
 
 import sim.constants as _constantes
 from sim import conseil as _conseil
+from sim import evenements as _evenements
 from sim import famille as _famille
 from sim import famille_vie as _vie
+from sim import foncier as _foncier
 from sim import gestes_de_la_famille as _gestes
+from sim import heritage as _heritage
+from sim import jauges as _jauges
+from sim import succession as _succession
 from sim.diplomatie import EN_ATTENTE
 from sim import mariage as _mariage
 from sim.capitales import cle_du_registre
@@ -21,6 +28,11 @@ REGLE_DU_MARIAGE = "un_parti_pour_les_siens"
 REGLE_DU_PETIT_PARTI = "un_petit_parti"
 REGLE_DE_LA_CHARGE_VIDE = "une_charge_vide"
 REGLE_DU_MEILLEUR_CONSEILLER = "un_bien_meilleur_conseiller"
+REGLE_DE_LA_TERRE_DONNEE = "assez_de_terres_pour_en_donner"
+REGLE_DU_SILENCE = "de_quoi_payer_son_silence"
+REGLE_DE_L_EXIL = "ni_terre_ni_florins"
+REGLE_DE_LA_LOI = "un_partage_qu_elle_peut_finir"
+_FILS_QUI_PARTAGENT = 2
 
 
 def _somme(monde, individu) -> int:
@@ -58,6 +70,57 @@ def _proposition(monde, maison) -> tuple | None:
     _gain, enfant, maitre, parent = meilleur
     return ({"type": _gestes.CONFIER_L_EDUCATION, "maison": maison, "personne": enfant.id, "tuteur": maitre.id},
             {"regle": REGLE_DU_MEILLEUR_MAITRE, "tuteur": _somme(monde, maitre), "parent": parent})
+
+
+# ---------- La succession ----------
+
+def reponse_a_la_succession(monde, maison) -> tuple | None:
+    """`(intention, raison)` pour la succession contestée qui attend la maison : une terre quand elle en tient assez, des
+    florins quand son trésor le permet largement, sinon l'exil."""
+    from sim import intentions
+
+    attente = monde.evenements.get(maison)
+    contestant = None if attente is None else _heritage.contestation_de(monde, maison)
+    if (contestant is None or attente.get("personne") != contestant.id
+            or any(isinstance(g, intentions.RepondreEvenement) and g.maison == maison for g in monde.intentions_en_attente)):
+        return None
+    definition = _evenements.charger_evenements()[attente["identifiant"]]
+    if definition.cause != _evenements.CAUSE_SUCCESSION:
+        return None
+    choix = {c.pretendant: c.identifiant for c in definition.choix}
+    chiffres = _heritage.regles()["pretendant"]
+    lieux, prix = _heritage.lieux_detachables(monde, maison), _heritage.prix_du_silence(monde, maison)
+    libres = intentions.pieces_libres(monde, maison)
+
+    def permis(action):
+        return action in choix and intentions.verifier_reponse(monde, maison, choix[action])[0] is None
+
+    if lieux >= chiffres["ia_terres"] and permis(_heritage.TERRE):
+        retenu, regle = choix[_heritage.TERRE], REGLE_DE_LA_TERRE_DONNEE
+    elif libres >= chiffres["ia_tresor"] * prix and permis(_heritage.SILENCE):
+        retenu, regle = choix[_heritage.SILENCE], REGLE_DU_SILENCE
+    else:
+        retenu, regle = choix.get(_heritage.EXIL, definition.par_defaut), REGLE_DE_L_EXIL
+    return ({"type": intentions.TYPE_REPONDRE_EVENEMENT, "maison": maison, "choix": retenu},
+            {"regle": regle, "evenement": attente["identifiant"], "ouvert": attente["ouvert"], "pretendant": contestant.id,
+             "lieux": lieux, "prix": prix, "tresor": libres})
+
+
+def _loi(monde, maison) -> tuple | None:
+    """`(intention, raison)` pour quitter le partage : le Droit est assez haut et des fils se partageraient les terres."""
+    if _succession.loi(monde, maison) != _succession.PARTAGE:
+        return None
+    droit = _jauges.etat(monde, maison, _vie.regles_des_jauges())[_heritage.DROIT]
+    if droit < _heritage.regles()["changer_la_loi"]["ia_droit"]:
+        return None
+    chef = _famille.chef_de(monde, maison)
+    majorite = _famille.regles_de_la_famille()["ages"]["majorite"]
+    fils = sum(p.sexe == _famille.HOMME and chef.id in (p.pere, p.mere) and _famille.BATARD not in p.traits
+               and _famille.age(p, monde.ticks_ecoules) >= majorite for p in _famille.vivants(monde, maison))
+    if fils < _FILS_QUI_PARTAGENT or _gestes.refus_de_changer_la_loi(monde, maison, _succession.MALES) is not None:
+        return None
+    return ({"type": _gestes.CHANGER_LA_LOI, "maison": maison, "loi": _succession.MALES},
+            {"regle": REGLE_DE_LA_LOI, "droit": droit, "fils": fils})
 
 
 # ---------- Le conseil ----------
@@ -141,9 +204,27 @@ def _le_joueur_peut_recevoir(examen, joueur) -> bool:
                    for g in examen.monde.intentions_en_attente)
 
 
+def _une_terre_en_dot(examen, demande) -> tuple | None:
+    """`(demande, pesée)` avec la moins peuplée des terres qui obtient le oui, ou None : seulement pour une maison qui tient
+    assez de lieux détachables pour en donner un."""
+    monde, maison = examen.monde, demande.de
+    if _heritage.lieux_detachables(monde, maison) < _heritage.regles()["pretendant"]["ia_terres"]:
+        return None
+    fiche = examen.par_id[maison]
+    terres = _mariage.terres_a_donner(examen, maison, demande.a)
+    for cid in sorted(terres, key=lambda cid: (_foncier.habitants_du_lot(
+            monde, cid, _foncier.lot_d_une_dot(monde, fiche, cid)), cid)):
+        essai = replace(demande, dot={_mariage.TERRE: cid})
+        pesee = _mariage.peser(monde, examen.lecture, essai, examen)
+        if pesee["accepte"]:
+            return essai, pesee
+    return None
+
+
 def _un_parti(examen, maison, individu, joueur, pris) -> tuple | None:
     """`(intention, raison)` : parmi les partis que l'autre maison accepterait, celui qui pèse le plus pour la sienne, avec
-    la dot de coutume. Les partis se trient d'abord par l'âge et le rang ; elle n'en pèse que quelques-uns."""
+    la dot de coutume ; quand la maison de l'épouse n'en a pas à donner et que l'autre refuse sans dot, une terre. Les
+    partis se trient d'abord par l'âge et le rang ; elle n'en pèse que quelques-uns."""
     monde, tick = examen.monde, examen.tick
     partis = _mariage.partis(monde, maison, individu, examen)
     if joueur is not None and not _le_joueur_peut_recevoir(examen, joueur):
@@ -164,6 +245,10 @@ def _un_parti(examen, maison, individu, joueur, pris) -> tuple | None:
         dot = None if coutume is None else {_mariage.FLORINS: coutume}
         demande = _famille.DemandeDeMariage(-1, maison, parti.maison, individu.id, parti.id, dot, tick)
         pour_eux = _mariage.peser(monde, lecture, demande, examen)
+        # Sans dot d'abord ; la terre ne s'offre que par la maison de l'épouse, et quand elle change la réponse.
+        if not pour_eux["accepte"] and dot is None and individu.sexe == _famille.FEMME:
+            demande, pour_eux = _une_terre_en_dot(examen, demande) or (demande, pour_eux)
+            dot = demande.dot
         if not pour_eux["accepte"]:
             continue
         miroir = _famille.DemandeDeMariage(-1, parti.maison, maison, parti.id, individu.id, dot, tick)
@@ -220,15 +305,18 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
     fiches = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}
     examen = _mariage.Examen(monde, lecture)
     trouves = _reponses(examen, joueur)
+    du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
+    for maison in du_jour:
+        reponse = reponse_a_la_succession(monde, maison)
+        if reponse is not None:
+            trouves.append((maison, *reponse))
     if pleine:
         pris = _mariage.attendus(monde)
-        for fiche in _vie.fiches_du_jour(monde):
-            if fiche.id == joueur or fiche.id not in famille.suivies:
-                continue
-            trouve = (_nomination(monde, fiche.id, False) or _mariage_de(examen, fiche.id, joueur, pris)
-                      or _proposition(monde, fiche.id) or _nomination(monde, fiche.id, True))
+        for maison in du_jour:
+            trouve = (_loi(monde, maison) or _nomination(monde, maison, False) or _mariage_de(examen, maison, joueur, pris)
+                      or _proposition(monde, maison) or _nomination(monde, maison, True))
             if trouve is not None:
-                trouves.append((fiche.id, *trouve))
+                trouves.append((maison, *trouve))
     par_id = examen.par_id
     return [{"maison": dict(fiches.get(maison) or {"sorte": par_id[maison].sorte, "id": maison}),
              "intention": intention, "raison": raison} for maison, intention, raison in trouves]

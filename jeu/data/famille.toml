@@ -362,3 +362,60 @@ tuteurs_proposes = 8
 age_du_cousin = [20, 45]
 age_de_l_elu = [40, 60]
 age_du_fils_d_un_petit_seigneur = [18, 35]
+
+# Ce que devient une maison à la mort de son chef.
+[succession]
+# Le nouveau Droit : celui du titre auquel on hérite, plus cette part de l'écart au neutre de celui du chef mort.
+part_du_droit_ancien = 0.4
+mineur = -10
+femme = -5
+# Un Droit sous son neutre se relève seul d'autant par mois, tant qu'un majeur gouverne : le temps assoit un règne.
+droit_par_mois = 0.25
+# Le partage : tant de frères au plus reçoivent une terre, qui ne dépasse pas cette part des habitants que la maison tient
+# elle-même ; dans la cellule de son siège, des villages à hauteur de cette part divisée entre les frères servis, au moins un.
+freres_au_plus = 2
+part_d_une_terre = 0.34
+# Sans fils ni petit-fils, les filles et les sœurs mariées ailleurs apportent leur part à la maison de leur époux : tant
+# de femmes au plus, chacune un village de la cellule du siège ou la terre d'une autre cellule.
+parts_des_femmes_au_plus = 2
+
+[succession.droit]
+fils = 55
+petit_enfant = 52
+frere = 45
+neveu = 42
+parent = 35
+lointain = 25
+elu = 50
+
+# Qui conteste : la chance qu'un majeur du sang réclame la place. `par_point` : de Droit sous le neutre. Les autres la
+# multiplient.
+[succession.contestation]
+base = 0.10
+par_point = 0.012
+mineur = 0.15
+aptitude = 0.15
+ambitieux = 2.0
+loyal = 0.3
+conseiller = 0.3
+apanage = 0.3
+au_plus = 0.8
+
+# Ce que vaut un prétendant : l'acheter coûte tant de mois de recettes ordinaires, et au moins tant de florins. Chassé, il
+# trouve un prince qui l'accueille et soutient son droit tant d'années, tant qu'il vit ; l'héritage d'une femme, de même.
+[succession.pretendant]
+mois_de_recettes = 6
+florins_au_moins = 500
+annees = 15
+# L'IA donne une terre (à un prétendant, ou en dot quand elle n'a pas de florins) quand elle peut détacher au moins tant de
+# lieux, et paie un prétendant quand son trésor vaut tant de fois le prix.
+ia_terres = 3
+ia_tresor = 2
+
+# Changer la loi de sa maison : une fois par règne, passé tant d'années, par un chef majeur.
+[succession.changer_la_loi]
+plume = 60
+droit = -10
+annees_de_regne = 1
+# L'IA quitte le partage quand son Droit atteint au moins ce point et que deux fils au moins se partageraient ses terres.
+ia_droit = 55

@@ -10,6 +10,7 @@ from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
 from sim import gestes_de_la_famille as _gestes
+from sim import heritage as _heritage
 from sim import jauges as _jauges
 from sim.diplomatie import EN_ATTENTE
 from sim import mariage as _mariage
@@ -17,6 +18,7 @@ from sim import monnaie as _monnaie
 from sim import succession as _succession
 from sim.maisons_servies import MaisonInconnue
 from sim.noms import noms_depuis_monde
+from sim.phrases import de
 from sim.pays_servis import noms_des_pays_tenus
 from sim.province_servie import ecrire_masse
 from sim.raisons import index_des_maisons
@@ -59,7 +61,25 @@ def dire_le_fait(famille, fait) -> str:
         return f"{qui.nom} meurt : {dire_la_cause(fait['cause']).lower()}."
     if sorte == _vie.MAJORITE:
         return f"{qui.nom} atteint sa majorité."
+    if sorte == _heritage.APANAGE:
+        return f"{qui.nom} reçoit une terre en apanage{_seigneurie(fait)}."
+    if sorte == _heritage.RETOUR:
+        return f"La terre donnée en apanage à {qui.nom} revient à la maison{_seigneurie(fait)}."
+    if sorte == _heritage.HERITAGE:
+        return f"{qui.nom} a sa part de l'héritage {de(autre.nom)} : une terre passe à la maison de son époux."
+    if sorte == _heritage.CONTESTATION:
+        return f"{qui.nom} conteste la succession."
+    if sorte == _heritage.PRETENDANT:
+        return f"{qui.nom} part demander des armes : {fait['hote']}."
+    if sorte == _heritage.LOI:
+        loi = _famille.regles_de_la_famille()["lois"][fait["loi"]]["nom"]
+        return f"{qui.nom} change la loi de succession de sa maison : {loi.lower()}."
     return f"{qui.nom} succède à {autre.nom}."
+
+
+def _seigneurie(fait) -> str:
+    """« , la seigneurie de … » quand la terre en porte le nom."""
+    return f", la seigneurie {fait['terre']}" if fait["terre"] else ""
 
 
 class PersonneInconnue(KeyError):
@@ -183,6 +203,15 @@ class _Lecture:
             "source": source,
         }
 
+    def dot_dite(self, maison, donneur, dot) -> dict:
+        """`dit` d'une dot, et, pour une terre, les `rangs` des lieux qu'elle désigne, nommés."""
+        if _mariage.TERRE not in dot:
+            return {"dit": dire_la_dot(dot)}
+        cid = dot[_mariage.TERRE]
+        rangs = _foncier.lot_d_une_dot(self.monde, self.par_id[donneur], cid)
+        releve = Releve(self.monde, maison, self.noms, self.pays)
+        return {"dit": releve.terres(cid, rangs) if rangs else dire_la_dot(dot), "rangs": list(rangs)}
+
     def demandes(self, maison) -> list:
         """Les demandes en mariage que la maison a reçues ou envoyées et qui attendent."""
         regles, personnes = self.regles["mariage"], self.famille.personnes
@@ -195,7 +224,7 @@ class _Lecture:
             lues.append({
                 "identifiant": d.identifiant, "recue": d.a == maison, "de": d.de, "de_nom": self.nom_de_maison(d.de),
                 "a": d.a, "a_nom": self.nom_de_maison(d.a), "personne": self.fiche(sujet), "parti": self.fiche(parti),
-                "dot": None if d.dot is None else {**d.dot, "donnee_par": donneur, "dit": dire_la_dot(d.dot)},
+                "dot": None if d.dot is None else {**d.dot, "donnee_par": donneur, **self.dot_dite(maison, donneur, d.dot)},
                 "date": _famille.date_de(d.tick),
                 "jours": max(0, regles["jours_pour_repondre"] - (self.tick - d.tick) * _constantes.TICK_DURATION_DAYS)})
         return lues
@@ -232,6 +261,14 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
     regne = lecture.regne(maison, chef)
     if regne is not None and regne["avant"] is not None:
         proches.add(regne["avant"])
+    succession, contestation = _succession_a_venir(lecture, maison), _contestation(lecture, maison)
+    if succession is not None:
+        # Qui hériterait d'une terre ou la réclamerait se lit avec les siens, où qu'il vive.
+        proches.update(t["personne"] for t in succession["terres"])
+        if succession["contestation"] is not None:
+            proches.add(succession["contestation"]["personne"])
+    if contestation is not None:
+        proches.add(contestation["personne"])
     absents = {}
     if chef is None:
         absents["chef"] = (monde.chefs.get(maison) or {}).get("lacune") or "aucun chef connu pour cette maison"
@@ -248,7 +285,53 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
         "personnes": [lecture.personne(i) for i in sorted(proches)],
         "regne": regne, "chronique": lecture.chronique(maison), "tuteurs": lecture.tuteurs(maison),
         "demandes": lecture.demandes(maison), "absents": absents,
+        "succession": succession, "lois": _lois(lecture, maison), "contestation": contestation,
+        "apanage": _apanage(lecture, maison),
     }
+
+
+def _succession_a_venir(lecture, maison) -> dict | None:
+    """Ce que donnerait aujourd'hui la mort du chef (`heritage.prevoir`), les noms en plus."""
+    suite = _heritage.prevoir(lecture.monde, maison)
+    if suite is None:
+        return None
+    heritier, titre = suite["heritier"], suite["titre"]
+    sexe = _famille.HOMME if heritier is None else lecture.famille.personnes[heritier].sexe
+    noms = lecture.regles["titres_du_regne"] | lecture.regles["titres"]
+    releve = Releve(lecture.monde, maison, lecture.noms, lecture.pays) if suite["terres"] else None
+    contestation = suite["contestation"]
+    return {
+        "heritier": heritier, "titre": titre, "titre_nom": noms[titre][sexe], "droit": suite["droit"],
+        "terres": [{"personne": qui, "maison": ou, "cell_id": t.cell_id, "rangs": list(t.rangs),
+                    "nom": releve.terres(t.cell_id, t.rangs), "habitants": t.habitants, "pourquoi": pourquoi}
+                   for qui, ou, t, pourquoi in suite["terres"]],
+        "contestation": None if contestation is None else {"personne": contestation[0], "chance": contestation[1]}}
+
+
+def _lois(lecture, maison) -> list:
+    """Les lois que la maison pourrait se donner, leur prix et leur refus ; aucune pour une institution."""
+    if lecture.par_id[maison].sorte == _famille.INSTITUTION:
+        return []
+    chiffres = _heritage.regles()["changer_la_loi"]
+    return [{"id": loi, "nom": lecture.regles["lois"][loi]["nom"], "dit": lecture.regles["lois"][loi]["dit"],
+             "cout": {_heritage.PLUME: chiffres["plume"]}, "droit": chiffres["droit"],
+             "refus": _gestes.refus_de_changer_la_loi(lecture.monde, maison, loi)}
+            for loi in _heritage.LOIS_A_CHOISIR]
+
+
+def _contestation(lecture, maison) -> dict | None:
+    pretendant = _heritage.contestation_de(lecture.monde, maison)
+    if pretendant is None:
+        return None
+    return {"personne": pretendant.id, "depuis": _famille.date_de(lecture.famille.contestations[maison]["depuis"])}
+
+
+def _apanage(lecture, maison) -> dict | None:
+    """De qui la maison tient sa terre en apanage, ou None."""
+    apanage = lecture.famille.apanages.get(maison)
+    if apanage is None:
+        return None
+    return {"tronc": apanage["tronc"], "tronc_nom": lecture.nom_de_maison(apanage["tronc"])}
 
 
 def _pesee(examen, maison, sujet, parti, dot) -> dict:
@@ -311,10 +394,11 @@ def document_du_devis(monde, maison, identifiant, parti, dot, noms=None, pays=No
 
         donneur, receveur = epouse.maison, epoux.maison
         releve = Releve(monde, maison, lecture.noms, lecture.pays)
+        terres = [(cid, _foncier.lot_d_une_dot(monde, examen.par_id[donneur], cid))
+                  for cid in _mariage.terres_a_donner(examen, donneur, receveur)]
         devis |= {
             "donnee_par": donneur,
-            "terres": [{"cell_id": cid, "nom": releve.lieu(cid, min(_foncier.lot(monde, examen.par_id[donneur], cid)))}
-                       for cid in _mariage.terres_a_donner(examen, donneur, receveur)],
+            "terres": [{"cell_id": cid, "rangs": list(rangs), "nom": releve.terres(cid, rangs)} for cid, rangs in terres],
             "florins_au_plus": int(max(0.0, pieces_libres(monde, donneur))),
             "grain_kg_au_plus": max(0.0, grain_libre_de(monde, donneur))}
     return devis

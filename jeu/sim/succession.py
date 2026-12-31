@@ -6,24 +6,20 @@ from sim import famille as _famille
 from sim import jauges as _jauges
 from sim.raisons import index_des_maisons
 
-ELECTION, APTITUDE, MALES = "election", "aptitude", "males"
+ELECTION, APTITUDE, MALES, PARTAGE = "election", "aptitude", "males", "partage"
 
 
 def loi(monde, maison) -> str:
-    """La loi des sources pour une maison qu'elles nomment ; l'élection pour une institution, les mâles sinon."""
-    fiche = _famille.donnees_de_1400()["maisons"].get(maison)
+    """La loi que la maison s'est donnée, sinon celle des sources pour une maison qu'elles nomment ; l'élection pour une
+    institution, les mâles sinon."""
+    famille = _famille.famille_de(monde)
+    fiche = _famille.fiche_de_famille(famille, maison)
     if fiche is not None:
         return fiche["loi"]
+    changee = None if famille is None else famille.lois.get(maison)
+    if changee is not None:
+        return changee["loi"]
     return ELECTION if index_des_maisons(monde)[maison].sorte == _famille.INSTITUTION else MALES
-
-
-def _lignee_paternelle(famille, identifiant) -> list:
-    """La personne, son père, le père de son père…"""
-    lignee = []
-    while identifiant is not None and identifiant not in lignee:
-        lignee.append(identifiant)
-        identifiant = famille.personnes[identifiant].pere
-    return lignee
 
 
 def _batard(individu) -> bool:
@@ -62,7 +58,7 @@ class _Parente:
 
     def plus_loin(self):
         """Les autres parents par les pères, de l'ancêtre le plus proche au plus lointain, puis par âge."""
-        for ancetre in _lignee_paternelle(self.famille, self.chef.id)[1:]:
+        for ancetre in _famille.lignee_paternelle(self.famille, self.chef.id)[1:]:
             branche = [ancetre, *self.descendance(ancetre)]
             yield from sorted(branche, key=lambda i: (self.famille.personnes[i].naissance, i))
 
@@ -92,10 +88,12 @@ class _Parente:
         return "parent"
 
 
-def ordre(monde, maison, regles_jauges=None, index=None) -> list:
+def ordre(monde, maison, regles_jauges=None, index=None, chef=None, sans=()) -> list:
     """[(id de personne, titre)], du premier héritier au dernier, chef exclu ; les titres sont ceux de `famille.toml`.
-    `index` : `famille.index_des_enfants`, à qui le lit déjà."""
-    famille, chef = _famille.famille_de(monde), _famille.chef_de(monde, maison)
+    `index` : `famille.index_des_enfants`, à qui le lit déjà. `chef` : qui le serait, pour lire l'ordre d'après lui ;
+    `sans` : les identifiants qui ne seraient plus de la maison."""
+    famille = _famille.famille_de(monde)
+    chef = _famille.chef_de(monde, maison) if chef is None else chef
     if chef is None:
         return []
     nom = loi(monde, maison)
@@ -103,10 +101,8 @@ def ordre(monde, maison, regles_jauges=None, index=None) -> list:
         return []
     regles = _famille.regles_de_la_famille()
     parente = _Parente(famille, chef, regles["lois"][nom]["filles"], index)
-    ici = [p for p in _famille.vivants(monde, maison) if p.id != chef.id and not _batard(p)]
-    sang = set(_lignee_paternelle(famille, chef.id))
-    du_sang = [p for p in sorted(ici, key=lambda p: (p.naissance, p.id))
-               if p.nee == maison or not sang.isdisjoint(_lignee_paternelle(famille, p.id))]
+    ici = [p for p in _famille.vivants(monde, maison) if p.id != chef.id and p.id not in sans and not _batard(p)]
+    du_sang = [p for p in sorted(ici, key=lambda p: (p.naissance, p.id)) if _famille.du_sang(famille, maison, chef, p)]
     if nom == APTITUDE:
         regles_jauges = _jauges.charger_regles() if regles_jauges is None else regles_jauges
         tick, majorite = monde.ticks_ecoules, regles["ages"]["majorite"]

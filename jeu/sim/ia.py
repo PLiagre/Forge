@@ -341,6 +341,9 @@ def _proposition_de_reponse(monde, maison, cle, regles):
     if attente is None or cle not in noms or deja:
         return None
     definition = evenements.charger_evenements()[attente['identifiant']]
+    # La succession a sa règle, avec celles de la maisonnée (`sim.famille_ia`).
+    if definition.cause != evenements.CAUSE_FAMINE:
+        return None
     ouvrir = definition.choix_de(CHOIX_OUVRIR_LES_GRENIERS)
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
     lieux = _lieux_de_la_maison(monde, cle)
