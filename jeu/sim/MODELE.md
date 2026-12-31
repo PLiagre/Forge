@@ -7661,7 +7661,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables`, `aires_des_terres` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_devoirs_lus`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_maitres_lus`, `_terres_lues`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_devoirs_lus`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.

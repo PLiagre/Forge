@@ -364,9 +364,9 @@ def test_un_autre_processus_reprend_la_meme_partie(grande, jouee, tmp_path):
 def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     neuf = copy.copy(autre_socle)
     caches = {nom for nom, raison in S.DERIVES.items() if nom not in vars(World({}, []))}
-    # Les promesses jugées, les prévisions du négoce, les facteurs des poses et les devoirs des vassaux sont l'état de la partie, sans
-    # pareil dans un monde neuf : la partie relue les refait.
-    jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses", "_devoirs_lus"}
+    # Les promesses jugées, les prévisions du négoce, les facteurs des poses, les devoirs des vassaux et qui tient chaque lieu sont
+    # l'état de la partie, sans pareil dans un monde neuf : la partie relue les refait.
+    jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses", "_devoirs_lus", "_maitres_lus", "_terres_lues"}
     assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands",
                       "_maisons_par_jour"} | jugees
     diplomatie.Lecture(jouee).menaces("grande-12")

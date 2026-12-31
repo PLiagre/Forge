@@ -292,6 +292,15 @@ def test_les_valeurs_s_additionnent_dans_un_ordre_fixe(depart, donnees):
     assert M.facteur(essai, "natalite", paris, 0) == 1.0 and "natalite" not in M.facteurs_du_monde(essai)
 
 
+def _additionnes(monde) -> dict:
+    """grandeur → {lieu → facteur} : chaque pose ajoutée à chaque lieu que sa cible touche, une à une, sans rien garder."""
+    tenus, valeurs = M._tenus(monde, monde.modificateurs), {}
+    for pose in monde.modificateurs:
+        for lieu in M._lieux_touches(monde, pose.cible, tenus):
+            valeurs.setdefault(pose.grandeur, {}).setdefault(lieu, []).append(pose.valeur)
+    return {grandeur: {lieu: 1 + math.fsum(siennes) for lieu, siennes in par_lieu.items()} for grandeur, par_lieu in valeurs.items()}
+
+
 def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depart, donnees):
     monde = copy.deepcopy(depart)
     paris = _paris(monde)
@@ -301,7 +310,7 @@ def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depar
 
     def lus():
         facteurs = M.facteurs_du_monde(monde)
-        assert facteurs == M._calculer_les_facteurs(monde, monde.modificateurs), "le monde garde des facteurs périmés"
+        assert facteurs == _additionnes(monde), "le monde garde des facteurs périmés"
         return facteurs.get("recolte", {})
 
     avant = lus()
@@ -337,6 +346,54 @@ def test_un_royaume_ses_bourgs_et_ses_fiefs_se_touchent_chacun_a_part(depart, do
     cid, rang = min(attendus)
     assert [ligne["cible"] for ligne in M.detail(monde, cid, rang)["ventes"]["lignes"]] == [{portee: SAVOIE}]
     assert {(l["cell_id"], l["rang"]) for l in M.document_des_modificateurs(monde)["lieux"] if "ventes" in l["grandeurs"]} == attendus
+
+
+def test_un_lieu_que_plusieurs_cibles_touchent_les_additionne_toutes(depart, donnees):
+    """Une somme sert à tous les lieux que les mêmes cibles touchent : elle vaut toujours celle qu'on fait pose par pose, et le
+    facteur d'un lieu, lu seul, celui de la table."""
+    monde = copy.deepcopy(depart)
+    vassal = next(m.id for m in monde.maisons if m.suzerain == SAVOIE and any(
+        lieu.maitre == m.id and lieu.rang == 0 for cellule in monde.cells.values() for lieu in cellule.lieux))
+    cid = next(cid for cid, cellule in monde.cells.items() if cellule.lieux[0].maitre == vassal)
+    pays = {(c, lieu.rang) for c, cellule in monde.cells.items() for lieu in cellule.lieux
+            if lieu.maitre in pays_du_registre(index_des_maisons(monde), SAVOIE)}
+
+    def juger():
+        attendus = _additionnes(monde)
+        assert M.facteurs_du_monde(monde) == attendus
+        for grandeur, table in attendus.items():
+            for c, cellule in monde.cells.items():
+                for lieu in cellule.lieux:
+                    assert M.facteur(monde, grandeur, c, lieu.rang) == table.get((c, lieu.rang), 1.0), (grandeur, c, lieu.rang)
+        return attendus
+
+    poses = [("royaume", SAVOIE, 0.1), ("bourgs", SAVOIE, 0.03), ("fiefs", SAVOIE, -0.07), ("pays", SAVOIE, 0.2), ("pays", vassal, 0.011),
+             ("pays", FRANCE, 0.4), ("fiefs", FRANCE, 0.5), ("royaume", vassal, 0.9), ("cellule", cid, 0.0013), ("lieu", [cid, 0], 0.00017)]
+    for rang, (portee, cible, valeur) in enumerate(poses):
+        M.poser(monde, "epreuve", f"loi:{rang}", {portee: cible}, _avec(donnees, grandeur="ventes", valeur=valeur, portee=portee))
+    ventes = juger()["ventes"]
+    # Le bourg du vassal porte son royaume, ses bourgs, ses fiefs, sa maison, sa cellule et le lieu ; un vassal n'est la tête de rien.
+    assert ventes[cid, 0] == 1 + math.fsum((0.1, 0.03, -0.07, 0.011, 0.0013, 0.00017))
+    assert len({ventes[lieu] for lieu in pays}) > 5 and len(pays) > 20, "échantillon trop pauvre"
+    ecrire_maitre(monde.cells[cid].lieux[0], SAVOIE)
+    assert juger()["ventes"][cid, 0] == 1 + math.fsum((0.1, 0.03, 0.2, 0.0013, 0.00017))
+    ecrire_maitre(monde.cells[cid].lieux[0], None)
+    assert juger()["ventes"][cid, 0] == 1 + math.fsum((0.0013, 0.00017))
+    monde.maisons = [dataclasses.replace(m, suzerain=FRANCE) if m.id == vassal else m for m in monde.maisons]
+    juger()
+
+
+def test_une_pose_ne_refait_que_les_facteurs_de_sa_grandeur(depart, donnees):
+    monde = copy.deepcopy(depart)
+    for grandeur in ("ventes", "voyage"):
+        M.poser(monde, "epreuve", f"loi:{grandeur}", {"royaume": SAVOIE}, _avec(donnees, grandeur=grandeur, valeur=0.1, portee="royaume"))
+    avant = M.facteurs_du_monde(monde)
+    M.poser(monde, "epreuve", "loi:encore", {"royaume": SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.2, portee="royaume"))
+    apres = M.facteurs_du_monde(monde)
+    assert apres["voyage"] is avant["voyage"] and apres["recolte"] is avant["recolte"] and apres["ventes"] != avant["ventes"]
+    # Des poses remplacées par les mêmes taux n'y changent rien non plus.
+    monde.modificateurs = [dataclasses.replace(p, debut=p.debut + 1) for p in monde.modificateurs]
+    assert all(M.facteurs_du_monde(monde)[g] is table for g, table in apres.items())
 
 
 def test_un_vassal_qui_change_de_maitre_emporte_ses_lieux(depart, donnees):

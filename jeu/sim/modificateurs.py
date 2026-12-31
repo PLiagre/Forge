@@ -18,10 +18,13 @@ et calcule exactement comme avant. Un modificateur change un taux, jamais un
 stock : il n'existe pas de grandeur « kilos ».
 """
 from dataclasses import dataclass
+import functools
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 import sim.constants as _constantes
+from sim import tenures as _tenures
 from sim.lecture_toml import lire_toml
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "modificateurs.toml"
@@ -166,9 +169,14 @@ def _lire_fichier(chemin=None) -> dict:
     return lire_toml(chemin if chemin is not None else _CHEMIN)
 
 
+@functools.lru_cache(maxsize=None)
+def _donnees_du_jeu() -> Donnees:
+    return lire_donnees(_lire_fichier())
+
+
 def charger_donnees(chemin=None) -> Donnees:
-    """Lit `data/modificateurs.toml` (ou le fichier donné), à chaque appel."""
-    return lire_donnees(_lire_fichier(chemin))
+    """Les données de `data/modificateurs.toml`, jugées une fois ; ou celles du fichier donné, jugées à chaque appel."""
+    return _donnees_du_jeu() if chemin is None else lire_donnees(_lire_fichier(chemin))
 
 
 def charger_mots_des_sources(chemin=None) -> dict:
@@ -289,61 +297,108 @@ def _lieux_touches(monde, cible, tenus=None):
     return list((tenus or {}).get(cible, ()))
 
 
+def _cibles_du_maitre(maitre, tete, au_bourg) -> tuple:
+    """Les cibles qui touchent un lieu par son maître : la maison, le pays dont `tete` est la tête, ses bourgs, ses fiefs."""
+    return (("pays", maitre), (ROYAUME, tete), *(((BOURGS, tete),) if au_bourg else ()), *(((FIEFS, tete),) if tete != maitre else ()))
+
+
 def _tenus(monde, poses) -> dict | None:
-    """Les lieux des cibles de ces poses qui se lisent sur les maîtres (le maître est porté par le lieu), en une passe des
-    cellules ; None quand aucune ne s'y lit. La tête d'un pays se lit sur le registre."""
+    """Les lieux des cibles de ces poses qui se lisent sur les maîtres (le maître est porté par le lieu) ; None quand aucune ne
+    s'y lit. La tête d'un pays se lit sur le registre."""
     visees = {p.cible for p in poses if p.cible[0] in DES_MAITRES}
     if not visees:
         return None
-    tetes, fiches, tenus = {}, None, {}
-    if any(sorte in _DU_ROYAUME for sorte, _maison in visees):
-        from sim.raisons import index_des_maisons, tete_du_pays
-        fiches = index_des_maisons(monde)
-    for cid in sorted(monde.cells):
-        for lieu in monde.cells[cid].lieux:
-            maitre = lieu.maitre
-            if maitre is None:
-                continue
-            siennes = [("pays", maitre)]
-            if fiches is not None:
-                tete = tetes.get(maitre)
-                if tete is None:
-                    tete = tetes[maitre] = tete_du_pays(fiches, maitre)
-                siennes += [(ROYAUME, tete), *([(BOURGS, tete)] if lieu.rang == 0 else ()), *([(FIEFS, tete)] if tete != maitre else ())]
-            for cible in siennes:
+    tetes = _tenures.registre(monde).tetes if any(sorte in _DU_ROYAUME for sorte, _maison in visees) else {}
+    tenus = {}
+    for maitre, lieux in _tenures.lieux_tenus(monde).items():
+        for cid, rang in lieux:
+            for cible in _cibles_du_maitre(maitre, tetes.get(maitre, maitre), rang == 0):
                 if cible in visees:
-                    tenus.setdefault(cible, []).append((cid, lieu.rang))
+                    tenus.setdefault(cible, []).append((cid, rang))
     return tenus
+
+
+def _ranger_les_poses(monde) -> SimpleNamespace:
+    """`taux` : grandeur → (cible → les valeurs qui s'y posent, les sortes de ces cibles) ; `facteurs` : grandeur → les terres
+    lues et les facteurs que ces taux y font, None tant que personne ne les a demandés. Gardé au monde, hors sauvegarde : la
+    liste des poses se remplace, elle ne se retouche jamais. L'ordre est celui des noms, jamais celui des demandes."""
+    poses, gardes = monde.modificateurs, vars(monde).get("_facteurs_des_poses")
+    if gardes is None or gardes.poses is not poses:
+        taux = {}
+        for pose in poses:
+            taux.setdefault(pose.grandeur, {}).setdefault(pose.cible, []).append(pose.valeur)
+        taux = {grandeur: (cibles, {sorte for sorte, *_cle in cibles}) for grandeur, cibles in sorted(taux.items())}
+        anciens = {} if gardes is None else {g: faits for g, faits in gardes.facteurs.items() if taux.get(g) == gardes.taux[g]}
+        gardes = vars(monde)["_facteurs_des_poses"] = SimpleNamespace(
+            poses=poses, taux=taux, facteurs={grandeur: anciens.get(grandeur) for grandeur in taux})
+    return gardes
 
 
 def facteurs_du_monde(monde, grandeurs=None) -> dict:
     """grandeur → {(cell_id, rang) → facteur}, pour toutes ou pour ces seules `grandeurs` ; vide sans pose.
 
-    Le moteur, l'impôt et le négoce les lisent plusieurs fois par jour : le monde les garde, hors sauvegarde, tant que
-    ni les poses, ni le maître d'un lieu, ni le registre ne changent. La liste des poses et celle des maisons se
-    remplacent, elles ne se retouchent jamais. Sans pose sur un pays, aucun maître ne se lit, et le registre seulement
-    pour un royaume, ses bourgs ou ses fiefs."""
-    poses = getattr(monde, "modificateurs", None)
-    if not poses:
+    Le moteur, l'impôt et le négoce les lisent plusieurs fois par jour : ceux d'une grandeur se gardent tant que ni ses
+    taux, ni le maître d'un lieu, ni le registre ne changent. Sans pose sur un pays, aucun maître ne se lit, et le registre
+    seulement pour un royaume, ses bourgs ou ses fiefs."""
+    if not getattr(monde, "modificateurs", None):
         return {}
-    sortes = {p.cible[0] for p in poses}
-    maitres = [lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux] if sortes & DES_MAITRES else None
-    registre = monde.maisons if sortes & _DU_ROYAUME else None
-    vues, vu_au_registre, vus, facteurs = vars(monde).get("_facteurs_des_poses") or (None, None, None, None)
-    if vues is not poses or vu_au_registre is not registre or vus != maitres:
-        facteurs = _calculer_les_facteurs(monde, poses)
-        vars(monde)["_facteurs_des_poses"] = (poses, registre, maitres, facteurs)
-    return {grandeur: par_lieu for grandeur, par_lieu in facteurs.items() if grandeurs is None or grandeur in grandeurs}
+    gardes, tenus, terres, rendus = _ranger_les_poses(monde), None, None, {}
+    for grandeur, (cibles, sortes) in gardes.taux.items():
+        if grandeurs is not None and grandeur not in grandeurs:
+            continue
+        if terres is None and sortes & _DU_ROYAUME:
+            terres = _tenures.terres(monde)
+            tenus = terres.tenus
+        if tenus is None and sortes & DES_MAITRES:
+            tenus = _tenures.lieux_tenus(monde)
+        siens, du_pays = tenus if sortes & DES_MAITRES else None, terres if sortes & _DU_ROYAUME else None
+        faits = gardes.facteurs[grandeur]
+        if faits is None or faits.tenus is not siens or faits.terres is not du_pays:
+            faits = gardes.facteurs[grandeur] = SimpleNamespace(
+                tenus=siens, terres=du_pays, facteurs=_calculer_les_facteurs(monde, cibles, siens, du_pays))
+        rendus[grandeur] = faits.facteurs
+    return rendus
 
 
-def _calculer_les_facteurs(monde, poses) -> dict:
-    tenus, valeurs = _tenus(monde, poses), {}
-    for pose in sorted(poses, key=_ordre):
-        par_lieu = valeurs.setdefault(pose.grandeur, {})
-        for cle in _lieux_touches(monde, pose.cible, tenus):
-            par_lieu.setdefault(cle, []).append(pose.valeur)
-    return {grandeur: {cle: 1 + math.fsum(liste) for cle, liste in sorted(par_lieu.items())}
-            for grandeur, par_lieu in sorted(valeurs.items())}
+def _calculer_les_facteurs(monde, cibles, tenus, terres) -> dict:
+    """`(cell_id, rang)` → le facteur de chaque lieu que touchent ces cibles d'une grandeur. Une somme sert à tous les lieux que
+    les mêmes cibles touchent : d'abord les fiefs d'un pays, puis les lieux d'une maison que l'une nomme, puis ceux qui en ont
+    une à eux, chacun remplaçant ce que le plus grand disait de lui. Les bourgs se comptent à part des autres lieux."""
+    registre, facteurs = None if terres is None else terres.registre, {}
+
+    def poser_partout(maitre, tete, bourgs, autres):
+        for lieux, au_bourg in ((bourgs, True), (autres, False)):
+            valeurs = [v for cible in _cibles_du_maitre(maitre, tete, au_bourg) for v in cibles.get(cible, ())]
+            if valeurs:
+                facteurs.update(dict.fromkeys(lieux, 1 + math.fsum(valeurs)))
+
+    if terres is not None:
+        for tete in dict.fromkeys(maison for sorte, maison, *_reste in cibles if sorte in _DU_ROYAUME):
+            poser_partout(None, tete, *terres.fiefs.get(tete, ((), ())))
+    if tenus is not None:
+        for maitre in dict.fromkeys(maison for sorte, maison, *_reste in cibles if sorte in DES_MAITRES):
+            siens = tenus.get(maitre, ())
+            poser_partout(maitre, maitre if registre is None else registre.tetes.get(maitre, maitre),
+                          [lieu for lieu in siens if not lieu[-1]], [lieu for lieu in siens if lieu[-1]])
+    for cible in cibles:
+        if cible[0] not in DES_MAITRES:
+            facteurs.update((lieu, _facteur_d_un_lieu(monde, cibles, tenus is not None, registre, *lieu))
+                            for lieu in _lieux_touches(monde, cible))
+    return facteurs
+
+
+def _facteur_d_un_lieu(monde, cibles, au_maitre, registre, cell_id, rang) -> float:
+    """1 et la somme des taux des cibles qui touchent ce lieu ; son maître ne se lit que si `au_maitre`."""
+    cellule, valeurs = monde.cells.get(cell_id), [*cibles.get(("lieu", cell_id, rang), ())]
+    lieu = None if cellule is None else next((l for l in cellule.lieux if l.rang == rang), None)
+    if lieu is not None:
+        valeurs += cibles.get(("cellule", cell_id), ())
+        maitre = lieu.maitre if au_maitre else None
+        if maitre is not None:
+            tete = maitre if registre is None else registre.tetes.get(maitre, maitre)
+            for cible in _cibles_du_maitre(maitre, tete, rang == 0):
+                valeurs += cibles.get(cible, ())
+    return 1 + math.fsum(valeurs) if valeurs else 1.0
 
 
 def cellules_touchees(facteurs) -> frozenset:
@@ -352,8 +407,12 @@ def cellules_touchees(facteurs) -> frozenset:
 
 
 def facteur(monde, grandeur, cell_id, rang) -> float:
-    """Le facteur d'un lieu pour une grandeur : 1.0 sans pose."""
-    return facteurs_du_monde(monde, (grandeur,)).get(grandeur, {}).get((cell_id, rang), 1.0)
+    """Le facteur d'un lieu pour une grandeur, lu aux seules cibles qui le touchent : 1.0 sans pose."""
+    cibles, sortes = _ranger_les_poses(monde).taux.get(grandeur, (None, ())) if getattr(monde, "modificateurs", None) else (None, ())
+    if not cibles:
+        return 1.0
+    return _facteur_d_un_lieu(monde, cibles, not DES_MAITRES.isdisjoint(sortes),
+                              None if _DU_ROYAUME.isdisjoint(sortes) else _tenures.registre(monde), cell_id, rang)
 
 
 def ajuster_journees(monde, cell_id, journees):

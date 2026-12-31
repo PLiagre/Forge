@@ -85,13 +85,13 @@ class _Devoirs:
     def ses_gens(self, vassal, niveau=None, privileges=None, refuse=None) -> float:
         """Ceux de ses gens qui comptent dans les hommes du prince."""
         refuse = self.lien(vassal).refuse is not None or self.lien(vassal).revolte is not None if refuse is None else refuse
-        servent = self.lecture._terres.servent.get(vassal, 0.0)
+        servent = self.lecture.servent(vassal)
         return servent * self._part(vassal, _vassalite.HOMMES, niveau or self.niveau(vassal), privileges, refuse)
 
     def hommes(self, gens_de_plus) -> int:
         """Les hommes que le pays tiendrait si tant de gens de plus servaient."""
         regles = self.lecture.regles_de_guerre
-        gens = self.lecture._terres.servent.get(self.c.maison, 0) + gens_de_plus
+        gens = self.lecture.servent(self.c.maison) + gens_de_plus
         return max(0, min(regles.hommes_maximum, math.floor(regles.part_du_pays * gens)))
 
     def grain(self, vassal) -> float:

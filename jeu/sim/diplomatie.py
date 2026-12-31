@@ -27,14 +27,13 @@ from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
 from sim import ordres as _ordres
+from sim import tenures as _tenures
 from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import _NoBadSpatialField
-from sim.raisons import (Raison, _la_premiere_raison, camps, chaine, couples, en_conflit, ensembles, index_des_maisons,
-                         lignee_du_registre, tete_du_pays, treve_entre)
+from sim.raisons import Raison, _la_premiere_raison, camps, chaine, couples, en_conflit, ensembles, treve_entre
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "diplomatie.toml"
-_PLAUSIBLE = "plausible"
 _BORNE = 100
 SCEAU, RENOM, DROIT = "sceau", "renom", "droit"
 
@@ -261,17 +260,6 @@ def _jours_depuis(monde, depart) -> dict:
     return gardes[depart]
 
 
-def _lire_le_registre(monde, par_id) -> tuple:
-    """`(maison → la tête de son pays, maison → elle, puis ses suzerains du registre)`. Gardés au monde avec le registre
-    dont ils sortent, et refaits quand il change."""
-    registre, *lus = vars(monde).get("_registre_lu", (None,))
-    if registre is not monde.maisons:
-        lus = ({maison: tete_du_pays(par_id, maison) for maison in par_id},
-               {maison: tuple(lignee_du_registre(par_id, maison)) for maison in par_id})
-        vars(monde)["_registre_lu"] = (monde.maisons, *lus)
-    return tuple(lus)
-
-
 def une_fois(lire):
     """Une lecture par arguments, gardée le temps de la `Lecture`."""
     nom = lire.__name__
@@ -293,7 +281,7 @@ class Lecture:
 
     def __init__(self, monde, par_id=None, regles=None, regles_de_guerre=None):
         self.monde, self.tick, self._gardees = monde, monde.ticks_ecoules, {}
-        self.par_id = index_des_maisons(monde) if par_id is None else par_id
+        self.par_id = _tenures.registre(monde).par_id if par_id is None else par_id
         self.regles = charger_regles() if regles is None else regles
         self.regles_de_guerre = _guerre.charger_regles() if regles_de_guerre is None else regles_de_guerre
 
@@ -305,23 +293,21 @@ class Lecture:
         return tuple(chaine(self.monde, self.par_id, maison))
 
     @functools.cached_property
-    def _registre(self) -> tuple:
-        return _lire_le_registre(self.monde, self.par_id)
+    def _registre(self) -> SimpleNamespace:
+        return _tenures.registre(self.monde)
 
     def tete(self, maison) -> str:
         """La tête du pays de la maison ; une maison hors du registre est la sienne."""
-        tetes, _lignees = self._registre
-        return tetes.get(maison, maison)
+        return self._registre.tetes.get(maison, maison)
 
     def traite(self, maison) -> bool:
         """Vrai pour la tête d'un pays que le registre nomme."""
-        fiche = self.par_id.get(maison)
-        return fiche is not None and fiche.sorte != _PLAUSIBLE and self.tete(maison) == maison
+        return _tenures.traite(self._registre, maison)
 
-    @functools.cached_property
+    @property
     def pays(self) -> tuple:
-        """Les pays qui traitent et tiennent encore un lieu, par identifiant."""
-        return tuple(m.id for m in self.monde.maisons if self.traite(m.id) and self.cellules(m.id))
+        """Les pays qui traitent et tiennent encore un lieu, dans l'ordre du registre."""
+        return self._terres.pays
 
     def lies(self, une, autre) -> bool:
         """Vrai si l'hommage lie l'une à l'autre."""
@@ -345,52 +331,53 @@ class Lecture:
     # Les terres et les forces.
 
     @functools.cached_property
+    def _terres(self) -> SimpleNamespace:
+        return _tenures.terres(self.monde)
+
+    @property
     def tenants(self) -> dict:
         """cell_id → le pays qui en tient le bourg."""
-        tetes, _lignees = self._registre
-        return {cid: tetes.get(cellule.lieux[0].maitre, cellule.lieux[0].maitre) for cid, cellule in self.monde.cells.items()
-                if cellule.lieux and cellule.lieux[0].maitre is not None}
+        return self._terres.maitres
 
     @functools.cached_property
-    def _terres(self) -> SimpleNamespace:
-        """En une passe des cellules : les habitants de chaque maison, vassaux compris, ses soldats comptés chez eux, puis
-        ceux de ses propres lieux et ceux qui servent sous elle ; les cellules où chaque pays tient un lieu, puis un bourg ;
-        les pays présents dans chaque cellule."""
-        (tetes, lignees), par_maitre = self._registre, {}
-        cellules, bourgs, presents, maitres = {}, {}, {}, {}
-        for cid, cellule in self.monde.cells.items():
-            ici = set()
+    def _propres(self) -> dict:
+        """maison → les habitants de ses propres lieux, ses soldats comptés chez eux."""
+        cellules, propres = self.monde.cells, {}
+        for cellule in cellules.values():
             for lieu in cellule.lieux:
-                maitre = lieu.maitre
-                if maitre is None:
-                    continue
-                par_maitre[maitre] = par_maitre.get(maitre, 0) + lieu.population
-                ici.add(maitre)
-                if lieu.rang == 0:
-                    tete = maitres[cid] = tetes.get(maitre, maitre)
-                    bourgs.setdefault(tete, set()).add(cid)
-            presents[cid] = {tetes.get(maitre, maitre) for maitre in ici}
-            for tete in presents[cid]:
-                cellules.setdefault(tete, set()).add(cid)
+                if lieu.maitre is not None:
+                    propres[lieu.maitre] = propres.get(lieu.maitre, 0) + lieu.population
         for armee in self.monde.armees:
             for cid, rang, hommes in armee.effectifs:
-                maitre = self.monde.cells[cid].lieux[rang].maitre
+                maitre = cellules[cid].lieux[rang].maitre
                 if maitre is not None:
-                    par_maitre[maitre] = par_maitre.get(maitre, 0) + hommes
-        habitants = {}
-        for maitre, nombre in par_maitre.items():
+                    propres[maitre] = propres.get(maitre, 0) + hommes
+        return propres
+
+    @functools.cached_property
+    def _habitants(self) -> dict:
+        """maison → les habitants de ses lieux et de ceux de ses vassaux, à tous les degrés."""
+        lignees, habitants = self._registre.lignees, {}
+        for maitre, nombre in self._propres.items():
             for maison in lignees.get(maitre, (maitre,)):
                 habitants[maison] = habitants.get(maison, 0) + nombre
-        servent = _vassalite.gens_qui_servent(self.monde, lignees, par_maitre)
-        return SimpleNamespace(habitants=habitants, propres=par_maitre, servent=servent, cellules=cellules, bourgs=bourgs,
-                               presents=presents, maitres=maitres)
+        return habitants
+
+    @functools.cached_property
+    def _servent(self) -> dict:
+        """maison → ceux de ces habitants qui comptent dans les hommes qu'elle peut tenir (`sim.vassalite.gens_qui_servent`)."""
+        return _vassalite.gens_qui_servent(self.monde, self._registre.lignees, self._propres)
 
     def habitants(self, maison) -> int:
-        return self._terres.habitants.get(maison, 0)
+        return self._habitants.get(maison, 0)
 
     def propres(self, maison) -> int:
         """Les habitants de ses propres lieux, sans ceux de ses vassaux."""
-        return self._terres.propres.get(maison, 0)
+        return self._propres.get(maison, 0)
+
+    def servent(self, maison) -> float:
+        """Ses gens et ceux de ses vassaux, chacun pour ce qu'il compte dans les hommes qu'elle peut tenir."""
+        return self._servent.get(maison, 0)
 
     def cellules(self, maison) -> set:
         """Les cellules où le pays tient un lieu."""
@@ -406,7 +393,7 @@ class Lecture:
     def hommes(self, maison) -> int:
         """Ce que le pays peut tenir sous les armes : `guerre.hommes_du_pays_maximum`, lu dans la même passe pour tous."""
         regles = self.regles_de_guerre
-        return min(regles.hommes_maximum, math.floor(regles.part_du_pays * self._terres.servent.get(maison, 0)))
+        return min(regles.hommes_maximum, math.floor(regles.part_du_pays * self.servent(maison)))
 
     def ecart(self, une, autre) -> float:
         """De -1 à 1 : ce que l'une a d'hommes de plus que l'autre, sur leur somme."""
@@ -448,22 +435,14 @@ class Lecture:
 
     # Les vassaux.
 
-    @functools.cached_property
-    def _vassaux(self) -> dict:
-        lus = {}
-        for fiche in self.monde.maisons:
-            if _vassalite.est_vassal(fiche) and fiche.id in self._terres.propres:
-                lus.setdefault(fiche.suzerain, []).append(fiche.id)
-        return {suzerain: tuple(vassaux) for suzerain, vassaux in sorted(lus.items())}
-
     @property
     def suzerains(self) -> tuple:
         """Les maisons qui ont au moins un vassal."""
-        return tuple(self._vassaux)
+        return tuple(self._terres.vassaux)
 
     def vassaux(self, maison) -> tuple:
         """Ses vassaux directs qui tiennent encore un lieu, dans l'ordre du registre."""
-        return self._vassaux.get(maison, ())
+        return self._terres.vassaux.get(maison, ())
 
     @une_fois
     def prince(self, suzerain) -> tuple:
@@ -487,22 +466,17 @@ class Lecture:
         """Les cellules dont le pays tient le bourg, triées."""
         return tuple(sorted(self._terres.bourgs.get(maison, ())))
 
-    @functools.cached_property
-    def _argent(self) -> dict:
-        """pays → `[les florins de ses bourgs, ceux de tous ses lieux]`, sans les trésors."""
-        tenu, lus = _monnaie.monnaie_de(self.monde), {}
-        for cid, cellule in self.monde.cells.items() if tenu is not None else ():
-            for lieu, florins in zip(cellule.lieux, tenu.bourses[cid]):
-                if lieu.maitre is not None:
-                    des_bourgs, de_tous = lus.setdefault(self.tete(lieu.maitre), ([], []))
+    @une_fois
+    def argent(self, maison) -> tuple:
+        """`(les florins des bourgs du pays, ceux de tous ses lieux)`, sans les trésors."""
+        tenu, des_bourgs, de_tous = _monnaie.monnaie_de(self.monde), [], []
+        for cid in self.cellules(maison) if tenu is not None else ():
+            for lieu, florins in zip(self.monde.cells[cid].lieux, tenu.bourses[cid]):
+                if lieu.maitre is not None and self.tete(lieu.maitre) == maison:
                     de_tous.append(florins)
                     if lieu.rang == 0:
                         des_bourgs.append(florins)
-        return {maison: tuple(math.fsum(parts) for parts in lues) for maison, lues in lus.items()}
-
-    def argent(self, maison) -> tuple:
-        """`(les florins de ses bourgs, ceux de tous ses lieux)`, sans les trésors."""
-        return self._argent.get(maison, (0.0, 0.0))
+        return math.fsum(des_bourgs), math.fsum(de_tous)
 
     @functools.cached_property
     def batis(self):
