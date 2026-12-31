@@ -24,7 +24,7 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, la province choisie ou un autre pays ; ses onglets sous son titre |
 | Affaires en cours (`ListeDesAffaires`) | à droite, 278 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
-| Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
+| Modes et légende (`LegendeDeCarte`) | en bas à droite | les six modes de la carte, l’échelle du mode montré, l’entrée de la ville |
 | Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | une décision du pays (un événement, une paix proposée, un allié qui appelle, une guerre qu’on lui déclare) ou un geste à confirmer ; une à la fois |
 | Bataille (`FenetreDeBataille`) | au centre, 760 de large | une bataille qui attend le joueur : les deux camps face à face, leurs hommes par arme, le lieu, la saison et le sol ; mener, confier, se dérober ; puis son bilan |
 | Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | les armes de son pays, le signe de ce qu’elle fait, ses hommes |
@@ -147,7 +147,7 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **Le papier est à l’encre.** Un dessin a un trait franc et un lavis d’ombre, jamais un aplat gris ; il laisse la place aux noms et aux villes. Un trait sombre posé sur le papier est opaque : à demi transparent, il devient gris.
 - **Ce que le joueur choisit passe par-dessus le dessin.** Le contour de la terre choisie, le cercle d’un lieu, la bande du pays désigné et la clarté du survol couvrent les montagnes et les bois de la feuille ; une frontière s’y devine, sans les rayer.
 - **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays.
-- **Les quatre autres modes** (relief, population, vivres, guerres) posent leur teinte sur la même terre et le même papier.
+- **Les cinq autres modes** (relief, population, vivres, commerce, guerres) posent leur teinte sur la même terre et le même papier. Le mode du commerce y trace les routes des marchands, d’autant plus larges qu’elles portent plus, à l’or quand elles passent chez le joueur, et une tente là où se tient une foire ; les noms s’écrivent par-dessus.
 - **Avant la carte, une feuille.** Le temps que la carte se lise, l’écran montre une feuille de parchemin, ses rhumbs, une rose des vents qui cherche le nord et une ligne qui dit ce qu’on attend, jamais un fond nu ; elle s’efface quand la terre est coloriée. Au retour de la ville, la carte se rouvre là où le joueur l’avait laissée.
 
 **Les émaux des écus** (`MatieresCabinet.Email`) sont les mêmes partout où un écu se montre : or `#D9AE4A`, argent `#E6DFD0`, gueules `#96281F`, azur `#2F5486`, sable `#26221F`, sinople `#3D6B40`, pourpre `#6E3557` ; le cerne est `#0D0B09`. Un pays dont les armes ne sont pas connues porte un écu uni, à sa couleur : on n’en invente pas.
