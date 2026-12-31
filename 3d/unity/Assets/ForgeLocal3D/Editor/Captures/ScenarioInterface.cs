@@ -52,7 +52,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "05-terres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P05(Camera c) => Page(PagesDuPays.TERRES, PagesDuPays.VOS_TERRES);
         [ScenarioDeCapture(GROUPE, "06-vassaux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P06(Camera c) => Page(PagesDuPays.TERRES, PagesDuPays.VASSAUX);
         // Le premier de la liste, le plus mécontent, ouvre sa page d'un clic.
-        [ScenarioDeCapture(GROUPE, "06-un-vassal", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        [ScenarioDeCapture(GROUPE, "06b-un-vassal", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator UnVassal(Camera camera)
         {
             var (_, cabinet, _) = ScenarioAccueil.Lire(); var volet = cabinet.Volet; var liste = cabinet.Ecran.Main.Page(PageServie.VASSAUX, null).Donnees.Sections.SelectMany(s => s.Rangees).First(r => r.Vers != null && r.Vers.Quoi == PageServie.VASSAL); Cliquer(Bouton(volet.Cadre, liste.Nom)); yield return null;
