@@ -37,6 +37,8 @@ DESTINATIONS = (UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET)
 # Les volets où mène une page servie.
 VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT = "armees", "diplomatie", "gouvernement"
 VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT)
+# Les pages qui parlent de quelqu'un : elles ne s'ouvrent pas sans dire de qui.
+PAGES_D_UN_SUJET = frozenset({"pays"})
 _MOINS = "−"
 # Les jauges et les réserves de points ont chacune la leur, de même nom.
 _ICONES_DES_JAUGES = "BarreDuPays/"

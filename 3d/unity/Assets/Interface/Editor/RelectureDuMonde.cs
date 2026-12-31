@@ -13,7 +13,7 @@ namespace Forge.Interface.Editor
 {
     // Relit et dessine ce qu'un monde qui a vécu répond aux écrans, jour après jour : une sorte, une clé ou une valeur que les réponses figées des tests ne portent pas y éteint un écran, et se voit
     // ici ; un refus que l'écran tait au joueur, aussi. Chaque fichier du dossier est un jour de la partie de la Savoie : les réponses du service rangées comme celles de `partie-savoie.json`, plus ses alertes, les provinces (`provinces`) et les
-    // pages des autres pays (`des_pays`).
+    // pages des autres pays (`des_pays`). `jeu/joueur_au_hasard.py --reponses <dossier>` les écrit.
     // Unity -batchmode -executeMethod Forge.Interface.Editor.RelectureDuMonde.Relire -forgeReponses <dossier absolu>
     public static class RelectureDuMonde
     {

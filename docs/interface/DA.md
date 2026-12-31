@@ -182,6 +182,12 @@ Dessinées pour le jeu, une par idée : une silhouette pleine, éclairée d’en
 
 Tableur à cellules vides, fenêtres génériques empilées, mode d’emploi à l’écran, néon, dorure partout, texture sous un petit texte, couleur seule pour distinguer un état, portrait fictif présenté comme historique, nombre remplacé par zéro quand la donnée manque. Crânes, aigles bicéphales, comètes, marteaux ou épées en emblème, lettrages qui imitent le logo d’une licence ; pointes, chaînes et rivets autour de chaque commande ; noir pur ; rouge à tout faire ; sang, flammes ou fumées animées ; tout fichier, police ou motif d’une licence tierce.
 
+## Juger un écran
+
+- **La galerie** (`GalerieDuCabinet.Photographier`) photographie les pièces et les volets sur un fond de carte, sans service : elle montre une matière, un état, un texte trop long.
+- **La relecture** (`RelectureDuMonde.Relire`) relit et dessine ce qu’un monde qui a vécu répond, jour après jour, et compte ce qui n’y tient pas : une réponse que l’écran refuse, un texte coupé, une raison tue au joueur. Ses réponses viennent de `jeu/joueur_au_hasard.py --reponses`, un joueur qui fait au hasard ce que les pages offrent. Une page neuve passe par là avant d’être livrée : les réponses figées des tests ne disent que ce qu’on y a mis.
+- **Le build joué** a le dernier mot : un texte y est un peu plus large que sur une capture, et un clic y répond ou non.
+
 ## Références du corpus
 
 Les 108 PNG de `docs/direction-artistique/` sont lus dans les douze planches réduites ci-dessous. Concepts de niveau 2, sans valeur de source historique ni de capture du jeu. Ceux qui servent le plus à l’interface : `06_production/forge_1450.png` (un seul foyer chaud dans la pierre et le fer), `08_institutions/justice_1420.png` (le rouge du pouvoir, les bannières), `08_institutions/traite_1700.png` (les sceaux d’un engagement), `07_transports/grenier_1500.png` (le bois sombre), `05_chateaux/chateau_1450.png` et `10_batailles/siege_1450.png` (la masse de pierre, la gravité sans ornement).

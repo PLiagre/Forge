@@ -574,8 +574,12 @@ def test_les_raisons_d_un_geste_s_ecrivent_en_points(depart, regles):
         monde, _ = _monde_au_mois(depart, regles, bar, **valeurs)
         texte = J.verifier_geste(monde, bar, geste, regles, engages)
         assert texte == attendu
-        if not engages:  # `/pays` ne compte pas les gestes déjà déposés
-            assert J.document_des_jauges(monde, bar, regles)["gestes"][geste]["refus"] == attendu
+        for depose in engages:
+            recevoir_intention(monde, {"type": "depenser_jauge", "maison": bar, "geste": depose})
+        # Ce que `/pays` éteint est ce que le dépôt refuse, les gestes déjà déposés compris.
+        assert J.document_des_jauges(monde, bar, regles)["gestes"][geste]["refus"] == attendu
+        with pytest.raises(IntentionRefusee, match=re.escape(attendu)):
+            recevoir_intention(monde, {"type": "depenser_jauge", "maison": bar, "geste": geste})
         nombres = list(re.finditer(r"(?<![\d,])\d+(?:,\d+)?(?![\d,])", texte))
         assert nombres
         assert all(texte[n.end():].startswith((" point", " points")) for n in nombres), texte

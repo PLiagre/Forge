@@ -507,6 +507,7 @@ def appliquer_amelioration(monde, maison_id, cell_id, regles=None):
 
 
 def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
+    from sim.intentions import refus_d_une_amelioration
     table = regles.amelioration
     definition = donnees.definitions[table["modificateur"]]
     provinces = []
@@ -515,7 +516,7 @@ def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
         if bourg is not None and bourg.maitre == maison_id:
             provinces.append({"cell_id": cell_id, "niveau": niveau_de_province(monde, cell_id),
                               "cout": cout_du_niveau_suivant(monde, cell_id, regles),
-                              "refus": verifier_amelioration(monde, maison_id, cell_id, regles)})
+                              "refus": refus_d_une_amelioration(monde, maison_id, cell_id, regles)})
     return {"nom": table["nom"], "dit": table["dit"], "reserve": table["reserve"],
             "modificateur": {"nom": definition.nom, "grandeur": definition.grandeur,
                              "grandeur_nom": donnees.grandeurs[definition.grandeur].nom, "valeur": definition.valeur},
@@ -524,6 +525,7 @@ def _document_de_l_amelioration(monde, maison_id, regles, donnees) -> dict:
 
 def document_des_jauges(monde, maison_id, regles=None) -> dict:
     """Pour le service et le panneau du pays : les valeurs, leurs bornes, les compétences, les poses, et les mots des données."""
+    from sim.intentions import refus_d_une_depense
     regles = charger_regles() if regles is None else regles
     valeurs = etat(monde, maison_id, regles)
     comp = competences(monde, maison_id, regles)
@@ -539,7 +541,7 @@ def document_des_jauges(monde, maison_id, regles=None) -> dict:
         "competences": comp,
         "absents": {} if comp is not None else {"competences": f"chef de la maison {maison_id} non connu : aucun point"},
         "gestes": {nom: {"nom": g["nom"], "cout": g["cout"], "effet": g["effet"],
-                         "refus": verifier_geste(monde, maison_id, nom, regles)} for nom, g in sorted(regles.gestes.items())},
+                         "refus": refus_d_une_depense(monde, maison_id, nom, regles)} for nom, g in sorted(regles.gestes.items())},
         "modificateurs": [p.en_document() for p in modificateurs_de(maison_id, valeurs, regles, monde.ticks_ecoules)],
         "amelioration": _document_de_l_amelioration(monde, maison_id, regles, donnees),
     }

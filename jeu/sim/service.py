@@ -925,11 +925,12 @@ class ServeurMonde(ThreadingHTTPServer):
             return _serialiser(devis_de_la_cite(self.world, maison_id, cell_id, ouvrage, lot, usage))
 
     def octets_du_pays(self, maison_id):
-        """`/pays` : le pays et ses jauges au tick courant, gardés jusqu'au tick suivant."""
+        """`/pays` : le pays et ses jauges au tick courant, gardés jusqu'au tick suivant ou au prochain geste déposé, qui
+        engage des points."""
         with self.verrou_tick:
-            tick = self.world.ticks_ecoules
-            if self._pays_du_tick[0] != tick:
-                self._pays_du_tick = (tick, {})
+            lu = (self.world.ticks_ecoules, list(self.world.intentions_en_attente))
+            if self._pays_du_tick[0] != lu:
+                self._pays_du_tick = (lu, {})
             garde = self._pays_du_tick[1]
             if maison_id not in garde:
                 document = pays(self.world, maison_id)

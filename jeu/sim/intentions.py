@@ -279,10 +279,10 @@ class DepenserJauge:
         jauges.appliquer_geste(monde, self.maison, self.geste)
 
 
-def _depenser_jauge(monde, intention):
-    """Le geste qui dépense une jauge, refusé avec sa raison s'il n'est pas payable au dépôt."""
+def refus_d_une_depense(monde, maison, geste, regles=None) -> str | None:
+    """Pourquoi la maison ne peut pas faire maintenant ce geste payé en points, ce qu'elle a déjà déposé pour le tick compris :
+    le dépôt et l'écran le jugent à l'identique."""
     from sim import jauges
-    maison, geste = intention["maison"], intention["geste"]
     engages, effets = [], []
     for i in monde.intentions_en_attente:
         if isinstance(i, DepenserJauge) and i.maison == maison:
@@ -292,9 +292,15 @@ def _depenser_jauge(monde, intention):
             effets.append((len(engages), dict(_evenements.choix_attendu(monde, maison, i.choix).jauges)))
     ameliorations = [i.cell_id for i in monde.intentions_en_attente
                      if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    raison = jauges.verifier_geste(monde, maison, geste, jauges.charger_regles(), engages,
-                                   ameliorations=ameliorations, effets=effets,
-                                   depenses=points_de_la_diplomatie(monde, maison))
+    return jauges.verifier_geste(monde, maison, geste, jauges.charger_regles() if regles is None else regles, engages,
+                                 ameliorations=ameliorations, effets=effets,
+                                 depenses=points_de_la_diplomatie(monde, maison))
+
+
+def _depenser_jauge(monde, intention):
+    """Le geste qui dépense une jauge, refusé avec sa raison s'il n'est pas payable au dépôt."""
+    maison, geste = intention["maison"], intention["geste"]
+    raison = refus_d_une_depense(monde, maison, geste)
     if raison is not None:
         raise IntentionRefusee(raison)
     depense = DepenserJauge(maison, geste)
@@ -399,15 +405,21 @@ def _accomplir_mission(monde, intention):
     return prise
 
 
-def _ameliorer_une_province(monde, intention):
-    """Une province de plus au niveau suivant, refusée avec sa raison si elle n'est pas à la maison ou pas payable."""
+def refus_d_une_amelioration(monde, maison, cell_id, regles=None) -> str | None:
+    """Pourquoi la maison ne peut pas améliorer maintenant cette province, ce qu'elle a déjà déposé pour le tick compris :
+    le dépôt et l'écran le jugent à l'identique."""
     from sim import jauges
-    maison, cell_id = intention["maison"], intention["cell"]
     engages = [i.geste for i in monde.intentions_en_attente
                if isinstance(i, DepenserJauge) and i.maison == maison]
     cellules = [i.cell_id for i in monde.intentions_en_attente
                 if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    raison = jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles(), engages, cellules)
+    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages, cellules)
+
+
+def _ameliorer_une_province(monde, intention):
+    """Une province de plus au niveau suivant, refusée avec sa raison si elle n'est pas à la maison ou pas payable."""
+    maison, cell_id = intention["maison"], intention["cell"]
+    raison = refus_d_une_amelioration(monde, maison, cell_id)
     if raison is not None:
         raise IntentionRefusee(raison)
     amelioration = AmeliorerUneProvince(maison, cell_id)

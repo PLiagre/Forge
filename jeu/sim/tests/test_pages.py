@@ -83,7 +83,7 @@ def _toutes(monde, lus, maison=SAVOIE):
     """Chaque page de la maison : celles sans sujet, puis celle de chaque autre pays."""
     lecture = D.Lecture(monde)
     for nom in PG.noms_des_pages():
-        for sujet in [m for m in lecture.pays if m != lecture.tete(maison)] if nom == "pays" else (None,):
+        for sujet in [m for m in lecture.pays if m != lecture.tete(maison)] if nom in PG.PAGES_D_UN_SUJET else (None,):
             yield _document(monde, nom, lus, maison, sujet)
 
 
@@ -129,7 +129,7 @@ def _controler(monde, rangees, gestes, cles_de_decision):
     traitent = set(D.Lecture(monde).pays)
     for ou in filter(None, destinations):
         assert ou["ou"] in PG.DESTINATIONS
-        assert {"page": ou["quoi"] in PG.noms_des_pages() and (ou["sujet"] in traitent) == (ou["quoi"] == "pays"), "volet": ou["quoi"] in PG.VOLETS,
+        assert {"page": ou["quoi"] in PG.noms_des_pages() and (ou["sujet"] in traitent) == (ou["quoi"] in PG.PAGES_D_UN_SUJET), "volet": ou["quoi"] in PG.VOLETS,
                 "terre": ou["quoi"].isdigit() and int(ou["quoi"]) in monde.cells, "paix": ou["quoi"] in traitent,
                 "decision": ou["quoi"] in cles_de_decision}[ou["ou"]], ou
     return [m for m in mots if m is not None]
