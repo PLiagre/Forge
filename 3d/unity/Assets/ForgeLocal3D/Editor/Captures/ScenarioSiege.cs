@@ -14,7 +14,7 @@ using static ForgeLocal3D.Captures.EpreuveDeBataille;
 
 namespace ForgeLocal3D.Captures
 {
-    // Un siège mené à la souris contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul pose un siège vieux de tant de jours. Trois groupes, chacun sur un
+    // Un siège mené à la souris contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul pose un siège vieux de tant de jours. Quatre groupes, chacun sur un
     // monde neuf. Dans les deux premiers, le joueur défend sa capitale contre le même ennemi, avec la même garnison et les mêmes ordres : seul le mur diffère, et il décide de la ville.
     //   siege         1-ville       le joueur entre dans sa ville : ses portes sont closes, son guet est sur les murs, et un clic sur l'alerte du siège mène au camp de l'ennemi, la ville derrière ;
     //                 2-rencontre   de retour sur la carte, le temps lancé s'arrête devant l'assaut ;
@@ -29,6 +29,11 @@ namespace ForgeLocal3D.Captures
     //                 2-rue         l'ennemi est entré, on se bat entre les maisons ;
     //                 3-fin         la ville tombe ;
     //                 4-carte, 5-lendemain   comme pour l'autre : la ville a changé de maître et garde sa brèche.
+    //   siege-leve    1-repousse    le capitaine du joueur a tenu la ville ; le jour même, l'ennemi campe encore devant ;
+    //                 2-leve        l'IA rappelle cette armée : son camp s'en va, les bois y reviennent, les portes se rouvrent ;
+    //                 3-reparer     le joueur fait réparer le mur, qui se remonte derrière son échafaudage ;
+    //                 4-releve      il est entier.
+    //                 Ce groupe veut aussi l'IA (`-forgeServiceIa`) : seule elle commande l'armée d'un autre.
     //   siege-assaut  1-ordre       le joueur campe devant la ville d'un autre, que le jeu ne dessine pas : sa fiche d'armée porte l'ordre d'assaut ;
     //                 2-devant      le lendemain, « Mener la bataille » ouvre cette ville, composée de ce que le monde en sert ;
     //                 3-ordres      une troupe prendra un mur aux échelles, une autre la porte au bélier, une autre entrera par la brèche ;
@@ -36,7 +41,7 @@ namespace ForgeLocal3D.Captures
     //                 5-breche      on se bat dans la brèche ;
     //                 6-fin         la ville est prise ;
     //                 7-carte       elle est à lui.
-    // Les trois partent du premier jour du monde, sous la neige : la boue d'un autre jour ralentit l'assaut, et la même ville pourrait tenir deux fois.
+    // Tous partent du premier jour du monde, sous la neige : la boue d'un autre jour ralentit l'assaut, et la même ville pourrait tenir deux fois.
     // La carte et la ville lisent le port du jeu ; le champ s'ouvre sur n'importe lequel.
     static class ScenarioSiege
     {
@@ -113,8 +118,16 @@ namespace ForgeLocal3D.Captures
         {
             for (var e = Defendre(); e.MoveNext();) yield return null; for (var e = Presto(() => champ.Armees.Film.Temps >= A_LA_BRECHE, "le combat s'arrête"); e.MoveNext();) yield return null; for (var e = TenirLaBreche(); e.MoveNext();) yield return null;
             var cite = ScenarioChambery.Cite(); var facades = cite.Maisons.Keys.Select(r => (cite.Site.Lots[r].A + cite.Site.Lots[r].B) / 2).ToArray(); bool DansUneRue(float2 p) => facades.Count(f => math.distance(f, p) < 25) >= 8;
-            var vues = champ.Armees.Scene.Vues; int entre = -1; for (var e = Presto(() => (entre = Array.FindIndex(Enumerable.Range(0, vues.Count).ToArray(), i => !champ.Main.ALui(i) && vues[i].lieu == LieuDeTroupe.Dedans && vues[i].attitude == Attitude.Melee && DansUneRue(vues[i].centre))) >= 0, "l'ennemi ne se bat dans aucune rue"); e.MoveNext();) yield return null;
-            for (var e = Jouer(15); e.MoveNext();) yield return null; float2 la = champ.Armees.Hommes.Milieu(entre); Debug.Log("CAPTURE siege : on se bat dans la ville à " + champ.Armees.Film.Temps + " s, en " + la); champ.Main.Lacher(); champ.Oeil.Montrer(la, 45, true); for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
+            var vues = champ.Armees.Scene.Vues; bool Entree(int i) => !champ.Main.ALui(i) && vues[i].lieu == LieuDeTroupe.Dedans && vues[i].attitude == Attitude.Melee; for (var e = Presto(() => Enumerable.Range(0, vues.Count).Any(i => Entree(i) && DansUneRue(vues[i].centre)), "l'ennemi ne se bat dans aucune rue"); e.MoveNext();) yield return null;
+            for (var e = Jouer(15); e.MoveNext();) yield return null; champ.Main.Lacher(); var h = champ.Armees.Hommes; for (var e = MontrerLaFoule(Enumerable.Range(0, vues.Count).Where(Entree).SelectMany(i => Enumerable.Range(0, h.Debout(i)).Select(p => (float2)h.Tous[h.Homme(i, p)].ou)).Where(DansUneRue).ToArray()); e.MoveNext();) yield return null; for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
+        }
+        // Là où ces hommes sont le plus serrés, du côté d'où les maisons en cachent le moins.
+        static IEnumerator MontrerLaFoule(float2[] hommes)
+        {
+            const float DE_PRES = 45, AUTOUR = 12; const int ASSEZ = 60; if (hommes.Length < ASSEZ) throw Faux(hommes.Length + " ennemis dans les rues : l'épreuve en attend au moins " + ASSEZ); float2 la = hommes.Where((_, k) => k % 6 == 0).OrderByDescending(p => hommes.Count(q => math.distance(p, q) < AUTOUR)).First(); var foule = hommes.Where(q => math.distance(la, q) < 2 * AUTOUR).ToArray();
+            int EnVue() => foule.Count(p => { var e = Sol(p); return e.x > 0 && e.y > 0 && e.x < LARGE && e.y < HAUT && champ.Oeil.SousLaSouris(e, out var vu) && math.distance(new float2(vu.x, vu.z), p) < 2; });
+            int vus = 0; float cap = 0; for (int k = 0; k < 8; k++) { champ.Oeil.Aller(la, k * 45, DE_PRES, true); yield return null; yield return null; int n = EnVue(); if (n > vus) (vus, cap) = (n, k * 45); } if (vus < ASSEZ) throw Faux("on ne voit que " + vus + " ennemis sur " + foule.Length + " dans la rue la plus pleine, en " + la);
+            champ.Oeil.Aller(la, cap, DE_PRES, true); Debug.Log("CAPTURE siege : on se bat dans la ville à " + champ.Armees.Film.Temps + " s, en " + la + " : " + vus + " ennemis en vue");
         }
 
         [ScenarioDeCapture("siege-breche", "3-fin", Largeur = LARGE, Hauteur = HAUT)]
@@ -125,6 +138,46 @@ namespace ForgeLocal3D.Captures
 
         [ScenarioDeCapture("siege-breche", "5-lendemain", Largeur = LARGE, Hauteur = HAUT)]
         static IEnumerator LendemainDeLaPerte(Camera camera) { CiteDeMontagne cite = null; for (var e = Retrouver(tenue: false, x => cite = x); e.MoveNext();) yield return null; yield return Decor(cite).vue; }
+
+        // ---------- L'ennemi s'en va ----------
+
+        [ScenarioDeCapture("siege-leve", "1-repousse", Largeur = LARGE, Hauteur = HAUT, Ticks = PREMIER_JOUR)]
+        static IEnumerator Repousse(Camera camera)
+        {
+            for (var e = PrendreLaSavoie(); e.MoveNext();) yield return null; Demander(() => { using (var c = new ClientBataille(Port, DELAI)) return c.MonterUnSiege(ASSAILLANTS, SON_MUR_TIENT, CampDeBataille.DEFENSEUR, null, GARNISON); }); EngagementLu b = null; for (var e = Rencontrer(x => b = x); e.MoveNext();) yield return null;
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, Commande(cabinet, FenetreDeBataille.CONFIER) ?? throw Faux("« " + FenetreDeBataille.CONFIER + " » ne se presse pas")); for (var e = AttentesDeCapture.Jusqua(() => cabinet.Ecran.Etat.Bataille(b.Identifiant)?.Etat == EngagementLu.FINIE, () => "le capitaine ne livre pas la bataille"); e.MoveNext();) yield return null; if (Engagee(b.Identifiant).PlacePrise) throw Faux("la ville devait tenir");
+            CiteDeMontagne cite = null; for (var e = Entrer(x => cite = x); e.MoveNext();) yield return null; var tombes = Servie().Degats.Where(d => d.Genre == ClientCite.PAN && d.Reste <= 0).ToArray(); if (tombes.Length != 1 || !cite.PanDeVille(tombes[0].Rang).Perce) throw Faux(tombes.Length + " murs par terre au monde, un seul attendu, et percé dans la ville"); battu = tombes[0].Rang; breche = cite.PanDeVille(battu).Milieu;
+            if (cite.Siege == null) throw Faux("l'ennemi est parti le jour même de l'assaut"); for (var e = SuivreLAlerte(cite); e.MoveNext();) yield return null; yield return Decor(cite).vue;
+        }
+
+        // Rien ne bouge sauf ce que l'ennemi avait mis là : la photo se compare à celle d'avant.
+        [ScenarioDeCapture("siege-leve", "2-leve", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Leve(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var decor = Decor(cite); var plan = cite.Siege.Plan; int Tentes() => decor.Objets.Count(b => b.objet != null && b.objet.name.StartsWith("Tentes ", StringComparison.Ordinal)); int Abattus() => decor.Foret.Abattus(plan.Bas, plan.Haut).Count; int tentes = Tentes(), abattus = Abattus(); if (tentes == 0 || abattus == 0) throw Faux("échantillon vide : " + tentes + " carreaux de tentes et " + abattus + " arbres abattus avant le départ");
+            for (int j = 0; j < 3 && Servie().Siege != null; j++) for (var e = ScenarioBatirChambery.Jouer(Port, 1); e.MoveNext();) yield return null; if (Servie().Siege != null) throw Faux("l'ennemi repoussé reste devant la ville : l'IA ne joue pas, ou n'a rien à en faire"); for (var e = ScenarioBatirChambery.Suivre(cite); e.MoveNext();) yield return null;
+            if (cite.Siege != null || cite.Guet != null || Tentes() > 0) throw Faux("l'ennemi est parti, et il reste " + Tentes() + " carreaux de tentes, " + (cite.Siege?.Machines ?? 0) + " machines et " + (cite.Guet?.Nombre ?? 0) + " guetteurs"); if (Abattus() >= abattus) throw Faux("les bois ne reviennent pas où il campait : " + Abattus() + " arbres abattus, " + abattus + " avant son départ");
+            for (int k = 0; k < cite.NombreDePortes; k++) if (cite.PorteDeVille(k) is PorteDeMur q && q.ouvrage == ClientCite.ENCEINTE && q.Etat == EtatDePorte.Close) throw Faux("la porte « " + q.nom + " » reste close après le départ de l'ennemi"); if (!cite.PanDeVille(battu).Perce) throw Faux("la brèche s'est refermée seule");
+            Debug.Log("CAPTURE siege : le camp est levé, " + tentes + " carreaux de tentes ont disparu et " + (abattus - Abattus()) + " arbres sont revenus"); for (var e = Presenter(cite); e.MoveNext();) yield return null; yield return decor.vue;
+        }
+
+        // Le mur abîmé de la page des travaux mène à sa réparation ; l'ordre se presse, et le chantier se voit quand il est à moitié fait.
+        [ScenarioDeCapture("siege-leve", "3-reparer", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Reparer(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var poste_ = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(Decor(cite)); for (var e = ScenarioBatirChambery.Ouvrir(poste_, PagesDeLaVille.TRAVAUX); e.MoveNext();) yield return null; for (var e = ScenarioBatirChambery.Presser(poste_, MotsDesTravaux.DesDegats(cite.Etat, cite.Site)[0].Libelle, poste_.Volet.Cadre); e.MoveNext();) yield return null;
+            if (poste_.Etat.Cible?.ouvrage != ClientCite.REPARATION) throw Faux("le mur abîmé mène à « " + poste_.Etat.Cible + " »"); for (var e = ScenarioBatirChambery.Commander(cite, poste_, MotsDesTravaux.REPARER); e.MoveNext();) yield return null; for (int j = 0; j < 20 && !(cite.Chantiers.FirstOrDefault()?.Part > 0.45); j++) for (var e = Avancer(cite); e.MoveNext();) yield return null;
+            var o = cite.Chantiers.FirstOrDefault(); if (o == null || o.Ouvrage != ClientCite.REPARATION || !cite.PanDeVille(battu).Perce) throw Faux("aucun chantier ne relève le mur"); Debug.Log("CAPTURE siege : le mur se relève, " + o.Part.ToString("P0") + " faits au jour " + cite.Etat.Tick); for (var e = Contempler(cite); e.MoveNext();) yield return null; yield return Decor(cite).vue;
+        }
+
+        [ScenarioDeCapture("siege-leve", "4-releve", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Releve(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); for (int j = 0; j < 30 && cite.Chantiers.Any(); j++) for (var e = Avancer(cite); e.MoveNext();) yield return null; if (cite.Chantiers.Any() || cite.PanDeVille(battu).Perce || Servie().Degats.Any(d => d.Genre == ClientCite.PAN && d.Rang == battu)) throw Faux("le mur n'est pas relevé");
+            Debug.Log("CAPTURE siege : le mur est relevé au jour " + cite.Etat.Tick); for (var e = Contempler(cite); e.MoveNext();) yield return null; yield return Decor(cite).vue;
+        }
+        // Un jour passe, et la ville le montre.
+        static IEnumerator Avancer(CiteDeMontagne cite) { for (var e = ScenarioBatirChambery.Jouer(Port, 1); e.MoveNext();) yield return null; for (var e = ScenarioBatirChambery.Suivre(cite); e.MoveNext();) yield return null; }
 
         // ---------- La ville d'un autre ----------
 
@@ -244,7 +297,17 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Entrer(Action<CiteDeMontagne> rendre)
         {
             var (_, cabinet, _) = ScenarioAccueil.Lire(); for (var e = AttentesDeCapture.Jusqua(() => cabinet.Ville.Actif, () => "on ne peut pas entrer : " + cabinet.Ville.Phrase); e.MoveNext();) yield return null; GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, cabinet.Ville.Bouton); for (var e = ScenarioChambery.Dressee(); e.MoveNext();) yield return null; var cite = ScenarioChambery.Cite();
-            for (var e = AttentesDeCapture.Jusqua(() => cite.Etat != null && (cite.Etat.Siege == null || cite.Siege != null && cite.Guet != null), () => "l'ennemi ne se montre pas devant la ville"); e.MoveNext();) yield return null; for (var e = ScenarioChambery.Montrer(Decor(cite)); e.MoveNext();) yield return null; rendre(cite);
+            for (var e = AttentesDeCapture.Jusqua(() => cite.Etat != null && (cite.Etat.Siege == null || cite.Siege != null && cite.Guet != null), () => "l'ennemi ne se montre pas devant la ville"); e.MoveNext();) yield return null; for (var e = Presenter(cite); e.MoveNext();) yield return null; rendre(cite);
+        }
+        // La ville comme le joueur la regarde : son écran posé, et rien qui la cache.
+        static IEnumerator Presenter(CiteDeMontagne cite) { for (var e = ScenarioChambery.Montrer(Decor(cite)); e.MoveNext();) yield return null; for (var e = Remettre(cite); e.MoveNext();) yield return null; }
+        // La brèche, ou ce qu'on y relève, du dehors.
+        static IEnumerator Contempler(CiteDeMontagne cite) { for (var e = Presenter(cite); e.MoveNext();) yield return null; for (var e = Regarder(cite, breche, 325, 17, 62); e.MoveNext();) yield return null; }
+        // Ce que le joueur doit trancher s'ouvre de soi-même, une fois, devant la ville : il le remet à plus tard pour la regarder.
+        static IEnumerator Remettre(CiteDeMontagne cite)
+        {
+            var ecran = cite.GetComponent<PosteDeLaCite>().Ecran; for (var e = AttentesDeCapture.Jusqua(() => ecran.Etat.Decisions != null, () => "le monde ne dit pas ce qu'il y a à trancher"); e.MoveNext();) yield return null; for (var e = Attendre(0.4f); e.MoveNext();) yield return null;
+            while (ecran.Fenetre.Ouverte) { GestesDeCapture.CliquerAuPointeur(ecran.Toile.worldCamera, ecran.Fenetre.Cadre.GetComponentsInChildren<Button>().Single(b => b.name == FenetreAChoix.PLUS_TARD)); for (var e = Attendre(0.4f); e.MoveNext();) yield return null; }
         }
         // Le fanion rouge du siège, en haut de l'écran de la ville, y mène le regard.
         static IEnumerator SuivreLAlerte(CiteDeMontagne cite)
