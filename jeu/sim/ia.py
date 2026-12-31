@@ -1226,7 +1226,7 @@ def decider_intentions(monde, releve, maisons=None):
     if famille is not None and (pleine or famille.demandes or getattr(monde, 'armees', None)):
         from sim import famille_ia
         propositions.extend(famille_ia.decider(monde, maisons, choix, pleine,
-                                               None if guerre_ is None else guerre_[-1]))
+                                               None if guerre_ is None else guerre_[-1], propositions))
     return propositions
 
 
