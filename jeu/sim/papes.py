@@ -159,6 +159,12 @@ def doit_le_combattre(monde, maison, cible) -> bool:
     return frappe is not None and pape_de(monde, maison) == frappe.pape
 
 
+def a_combattre(monde, maison) -> set:
+    """Les pays dont le prince est excommunié par le pape que `maison` suit."""
+    etat = eglise_de(monde)
+    return set() if etat is None else {cible for cible in etat.excommunies if doit_le_combattre(monde, maison, cible)}
+
+
 # --- Reconnaître un pape ------------------------------------------------------------------------
 
 def _garder_les_taxes(monde, maison) -> None:

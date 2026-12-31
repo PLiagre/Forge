@@ -210,6 +210,7 @@ def test_ceux_qui_suivent_le_pape_qui_a_frappe_ont_une_raison_de_guerre(monde):
     P._excommunier(monde, SAVOIE, P.COLERE)
     raison = D.Lecture(monde).raison_de_guerre(VENISE, SAVOIE)
     assert raison.regle == R.REGLE_EXCOMMUNIE and raison == R.raison_de_guerre(monde, VENISE, SAVOIE)
+    assert R.rivaux(monde, VENISE)[SAVOIE] == raison, "l'IA ne voit pas la guerre que la page annonce"
     # Milan suit Rome : le pape d'Avignon ne lui donne rien.
     assert (D.Lecture(monde).raison_de_guerre(MILAN, SAVOIE) or R.Raison("", "")).regle != R.REGLE_EXCOMMUNIE
     # La guerre qu'elle permet ne réclame aucune terre.

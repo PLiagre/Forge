@@ -469,6 +469,7 @@ def rivaux(monde, maison, par_id=None) -> dict:
     """Tête de pays → `Raison`, triés par identifiant : ceux à qui `maison` peut déclarer la guerre
     aujourd'hui. Vide pour une maison qui n'est pas la tête de son pays. Les cellules ne se lisent
     qu'une fois, quel que soit le nombre de rivaux."""
+    from sim import papes
     par_id = index_des_maisons(monde) if par_id is None else par_id
     if tete_du_pays(par_id, maison) != maison:
         return {}
@@ -478,7 +479,7 @@ def rivaux(monde, maison, par_id=None) -> dict:
     paires = couples(monde.guerres)
     mienne = set(chaine(monde, par_id, maison))
     trouves = {}
-    for pays in sorted(set(disputees) | set(perdues) | reclames):
+    for pays in sorted(set(disputees) | set(perdues) | reclames | papes.a_combattre(monde, maison)):
         if (pays == maison or pays not in tenants
                 or verifier_paix_interieure(monde, maison, pays, par_id) is not None
                 or treve_entre(monde, maison, pays, par_id) is not None
