@@ -286,11 +286,12 @@ namespace Forge.Interface.Tests
             etat.Lire(Muette()); b.Afficher(Color.blue); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.Uni(Color.blue)), "sans pays connu, l'écu est uni, à la couleur que la carte donne"); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
         }
 
-        // Une nouvelle trop longue pour une ligne en prend une seconde : elle se lit entière, sa date aussi.
+        // Une nouvelle trop longue pour une ligne en prend deux, ou trois : elle se lit entière, sa date aussi.
         [Test] public void Une_nouvelle_ne_se_coupe_pas()
         {
             const string COURTE = "La famine prend Chambéry", LONGUE = "Fièvre à Chambéry · Puits neuf, rue de la Croix-d'Or · 1 863 malades, 143 morts"; var feuille = new Feuille(SocleInterface.Cadre(toile, "Page", 0, 0, 400, 0), 400); feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); float une = feuille.Hauteur;
             feuille.Nouvelle("longue", "AlertesEtOrdres/fievre", LONGUE, "30 septembre", new Bulle("Fièvre", LONGUE + "."), null); Assert.That(feuille.Hauteur - une, Is.GreaterThan(une), "la nouvelle longue ne prend pas plus de place"); feuille.Finir(); var ecrits = DefautsDeLEcran.Textes(toile).Select(t => t.text).ToArray(); Assert.That(ecrits, Does.Contain(COURTE).And.Contain(LONGUE).And.Contain("30 septembre")); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
+            const string NOCES = "Abd al-Rahman ibn Mozni épouse Tazwara, fille du seigneur de la campagne de Matmata, à 127 km au sud"; float deux = feuille.Hauteur - une; feuille.Commencer(); feuille.Nouvelle("noces", "Famille/lignee", NOCES, "30 septembre", new Bulle("Mariage", NOCES + "."), null); feuille.Finir(); Assert.That(feuille.Hauteur, Is.GreaterThan(deux), "la nouvelle de trois lignes n'en a que deux"); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
             // Ce que la page a mesuré avant ne change pas la largeur d'un bouton : son libellé se lit entier.
             feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); feuille.Gestes(new Geste("Lever", "AlertesEtOrdres/camp", () => { }, "Une armée.").Avec("Lever 12 262 hommes")); feuille.Finir(); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Does.Contain("Lever 12 262 hommes")); Assert.That(DefautsDeLEcran.LibellesCoupes(toile), Is.Empty);
             // La même rangée reprise pour une nouvelle courte revient à une ligne.

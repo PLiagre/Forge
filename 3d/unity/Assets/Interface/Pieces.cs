@@ -57,6 +57,12 @@ namespace Forge.Interface
 
         // La largeur d'un texte à cette taille, prise sur un texte qui ne se montre pas ; sa police et sa taille d'avant n'y comptent pas.
         public static float Mesurer(Text regle, string contenu, int taille = CORPS) { regle.font = SocleInterface.Police(false); regle.fontSize = taille; regle.text = contenu; return Mathf.Ceil(regle.preferredWidth); }
+        // Sa hauteur quand il se plie dans cette largeur, prise sur le même texte.
+        public static float Hauteur(Text regle, string contenu, float large, int taille = CORPS)
+        {
+            regle.font = SocleInterface.Police(false); regle.fontSize = taille; regle.text = contenu; var plis = regle.horizontalOverflow; Vector2 avant = regle.rectTransform.sizeDelta;
+            regle.horizontalOverflow = HorizontalWrapMode.Wrap; regle.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, large); float haut = Mathf.Ceil(regle.preferredHeight); regle.horizontalOverflow = plis; regle.rectTransform.sizeDelta = avant; return haut;
+        }
         // Oublie la largeur gardée de chaque texte sous cette racine, avant de les récrire à une autre échelle. Unity tient deux échelles pour égales quand un cheveu les sépare ; mais un
         // cheveu sous 1 suffit à dessiner un corps plus petit, et la largeur gardée n'est alors plus celle du dessin.
         public static void Remesurer(Component racine) { foreach (var t in racine.GetComponentsInChildren<Text>(true)) t.cachedTextGeneratorForLayout.Invalidate(); }

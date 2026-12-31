@@ -76,11 +76,11 @@ namespace Forge.Interface
             var r = rangs.Prendre(); Poser(r.Cadre, 0); r.Ecrire(nom, Largeur, hauteur, bulle, clic, choisie, zebre++ % 2 == 1, cases); y += hauteur;
         }
 
-        // Une nouvelle : son icône, ce qui s'est passé, sa date. Un texte trop long pour une ligne en prend une seconde : une nouvelle se lit entière.
+        // Une nouvelle : son icône, ce qui s'est passé, sa date. Un texte trop long pour une ligne en prend d'autres : une nouvelle se lit entière.
         public void Nouvelle(string nom, string icone, string dit, string date, Bulle bulle, Action clic)
         {
-            const int corps = 13; float jour = Pieces.Mesurer(mesure, date, Pieces.PETIT); bool plie = Pieces.Mesurer(mesure, dit, corps) > Largeur - 2 * RETRAIT - 2 * ENTRE - Pieces.ICONE - jour; var libelle = Case.Libelle(dit, Ton.Normal, corps); libelle.Plie = plie;
-            Rangee(nom, plie ? 38 : Pieces.LIGNE, bulle, clic, false, Case.Icone(icone), libelle, Case.Valeur(date, Ton.Sourd, jour, Pieces.PETIT));
+            const int corps = 13; float jour = Pieces.Mesurer(mesure, date, Pieces.PETIT), large = Largeur - 2 * RETRAIT - 2 * ENTRE - Pieces.ICONE - jour; bool plie = Pieces.Mesurer(mesure, dit, corps) > large; var libelle = Case.Libelle(dit, Ton.Normal, corps); libelle.Plie = plie;
+            Rangee(nom, plie ? Pieces.Hauteur(mesure, dit, large, corps) + 2 : Pieces.LIGNE, bulle, clic, false, Case.Icone(icone), libelle, Case.Valeur(date, Ton.Sourd, jour, Pieces.PETIT));
         }
 
         // Une ligne : son icône, ce qu'elle nomme, sa valeur.
