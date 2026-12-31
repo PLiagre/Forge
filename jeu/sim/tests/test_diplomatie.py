@@ -828,34 +828,37 @@ def test_l_ia_n_offre_que_ce_qui_depasse_sa_reserve(monde):
         # Sa cour lui a coûté mille florins le mois fini : elle garde de quoi la tenir.
         monde.monnaie.comptes[maison] = {MO.CLOS: {MO.COUR: -1000.0}}
         monde.monnaie.tresors[maison] = 1e7
-        trouve = DI._offrir(D.Lecture(monde), maison, None, comptes)
+        trouve = DI._offrir(D.Lecture(monde), maison, comptes)
         if trouve is None:
             continue
         offerts, (intention, raison) = offerts + 1, trouve
         # Le même trésor, à un florin du prix au-delà de sa réserve : ce cadeau-là ne part plus.
         monde.monnaie.tresors[maison] = 1e7 - raison["florins_au_dela_de_la_reserve"] + raison["florins"] - 1
-        moins = DI._offrir(D.Lecture(monde), maison, None, comptes)
+        moins = DI._offrir(D.Lecture(monde), maison, comptes)
         assert moins is None or moins[0]["cible"] != intention["cible"], maison
         monde.monnaie.tresors[maison] += 1
-        assert DI._offrir(D.Lecture(monde), maison, None, comptes)[0] == intention
+        assert DI._offrir(D.Lecture(monde), maison, comptes)[0] == intention
+        # Un autre geste du jour a déjà pris ce florin.
+        moins = DI._offrir(D.Lecture(monde), maison, comptes, 1)
+        assert moins is None or moins[0]["cible"] != intention["cible"], maison
     assert offerts > 10
 
 
 def test_l_ia_rompt_avec_qui_elle_deteste_et_quitte_une_guerre_sans_issue(monde, regles):
     monde.ticks_ecoules = c.FENETRE_FLUX_TICKS
-    assert DI._rompre(D.Lecture(monde), BOURGOGNE, None, None) is None
+    assert DI._rompre(D.Lecture(monde), BOURGOGNE, None) is None
     for regle in (D.PLACE_PRISE, D.APPEL_REFUSE, D.TERRE_CEDEE):
         D._retenir(monde, [(BOURGOGNE, SAVOIE, regle)])
     assert _opinion(monde, BOURGOGNE, SAVOIE) < regles.ia["opinion_pour_rompre"]
-    intention, raison = DI._rompre(D.Lecture(monde), BOURGOGNE, None, None)
+    intention, raison = DI._rompre(D.Lecture(monde), BOURGOGNE, None)
     assert (intention["type"], intention["cible"], raison["regle"]) == ("rompre_alliance", SAVOIE, "elle_rompt_une_promesse")
     # Elle est entrée en guerre aux côtés de la Savoie contre Milan : elle n'y viendrait plus.
     _guerre(monde, MILAN, SAVOIE, [(BOURGOGNE, SAVOIE, 0)])
-    assert DI._rompre(D.Lecture(monde), BOURGOGNE, None, None) is None
+    assert DI._rompre(D.Lecture(monde), BOURGOGNE, None) is None
     _guerre(monde, CASTILLE, BOURGOGNE, identifiant=51)
     monde.monnaie.tresors[BOURGOGNE] = 0.0
     avis = D.peser_un_appel(D.Lecture(monde), BOURGOGNE, SAVOIE, monde.guerres[0])
-    trouve = DI._quitter_une_guerre(D.Lecture(monde), BOURGOGNE, None, None)
+    trouve = DI._quitter_une_guerre(D.Lecture(monde), BOURGOGNE, None)
     assert (trouve is not None) == (avis["total"] < regles.ia["appel_pour_quitter"])
 
 

@@ -28,12 +28,13 @@ MOIS_DE_L_ANNEE = 12
 
 
 class _Bureau:
-    """Ce qu'un pays sait de son argent ce mois-ci, lu une question à la fois."""
+    """Ce qu'un pays sait de son argent ce mois-ci, lu une question à la fois. `pris` : les pièces que ses autres gestes du
+    jour prennent."""
 
-    def __init__(self, lecture, maison, joueur, comptes):
+    def __init__(self, lecture, maison, joueur, comptes, pris=0):
         from sim.intentions import pieces_libres
         self.lecture, self.monde, self.maison, self.joueur, self.comptes = lecture, lecture.monde, maison, joueur, comptes
-        self.libres = pieces_libres(self.monde, maison)
+        self.libres = pieces_libres(self.monde, maison) - pris
         self.depenses = _monnaie.depenses_courantes(self.monde, maison, comptes)
         self.fiche = lecture.par_id[maison]
 
@@ -271,9 +272,11 @@ _GESTES_D_ARGENT = (_trouver_des_pieces, _chercher_un_acheteur, _rendre, _repren
                     _ouvrir_une_foire, _acheter_une_terre)
 
 
-def decider(lecture, maisons, joueur, pleine) -> list:
+def decider(lecture, maisons, joueur, pleine, propositions=()) -> list:
     """Les gestes d'économie du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
-    relevé ; `joueur` : la maison choisie ou None ; `pleine` : l'IA agit, et ne fait pas que répondre."""
+    relevé ; `joueur` : la maison choisie ou None ; `pleine` : l'IA agit, et ne fait pas que répondre ; `propositions` : ce
+    qu'elle a déjà décidé ce jour."""
+    from sim.intentions import pieces_prises
     monde, gestes = lecture.monde, []
     if None in (monde.negoce, monde.marche, monde.dettes, monde.foncier, monde.monnaie):
         return gestes
@@ -283,11 +286,12 @@ def decider(lecture, maisons, joueur, pleine) -> list:
         if (demande.sorte in _diplomatie.MARCHES and demande.etat == _diplomatie.EN_ATTENTE and demande.a in pays
                 and demande.a != joueur and demande.tick < monde.ticks_ecoules):
             marches.setdefault(demande.a, demande)
+    prises = pieces_prises(monde, propositions, lecture)
     for maison in (m.id for m in monde.maisons):
         du_mois = pleine and maison in pays and maison != joueur and _jour_de_la_part(maison, monde.ticks_ecoules)
         if not du_mois and maison not in marches:
             continue
-        bureau = _Bureau(lecture, maison, joueur, comptes)
+        bureau = _Bureau(lecture, maison, joueur, comptes, prises.get(maison, 0))
         # Un seul geste d'argent par jour : son trésor ne paie pas deux fois.
         argent = _repondre_au_marche(bureau, marches[maison]) if maison in marches else None
         if argent is None and du_mois:

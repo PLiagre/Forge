@@ -93,12 +93,12 @@ def _couple(un, autre) -> tuple:
 
 class Examen:
     """Le monde d'un instant lu pour les mariages : chaque maison n'y est lue qu'une fois. Un `Examen` ne survit pas à un
-    changement du monde."""
+    changement du monde. `prises` : maison → les pièces que prennent les gestes déjà décidés ce jour-là, et pas encore déposés."""
 
-    def __init__(self, monde, lecture=None):
+    def __init__(self, monde, lecture=None, prises=None):
         self.monde, self.famille, self.tick = monde, _famille.famille_de(monde), monde.ticks_ecoules
         self.regles = _famille.regles_de_la_famille()
-        self._lecture = lecture
+        self._lecture, self.prises = lecture, dict(prises or {})
         self._fois, self._heritiers, self._coutumes, self._aieux = {}, {}, {}, {}
 
     @functools.cached_property
@@ -157,7 +157,7 @@ class Examen:
 
     def coutume(self, maison) -> int | None:
         if maison not in self._coutumes:
-            self._coutumes[maison] = dot_de_coutume(self.monde, maison)
+            self._coutumes[maison] = dot_de_coutume(self.monde, maison, self.prises.get(maison, 0))
         return self._coutumes[maison]
 
 
@@ -176,16 +176,16 @@ def _refus_de_venir(examen, epouse, epoux) -> str | None:
 
 # ---------- La dot ----------
 
-def dot_de_coutume(monde, maison) -> int | None:
+def dot_de_coutume(monde, maison, pris=0) -> int | None:
     """Les florins ronds qu'une maison donne d'ordinaire avec une des siennes : tant d'années de ses recettes ordinaires,
-    jamais plus qu'une part de son trésor libre ; None quand il n'y a rien à donner."""
+    jamais plus qu'une part de son trésor libre, moins les pièces déjà prises ; None quand il n'y a rien à donner."""
     from sim import intentions
 
     etat = _monnaie.monnaie_de(monde)
     if etat is None:
         return None
     regles = _famille.regles_de_la_famille()["mariage"]
-    libre = intentions.pieces_libres(monde, maison) * regles["dot_part_du_tresor"]
+    libre = (intentions.pieces_libres(monde, maison) - pris) * regles["dot_part_du_tresor"]
     if libre < 1:
         return None
     # Avant le premier mois clos, la prévision tient lieu de recettes ; après lui, un mois sans recettes en est un.
@@ -308,13 +308,14 @@ def _soldes(monde):
     return tient
 
 
-def _libres(monde):
-    """Au dépôt : ce que les gestes déjà déposés n'engagent pas."""
+def _libres(examen):
+    """Au dépôt : ce que les gestes déjà déposés n'engagent pas, ni ceux que l'examen sait décidés."""
     from sim import intentions
 
     def tient(maison, sorte):
-        lire = intentions.pieces_libres if sorte == FLORINS else intentions.grain_libre_de
-        return lire(monde, maison)
+        if sorte == FLORINS:
+            return intentions.pieces_libres(examen.monde, maison) - examen.prises.get(maison, 0)
+        return intentions.grain_libre_de(examen.monde, maison)
     return tient
 
 
@@ -469,7 +470,7 @@ def verifier_proposition(monde, maison, personne, parti, dot, examen=None) -> tu
     """`(refus, florins, kg)` au dépôt : les florins et les kilos sont ce que le geste engage quand la maison qui le dépose
     est celle qui paie."""
     examen = Examen(monde) if examen is None else examen
-    refuse, sujet, conjoint = refus_du_couple(examen, maison, personne, parti, dot, _libres(monde))
+    refuse, sujet, conjoint = refus_du_couple(examen, maison, personne, parti, dot, _libres(examen))
     if refuse is None:
         retenus = attendus(monde)
         qui = next((p for p in (sujet, conjoint) if p.id in retenus), None)
@@ -500,7 +501,7 @@ def verifier_reponse(monde, maison, identifiant, accepte, examen=None) -> tuple:
         return None, 0, 0.0
     examen = Examen(monde) if examen is None else examen
     refuse, sujet, conjoint = refus_du_couple(examen, demande.de, demande.personne, demande.parti, demande.dot,
-                                              _libres(monde))
+                                              _libres(examen))
     if refuse is None and conjoint.maison != maison:
         refuse = f"{conjoint.nom} n'est plus de la maison"
     if refuse is not None:

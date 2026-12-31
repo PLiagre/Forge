@@ -4092,10 +4092,41 @@ def _lire_caserne(monde, cle, intention):
             'cout_kg': batiments.cout_kg(monde, types[intention['nature']], intention['cell'])}
 
 
+# Ce qu'un prince fait bâtir dans son royaume, au-delà de ce que réclame son siège.
+_REGLES_DU_ROYAUME = {'chatellenie': 'chatellenie_pour_l_impot', 'halle': 'halle_ou_partent_les_marchands',
+                      'moulin': 'moulin_dans_le_royaume', 'canal': 'canal_sur_les_pentes',
+                      'hospice': 'hospice_ou_passent_les_marchands', 'hotel_dieu': 'hotel_dieu_du_royaume',
+                      'marche': 'marche_du_royaume'}
+
+
+def _lire_batiment_du_royaume(monde, cle, intention):
+    """Raison d'un bâtiment du royaume, lue sur le monde au tick, sans sim/ia.py : la province est au pays du prince, des
+    marchands partent d'une halle ou passent par un hospice, une spécialité trouve à se vendre."""
+    from sim import batiments, constants as k, diplomatie, negoce
+    nature, cell = intention['nature'], intention['cell']
+    type_ = batiments.charger_types()[nature]
+    assert diplomatie.Lecture(monde).tenants[cell] == cle, "une province d'un autre pays"
+    lue = {'cell': cell, 'grenier_nourriture_kg': monde.greniers[cle].get(k.MARCHANDISE_NOURRITURE, 0),
+           'reserve_voulue_kg': _reserve_lue(monde, cle), 'cout_kg': batiments.cout_kg(monde, type_, cell)}
+    if type_.courant is not None:
+        jour = negoce.Jour(monde, negoce.charger_regles())
+        return {'regle': 'specialite_pour_vendre_au_loin', 'florins_par_an': negoce.debouche(jour, cell, type_.courant)[1], **lue}
+    if nature == 'halle':
+        assert cell in {c.de for c in negoce.courants_du_monde(monde, negoce.charger_regles())}, "une halle d'où rien ne part"
+    if nature == 'hospice':
+        assert any(cell in p.chemin for p in monde.negoce.passages.values()), "un hospice où personne ne passe"
+    return {'regle': _REGLES_DU_ROYAUME[nature], **lue}
+
+
 def _lire_batiment(monde, cle, intention):
-    """La règle de la raison se choisit selon la nature du bâtiment déposé."""
+    """La règle de la raison se choisit selon la nature du bâtiment déposé, et selon qu'il se bâtit au siège de la maison :
+    ce qu'il y réclame passe avant le royaume, et un marché n'y répond qu'à du commerce."""
     lire = {'moulin': _lire_moulin, 'grange': _lire_grange, 'marche': _lire_marche,
-            'caserne': _lire_caserne}[intention['nature']]
+            'caserne': _lire_caserne}.get(intention['nature'], _lire_batiment_du_royaume)
+    if intention['cell'] != next(m.cell_id for m in monde.maisons if m.id == cle):
+        lire = _lire_batiment_du_royaume
+    elif lire is _lire_marche and not _lire_marche(monde, cle, intention)['commerce_30j_kg'] > 0:
+        lire = _lire_batiment_du_royaume
     return lire(monde, cle, intention)
 
 
@@ -4217,6 +4248,9 @@ def _controler_raisons_du_pays(releve, lectures):
         elif raison['regle'] == 'marche_quand_la_province_commerce':
             assert raison['commerce_30j_kg'] > 0
             assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + raison['cout_kg']
+        elif raison['regle'] == 'specialite_pour_vendre_au_loin' or raison['regle'] in _REGLES_DU_ROYAUME.values():
+            assert raison.get('florins_par_an', 1) > 0
+            assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + raison['cout_kg']
         elif raison['regle'] == 'droit_sous_son_seuil':
             assert raison['droit'] < raison['seuil'] and raison['sceau'] >= raison['cout']['sceau']
         elif raison['regle'] == 'concorde_sous_son_neutre':
@@ -4335,6 +4369,7 @@ def _controler_secours(releve, raisons):
 
 
 _JOURS_DU_PROGRAMME = 100  # la première route du programme tombe vers le jour 65 : l'horizon garde de la marge
+_JOURS_DES_ATELIERS = 130  # le premier atelier de l'IA s'ouvre au jour 120 : ce que réclame la province passe avant la ville
 # Le programme répond à la faim du bourg ; avec la soudure, elle ne vient qu'après
 # l'été. Ses épreuves jouent donc le monde amorcé comme avant elle, où la faim vient
 # au premier mois (sim/tests/amorcage_d_avant.py) : elles éprouvent la réponse, pas la date.
@@ -4345,11 +4380,16 @@ from sim.tests.amorcage_d_avant import PREAMBULE as _AMORCAGE_DU_PROGRAMME, amor
 GESTES_DE_PAIX = ('proposer_paix', 'accepter_paix', 'refuser_paix')
 GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
 GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
-# Leur raison se juge dans `test_famille_vie` ; ils ne comptent pas parmi les maisons actives.
+# Leurs raisons se jugent dans `test_famille_vie`, `test_mariage`, `test_conseil`, `test_succession` et `test_chef_a_l_armee` ;
+# ils ne comptent pas parmi les maisons actives.
 GESTES_DE_FAMILLE = ('confier_l_education', 'nommer_au_conseil', 'proposer_un_mariage', 'repondre_a_un_mariage', 'changer_la_loi',
                      'mener_l_armee')
 GESTES_D_ECONOMIE = ('fixer_peage', 'tenir_une_foire', 'regler_le_grain', 'emprunter', 'rembourser', 'affaiblir_la_monnaie', 'acheter_une_terre',
                      'vendre_une_terre', 'reprendre_une_terre')
+# Ses vassaux, ses ordres, ses lois, les requêtes et les missions : leurs raisons se jugent dans `test_vassalite`, `test_ordres`,
+# `test_lois`, `test_requetes` et `test_missions`.
+GESTES_D_ETAT = ('regler_les_devoirs', 'regler_un_vassal', 'accorder_un_privilege', 'absorber_un_vassal', 'apaiser_un_vassal',
+                 'accorder_a_un_ordre', 'donner_une_loi', 'repondre_a_une_requete', 'accomplir_mission')
 
 
 def _verifier_raisons(ticks):
@@ -4403,10 +4443,11 @@ def _verifier_raisons(ticks):
     inconnus = {entree['intention']['type'] for entree in releve} - {
         'tracer_route', 'fixer_part', 'ouvrir_grenier', 'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
         'declarer_guerre', 'lever_armee', 'marcher', 'assieger', 'renvoyer_armee', *GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ARGENT,
-        *GESTES_D_ECONOMIE, *GESTES_DE_FAMILLE}
+        *GESTES_D_ECONOMIE, *GESTES_D_ETAT, *GESTES_DE_FAMILLE}
     assert releve and not inconnus, inconnus
-    assert all('refus' not in e and e['raison']['tuteur'] > e['raison']['parent']
-               for e in releve if e['intention']['type'] in GESTES_DE_FAMILLE)
+    de_famille = [e for e in releve if e['intention']['type'] in GESTES_DE_FAMILLE]
+    assert all('refus' not in e for e in de_famille)
+    assert all(e['raison']['tuteur'] > e['raison']['parent'] for e in de_famille if e['intention']['type'] == 'confier_l_education')
     _controler_raisons(releve, lectures_champ)
     _controler_raisons_du_pays(releve, lectures_pays)
     _verifier_raisons.secours = lectures_secours
@@ -4520,12 +4561,19 @@ def test_ia_mesure_reelle(tmp_path, regle):
 def test_ia_raisons_egalent_le_monde(monkeypatch, regle):
     from sim import constants as k
     amorcer_comme_avant_la_soudure(monkeypatch)
-    releve = _verifier_raisons(_JOURS_DU_PROGRAMME)
+    releve = _verifier_raisons(_JOURS_DES_ATELIERS)
     # Les moulins de l'IA : leur raison est celle du monde, et une raison faussée d'un kilo se voit.
     moulins = [entree for entree in releve if entree['intention']['type'] == 'batir_dans_une_province']
     assert moulins, "aucun moulin de l'IA : échantillon vide"
     faux = copy.deepcopy(moulins[0])
     faux['raison']['cout_kg'] += 1
+    with pytest.raises(AssertionError):
+        _controler_raisons_du_pays([faux], _verifier_raisons.pays)
+    # Ce qu'un prince bâtit dans son royaume : de même, d'un florin de vente faussé.
+    specialites = [entree for entree in moulins if entree['raison']['regle'] == 'specialite_pour_vendre_au_loin']
+    assert specialites, "aucune spécialité de l'IA : échantillon vide"
+    faux = copy.deepcopy(specialites[0])
+    faux['raison']['florins_par_an'] += 1
     with pytest.raises(AssertionError):
         _controler_raisons_du_pays([faux], _verifier_raisons.pays)
     # Les ateliers qu'elle ouvre dans sa ville dessinée : de même, d'une part de besoin faussée.

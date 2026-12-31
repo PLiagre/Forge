@@ -49,22 +49,24 @@ def lieux_tenus(monde) -> dict:
 def terres(monde) -> SimpleNamespace:
     """`cellules` et `bourgs` : pays → les cellules où il tient un lieu, puis un bourg ; `presents` : cellule → les pays qui y
     tiennent un lieu ; `maitres` : cellule → le pays qui en tient le bourg ; `fiefs` : pays → les bourgs, puis les autres lieux,
-    que tiennent ses vassaux. Dans l'ordre du registre, `pays` : ceux qui traitent et tiennent encore un lieu ; `vassaux` :
-    suzerain → ses vassaux directs qui en tiennent un. Et ce dont tout sort, `tenus` et `registre`."""
+    que tiennent ses vassaux. Cellules et pays s'y rangent dans l'ordre de la carte. Dans l'ordre du registre, `pays` : ceux
+    qui traitent et tiennent encore un lieu ; `vassaux` : suzerain → ses vassaux directs qui en tiennent un. Et ce dont tout
+    sort, `tenus` et `registre`."""
     tenus, lu, lues = lieux_tenus(monde), registre(monde), vars(monde).get("_terres_lues")
     if lues is None or lues.tenus is not tenus or lues.registre is not lu:
         tetes, cellules, bourgs, presents, maitres, vassaux, fiefs = lu.tetes, {}, {}, {}, {}, {}, {}
         for cid, cellule in monde.cells.items():
-            ici = presents[cid] = set()
+            ici = {}
             for lieu in cellule.lieux:
                 if lieu.maitre is None:
                     continue
                 tete = tetes.get(lieu.maitre, lieu.maitre)
-                ici.add(tete)
-                cellules.setdefault(tete, set()).add(cid)
+                ici[tete] = None
+                cellules.setdefault(tete, {})[cid] = None
                 if lieu.rang == 0:
                     maitres[cid] = tete
-                    bourgs.setdefault(tete, set()).add(cid)
+                    bourgs.setdefault(tete, {})[cid] = None
+            presents[cid] = tuple(ici)
         for maitre, lieux in tenus.items():
             tete = tetes.get(maitre, maitre)
             if tete != maitre:

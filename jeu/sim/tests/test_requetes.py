@@ -549,6 +549,16 @@ def test_l_ia_ne_compte_pas_deux_fois_les_memes_points(monde):
     assert pris == {SAVOIE: {"sceau": D.charger_regles().gestes["alliance_sceau"] + 25}}
 
 
+def test_l_ia_ne_compte_pas_deux_fois_les_memes_pieces(monde):
+    """Ce qu'un chantier du jour prend au trésor n'y est plus quand elle répond."""
+    _ouvrir(monde, "tournoi")
+    monde.monnaie.tresors = {**monde.monnaie.tresors, SAVOIE: 3.5 * MOIS}
+    prince, tournoi = RI._Prince(D.Lecture(monde), SAVOIE, {}), REQUETES["tournoi"].choix["tournoi"]
+    assert prince.permet(tournoi) and not RI._Prince(D.Lecture(monde), SAVOIE, {}, MOIS).permet(tournoi)
+    pris = I.pieces_prises(monde, [{"intention": _reponse("tournoi")}])
+    assert pris == {SAVOIE: -R.florins_de(D.Lecture(monde), SAVOIE, R.requete_de(monde, SAVOIE), tournoi)}
+
+
 # --- La fenêtre -----------------------------------------------------------------------------------------------------
 
 def _lus(monde) -> dict:

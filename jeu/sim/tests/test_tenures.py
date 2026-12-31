@@ -8,6 +8,7 @@ Ce que ces épreuves prouvent, et ce qui les fait échouer :
 """
 import copy
 import dataclasses
+import pickle
 
 import pytest
 
@@ -40,9 +41,10 @@ def _a_la_main(monde) -> dict:
     tenants = {maitre for _cid, _rang, maitre in lieux}
     return {
         "tenus": {m: [(cid, rang) for cid, rang, maitre in lieux if maitre == m] for m in tenants},
-        "cellules": {p: {cid for cid, _rang, m in lieux if tete[m] == p} for p in pays},
-        "bourgs": {p: siens for p in pays if (siens := {cid for cid, rang, m in lieux if tete[m] == p and rang == 0})},
-        "presents": {cid: {tete[l.maitre] for l in cellule.lieux if l.maitre is not None} for cid, cellule in monde.cells.items()},
+        "cellules": {p: list(dict.fromkeys(cid for cid, _rang, m in lieux if tete[m] == p)) for p in pays},
+        "bourgs": {p: siens for p in pays if (siens := [cid for cid, rang, m in lieux if tete[m] == p and rang == 0])},
+        "presents": {cid: tuple(dict.fromkeys(tete[l.maitre] for l in cellule.lieux if l.maitre is not None))
+                     for cid, cellule in monde.cells.items()},
         "maitres": {cid: tete[m] for cid, rang, m in lieux if rang == 0},
         "fiefs": {p: tuple(sorted((cid, rang) for cid, rang, m in lieux if tete[m] == p != m and (rang == 0) == bourg) for bourg in (True, False))
                   for p in {tete[m] for m in tenants if tete[m] != m}},
@@ -55,7 +57,8 @@ def _gardees(monde) -> dict:
     lues = T.terres(monde)
     assert lues.tenus is T.lieux_tenus(monde) and lues.registre is T.registre(monde)
     return {"fiefs": {p: tuple(sorted(lieux) for lieux in siens) for p, siens in lues.fiefs.items()},
-            **{nom: getattr(lues, nom) for nom in ("tenus", "cellules", "bourgs", "presents", "maitres", "pays", "vassaux")}}
+            **{nom: {p: list(siens) for p, siens in getattr(lues, nom).items()} for nom in ("cellules", "bourgs")},
+            **{nom: getattr(lues, nom) for nom in ("tenus", "presents", "maitres", "pays", "vassaux")}}
 
 
 def _comparer(monde):
@@ -104,6 +107,15 @@ def test_une_copie_du_monde_ne_partage_pas_ses_lectures(monde):
     _comparer(copie)
     _comparer(monde)
     assert T.terres(monde).maitres[CHAMBERY] == SAVOIE and T.terres(copie).maitres[CHAMBERY] == FRANCE
+
+
+def test_une_copie_du_monde_a_les_memes_octets(monde):
+    """Des lectures sans ensemble : l'ordre où elles se parcourent est celui de la carte, dans le monde comme dans sa copie."""
+    lues = T.terres(monde)
+    assert len(lues.presents) > 1 and any(len(ici) > 1 for ici in lues.presents.values())
+    copie = copy.deepcopy(monde)
+    assert T.terres(copie) is not lues
+    assert pickle.dumps(copie) == pickle.dumps(monde)
 
 
 def test_la_diplomatie_lit_les_terres_du_jour(monde):
