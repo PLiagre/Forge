@@ -255,6 +255,6 @@ pieces_par_millier = 24
 modificateurs = []
 un_par_cellule = true
 groupe = "specialite"
-faute = "il faut une halle aux marchands et un gros bourg"
-exige = [{ batiment = "halle", habitants_du_bourg = 6000 }]
+faute = "il faut une halle aux marchands et un bourg de 10 000 habitants"
+exige = [{ batiment = "halle", habitants_du_bourg = 10000 }]
 courant = { sorte = "draps", florins_par_millier = 210 }

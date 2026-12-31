@@ -8,7 +8,7 @@
 # `colonne`, `ligne` : sa place dans l'arbre. `apres` : les missions à accomplir avant
 # elle, sur une ligne au-dessus. `buts` : ce qu'elle demande, chacun mesuré sur le monde :
 #   tenir          `terres` (cell_id) : le pays en tient `au_moins` (toutes sinon) ; `lieux = "tous"`, chaque lieu compte
-#   vassal         `maison` : elle est du pays
+#   vassal         `maison` : elle prête l'hommage au pays, ou il tient sa `terre`
 #   provinces, habitants, tresor, peages (florins par mois), foires, allies, batiments, specialites, ameliorations
 #   renom, concorde, droit
 #   opinion        `maison` : ce qu'elle pense du pays
@@ -148,7 +148,7 @@ icone = "Missions/saluces"
 colonne = 2
 ligne = 0
 source = "https://serval.unil.ch/resource/serval:BIB_56D7F67A756A.P001/REF"
-buts = [{ quoi = "vassal", maison = "grande-72" }]
+buts = [{ quoi = "vassal", maison = "grande-72", terre = 10447 }]
 recompense = { jauges = { renom = 10 }, points = { epee = 20 }, droits = [10446] }
 
 [[arbres.missions]]

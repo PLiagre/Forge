@@ -40,7 +40,7 @@ def _mot_du_but(c, but) -> tuple:
         dernier = noms.pop() if len(noms) > 1 else None
         return "Tenir " + ", ".join(noms) + (f" ou {dernier}" if dernier else ""), ""
     if but.quoi == "vassal":
-        return f"{c.nom(but.maison)}, votre vassal", ""
+        return f"{c.nom(but.maison)}, votre vassal" + (" ou votre terre" if but.terres else ""), ""
     if but.quoi == "opinion":
         return f"Opinion {_de(c, but.maison)}", ""
     if but.quoi == "foire":

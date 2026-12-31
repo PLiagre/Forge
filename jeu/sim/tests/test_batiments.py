@@ -926,3 +926,236 @@ def test_l_ia_ne_propose_rien_pendant_un_chantier_ni_sans_raison(depart):
     for jour in sans_commerce.flux.jours.values():
         jour.commerce = {}
     assert _proposees(sans_commerce, maisons, cle) == []
+
+
+# --- Les places, les spécialités et le prince chez ses vassaux ----------------
+
+SAVOIE, MILAN, SUISSES = "grande-12", "grande-10", "institution-12"
+CHAMBERY, TERRE_DE_GENEVE, AOSTE, TURIN = 10433, 10434, 10444, 10446
+
+
+def _comble(monde, maison=SAVOIE):
+    """Du grain et des florins, pour que rien d'autre que la terre et le droit ne refuse un bâtiment."""
+    monde.greniers[maison] = {**(monde.greniers.get(maison) or {}), NOURRITURE: 1e7}
+    monde.monnaie.tresors[maison] = 1e7
+    return monde
+
+
+def _achever(monde, cell_id):
+    """Fournit d'un coup presque toutes les journées des chantiers de cette province, et joue le jour qui les achève."""
+    monde.batiments_de_province = [dataclasses.replace(b, travail_fourni=b.travail_requis - 1)
+                                   if b.en_chantier and b.cell_id == cell_id else b for b in monde.batiments_de_province]
+    B.avancer(monde)
+    assert not any(b.en_chantier for b in monde.batiments_de_province if b.cell_id == cell_id)
+
+
+def test_une_province_porte_autant_de_batiments_que_ses_places(depart):
+    from sim import jauges as J
+    types, places = B.charger_types(), B.charger_places()
+    monde = _comble(copy.deepcopy(depart))
+    ordinaires = [n for n, t in types.items() if t.groupe is None and B.manque_a_la_terre(monde, t, CHAMBERY) is None]
+    assert len(ordinaires) > places.de_base >= 1, "trop peu de bâtiments pour remplir une province : le plafond n'est pas jugé"
+    for rang, nature in enumerate(ordinaires[:places.de_base]):
+        assert B.places_de_la_province(monde, CHAMBERY) == (rang, places.de_base)
+        B.poser(monde, SAVOIE, CHAMBERY, nature)
+    de_trop = ordinaires[places.de_base]
+    refus = B.verifier(monde, SAVOIE, CHAMBERY, de_trop, types)
+    assert refus == f"plus de place : {places.de_base} bâtiments sur {places.de_base} ; améliorer la province en ouvre d'autres"
+    assert B.devis(monde, SAVOIE, CHAMBERY, de_trop)["manque"] == B.LA_TERRE
+    # Un bâtiment commandé prend sa place dès le dépôt.
+    sauf_un = copy.deepcopy(monde)
+    sauf_un.batiments_de_province = sauf_un.batiments_de_province[:-1]
+    assert B.verifier(sauf_un, SAVOIE, CHAMBERY, de_trop, types) is None
+    assert B.verifier(sauf_un, SAVOIE, CHAMBERY, de_trop, types, [(CHAMBERY, ordinaires[places.de_base - 1])]) == refus
+    # Chaque niveau en ouvre, jusqu'au plafond ; une autre province garde les siennes.
+    regles = J.charger_regles()
+    monde.niveaux_de_province = {CHAMBERY: 1}
+    assert J.niveau_de_province(monde, CHAMBERY) == 1 and B.verifier(monde, SAVOIE, CHAMBERY, de_trop, types) is None
+    assert [places.dans(niveau) for niveau in (0, 1, 2, 100)] == [
+        places.de_base, places.de_base + places.par_amelioration, places.de_base + 2 * places.par_amelioration, places.au_plus]
+    assert B.places_de_la_province(monde, AOSTE) == (0, places.de_base) and regles is not None
+
+
+def test_une_province_n_a_qu_une_specialite_et_sa_terre_la_permet(depart):
+    types = B.charger_types()
+    monde = _comble(copy.deepcopy(depart))
+    assert B.verifier(monde, SAVOIE, CHAMBERY, "vignoble", types) is None
+    # Aoste est trop haute pour la vigne ; ses mines de Cogne sont dites par les données.
+    assert B.verifier(monde, SAVOIE, AOSTE, "vignoble", types) == types["vignoble"].faute
+    assert B.verifier(monde, SAVOIE, AOSTE, "mine", types) is None
+    # Sans la condition, la même terre la reçoit : c'est bien elle qui refusait.
+    libre = {**types, "vignoble": dataclasses.replace(types["vignoble"], exige=(), faute="")}
+    assert B.verifier(monde, SAVOIE, AOSTE, "vignoble", libre) is None
+    recevoir_intention(monde, _batir("vignoble", CHAMBERY, SAVOIE))
+    with pytest.raises(IntentionRefusee, match="^une seule spécialité par province ; vignoble : le chantier s'ouvre demain$"):
+        recevoir_intention(monde, _batir("alpage", CHAMBERY, SAVOIE))
+    monde.intentions_en_attente.clear()
+    B.poser(monde, SAVOIE, CHAMBERY, "vignoble")
+    assert B.verifier(monde, SAVOIE, CHAMBERY, "alpage", types) == "une seule spécialité par province ; vignoble : le chantier est ouvert"
+    assert B.specialite_de_la_province(monde, CHAMBERY) is None, "un chantier n'est pas encore une spécialité"
+    _achever(monde, CHAMBERY)
+    assert B.verifier(monde, SAVOIE, CHAMBERY, "alpage", types) == "une seule spécialité par province ; vignoble : déjà en place"
+    assert B.specialite_de_la_province(monde, CHAMBERY).nature == "vignoble"
+
+
+def test_la_draperie_veut_une_halle_et_un_gros_bourg(depart):
+    types = B.charger_types()
+    draperie = types["draperie"]
+    voulu = dict(draperie.exige[0])["habitants_du_bourg"]
+    monde = _comble(copy.deepcopy(depart))
+    assert monde.cells[CHAMBERY].lieux[0].population >= voulu > monde.cells[AOSTE].lieux[0].population
+    assert B.manque_a_la_terre(monde, draperie, CHAMBERY) == draperie.faute
+    for cid in (CHAMBERY, AOSTE):
+        B.poser(monde, SAVOIE, cid, "halle")
+    assert B.manque_a_la_terre(monde, draperie, CHAMBERY) == draperie.faute, "une halle en chantier ne loge pas encore de drapiers"
+    for cid in (CHAMBERY, AOSTE):
+        _achever(monde, cid)
+    assert B.manque_a_la_terre(monde, draperie, CHAMBERY) is None
+    assert B.manque_a_la_terre(monde, draperie, AOSTE) == draperie.faute
+
+
+def test_chaque_condition_d_une_terre_est_lue_sur_la_carte(depart):
+    """Chaque nature exigeante a dans le monde des terres qui la reçoivent et d'autres qui la refusent."""
+    exigeantes = {n: t for n, t in B.charger_types().items() if t.exige and n != "draperie"}
+    assert exigeantes
+    for nature, type_ in exigeantes.items():
+        recues = sum(B.manque_a_la_terre(depart, type_, cid) is None for cid in depart.cells)
+        assert 0 < recues < len(depart.cells), nature
+    sel = B.charger_types()["saline"]
+    assert B.manque_a_la_terre(depart, sel, CHAMBERY) is None  # les sources salées de Salins, dites par les données
+    for cid, terrain in depart.carte.items():
+        if cid in depart.cells and any(g["ressource"] == "sel" for g in terrain.get("gisements") or ()):
+            assert B.manque_a_la_terre(depart, sel, cid) is None
+
+
+@pytest.mark.parametrize("champs, motif", [
+    ({"exige": [{"relief": ["plaine"], "pluie": 3}]}, "exige"),
+    ({"exige": [{"relief": "plaine"}]}, "liste non vide"),
+    ({"exige": [{"terres": ["10433"]}]}, "liste non vide"),
+    ({"exige": [{"batiment": "cathedrale"}]}, "inconnu des données"),
+    ({"exige": [{"insolation_min": -1}]}, "nombre positif"),
+    ({"exige": []}, "vont ensemble"),
+    ({"faute": ""}, "vont ensemble"),
+    ({"groupe": ""}, "groupe"),
+    ({"courant": {"sorte": "vin"}}, "florins_par_millier"),
+    ({"courant": {"sorte": "neige", "florins_par_millier": 10}}, "sorte"),
+    ({"courant": {"sorte": "vin", "florins_par_millier": 10, "marches": ["atlantide"]}}, "marches"),
+])
+def test_une_specialite_mal_ecrite_est_refusee(champs, motif):
+    with open(B._CHEMIN, "rb") as fichier:
+        document = tomllib.load(fichier)
+    assert B.lire_types(document)
+    document["batiments"]["vignoble"].update(champs)
+    with pytest.raises(B.BatimentInvalide, match=motif):
+        B.lire_types(document)
+
+
+@pytest.mark.parametrize("places", [None, {"de_base": 5}, {"de_base": 0, "par_amelioration": 1, "au_plus": 3},
+                                    {"de_base": 5, "par_amelioration": 1, "au_plus": 4},
+                                    {"de_base": 5.0, "par_amelioration": 1, "au_plus": 9}])
+def test_des_places_mal_ecrites_sont_refusees(places):
+    with pytest.raises(B.BatimentInvalide, match="places"):
+        B.lire_places({} if places is None else {"places": places})
+
+
+def test_le_prince_batit_chez_son_vassal_a_ses_frais(depart):
+    from sim import guerre as G, raisons as R
+    monde = _comble(copy.deepcopy(depart))
+    vassal = monde.cells[AOSTE].lieux[0].maitre
+    assert vassal != SAVOIE and R.tete_du_pays(R.index_des_maisons(monde), vassal) == SAVOIE
+    assert R.gouverne(monde, SAVOIE, AOSTE) and R.gouverne(monde, vassal, AOSTE)
+    assert not R.gouverne(monde, vassal, CHAMBERY), "un vassal ne commande pas chez son prince"
+    assert not R.gouverne(monde, SAVOIE, TURIN), "le bourg de cette province est à un autre pays"
+    recevoir_intention(monde, _batir("chatellenie", AOSTE, SAVOIE))
+    with pytest.raises(IntentionRefusee, match="pas sur vos terres"):
+        recevoir_intention(monde, _batir("chatellenie", TURIN, SAVOIE))
+    avant = monde.monnaie.tresors[SAVOIE], monde.monnaie.tresors.get(vassal)
+    prix = B.cout_pieces(monde, B.charger_types()["chatellenie"], AOSTE)
+    engine._appliquer_intentions(monde)
+    [batiment] = monde.batiments_de_province
+    assert (batiment.maison, batiment.cell_id) == (SAVOIE, AOSTE) and prix > 0
+    assert monde.monnaie.tresors[SAVOIE] == pytest.approx(avant[0] - prix) and monde.monnaie.tresors.get(vassal) == avant[1]
+    grain = B.grain_du_grenier_kg(monde, SAVOIE)
+    B.avancer(monde)
+    assert B.grain_du_grenier_kg(monde, SAVOIE) < grain, "le prince paie les journées"
+    # Le bourg pris, ce qui y est bâti est au vainqueur, même payé par un autre que son ancien maître.
+    G.transmettre(monde, AOSTE, vassal, MILAN)
+    assert [b.maison for b in monde.batiments_de_province] == [MILAN]
+
+
+def test_une_specialite_achevee_ouvre_un_courant_de_marchands(depart):
+    from sim import monnaie as MO, negoce as N
+    monde = _comble(copy.deepcopy(depart))
+    regles = N.charger_regles()
+    B.poser(monde, SAVOIE, CHAMBERY, "vignoble")
+    assert monde.negoce.ouverts == ()
+    _achever(monde, CHAMBERY)
+    [courant] = monde.negoce.ouverts
+    [batiment] = monde.batiments_de_province
+    vin = B.charger_types()["vignoble"].courant
+    assert (courant.id, courant.sorte, courant.de) == (batiment.source, "vin", CHAMBERY)
+    assert courant.a in {c.a for c in regles.courants if c.sorte == "vin"} - {CHAMBERY}
+    # Le marché le moins cher à atteindre parmi ceux du vin.
+    jour = N.Jour(monde, regles)
+    couts, _ = jour.arbre(CHAMBERY, jour.fermees - {CHAMBERY})
+    assert couts[courant.a] == min(couts[c.a] for c in regles.courants if c.sorte == "vin" and c.a != CHAMBERY and c.a in couts)
+    # Un mois de départs : le vin se vend, l'acheteur paie, la province encaisse, aucune pièce ne naît.
+    par_mois = vin.florins_par_millier * monde.cells[CHAMBERY].population / B.MILLIER * c.FENETRE_FLUX_TICKS / c.CALENDAR_DAYS_PER_YEAR
+    assert N.valeur_du_mois(monde, regles, courant, 0.0) == pytest.approx(par_mois, rel=1e-6)
+    assert courant.id in monde.negoce.passages and courant in N.courants_du_monde(monde, regles)
+    avant = MO.total(monde.monnaie)
+    for _jour in range(c.FENETRE_FLUX_TICKS):
+        N.avancer(monde)
+        monde.ticks_ecoules += 1
+    passage = monde.negoce.passages[courant.id]
+    assert passage.florins > 0 and passage.chemin[0] == CHAMBERY and passage.chemin[-1] == courant.a
+    assert MO.total(monde.monnaie) == pytest.approx(avant, abs=1e-3)
+
+
+def test_un_batiment_ordinaire_n_ouvre_aucun_courant(depart):
+    monde = _comble(copy.deepcopy(depart))
+    B.poser(monde, SAVOIE, CHAMBERY, "halle")
+    _achever(monde, CHAMBERY)
+    [batiment] = monde.batiments_de_province
+    assert monde.negoce.ouverts == ()
+    assert [(p.identifiant, p.cible) for p in monde.modificateurs if p.source == batiment.source] == [("halle", ("cellule", CHAMBERY))]
+
+
+def test_la_tete_d_un_pays_batit_dans_ses_provinces_quand_son_tresor_le_paie(depart):
+    """L'IA n'ouvre une spécialité, puis une châtellenie, que si elle garde autant qu'elle dépense."""
+    from sim import guerre as G, ia, raisons as R
+    from sim.diplomatie import Lecture
+    monde = _comble(copy.deepcopy(depart))
+    types, par_id = B.charger_types(), R.index_des_maisons(monde)
+    maison = next(m for m in ia.maisons_de_l_ia(monde) if m.sorte == "grande maison" and f"grande-{m.id}" == SAVOIE)
+    guerre_ = (G.charger_regles(), par_id, Lecture(monde, par_id))
+
+    def proposee(pieces):
+        return ia._batiment_du_royaume(monde, maison, SAVOIE, types, guerre_, pieces, 1e7, 0.0)
+
+    premiere = proposee(1e7)
+    assert premiere["raison"]["regle"] == "specialite_pour_vendre_au_loin" and premiere["raison"]["florins_par_an"] > 0
+    nature, cid = premiere["intention"]["nature"], premiere["intention"]["cell"]
+    assert types[nature].courant is not None and B.verifier(monde, SAVOIE, cid, nature, types) is None
+    # Il lui faut deux fois le prix : au florin près, elle renonce à celle-là.
+    prix = B.cout_pieces(monde, types[nature], cid)
+    assert proposee(ia._FOIS_LE_PRIX * prix) is not None
+    pauvre = proposee(min(B.cout_pieces(monde, t, p) for t in types.values() for p in (CHAMBERY, TERRE_DE_GENEVE, AOSTE)) - 1)
+    assert pauvre is None
+    # Chaque province a sa spécialité, puis vient la châtellenie ; tout est reçu par le chemin du joueur.
+    vues = []
+    while (geste := proposee(1e7)) is not None and len(vues) < 60:
+        recevoir_intention(monde, geste["intention"])
+        monde.intentions_en_attente.clear()
+        B.poser(monde, SAVOIE, geste["intention"]["cell"], geste["intention"]["nature"])
+        for cid in {b.cell_id for b in monde.batiments_de_province if b.en_chantier}:
+            _comble(monde)
+            _achever(monde, cid)
+        vues.append((geste["intention"]["cell"], geste["raison"]["regle"]))
+    regles = [regle for _cid, regle in vues]
+    provinces = {cid for cid, _regle in vues}
+    assert regles[:len(provinces)] == ["specialite_pour_vendre_au_loin"] * len(provinces) and len(provinces) == 3
+    assert "chatellenie_pour_l_impot" in regles and "halle_ou_partent_les_marchands" in regles
+    assert all(B.places_de_la_province(monde, cid)[0] <= B.charger_places().de_base for cid in provinces)
+    # Un seigneur ne décide pas pour le pays.
+    assert ia._batiment_du_royaume(monde, maison, monde.cells[AOSTE].lieux[0].maitre, types, guerre_, 1e7, 1e7, 0.0) is None

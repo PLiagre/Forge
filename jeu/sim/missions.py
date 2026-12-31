@@ -25,7 +25,7 @@ _REVENDICATION = "revendication"
 # Ce qu'un but nomme en plus de sa sorte : les champs obligatoires, puis les autres.
 _BUTS = {
     "tenir": (("terres",), ("au_moins", "lieux")),
-    "vassal": (("maison",), ()),
+    "vassal": (("maison",), ("terre",)),
     "opinion": (("maison", "au_moins"), ()),
     "foire": (("terre",), ()),
     "sans_dette": ((), ()),
@@ -184,7 +184,9 @@ def mesurer(lecture, maison, but) -> tuple:
             return sum(lieu.maitre is not None and lecture.tete(lieu.maitre) == maison for lieu in lieux), len(lieux)
         return sum(lecture.tenants.get(cid) == maison for cid in but.terres), len(but.terres) if but.au_moins is None else but.au_moins
     if quoi == "vassal":
-        return int(but.maison in lecture.par_id and but.maison != maison and lecture.tete(but.maison) == maison), 1
+        # Elle prête l'hommage à ce pays, de près ou de loin ; ou il n'y a plus d'hommage à demander, il tient sa terre.
+        return int(but.maison in lecture.par_id and maison in lecture.chaine(but.maison)[1:]
+                   or any(lecture.tenants.get(cid) == maison for cid in but.terres)), 1
     if quoi == "opinion":
         connue = but.maison in lecture.par_id
         return (lecture.opinion(but.maison, maison) if connue else 0), but.au_moins
