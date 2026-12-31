@@ -189,25 +189,27 @@ namespace Forge.Interface
         // Ce qui peut se bâtir ici, un par ligne : ce qu'il donne et ce qu'il coûte. Un clic l'ordonne ; éteint, son infobulle dit ce qui manque.
         void ABatir(Feuille f, ProvinceLue p, bool specialite)
         {
-            var offerts = p.Batiments.Where(b => b.Specialite == specialite && b.Etat == EtatDuBatiment.Absent).ToList(); f.Section(specialite ? SPECIALITE : BATIR, specialite ? "prix, et gain par an" : "prix"); if (offerts.Count == 0) f.Note("Tout y est déjà."); float prix = 0, gain = 0;
-            foreach (var b in offerts) { prix = Mathf.Max(prix, f.Mesurer(Prix(b))); gain = Mathf.Max(gain, f.Mesurer(Gain(b))); }
+            var offerts = p.Batiments.Where(b => b.Specialite == specialite && b.Etat == EtatDuBatiment.Absent).ToList(); f.Section(specialite ? SPECIALITE : BATIR, specialite ? "florins, et gain par an" : "florins"); if (offerts.Count == 0) f.Note("Tout y est déjà."); float noms = 0, prix = 0, gain = 0;
+            // Les noms, les prix et les gains prennent la place qu'il leur faut ; ce que chacun donne a tout le reste, et se lit entier.
+            foreach (var b in offerts) { noms = Mathf.Max(noms, f.Mesurer(b.Nom)); prix = Mathf.Max(prix, f.Mesurer(Prix(b))); gain = Mathf.Max(gain, f.Mesurer(Rapport(b))); }
             foreach (var b in offerts)
             {
                 string refus = MotsDuPays.Raison(b.Refus, e.Maison) ?? (b.CoutKg == null ? MotsDuPays.NON_COMMENCE : null), nature = b.Nature, nom = b.Nom; long cellule = p.CellId; Action batir = refus != null ? (Action)null : () => m.Ordonner(ClientProvince.Batir(e.Maison, cellule, nature), nom + " à " + p.Nom, () => { liste = null; m.Recrire(); }); var ton = refus == null ? Ton.Normal : Ton.Sourd;
-                var cases = new List<Case> { Case.Icone(MotsDuPays.IconeDuBatiment(nature)).Eteindre(refus != null), Case.Libelle(nom, refus == null ? Ton.Titre : Ton.Sourd), Case.Libelle(specialite ? b.Vente?.Marche ?? "" : b.Effets.Count > 0 ? b.Effets[0].Grandeur + " " + MotsDuPays.PourCent(b.Effets[0].Valeur) : "", ton), Case.Valeur(Prix(b), ton, prix) };
-                if (specialite) cases.Add(Case.Valeur(Gain(b), refus == null ? Ton.Bon : Ton.Sourd, gain)); f.Rangee(nom, Pieces.LIGNE, DuBatiment(b).Non(refus), batir, false, cases.ToArray());
+                var cases = new List<Case> { Case.Icone(MotsDuPays.IconeDuBatiment(nature)).Eteindre(refus != null), Case.Libelle(nom, refus == null ? Ton.Titre : Ton.Sourd).Large(noms), Case.Libelle(specialite ? b.Vente?.Marche ?? "" : b.Effets.Count > 0 ? b.Effets[0].Grandeur + " " + MotsDuPays.PourCent(b.Effets[0].Valeur) : "", ton), Case.Valeur(Prix(b), ton, prix) };
+                if (specialite) cases.Add(Case.Valeur(Rapport(b), refus == null ? Ton.Bon : Ton.Sourd, gain)); f.Rangee(nom, Pieces.LIGNE, DuBatiment(b).Non(refus), batir, false, cases.ToArray());
             }
             f.Rangee(RETOUR, Pieces.LIGNE, new Bulle(RETOUR), () => { liste = null; m.Recrire(); }, false, Case.Icone("Cabinet/croix"), Case.Libelle(RETOUR));
         }
-        static string Prix(BatimentServi b) => b.Florins is double v ? Florins(v) : "";
-        // Ce que l'impôt en porte au trésor du prince.
+        // Le prix, et ce que l'impôt en porte par an au trésor du prince : la liste dit une fois pour toutes que ce sont des florins.
+        static string Prix(BatimentServi b) => b.Florins is double v ? Compte(v) : "";
+        static string Rapport(BatimentServi b) => b.Vente == null ? "" : "+" + Compte(b.Vente.AuTresor);
         static string Gain(BatimentServi b) => b.Vente == null ? "" : "+" + Florins(b.Vente.AuTresor);
         static Bulle DuBatiment(BatimentServi b)
         {
             var d = new Bulle(b.Nom, MotsDuPays.Phrase(b.Dit)); foreach (var x in b.Effets) d.Ligne(x.Grandeur, MotsDuPays.PourCent(x.Valeur), MotsDuPays.TonDuModificateur(x.Cle, x.Valeur)); bool la = b.Etat == EtatDuBatiment.Bati; if (b.Vente != null) { d.Ligne(la ? "Se vend à" : "Se vendrait à", b.Vente.Marche).Ligne(la ? "Le bourg en vend" : "Le bourg en vendrait", Florins(b.Vente.FlorinsParAn) + " par an"); if (b.Vente.AuTresor > 0) d.Ligne(la ? "Votre impôt en prend" : "Votre impôt en prendrait", Florins(b.Vente.AuTresor) + " par an", Ton.Bon); }
             if (b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0) d.Ligne("Fait", MotsDuPays.Part((double)b.TravailFourni.Value / b.TravailRequis.Value)); else if (b.Etat == EtatDuBatiment.Commande) d.Ligne("Chantier", "ouvre demain"); else if (b.Etat == EtatDuBatiment.Absent && b.CoutKg is double kg) { if (b.Florins is double prix) d.Ligne("Coûte", Florins(prix)); d.Ligne("Grain des journées", MotsDuPays.Masse(kg)).Ligne("Durée", TexteDuMonde.Jours(b.Jours ?? 0)); } return d;
         }
-        static string Florins(double v) => TexteDuMonde.Nombre((long)Math.Round(v)) + " fl.";
+        static string Compte(double v) => TexteDuMonde.Nombre((long)Math.Round(v)); static string Florins(double v) => Compte(v) + " fl.";
 
         static (string icone, Ton ton, Bulle bulle) Modificateur(ProvinceLue p, ModificateurDeProvince s)
         {

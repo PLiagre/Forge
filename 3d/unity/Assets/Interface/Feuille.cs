@@ -14,6 +14,8 @@ namespace Forge.Interface
         public static Case Icone(string chemin, float cote = Pieces.ICONE, Color? teinte = null) => new Case { De = Matiere.Icone, Contenu = chemin, Largeur = cote, Teinte = teinte };
         // La même, pâlie : ce qu'elle désigne ne se peut pas.
         public Case Eteindre(bool oui = true) { Eteinte = oui; return this; }
+        // La même, large de tant : une colonne qui se règle sur ses voisines.
+        public Case Large(float largeur) { Largeur = largeur; return this; }
         // L'écu d'un pays (`Blasons`), large de tant.
         public static Case Ecu(Texture armes, float largeur) => new Case { De = Matiere.Icone, Armes = armes, Largeur = largeur };
         public static Case Libelle(string texte, Ton ton = Ton.Normal, int taille = Pieces.CORPS, bool serif = false) => new Case { De = Matiere.Texte, Contenu = texte, Ton = ton, Taille = taille, Serif = serif, Largeur = 0 };

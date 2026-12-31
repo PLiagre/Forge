@@ -507,7 +507,7 @@ def test_une_donnee_fausse_est_refusee_en_la_nommant(chemin, valeur, mot):
 
 
 def reponse_figee():
-    """Une Savoie où tout arrive à la fois, et la même un jour calme."""
+    """Une Savoie où tout arrive à la fois, et la même un jour calme ; et toutes les sortes que le monde peut servir."""
     depart = World.charger(rng_seed=0)
     noms, calme, monde = noms_depuis_monde(depart), _calme(depart), _calme(depart)
     _assiegee(monde)
@@ -532,7 +532,8 @@ def reponse_figee():
     monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
     _convoitee(monde, MILAN)
     _trahie(monde)
-    return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms)}))
+    return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
+                                  "sortes": list(A.SORTES)}))
 
 
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():

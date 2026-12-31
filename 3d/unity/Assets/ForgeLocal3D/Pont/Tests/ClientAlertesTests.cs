@@ -30,6 +30,12 @@ namespace Forge.Pont.Tests
             Assert.AreEqual((Destination.DECISION, "offre:0", (string)null), Mene("offre")); Assert.AreEqual((Destination.VOLET, Destination.DIPLOMATIE, (string)null), Mene("guerre")); Assert.AreEqual((Destination.PAGE, PageServie.PAYS, "grande-10"), Mene("menace")); Assert.IsNull(Mene("famine"));
         }
 
+        // Une seule sorte inconnue refuse la réponse entière : toutes celles du monde se lisent, même celles que la réponse figée ne porte pas.
+        [Test] public void Toutes_les_sortes_du_monde_se_lisent()
+        {
+            var sortes = L(Figees["sortes"]).Cast<string>().ToList(); Assert.That(sortes.Count, Is.GreaterThan(30)); CollectionAssert.AreEquivalent(sortes, ClientAlertes.SORTES);
+        }
+
         [Test] public void Les_nouvelles_vont_de_la_plus_recente_a_la_plus_ancienne_et_un_jour_calme_n_a_rien()
         {
             var tout = Lire("tout"); Assert.IsTrue(tout.Nouvelles.Count >= 4); CollectionAssert.IsOrdered(tout.Nouvelles.Select(n => -n.Tick)); Assert.IsTrue(tout.Nouvelles.All(n => n.CellId != null)); CollectionAssert.AreEqual(new[] { "guerre:91" }, tout.Nouvelles.Where(n => !n.ChezVous).Select(n => n.Cle), "une guerre entre d'autres pays se dit sans être la vôtre");
