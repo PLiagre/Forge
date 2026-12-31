@@ -162,7 +162,8 @@ def test_chaque_tresor_bouge_de_la_somme_de_ses_lignes(deux_mois, depart):
     bouges = {m: p - avant[m] for m, p in etat.tresors.items() if p != avant[m]}
     assert len(bouges) > 1000
     for maison, ecart in bouges.items():
-        assert math.fsum(etat.comptes[maison][MO.EN_COURS].values()) == pytest.approx(ecart, abs=1e-6), maison
+        lignes = [pieces for mois in etat.comptes[maison].values() for pieces in mois.values()]
+        assert math.fsum(lignes) == pytest.approx(ecart, abs=1e-6), maison
     assert all(p >= 0 for p in etat.tresors.values()) and all(p >= 0 for b in etat.bourses.values() for p in b)
 
 

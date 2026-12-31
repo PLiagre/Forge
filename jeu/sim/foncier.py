@@ -22,20 +22,21 @@ _CHEMIN = Path(__file__).parents[1] / "data" / "foncier.toml"
 ACHAT, VENTE = "achat", "vente"
 _BORNE_DE_L_OPINION = 100
 _CHIFFRES_D_UN_PRIX = 2
+_DIX = 10
 # Le prix d'un marché déposé peut s'écarter de cette part de ce que la terre vaut le jour de la réponse.
 _TOLERANCE = 0.1
 _INSTITUTION = "institution"
 
 _SECTIONS = {
-    "prix": ("annees", "bourg", "estime", "rien_ne_presse", "au_moins", "au_plus", "opinion_minimale"),
-    "offre": ("annees", "convoitise", "estime", "au_moins"),
+    "prix": ("annees", "bourg", "estime", "rien_ne_presse", "empire", "au_moins", "au_plus", "opinion_minimale"),
+    "offre": ("annees", "convoitise", "estime", "empire", "au_moins"),
     "marche": ("jours_pour_repondre",),
     "gage": ("part", "annees"),
     "ia": ("prix_au_plus", "mois_gardes", "jours_entre_offres"),
 }
 _SANS_HERITIER = ("maison", "annee", "motif", "source")
 _NOMS = {"bourg": "Le bourg de la province", "estime": "Son opinion de vous", "rien_ne_presse": "Rien ne le presse",
-         "convoitise": "Il la convoite"}
+         "convoitise": "Il la convoite", "empire": "Terre d'Empire, acheteur étranger"}
 
 
 class FoncierInvalide(ValueError):
@@ -185,7 +186,7 @@ def _refus_commun(lecture, vendeur, acheteur, cell_id, rangs) -> str | None:
 
 
 def _pas_d_un_prix(florins) -> int:
-    return 10 ** max(0, len(str(int(florins))) - _CHIFFRES_D_UN_PRIX)
+    return _DIX ** max(0, len(str(int(florins))) - _CHIFFRES_D_UN_PRIX)
 
 
 def _arrondi(florins) -> int:
@@ -200,6 +201,11 @@ def _estimer(revenu, annees, parts, bornes, gage, refus) -> Estimation:
         facteur = max(bornes[0], min(bornes[1], facteur))
     return Estimation(_arrondi(revenu * annees * max(0.0, facteur) * gage), revenu,
                       tuple((nom, part) for nom, part in parts if part), refus)
+
+
+def _etranger(lecture, vendeur, acheteur) -> bool:
+    """Vrai quand la terre relève d'un ensemble, le Saint-Empire, dont l'acheteur n'est pas : l'investiture lui manque."""
+    return not lecture.ensembles(vendeur) <= lecture.ensembles(acheteur)
 
 
 def prix_demande(lecture, vendeur, acheteur, cell_id, rachat=False, regles=None) -> Estimation:
@@ -217,7 +223,8 @@ def prix_demande(lecture, vendeur, acheteur, cell_id, rachat=False, regles=None)
     estime = lecture.opinion(vendeur, acheteur) / _BORNE_DE_L_OPINION
     tranquille = fait is None and not _a_court(lecture, vendeur)
     parts = [(_NOMS["bourg"], prix["bourg"] * (0 in rangs)), (_NOMS["estime"], prix["estime"] * estime),
-             (_NOMS["rien_ne_presse"], prix["rien_ne_presse"] * tranquille)]
+             (_NOMS["rien_ne_presse"], prix["rien_ne_presse"] * tranquille),
+             (_NOMS["empire"], prix["empire"] * _etranger(lecture, vendeur, acheteur))]
     revenu = revenu_annuel(monde, cell_id, rangs) if rangs else 0.0
     return _estimer(revenu, prix["annees"], parts, (prix["au_moins"], prix["au_plus"]),
                     regles.gage["part"] if rachat else 1, refus)
@@ -236,7 +243,8 @@ def valeur_pour(lecture, acheteur, vendeur, cell_id, rachat=False, regles=None) 
     refus = _refus_commun(lecture, vendeur, acheteur, cell_id, rangs)
     estime = lecture.opinion(acheteur, vendeur) / _BORNE_DE_L_OPINION
     parts = [(_NOMS["convoitise"], offre["convoitise"] * _convoite(lecture, acheteur, vendeur, cell_id)),
-             (_NOMS["estime"], offre["estime"] * estime)]
+             (_NOMS["estime"], offre["estime"] * estime),
+             (_NOMS["empire"], offre["empire"] * _etranger(lecture, vendeur, acheteur))]
     revenu = revenu_annuel(monde, cell_id, rangs) if rangs else 0.0
     return _estimer(revenu, offre["annees"], parts, None, regles.gage["part"] if rachat else 1, refus)
 

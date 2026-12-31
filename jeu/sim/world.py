@@ -512,6 +512,10 @@ class World:
         marche.installer(monde)
         dette.installer(monde)
         foncier.installer(monde)
+        # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
+        from sim.diplomatie import noter_les_promesses_jugees
+
+        noter_les_promesses_jugees(monde)
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)

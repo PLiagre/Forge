@@ -429,9 +429,9 @@ def _routes_des_marchands(r):
     venues, parties = negoce_servi.routes_deplacees(r.monde, r.maison, r.regles.jours[_ROUTE])
     for sorte, routes, fait in ((ROUTE_PERDUE, parties, "ne passe plus chez vous"), (ROUTE_GAGNEE, venues, "passe désormais chez vous")):
         for courant, passage in routes:
-            jours, ou = r.il_y_a(passage.change_le), f"{r.lieu(courant.de)} – {r.lieu(courant.a)}"
-            yield sorte, _cas(f"{sorte}:{courant.id}:{passage.change_le}", f"{courant.nom}, {ou} : {fait}", courant.nom, ou, None, None,
-                              passage.change_le, jours, vers=vers(UNE_PAGE, "commerce"))
+            jours, ou = r.il_y_a(passage.change_le), negoce_servi.dire_le_trajet(courant)
+            yield sorte, _cas(f"{sorte}:{courant.id}:{passage.change_le}", f"{courant.nom}, {ou} : {fait}", courant.nom, ou,
+                              *r.siege(r.maison), passage.change_le, jours, vers=vers(UNE_PAGE, "commerce"))
 
 
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _places, _evenement,

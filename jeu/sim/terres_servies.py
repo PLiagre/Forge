@@ -141,7 +141,7 @@ def decision_du_marche(c, demande, jours) -> dict:
                        compte("Trésor", -prix if j_achete else prix), compte("Impôt par an", revenu if j_achete else -revenu), engage=True),
               [signe(-prix if j_achete else prix, _I_FLORINS)])]
     if j_achete and libres < prix:
-        reste = c.lecture.credit(c.maison).reste
+        reste = math.floor(c.lecture.credit(c.maison).reste)
         rangees.append(rangee("credit", "On vous prêterait", case(_nombre(reste), ATTENTION if reste else MAUVAIS), icone=_I_PRET,
                               mene=vers(UNE_PAGE, "dettes")))
         choix.append((geste("Trouver des pièces", _I_PRET, libelle="Emprunter", mene=vers(UNE_PAGE, "dettes"),

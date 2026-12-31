@@ -19,6 +19,7 @@ from sim.province_servie import ecrire_masse
 from sim.tresor_servi import DECIMALES, reglage
 
 COMMERCE = "commerce"
+_POUR_CENT = 100
 I_BALANCE, I_PEAGE, I_FOIRE, I_GRAIN = "Commerce/balance", "Commerce/peage", "Commerce/foire", "BarreDuPays/grain"
 _ICONES_DES_SORTES = {
     "draps": "Matieres/drap", "epices": "Commerce/epices", "laine": "Matieres/laine", "metaux": "Matieres/fer", "sel": "Commerce/sel",
@@ -110,7 +111,7 @@ def _peage(c, regles, previsions) -> dict:
     def effets(niveau) -> tuple:
         cases = [jauge("concorde", niveau["concorde"], DECIMALES)] if niveau["concorde"] else []
         lignes = [compte("Concorde par mois", niveau["concorde"], decimales=DECIMALES)] if niveau["concorde"] else []
-        return cases, [ligne("Prend au marchand", f"{ecrire_nombre(niveau['part'] * 100, 1)} %"),
+        return cases, [ligne("Prend au marchand", f"{ecrire_nombre(niveau['part'] * _POUR_CENT, 1)} %"),
                        ligne("Routes chez vous", _nombre(passent[niveau["id"]])), *lignes]
 
     lu = {"choisi": _negoce.niveau_du_peage(c.monde, c.maison, regles).id,

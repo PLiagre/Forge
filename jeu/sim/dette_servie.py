@@ -24,6 +24,7 @@ _POUR_CENT = 100
 _BANQUIERS_AU_PLUS = 6
 _PARTS_D_UNE_OFFRE = (1, 2)
 _CHIFFRES_D_UNE_SOMME = 2
+_DIX = 10
 
 
 def _nombre(valeur) -> str:
@@ -36,7 +37,7 @@ def dire_taux(taux) -> str:
 
 def _somme_ronde(florins) -> int:
     """La somme la plus proche qui se dit en deux chiffres, sans dépasser."""
-    pas = 10 ** max(0, len(str(int(florins))) - _CHIFFRES_D_UNE_SOMME)
+    pas = _DIX ** max(0, len(str(int(florins))) - _CHIFFRES_D_UNE_SOMME)
     return int(florins) // pas * pas
 
 
@@ -45,7 +46,7 @@ def _mesure(c, credit) -> dict:
     dit = f"florins dus, {_nombre(interets)} d'intérêt par mois" if credit.du else "florins dus"
     return rangee("du", _nombre(credit.du), case(dit, MAUVAIS if credit.du else SOURD), icone=I_PRET, ton=TITRE,
                   infobulle=bulle("Dettes", ligne("Vous devez", _monnaie.dire_florins(credit.du), TITRE),
-                                  ligne("On vous prêterait encore", _monnaie.dire_florins(credit.reste)),
+                                  ligne("On vous prêterait encore", _monnaie.dire_florins(math.floor(credit.reste))),
                                   ligne("Intérêt d'un prêt, par an", dire_taux(credit.taux)), phrase=credit.refus))
 
 
