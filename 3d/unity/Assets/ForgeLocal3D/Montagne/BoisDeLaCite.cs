@@ -145,11 +145,11 @@ namespace Forge.Montagne
 
         // ---------- Les vues d'essai ----------
 
-        // Les vues qui jugent la cité, en hiver et en automne, à l'heure où ses rues sont pleines.
+        // Les vues qui jugent la cité, en hiver et en automne, à l'heure où ses rues sont pleines. Une ville en armes n'en a pas : l'assaut a les siennes.
         const float PLEINE_HEURE = 11;
         public IReadOnlyList<VueDEssai> Vues()
         {
-            if (!Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
+            if (EnArmes || !Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
             Vector3 S(float x, float haut, float z) => new Vector3(x, Sol(x, z) + haut, z); var vues = new List<VueDEssai>(); if (Rues != null && Rues.Peuple != null) Rues.Heure = PLEINE_HEURE;
             foreach (var (nom, s) in new[] { ("hiver", Saison.Hiver), ("automne", Saison.Automne) })
             {

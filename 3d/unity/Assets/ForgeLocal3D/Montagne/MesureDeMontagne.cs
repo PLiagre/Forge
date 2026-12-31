@@ -51,7 +51,7 @@ namespace Forge.Montagne
             {
                 yield return null;
                 ville = FindFirstObjectByType<VilleDeMontagne>();
-                foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m is IVuesDEssai v) { scene = v; vues = v.Vues(); break; }
+                foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m is IVuesDEssai v && v.Vues() is IReadOnlyList<VueDEssai> siennes) { scene = v; vues = siennes; break; }
             }
             if (vues == null || vues.Count == 0 || ville == null) { File.WriteAllText(Path.Combine(dossier, "mesure.txt"), "MESURE : aucune vue d'essai après " + ATTENTE + " s\n"); Application.Quit(3); yield break; }
             var camera = ville.vue; var promeneur = camera.GetComponent<PromeneurDeMontagne>(); if (promeneur != null) promeneur.automatique = true;
