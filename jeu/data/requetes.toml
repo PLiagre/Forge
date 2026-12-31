@@ -55,6 +55,7 @@ impot = 40.0
 ventes = 20.0
 levee = 24.0
 natalite = 15.0
+mort_ordinaire = -20.0
 departs = -20.0
 cout_chantier = -9.0
 duree_chantier = -5.0

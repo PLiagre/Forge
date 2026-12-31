@@ -3,7 +3,8 @@
 Au milieu de chaque mois, `ouvrir` donne au plus une requête à chaque pays qui n'en a pas eu depuis longtemps. Elle naît d'un
 état du monde, sa cause : un vassal qui n'a pas la haute justice, une route où passent des marchands, un ordre fâché. Elle
 nomme ceux qu'elle concerne et fixe le mois de recettes qui sert d'étalon à ses florins. Une urgence passe devant ; sinon
-vient celle que le pays a le moins vue, et rien ne se tire au sort.
+vient celle que le pays a le moins vue, et rien ne se tire au sort. Le pays qui a déjà autre chose à trancher attend le mois
+suivant, et celui qui est en guerre n'entend que les urgences.
 
 Le prince répond par une intention, que le joueur et l'IA (`sim/requetes_ia.py`) déposent par le même chemin. Au bout du délai,
 la réponse par défaut vaut ; elle ne prend ni pièce ni point. Une réponse ne crée rien : ses florins passent d'un trésor à une
@@ -44,6 +45,7 @@ _DEUX_MENEURS = 2
 _REGLES = ("delai_jours", "jours_entre_deux", "premiere_jours", "etalement_jours", "annees_de_memoire", "florins_au_moins",
            "arrondi_florins", "part_d_une_bourse")
 _CHAMPS_D_UNE_REQUETE = ("nom", "dit", "icone", "cause", "seuils", "annees_entre", "par_defaut", "choix")
+_DRAPEAUX = ("urgente", "catholique")
 _CHAMPS_D_UN_CHOIX = ("id", "nom", "dit")
 _FACULTATIFS = ("florins", "avec", "points", "jauges", "ordres", "gens", "privilege", "annees", "trace", "modificateurs", "penchant")
 _IA = ("mois_de_recettes", "mois_a_l_aise", "mois_a_garder", "point", "vassal", "voisin", "refus", "deja_fidele", "mecontent", "annees_au_plus")
@@ -90,7 +92,8 @@ class Choix:
 
 @dataclass(frozen=True)
 class Sorte:
-    """Une requête des données : sa cause et ses seuils, ses réponses dans l'ordre où l'écran les montre."""
+    """Une requête des données : sa cause et ses seuils, ses réponses dans l'ordre où l'écran les montre. `urgente` : elle passe
+    devant et vient même en guerre ; `catholique` : les seuls pays de la chrétienté latine la reçoivent."""
 
     identifiant: str
     nom: str
@@ -99,6 +102,7 @@ class Sorte:
     cause: str
     seuils: dict
     urgente: bool
+    catholique: bool
     annees_entre: float
     par_defaut: str
     choix: dict
@@ -156,15 +160,16 @@ def _lire_un_choix(brute, ou, acteurs) -> Choix:
 
 def _lire_une_sorte(identifiant, brute) -> Sorte:
     ou = f"requetes.{identifiant}"
-    table(brute, ou, _CHAMPS_D_UNE_REQUETE, ("urgente",))
+    table(brute, ou, _CHAMPS_D_UNE_REQUETE, _DRAPEAUX)
     if brute["cause"] not in _CAUSES:
         raise OrdreInvalide(f"{ou}.cause : {', '.join(_CAUSES)} attendu, reçu {brute['cause']!r}")
     _lire, acteurs, seuils = _CAUSES[brute["cause"]]
     for champ, valeur in table(brute["seuils"], f"{ou}.seuils", tuple(seuils)).items():
         if not _seuil_valide(champ, valeur):
             raise OrdreInvalide(f"{ou}.seuils.{champ} : {valeur!r} ne se lit pas")
-    if not isinstance(brute.get("urgente", False), bool):
-        raise OrdreInvalide(f"{ou}.urgente : vrai ou faux attendu")
+    for drapeau in _DRAPEAUX:
+        if not isinstance(brute.get(drapeau, False), bool):
+            raise OrdreInvalide(f"{ou}.{drapeau} : vrai ou faux attendu")
     if nombre(brute["annees_entre"], f"{ou}.annees_entre") <= 0:
         raise OrdreInvalide(f"{ou}.annees_entre : une durée attendue")
     if not isinstance(brute["choix"], list) or not _CHOIX_MIN <= len(brute["choix"]) <= _CHOIX_MAX:
@@ -179,7 +184,8 @@ def _lire_une_sorte(identifiant, brute) -> Sorte:
     if defaut.florins or defaut.points or defaut.privilege:
         raise OrdreInvalide(f"{ou}.par_defaut : elle ne prend ni pièce ni point et n'accorde rien, nul n'ayant répondu")
     return Sorte(identifiant, mot(brute["nom"], f"{ou}.nom"), _lire_un_texte(brute["dit"], f"{ou}.dit", acteurs), mot(brute["icone"], f"{ou}.icone"),
-                 brute["cause"], brute["seuils"], brute.get("urgente", False), brute["annees_entre"], brute["par_defaut"], choix)
+                 brute["cause"], brute["seuils"], *(brute.get(drapeau, False) for drapeau in _DRAPEAUX), brute["annees_entre"],
+                 brute["par_defaut"], choix)
 
 
 def lire_regles(document) -> SimpleNamespace:
@@ -383,15 +389,59 @@ def _une_campagne_chargee(c):
     return None if choisi is None else c.au_lieu(choisi)
 
 
+def _en_saison(c) -> bool:
+    jour = c.monde.date_simulation["jour_de_l_annee"]
+    return any(debut <= jour <= fin for debut, fin in c.seuils["saisons"])
+
+
+def _une_saison(c):
+    """Un bourg du pays, à la saison dite."""
+    return c.au_bourg() if _en_saison(c) else None
+
+
 def _une_crue(c):
     """Un bourg où passent des marchands, à la saison où les eaux montent."""
     from sim.negoce import negoce_de
-    etat, jour = negoce_de(c.monde), c.monde.date_simulation["jour_de_l_annee"]
-    if etat is None or not any(debut <= jour <= fin for debut, fin in c.seuils["saisons"]):
+    etat = negoce_de(c.monde)
+    if etat is None or not _en_saison(c):
         return None
     passent = {cid for passage in etat.passages.values() for cid in passage.chemin}
     choisi = c.choisir(cid for cid in c.lecture.bourgs(c.maison) if cid in passent)
     return None if choisi is None else c.au_lieu(choisi)
+
+
+def _un_chantier_ouvert(c):
+    """Un bourg du pays où son prince bâtit."""
+    siens = set(c.lecture.bourgs(c.maison))
+    choisi = c.choisir({b.cell_id for b in c.monde.batiments_de_province if b.en_chantier and b.maison == c.maison} & siens)
+    return None if choisi is None else c.au_lieu(choisi)
+
+
+def _l_autre_pape(c):
+    """Un bourg du pays dont un voisin suit l'autre pape."""
+    from sim.papes import pape_de
+    sien = pape_de(c.monde, c.maison)
+    if sien is None:
+        return None
+    choisi = c.choisir(cid for cid in c.lecture.bourgs(c.maison)
+                       if any(pape_de(c.monde, voisin) not in (None, sien) for voisin in c.lecture.voisins(cid)))
+    return None if choisi is None else c.au_lieu(choisi)
+
+
+def _sous_un_pape(c):
+    """Un pays qui suit un pape sans tenir lui-même son siège."""
+    from sim.papes import pape_de, tient_le_siege
+    pape = pape_de(c.monde, c.maison)
+    return None if pape is None or tient_le_siege(c.lecture, c.maison) else c.au_siege()
+
+
+def _un_prince_de_l_empire(c):
+    """L'empereur, pour un pays de l'Empire qui n'est ni le sien, ni son ennemi, ni lié à lui par l'hommage."""
+    from sim import empire
+    regnant, siege, lecture = empire.empereur_de(c.monde), c.au_siege(), c.lecture
+    if siege is None or regnant is None or regnant == c.maison or regnant not in lecture.pays or not empire.est_de_l_empire(lecture, c.maison):
+        return None
+    return None if regnant in lecture.ennemis(c.maison) or lecture.lies(c.maison, regnant) else {**siege, "voisin": regnant}
 
 
 def _un_voisin_a_la_frontiere(c):
@@ -418,6 +468,11 @@ _CAUSES = {
     "place_de_commerce": (_une_place_de_commerce, (LIEU,), ()),
     "campagne_chargee": (_une_campagne_chargee, (LIEU,), ("impots",)),
     "crue": (_une_crue, (LIEU,), ("saisons",)),
+    "saison": (_une_saison, (LIEU,), ("saisons",)),
+    "chantier_ouvert": (_un_chantier_ouvert, (LIEU,), ()),
+    "autre_pape": (_l_autre_pape, (LIEU,), ()),
+    "suit_un_pape": (_sous_un_pape, (LIEU,), ()),
+    "prince_de_l_empire": (_un_prince_de_l_empire, (LIEU, VOISIN), ()),
     "voisin_a_la_frontiere": (_un_voisin_a_la_frontiere, (LIEU, VOISIN), ()),
 }
 
@@ -440,10 +495,14 @@ def _attend_son_tour(maison, vues, tick, regles) -> bool:
 
 
 def _la_prochaine(lecture, maison, vues) -> Requete | None:
-    """La première requête dont la cause tient : les urgences d'abord, puis celles que ce pays a le moins vues."""
+    """La première requête dont la cause tient : les urgences d'abord, puis celles que ce pays a le moins vues. En guerre, les
+    seules urgences."""
+    from sim.papes import est_catholique
     mois, annee = lecture.tick // _constantes.FENETRE_FLUX_TICKS, _ticks(_constantes.CALENDAR_DAYS_PER_YEAR)
+    en_paix, latin = not lecture.guerres(maison), est_catholique(lecture.monde, maison)
     ouvertes = [s for s in charger_regles().requetes.values()
-                if s.identifiant not in vues or lecture.tick - vues[s.identifiant] >= s.annees_entre * annee]
+                if (en_paix or s.urgente) and (latin or not s.catholique)
+                and (s.identifiant not in vues or lecture.tick - vues[s.identifiant] >= s.annees_entre * annee)]
     for sorte in sorted(ouvertes, key=lambda s: (not s.urgente, vues.get(s.identifiant, -1),
                                                  zlib.crc32(f"{s.identifiant}:{maison}:{mois}".encode()))):
         lire, _acteurs, _seuils = _CAUSES[sorte.cause]
@@ -453,18 +512,33 @@ def _la_prochaine(lecture, maison, vues) -> Requete | None:
     return None
 
 
+def deja_occupes(lecture) -> set:
+    """Les pays qui ont déjà à trancher : une famine, ce qu'un autre pays leur demande, un vassal qui vient de se révolter, un
+    agent pris chez eux."""
+    from sim import vassalite
+    from sim.diplomatie import EN_ATTENTE
+    monde, delai = lecture.monde, _ticks(vassalite.charger_regles().revolte["jours_avant_l_offre"])
+    occupes = {*monde.evenements, *(d.a for d in monde.demandes if d.etat == EN_ATTENTE)}
+    if monde.vassalite is not None:
+        occupes |= {lecture.tete(vassal) for vassal, lien in monde.vassalite.vassaux.items()
+                    if lien.revolte is not None and lecture.tick - lien.revolte < delai}
+    if monde.intrigues is not None:
+        occupes |= {d.victime for d in monde.intrigues.decouvertes if d.reponse is None}
+    return occupes
+
+
 def ouvrir(lecture) -> None:
-    """Au milieu du mois : une requête pour chaque pays dont c'est le tour ; celles qui n'ont plus d'objet se ferment sans suite.
-    Un pays qui a déjà une famine à trancher attend."""
+    """Au milieu du mois : une requête pour chaque pays dont c'est le tour et qui n'a rien d'autre à trancher ; celles qui n'ont
+    plus d'objet se ferment sans suite."""
     monde, etat, tick = lecture.monde, requetes_de(lecture.monde), lecture.tick
     if etat is None:
         return
     regles = charger_regles().regles
     ouvertes = {m: r for m, r in etat.ouvertes.items() if tient(lecture, m, r)}
-    vues = dict(etat.vues)
+    vues, occupes = dict(etat.vues), deja_occupes(lecture)
     for maison in lecture.pays:
         siennes = vues.get(maison, {})
-        if maison in ouvertes or maison in monde.evenements or _attend_son_tour(maison, siennes, tick, regles):
+        if maison in ouvertes or maison in occupes or _attend_son_tour(maison, siennes, tick, regles):
             continue
         neuve = _la_prochaine(lecture, maison, siennes)
         if neuve is not None:
