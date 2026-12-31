@@ -6592,7 +6592,7 @@
           "valeur": "Chivasso"
          }
         ],
-        "phrase": "Un comte de votre rang et de vos terres porte le titre de duc.",
+        "phrase": "Un prince qui tient autant de terres porte le titre de duc.",
         "titre": "Duc de Savoie"
        },
        "engage": false,
@@ -6646,7 +6646,7 @@
          "valeur": "Chivasso"
         }
        ],
-       "phrase": "Un comte de votre rang et de vos terres porte le titre de duc.",
+       "phrase": "Un prince qui tient autant de terres porte le titre de duc.",
        "titre": "Duc de Savoie"
       },
       "cases": [],

@@ -6,16 +6,18 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // Ce qu'une province a bâti et qui se voit de loin (`CelluleDuPaysage.Batis`) : la miniature de sa spécialité, puis celle de sa forteresse, au pied de son bourg, à l'est de la ville. Elles
-    // gardent leur taille à l'écran et s'effacent avec les villes en miniature quand la vue descend sur les bourgs. Une miniature qui couvrirait une ville, un nom ou une autre attend que la vue
-    // s'approche : elle ne cache jamais rien. Du paysage, elle ne dit aucun nombre.
+    // Ce qu'une province a bâti et qui se voit de loin (`CelluleDuPaysage.Batis`) : le dessin de sa spécialité, puis celui de sa forteresse, au pied de son bourg, à l'est de la ville. Ils
+    // gardent leur taille à l'écran et s'effacent avec les villes en miniature quand la vue descend sur les bourgs. Un dessin qui couvrirait une ville, un nom ou un autre attend que la vue
+    // s'approche : il ne cache jamais rien.
     public sealed class SignesDesTerroirs
     {
         public const string RESSOURCE = "Forge/terroirs-de-carte", NOM = "Terroir";
         // Les dessins de la planche, dans l'ordre de ses cases (`3d/local3d/carte/encres.py`), et la hauteur du pied d'un dessin dans la sienne.
         public static readonly IReadOnlyList<string> DESSINS = Array.AsReadOnly(new[] { "vignoble", "alpage", "bergerie", "saline", "mine", "draperie", "forteresse" }); public const float PIED = 26f / 256f;
-        // Le côté d'une miniature sur un écran de `CalquesCarte.ECRAN_DE_REFERENCE_PX` pixels de haut ; ce que son dessin laisse vide de chaque côté de sa case, en part du sien.
-        public const float COTE = 42f, VIDE = .05f;
+        // Le côté d'une case sur un écran de `CalquesCarte.ECRAN_DE_REFERENCE_PX` pixels de haut, et de combien son dessin se lève au-dessus du pied de la ville, dont le nom est juste dessous.
+        public const float COTE = 42f, LEVE = 2f;
+        // Ce qu'une case laisse vide, au moins, à gauche, à droite et en bas, puis en haut ; et ce qui sépare un dessin de ce qui est à sa gauche. En parts de son côté.
+        public const float VIDE = .038f, VIDE_EN_HAUT = .22f, ECART = .02f;
         sealed class Signe { internal RectTransform Cadre; internal RawImage Image; }
         struct Terroir { internal long Cellule; internal Vector3 Sol; internal int[] Dessins; }
         readonly List<Signe> signes = new List<Signe>(); readonly List<Terroir> terroirs = new List<Terroir>(); readonly List<(long cellule, string dessin, Rect place)> montres = new List<(long, string, Rect)>(); PaysageLu lu; Texture planche; int poses;
@@ -43,10 +45,10 @@ namespace Forge.Interface
                 {
                     var t = terroirs[i]; Vector3 ici = regard.Place(t.Sol); if (ici.z <= carte.camera.nearClipPlane || !regard.Ecran.Contains(ici) || regard.KmParPixel(t.Sol) * k > VillesDeCarte.KM_PAR_PIXEL_DES_VILLES) continue;
                     // À l'est de la ville quand elle se montre ; sinon à sa place.
-                    float cote = COTE * k, x = ici.x - cote / 2f; if (villes != null && villes.CorpsDe(t.Cellule, t.Sol) is Rect ville) x = ville.xMax - VIDE * cote;
-                    for (int d = 0; d < t.Dessins.Length; d++, x += cote * (1f - 2f * VIDE))
+                    float cote = Mathf.Round(COTE * k), x = ici.x - cote / 2f; if (villes != null && villes.MiniatureEn(new Vector2(t.Sol.x, t.Sol.z)) is (Vector3 pied, _, float est)) { ici = regard.Place(pied); x = ici.x + est / regard.KmParPixel(pied) + (ECART - VIDE) * cote; }
+                    for (int d = 0; d < t.Dessins.Length; d++, x += (1f - 2f * VIDE + ECART) * cote)
                     {
-                        var place = new Rect(Mathf.Round(x), Mathf.Round(ici.y - PIED * cote), Mathf.Round(cote), Mathf.Round(cote)); var plein = Rect.MinMaxRect(place.xMin + 2f * VIDE * cote, place.yMin, place.xMax - 2f * VIDE * cote, place.yMax - VIDE * cote);
+                        var place = new Rect(x, ici.y - PIED * cote + LEVE * k, cote, cote); var plein = Rect.MinMaxRect(place.xMin + VIDE * cote, place.yMin + VIDE * cote, place.xMax - VIDE * cote, place.yMax - VIDE_EN_HAUT * cote);
                         if (Couverte(plein, prises) || villes != null && (Couverte(plein, villes.EmprisesDesVilles) || Couverte(plein, villes.EmprisesDesCapitales)) || Touche(plein)) break; Montrer(toile, t.Dessins[d], place, regard.Ecran.min, reste); montres.Add((t.Cellule, DESSINS[t.Dessins[d]], plein));
                     }
                 }

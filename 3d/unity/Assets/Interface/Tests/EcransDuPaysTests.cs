@@ -50,6 +50,8 @@ namespace Forge.Interface.Tests
         void Deplier(Volet volet, string nom) { Cliquer(nom); volet.Afficher(); }
         // Une commande éteinte qui dit pourquoi.
         void Eteinte(string nom, string raison) { var b = JugesDeLEcran.Commande(toile, nom); Assert.That(b.interactable, Is.False, "« " + nom + " » se laisse cliquer"); Assert.That(b.GetComponent<Infobulle>().Phrase, Does.Contain(MotsDuPays.Phrase(raison)), nom); }
+        // Ce que le monde répond à qui voudrait bâtir là.
+        static string Refus(string province, string nature) => (string)Liste(Objet(PartieFigee.Document("provinces-savoie"), province), "batiments").Select(b => Objet(b)).Single(b => (string)b["nature"] == nature)["refus"];
         bool Offerte(string nom) => toile.GetComponentsInChildren<Button>(false).Any(b => b.name == nom);
         Slider Curseur(string nom) => toile.GetComponentsInChildren<Slider>(false).Single(s => s.transform.parent.name == nom);
         // Les textes d'une ligne, de gauche à droite.
@@ -525,7 +527,7 @@ namespace Forge.Interface.Tests
         {
             string adverse = null; main.Paix = m => adverse = m; Montrer(Province("france", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER), Is.False); Cliquer(PageDeProvince.PAIX); Assert.That(adverse, Is.EqualTo(FRANCE)); Assert.That(Offerte(PageDeProvince.BATIR) || Offerte(PageDeProvince.SPECIALITE), Is.False, "on ne bâtit pas chez un autre");
             Fermer(); Ouvrir(); Demande demande = null; main.Demander = d => demande = d; Montrer(Province("france", PartieFigee.Etat(d => Liste(d["guerres"], "guerres").Clear())).Page); Assert.That(Offerte(PageDeProvince.PAIX), Is.False); Assert.That(Bulle(PageDeProvince.DECLARER), Does.Contain("Des lieux de la même terre obéissent aux deux pays.")); Cliquer(PageDeProvince.DECLARER); Assert.That(ordres, Is.Empty, "la guerre part sans confirmation"); demande.Gestes[0].Agir(); Parti("declarer_guerre", ("cible", FRANCE));
-            Fermer(); Ouvrir(); var volet = Montrer(Province("vassal", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Deplier(volet, PageDeProvince.BATIR); Eteinte("Caserne", "de grain à votre grenier");
+            Fermer(); Ouvrir(); var volet = Montrer(Province("vassal", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Deplier(volet, PageDeProvince.BATIR); Eteinte("Caserne", Refus("vassal", "caserne"));
         }
         // Une lecture partie pour une autre terre ne se montre pas.
         [Test] public void La_province_montree_est_celle_choisie()

@@ -142,7 +142,7 @@ recompense = { jauges = { droit = 5 }, points = { sceau = 30 } }
 [[arbres.missions]]
 id = "duche"
 nom = "Duc de Savoie"
-dit = "Un comte de votre rang et de vos terres porte le titre de duc."
+dit = "Un prince qui tient autant de terres porte le titre de duc."
 icone = "Missions/duche"
 colonne = 2
 ligne = 2

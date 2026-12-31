@@ -59,9 +59,9 @@ namespace Forge.Pont.Tests
                 var sans = new Dictionary<string, object>(brute); sans.Remove(cle); var lu = ClientProvince.Relire(Ecrire(sans), CHAMBERY); Assert.IsFalse(lu.Presente, cle + " manque sans refus"); StringAssert.Contains(cle, lu.Absence); essais++;
             }
             Assert.AreEqual(17, essais, "une clé servie n'est pas éprouvée");
-            // Chaque clé des places, de l'amélioration et des bâtiments, avec leurs effets et leurs ventes.
+            // Chaque clé des places, de l'amélioration et des bâtiments, avec leurs effets et leurs ventes ; d'une réserve de points, seul le nom se lit.
             IEnumerable<Dictionary<string, object>> Objets(object v) => v is Dictionary<string, object> o ? new[] { o }.Concat(o.Values.SelectMany(Objets)) : v is List<object> l ? l.SelectMany(Objets) : Enumerable.Empty<Dictionary<string, object>>(); int dedans = 0;
-            foreach (var objet in new[] { brute["places"], brute["amelioration"], brute["batiments"] }.SelectMany(Objets).ToList()) foreach (var paire in objet.ToList()) { objet.Remove(paire.Key); var lu = ClientProvince.Relire(Ecrire(brute), CHAMBERY); Assert.IsFalse(lu.Presente, paire.Key + " manque sans refus"); StringAssert.Contains(paire.Key, lu.Absence); objet[paire.Key] = paire.Value; dedans++; }
+            foreach (var objet in new[] { brute["places"], brute["amelioration"], brute["batiments"] }.SelectMany(Objets).ToList()) foreach (var paire in objet.Where(c => c.Key != "reserve").ToList()) { objet.Remove(paire.Key); var lu = ClientProvince.Relire(Ecrire(brute), CHAMBERY); Assert.IsFalse(lu.Presente, paire.Key + " manque sans refus"); StringAssert.Contains(paire.Key, lu.Absence); objet[paire.Key] = paire.Value; dedans++; }
             Assert.IsTrue(ClientProvince.Relire(Ecrire(brute), CHAMBERY).Presente); Assert.Greater(dedans, 200, "échantillon vide");
             foreach (var (cle, faux) in new (string, object)[] { ("tenue", "voisin"), ("habitants", -1.0), ("lieux", new List<object>()), ("nom", null) })
             { var fausse = new Dictionary<string, object>(brute) { [cle] = faux }; var lu = ClientProvince.Relire(Ecrire(fausse), CHAMBERY); Assert.IsFalse(lu.Presente, cle); StringAssert.Contains(cle, lu.Absence); }
