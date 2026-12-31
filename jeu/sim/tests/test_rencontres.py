@@ -6,18 +6,18 @@ sont en guerre dès 1400 ; le Portugal ne l'est avec aucune des deux.
 """
 import copy
 import hashlib
+import itertools
 import json
 import math
 import random
 import statistics
 import time
-import zlib
 from dataclasses import replace
 
 import pytest
 
 import sim.constants as c
-from sim import bataille as B, batiments, conseil, engine, famille, guerre as G, ia, jauges, rencontres as R
+from sim import bataille as B, batiments, engine, guerre as G, ia, jauges, rencontres as R
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre, lire_habitants_par_metier
@@ -766,11 +766,12 @@ def test_l_armee_vaincue_ou_derobee_rentre_des_le_lendemain(pret, hommes, etat):
     assert "armee_battue" not in [regle for regle, _type, _cell in _gestes_des_armees(monde, perdant)]
 
 
-# --- La preuve : une guerre de l'IA se tranche par une bataille -------------------------------
+# --- La preuve : les guerres de l'IA se tranchent par des batailles ---------------------------
 
 GRENIERS_DE_LA_PREUVE = 1e7
-JOURS_DE_LA_GUERRE = 400
-LA_GUERRE = 90
+JOURS_DES_GUERRES = 300
+# Les guerres jouées à la fois, numérotées à la suite : une seule tiendrait à ses deux chefs et au sort d'une bataille.
+GUERRES, LA_GUERRE = 12, 90
 
 
 def _gens(monde):
@@ -778,51 +779,93 @@ def _gens(monde):
             + sum(a.hommes for a in monde.armees) + monde.morts_des_armees)
 
 
-def _monter_la_guerre(depart):
-    """Un mois du monde, puis la veille du jour de la part de `ASSAILLANT` : sa guerre avec `SECOURANT`, à chacun
-    sa caserne et du grain. Aucun geste n'est écrit.
-
-    `SECOURANT` a donné la charge de maréchal, pour un an, au moins bon soldat de ses gens : son duc commande. L'IA y
-    mettrait un vassal bien meilleur, et l'assaillant, dont on ne connaît pas le chef, se déroberait sans combattre."""
-    monde, rng = copy.deepcopy(depart), random.Random(0)
-    for _ in range(c.FENETRE_FLUX_TICKS + zlib.crc32(ASSAILLANT.encode()) % c.FENETRE_FLUX_TICKS):
-        engine.tick(monde, rng, monde.ticks_ecoules)
-    journees = batiments.charger_types()["caserne"].journees
+def _armer(monde, maisons):
+    """À chacune sa caserne achevée et du grain : ce que l'IA attend pour lever."""
+    journees, sieges = batiments.charger_types()["caserne"].journees, {m.id: m.cell_id for m in monde.maisons}
     numero = max((b.identifiant for b in monde.batiments_de_province), default=-1) + 1
-    for rang, maison in enumerate((ASSAILLANT, SECOURANT)):
-        cid = next(m for m in monde.maisons if m.id == maison).cell_id
-        monde.batiments_de_province = [*monde.batiments_de_province, batiments.BatimentDeProvince(
-            numero + rang, "caserne", cid, maison, journees, journees, False, 0, 0)]
-        monde.greniers[maison][NOURRITURE] = GRENIERS_DE_LA_PREUVE
-    regles_des_jauges = jauges.charger_regles()
-    pire = min(conseil.libres(monde, SECOURANT),
-               key=lambda p: (famille.competences(p, monde.ticks_ecoules, regles_des_jauges)["guerre"], p.id))
-    conseil.nommer(monde, SECOURANT, "marechal", pire.id)
-    monde.guerres = [*monde.guerres, G.Guerre(LA_GUERRE, ASSAILLANT, SECOURANT, monde.ticks_ecoules)]
-    return monde, rng
+    monde.batiments_de_province = [*monde.batiments_de_province, *(
+        batiments.BatimentDeProvince(numero + rang, "caserne", sieges[maison], maison, journees, journees, False, 0, 0)
+        for rang, maison in enumerate(maisons))]
+    monde.greniers = {**monde.greniers, **{
+        maison: {**monde.greniers.get(maison, {}), NOURRITURE: GRENIERS_DE_LA_PREUVE} for maison in maisons}}
 
 
-def _jouer_la_guerre(monde, rng, jours):
-    """L'IA et le tick, au plus `jours` jours ou jusqu'à la fin de la guerre ; le relevé et les jours joués."""
-    maisons, releve = toutes_les_maisons_de_l_ia(monde), []
-    for joues in range(1, jours + 1):
+def _ennemies_de_force_egale(monde):
+    """Les paires de pays dont chacun lèverait aujourd'hui contre l'autre, la force des deux levées telle que le capitaine
+    la compte : `(rapport de la plus forte à l'autre, une, autre)`, les plus égales d'abord, chaque pays dans une seule."""
+    essai, regles, rg = copy.copy(monde), B.charger_regles(), G.charger_regles()
+    par_id = {m.id: m for m in monde.maisons}
+    maisons = {ia._cle_du_grenier(m): m for m in toutes_les_maisons_de_l_ia(monde)}
+    pays = [cle for cle in maisons if cle in par_id and par_id[cle].suzerain is None]
+    _armer(essai, pays)
+
+    def force(maison):
+        gestes = ia._propositions_de_guerre(essai, maisons[maison], maison, rg, par_id)
+        return R.force_d_une_levee(essai, maison, gestes[-1]["raison"]["hommes"], regles) if gestes else 0.0
+
+    paires, retenues, prises = [], [], set()
+    for une, autre in itertools.combinations(pays, 2):
+        essai.guerres = [G.Guerre(LA_GUERRE, une, autre, monde.ticks_ecoules)]
+        forces = force(une), force(autre)
+        if all(forces):
+            paires.append((max(forces) / min(forces), une, autre))
+    for rapport, une, autre in sorted(paires):
+        if not {une, autre} & prises:
+            retenues.append((rapport, une, autre))
+            prises |= {une, autre}
+    return retenues
+
+
+def _monter_les_guerres(depart):
+    """Un mois du monde, puis `GUERRES` guerres ouvertes le même jour entre pays de force égale, à chacun sa caserne et du
+    grain. Aucun geste n'est écrit. Rend le monde, son aléa, et numéro de guerre → les deux ennemies."""
+    monde, rng = copy.deepcopy(depart), random.Random(0)
+    for _ in range(c.FENETRE_FLUX_TICKS):
+        engine.tick(monde, rng, monde.ticks_ecoules)
+    paires = _ennemies_de_force_egale(monde)[:GUERRES]
+    # Des forces qu'un secours et une bataille ne refusent pas, ou l'échantillon ne prouverait rien.
+    assert len(paires) == GUERRES and paires[-1][0] <= 1 / G.charger_regles().ia_rapport_pour_secourir, paires
+    guerres = {LA_GUERRE + rang: {une, autre} for rang, (_rapport, une, autre) in enumerate(paires)}
+    _armer(monde, [maison for _rapport, *ennemies in paires for maison in ennemies])
+    monde.guerres = [*monde.guerres, *(G.Guerre(LA_GUERRE + rang, une, autre, monde.ticks_ecoules)
+                                       for rang, (_rapport, une, autre) in enumerate(paires))]
+    return monde, rng, guerres
+
+
+def _jouer_les_guerres(monde, rng):
+    """L'IA et le tick, `JOURS_DES_GUERRES` jours ; les gestes reçus, et par matin : armée → la place qu'elle assiège."""
+    maisons, releve, matins = toutes_les_maisons_de_l_ia(monde), [], {}
+    for _ in range(JOURS_DES_GUERRES):
+        matins[monde.ticks_ecoules] = {a.identifiant: a.siege for a in monde.armees}
         jauges.avant_le_tick(monde)
         ia.jouer_ia(monde, releve, maisons)
         engine.tick(monde, rng, monde.ticks_ecoules)
-        if all(g.identifiant != LA_GUERRE for g in monde.guerres):
-            break
-    return releve, joues
+    return [e for e in releve if "refus" not in e], matins
+
+
+def _rencontres(monde, guerres):
+    """`(guerre, engagement, camp qui l'emporte, camp vaincu ou dérobé)` de chaque rencontre de ces guerres en rase campagne."""
+    for numero, ennemies in guerres.items():
+        for e in monde.batailles:
+            if e.assaut is None and {camp.maison for camp in e.camps} == ennemies:
+                perd = e.derobade if e.etat == "derobee" else 1 - e.issue["vainqueur"]
+                yield numero, e, e.camps[1 - perd], e.camps[perd]
+
+
+def _jours_de_guerre(monde, guerres):
+    """Les jours que ces guerres ont duré en tout, jusqu'à aujourd'hui pour celles qui courent."""
+    fins = {p["guerre"]["identifiant"]: p["tick"] for p in monde.paix}
+    return sum(fins.get(numero, monde.ticks_ecoules) - (monde.ticks_ecoules - JOURS_DES_GUERRES) for numero in guerres)
 
 
 @pytest.mark.longue
 def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
-    """Graine 0, IA seule : `ASSAILLANT` lève et assiège la place d'un vassal de `SECOURANT`, qui lève, marche à
-    son secours et livre bataille, autant de fois qu'il faut pour le vaincre. Chaque vaincu rentre le lendemain, la
-    place est sauvée, et un traité finit la guerre, ses batailles perdues au compte du vaincu. Sans les rencontres,
-    la place tombe et la guerre dure."""
-    monde, rng = _monter_la_guerre(depart)
-    temoin, alea = copy.deepcopy(monde), copy.deepcopy(rng)
-    controles = []
+    """Graine 0, IA seule : douze guerres à la fois, entre pays dont les levées se valent. Une sur trois au moins a sa bataille
+    en rase campagne ; des places assiégées sont délivrées par qui vient à leur secours ; le vaincu lève son siège et rentre
+    le lendemain, et sa défaite pèse au traité. Sans les rencontres, les mêmes guerres durent plus longtemps, et des places
+    délivrées tombent."""
+    monde, rng, guerres = _monter_les_guerres(depart)
+    temoin, alea, controles = copy.deepcopy(monde), copy.deepcopy(rng), []
 
     def conserver(nom):
         vrai = getattr(G, nom)
@@ -837,46 +880,44 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
 
     for nom in ("lever", "renvoyer", "avancer"):
         conserver(nom)
-    releve, jours = _jouer_la_guerre(monde, rng, JOURS_DE_LA_GUERRE)
+    releve, matins = _jouer_les_guerres(monde, rng)
     monkeypatch.undo()
     assert {"lever", "renvoyer", "avancer"} <= set(controles)
-    camps = {ASSAILLANT, SECOURANT}
-    gestes = [(e["tick"], e["intention"]["maison"], e["intention"]["type"], e["raison"]["regle"],
-               e["raison"].get("place")) for e in releve if e["intention"]["maison"] in camps and "refus" not in e
-              and e["intention"]["type"] != "refuser_paix"]
-    livrees = [e for e in monde.batailles if {camp.maison for camp in e.camps} == camps]
-    (paix,) = [p for p in monde.paix if p["guerre"]["identifiant"] == LA_GUERRE]
-    print(f"{jours} jours ; gestes : {gestes} ; batailles : "
-          f"{[(e.tick, e.cell_id, e.etat, [c_.maison for c_ in e.camps], e.issue) for e in livrees]} ; "
-          f"paix : {paix['tick']} {paix['issue']}", flush=True)
-    premiere = livrees[0]
-    assert (premiere.etat, premiere.cell_id) == ("finie", PLACE_SECOURUE)
-    assert all([camp.commande for camp in e.camps] == ["capitaine", "capitaine"] for e in livrees)
-    # L'une assiège, l'autre vient au secours, jusqu'à la bataille qui sauve la place.
-    assert (ASSAILLANT, "assieger", "place_ennemie") in {g[1:4] for g in gestes if g[0] < premiere.tick}
-    assert {(SECOURANT, "lever_armee", "secours_d_une_place", PLACE_SECOURUE),
-            (SECOURANT, "marcher", "secours_d_une_place", PLACE_SECOURUE)} <= {
-                g[1:] for g in gestes if g[0] < premiere.tick}
-    decisive = next(e for e in livrees if e.cell_id == PLACE_SECOURUE and e.camps[e.issue["vainqueur"]].maison == SECOURANT)
-    assert decisive.tick < paix["tick"]
-    # Le vaincu de chaque bataille du secours rentre le lendemain.
-    for engagement in livrees[:livrees.index(decisive) + 1]:
-        vaincu = engagement.camps[1 - engagement.issue["vainqueur"]].maison
-        assert (engagement.tick + 1, vaincu, "renvoyer_armee", "armee_battue", None) in gestes
-    # La place est sauvée, puis la paix.
-    assert not [p for p in monde.prises if p["cell_id"] == PLACE_SECOURUE and p["tick"] <= paix["tick"]]
-    assert paix["issue"] == "traite"
-    (dernier,) = [e for e in releve if e["intention"]["maison"] == ASSAILLANT and "refus" not in e
-                  and e["intention"]["type"] in ("proposer_paix", "accepter_paix") and e["tick"] >= paix["tick"] - 1]
-    pesees = {r["regle"]: r["points"] for r in dernier["raison"]["raisons"]}
-    assert pesees["batailles_perdues"] > 0
-    # Contre-épreuve : la même guerre où nulle armée n'en rencontre une autre dure plus longtemps, et la place y tombe.
+    rencontres = list(_rencontres(monde, guerres))
+    livrees = [r for r in rencontres if r[1].etat == "finie"]
+    # Deux capitaines commandent. Le vaincu lève son siège le jour même ; ce qui reste de lui rentre le lendemain.
+    rentrees = {(e["tick"], e["intention"]["armee"]) for e in releve if e["intention"]["type"] == "renvoyer_armee"}
+    for _numero, e, _vainqueur, vaincu in rencontres:
+        assert [camp.commande for camp in e.camps] == ["capitaine", "capitaine"]
+        restent = {a: siege for a, siege in matins.get(e.tick + 1, {}).items() if a in vaincu.armees}
+        assert all(siege is None and (e.tick + 1, a) in rentrees for a, siege in restent.items()), (e.tick, restent)
+    # Une place assiégée le matin est délivrée quand celle qui avait levé ou marché pour la secourir l'emporte.
+    secours = {}
+    for geste in releve:
+        if geste["raison"]["regle"] == "secours_d_une_place":
+            secours.setdefault((geste["intention"]["maison"], geste["raison"]["place"]), geste["tick"])
+    delivrees = {(numero, e.cell_id) for numero, e, vainqueur, vaincu in livrees
+                 if any(matins[e.tick].get(a) == e.cell_id for a in vaincu.armees)
+                 and secours.get((vainqueur.maison, e.cell_id), math.inf) <= e.tick}
+    # Dans tout geste de paix qui suit, le vaincu compte sa défaite.
+    traites, par_traite = set(), {p["guerre"]["identifiant"] for p in monde.paix if p["issue"] == "traite"}
+    for numero, e, vainqueur, vaincu in livrees:
+        pesees = [g["raison"]["raisons"] for g in releve if g["intention"]["type"] in ("proposer_paix", "accepter_paix")
+                  and g["tick"] > e.tick
+                  and (g["intention"]["maison"], g["raison"]["cible"]) == (vaincu.maison, vainqueur.maison)]
+        assert all(any(r["regle"] == "batailles_perdues" and r["points"] > 0 for r in raisons) for raisons in pesees)
+        if pesees and numero in par_traite:
+            traites.add(numero)
+    tranchees, jours = {numero for numero, *_reste in livrees}, _jours_de_guerre(monde, guerres)
+    print(f"{GUERRES} guerres, {jours} jours en tout : {len(tranchees)} ont leur bataille, {len(traites)} un traité où une "
+          f"défaite pèse ; {len(rencontres)} rencontres, places délivrées : {sorted(delivrees)}", flush=True)
+    assert len(tranchees) >= GUERRES / 3 and len(traites) >= GUERRES / 4 and len(delivrees) >= GUERRES / 6
+    # Contre-épreuve : les mêmes guerres où nulle armée n'en rencontre une autre.
     monkeypatch.setattr(R, "chercher", lambda *args: None)
-    _jouer_la_guerre(temoin, alea, JOURS_DE_LA_GUERRE)
-    assert all(e.assaut is not None for e in temoin.batailles) and any(e.assaut is None for e in monde.batailles)
-    assert all(p["tick"] > paix["tick"] for p in temoin.paix if p["guerre"]["identifiant"] == LA_GUERRE)
-    premiere_prise = next(p for p in temoin.prises if p["cell_id"] == PLACE_SECOURUE)
-    assert premiere_prise["de"] != ASSAILLANT and premiere_prise["a"] == ASSAILLANT
+    _jouer_les_guerres(temoin, alea)
+    assert all(e.assaut is not None for e in temoin.batailles)
+    assert _jours_de_guerre(temoin, guerres) > jours
+    assert {place for _numero, place in delivrees} & {prise["cell_id"] for prise in temoin.prises}
 
 
 # --- La preuve chronométrée -------------------------------------------------------------------
