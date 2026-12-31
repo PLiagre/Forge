@@ -75,7 +75,7 @@ namespace Forge.Interface.Tests
         // Le rail : une icône par page, dans l'ordre de leurs touches ; la même icône rouvre et referme. La province choisie prend la place d'une page, et une page la sienne.
         [Test] public void Chaque_icone_du_rail_ouvre_sa_page_et_la_referme()
         {
-            JouerLaSavoie(); string[] noms = { PagesDuPays.PAYS, PagesDuPays.ECONOMIE, PagesDuPays.TERRES, PagesDuPays.ARMEES, PagesDuPays.DIPLOMATIE, PagesDuPays.CHANTIERS, PagesDuPays.CHRONIQUE }; var volet = cabinet.Volet;
+            JouerLaSavoie(); string[] noms = { PagesDuPays.PAYS, PagesDuPays.ECONOMIE, PagesDuPays.TERRES, PagesDuPays.ARMEES, PagesDuPays.DIPLOMATIE, PagesDuPays.CHANTIERS, PagesDuPays.CHRONIQUE, PagesDuPays.MISSIONS }; var volet = cabinet.Volet;
             var icones = volet.Rail.GetComponentsInChildren<Button>(); Assert.That(icones.Select(b => b.name), Is.EqualTo(noms)); Assert.That(volet.Rail.GetComponentsInChildren<Text>(), Is.Empty, "le rail écrit au lieu de montrer"); Assert.That(icones.Select(b => b.transform.Find("Icône").GetComponent<RawImage>().texture).Distinct().Count(), Is.EqualTo(noms.Length), "deux pages ont la même icône");
             for (int i = 0; i < icones.Length; i++)
             {

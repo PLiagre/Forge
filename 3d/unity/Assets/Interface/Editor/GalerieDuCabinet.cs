@@ -19,7 +19,7 @@ namespace Forge.Interface.Editor
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
             { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) },
-            { "province", LaProvince }, { "decisions", LesDecisions }, { "paix", LaPaix },
+            { "province", LaProvince }, { "province-batir", CeQuiSeBatit }, { "decisions", LesDecisions }, { "paix", LaPaix },
         };
 
         public static void Photographier() => Photographier(Planches);
@@ -122,11 +122,21 @@ namespace Forge.Interface.Editor
             new BlocDuTemps(toile, etat, Temps(0)).Afficher(); Infobulle.Montrer(canvas, RangeeDAlertes.Dire(rangee.Montrees.OrderByDescending(a => a.Nombre).First()), new Vector2(1400, 700));
         }
 
+        static Page UneProvince(string nom, EtatDuPays etat, MainDuJoueur main) { var lecture = new LectureDeProvince((c, m) => PartieFigee.Province(nom)); lecture.Choisir(PartieFigee.Province(nom).Donnees.CellId); PartieFigee.Attendre(() => { lecture.Pas(PartieFigee.SAVOIE, 0); return lecture.Montree != null; }); return new PageDeProvince(etat, main, lecture, _ => "montagne", _ => new Color(.56f, .53f, .72f)).Page; }
+        // Ce qui se bâtit dans la province de la capitale, les spécialités qu'elle peut prendre, puis la province d'un vassal qui a la sienne.
+        static void CeQuiSeBatit(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); int i = 0; foreach (var (nom, ouvrir) in new[] { ("chambery", PageDeProvince.BATIR), ("chambery", PageDeProvince.SPECIALITE), ("vassal", null), ("vassal", PageDeProvince.BATIR) })
+            {
+                var cadre = SocleInterface.Cadre(toile, nom + " " + i, i++ * 478, 0, 470, HAUTEUR); var page = UneProvince(nom, etat, PartieFigee.Main()); var volet = new Volet(cadre, new[] { page }); volet.Montrer(page); if (ouvrir == null) continue; cadre.GetComponentsInChildren<Button>().Single(b => b.name == ouvrir).onClick.Invoke(); volet.Afficher();
+            }
+        }
+
         // La province de la capitale et une terre d'ailleurs, l'armée tenue et sa marche, les affaires en cours.
         static void LaProvince(RectTransform toile)
         {
             Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); new BlocDuTemps(toile, etat, Temps(0)).Afficher(); new ListeDesAffaires(toile, etat, main).Afficher(9);
-            Page Province(string nom) { var lecture = new LectureDeProvince((c, m) => PartieFigee.Province(nom)); lecture.Choisir(PartieFigee.Province(nom).Donnees.CellId); PartieFigee.Attendre(() => { lecture.Pas(PartieFigee.SAVOIE, 0); return lecture.Montree != null; }); return new PageDeProvince(etat, main, lecture, _ => "montagne", _ => new Color(.56f, .53f, .72f)).Page; }
+            Page Province(string nom) => UneProvince(nom, etat, main);
             new Volet(toile, new PagesDuPays(etat, main).Pages).Montrer(Province("chambery")); var autre = SocleInterface.Cadre(toile, "Ailleurs", 440, 0, 470, HAUTEUR); var seconde = Province("france"); new Volet(autre, new[] { seconde }).Montrer(seconde);
             var troisieme = SocleInterface.Cadre(toile, "Ses lieux", 880, 0, 470, HAUTEUR); var lieux = Province("vassal"); var volet = new Volet(troisieme, new[] { lieux }); volet.Montrer(lieux); volet.Choisir(1);
             var fiche = new FicheDArmee(toile, etat, main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Viser(10322); PartieFigee.Attendre(() => { fiche.Afficher(); return fiche.Marche != null; });
