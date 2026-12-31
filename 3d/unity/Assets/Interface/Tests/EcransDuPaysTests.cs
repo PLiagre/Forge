@@ -27,7 +27,7 @@ namespace Forge.Interface.Tests
             tailleReglee = PlayerPrefs.HasKey(CLE_DE_LA_TAILLE); taille = PlayerPrefs.GetInt(CLE_DE_LA_TAILLE, 100); volumeRegle = PlayerPrefs.HasKey(CLE_DU_VOLUME); volume = AudioListener.volume; PlayerPrefs.DeleteKey(CLE_DE_LA_TAILLE); Oublier();
             camera = new GameObject("Caméra de contrôle").AddComponent<Camera>(); ecran = new RenderTexture(1920, 1080, 0); camera.targetTexture = ecran; aJeter.Add(camera.gameObject);
             objet = new GameObject("Toile de contrôle", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster)); var canvas = objet.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1; toile = (RectTransform)objet.transform; aJeter.Add(objet); Canvas.ForceUpdateCanvases();
-            recu = RecuIntention.AccepteeAu(60); main = new MainDuJoueur { Depot = new Depot(json => { lock (ordres) ordres.Add(json); return recu; }, () => SAVOIE), Page = PartieFigee.Page, Ouvrir = Inscrire, Pays = voisins.Add, Decider = decidees.Add, Voir = vues.Add, Garder = gardees.Add };
+            recu = RecuIntention.AccepteeAu(60); main = new MainDuJoueur { Depot = new Depot(json => { lock (ordres) ordres.Add(json); return recu; }, () => SAVOIE), Page = PartieFigee.Page, Ouvrir = Inscrire, Regarder = (page, maison) => voisins.Add(maison), Decider = decidees.Add, Voir = vues.Add, Garder = gardees.Add };
         }
         // Une page demandée s'inscrit avec l'onglet qu'on lui demande.
         void Inscrire(string page, string onglet) => pagesOuvertes.Add(onglet == null ? page : page + " / " + onglet);
@@ -67,8 +67,8 @@ namespace Forge.Interface.Tests
 
         // --- Les pages du volet --------------------------------------------------------------------------------------------------------------------
 
-        // Celles du rail, puis celle d'un voisin.
-        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PartieFigee.MILAN));
+        // Celles du rail, puis celle d'un voisin et celle d'un vassal.
+        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON));
         static IEnumerable<string> PAGES => Toutes(new PagesDuPays(new EtatDuPays(), new MainDuJoueur())).SelectMany(p => p.Onglets.Select(o => p.Nom + " / " + o.Nom));
         Volet PageNommee(EtatDuPays etat, string nom) { string[] deux = nom.Split(new[] { " / " }, StringSplitOptions.None); var page = Toutes(new PagesDuPays(etat, main)).First(p => p.Nom == deux[0]); return Montrer(page, page.Onglets.ToList().FindIndex(o => o.Nom == deux[1])); }
 
@@ -127,11 +127,18 @@ namespace Forge.Interface.Tests
             c.value = 250000; volet.Afficher(); Cliquer("Ouvrir le grenier"); Parti("ouvrir_grenier", ("kg", 250000));
         }
 
-        [Test] public void Les_terres_et_les_vassaux_sont_ceux_du_registre()
+        [Test] public void Les_terres_sont_celles_du_registre()
         {
-            var etat = PartieFigee.Etat(); var r = etat.Registre; Assert.That(r.Terres, Is.Not.Empty); Assert.That(r.Vassaux, Is.Not.Empty); Page(etat, PagesDuPays.TERRES); foreach (var t in r.Terres) Assert.That(Ligne(t.Nom), Is.EqualTo(new[] { t.Nom, TexteDuMonde.Nombre(t.Habitants), MotsDuPays.Duree(t.ReserveJours) }));
+            var etat = PartieFigee.Etat(); var r = etat.Registre; Assert.That(r.Terres, Is.Not.Empty); Page(etat, PagesDuPays.TERRES); foreach (var t in r.Terres) Assert.That(Ligne(t.Nom), Is.EqualTo(new[] { t.Nom, TexteDuMonde.Nombre(t.Habitants), MotsDuPays.Duree(t.ReserveJours) }));
             Cliquer(r.Terres[1].Nom); Assert.That(gardees, Is.EqualTo(new[] { r.Terres[1].CellId })); Assert.That(Bulle(r.Terres[1].Nom), Does.Contain(r.Terres[1].Seigneur ?? "sans seigneur"));
-            Fermer(); Ouvrir(); var volet = Page(etat, PagesDuPays.TERRES, 1); Assert.That(DefautsDeLEcran.Textes(volet.Cadre).Count(t => r.Vassaux.Any(v => v.Nom == t.transform.parent.name) && t.text == TexteDuMonde.Nombre(r.Vassaux.First(v => v.Nom == t.transform.parent.name).Habitants)), Is.EqualTo(r.Vassaux.Count));
+        }
+        // Un vassal de la liste mène à sa page ; là, on lui cède, on règle ses devoirs, on lui accorde un privilège, et l'armée se mène d'ailleurs.
+        [Test] public void Un_vassal_se_regarde_puis_se_regle()
+        {
+            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.TERRES, 1); var liste = PartieFigee.Page(PageServie.VASSAUX).Donnees; var moudon = liste.Rangee(PartieFigee.MOUDON); Assert.That(moudon.Ton, Is.EqualTo(TonServi.Mauvais), "échantillon : Moudon est révolté"); Cliquer(moudon.Nom); Assert.That(voisins, Is.EqualTo(new[] { PartieFigee.MOUDON })); Assert.That(ordres, Is.Empty);
+            Fermer(); Ouvrir(); var page = PartieFigee.Page(PageServie.VASSAL, PartieFigee.MOUDON).Donnees; var volet = PageNommee(etat, PagesDuPays.UN_VASSAL + " / " + PagesDuPays.UN_VASSAL); Assert.That(volet.Cadre.Find("En-tête/Titre").GetComponent<Text>().text, Is.EqualTo(page.Titre));
+            Cliquer(page.Sections[0].Gestes[0].Nom); Parti("apaiser_un_vassal", ("vassal", PartieFigee.MOUDON)); Cliquer(page.Rangee("menages").Nom); Parti("regler_un_vassal", ("vassal", PartieFigee.MOUDON), ("niveau", "menages")); Cliquer(page.Rangee("privilege:haute_justice").Nom); Parti("accorder_un_privilege", ("privilege", "haute_justice"), ("accorde", true));
+            Cliquer(page.Sections[0].Gestes[1].Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(ordres, Is.Empty);
         }
 
         // La levée : au plus ce que les lieux peuvent donner, répartie entre eux ; les vivres se comptent en jours et partent en kilos.
@@ -173,8 +180,8 @@ namespace Forge.Interface.Tests
             // Une page que le monde écrit : pas encore lue, refusée, puis servie.
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
         }
-        // Le trésor, le commerce, les dettes, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
-        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)]
+        // Le trésor, le commerce, les dettes, les vassaux, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
         public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
         {
             var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
@@ -198,8 +205,8 @@ namespace Forge.Interface.Tests
         // Le volet d'un voisin porte ses armes et son nom, et le suit quand le joueur en regarde un autre.
         [Test] public void La_page_d_un_voisin_porte_ses_armes()
         {
-            var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, main); var volet = Montrer(pages.Regarder(PartieFigee.MILAN)); var tete = volet.Cadre.Find("En-tête"); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo(PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees.Titre));
-            Assert.That(tete.GetComponentsInChildren<RawImage>().Any(i => i.texture == Blasons.De(etat.Armes.De("puissance-14").Ecu)), Is.True, "les armes de Milan"); volet.Montrer(pages.Regarder(FRANCE), true); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo("France"), "une page pas encore lue porte déjà le nom du pays");
+            var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, main); var volet = Montrer(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)); var tete = volet.Cadre.Find("En-tête"); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo(PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees.Titre));
+            Assert.That(tete.GetComponentsInChildren<RawImage>().Any(i => i.texture == Blasons.De(etat.Armes.De("puissance-14").Ecu)), Is.True, "les armes de Milan"); volet.Montrer(pages.Regarder(PageServie.PAYS, FRANCE), true); Assert.That(tete.Find("Titre").GetComponent<Text>().text, Is.EqualTo("France"), "une page pas encore lue porte déjà le nom du pays");
         }
         // Un hommage prêté par un traité ne se lit que sur la carte ; une maison qui règne sur plusieurs pays n'est la vassale de personne parce qu'un de ses fiefs relève d'un autre.
         [Test] public void Le_suzerain_est_celui_du_pays_ou_la_maison_siege()
@@ -493,7 +500,7 @@ namespace Forge.Interface.Tests
         {
             string servi = campagne + ", à 79 km au sud-ouest"; Affamer(d => { d["nom"] = bourg; var lieu = Liste(d, "lieux").Select(l => Objet(l)).Single(l => (double)l["rang"] == 8); lieu["nom"] = servi; }, (8, servi, "9 jours"));
             Assert.That(Ligne("Famine, à 79 km au sud-ouest"), Is.EqualTo(new[] { "Famine, à 79 km au sud-ouest", "9 jours" })); var cartes = toile.GetComponentsInChildren<Button>(false).Where(b => b.name.StartsWith("Lieu ", StringComparison.Ordinal)).Select(b => b.name).ToArray();
-            Assert.That(cartes, Has.Member("Lieu 79 km sud-ouest")); Assert.That(cartes.Where(c => c.IndexOf("campagne", StringComparison.OrdinalIgnoreCase) >= 0), Is.Empty, "une carte dit « campagne »"); Assert.That(MotsDuPays.LieuCourt(campagne), Is.EqualTo(bourg).IgnoreCase);
+            Assert.That(cartes, Has.Member("Lieu 79 km sud-ouest")); Assert.That(cartes.Where(c => c.IndexOf("campagne", StringComparison.OrdinalIgnoreCase) >= 0), Is.Empty, "une carte dit « campagne »");
         }
         // Chez soi : la ville, la levée, les bâtiments ; ce qui se bâtit part au clic, ce qui est refusé dit pourquoi.
         [Test] public void Sa_capitale_offre_ses_gestes()
@@ -568,8 +575,8 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure, une terre à vendre.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60", "demande:1" };
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure, un vassal qui se révolte, une terre à vendre.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {
@@ -614,7 +621,7 @@ namespace Forge.Interface.Tests
         // Une alerte mène là où l'on y répond.
         [Test] public void Une_alerte_mene_la_ou_l_on_y_repond()
         {
-            var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = Inscrire; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; Assert.That(PartieFigee.Remettre(e, () => e.Afficher()), Is.EqualTo(DECISIONS)); int suivies = 0;
+            var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = Inscrire; e.Main.Regarder = Inscrire; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; Assert.That(PartieFigee.Remettre(e, () => e.Afficher()), Is.EqualTo(DECISIONS)); int suivies = 0;
             foreach (var a in e.Etat.Alertes.Alertes) { pagesOuvertes.Clear(); gardees.Clear(); vues.Clear(); e.Fenetre.Fermer(); Clic(e.Alertes.Cadre.Cast<Transform>().First(t => t.gameObject.activeSelf && t.name == a.Nom), PointerEventData.InputButton.Left); Assert.That(pagesOuvertes.Count + gardees.Count + (e.Fenetre.Ouverte ? 1 : 0), Is.EqualTo(1), a.Nom + " ne mène nulle part"); if (a.Cas[0].CellId is long c) Assert.That(vues, Is.EqualTo(new[] { c })); suivies++; } Assert.That(suivies, Is.GreaterThan(4));
         }
         // La fenêtre grandit, le monde en pause : les écrans se récrivent sans attendre une réponse du monde, et chaque texte tient encore dans sa boîte.

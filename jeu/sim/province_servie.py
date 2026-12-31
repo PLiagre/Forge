@@ -12,7 +12,7 @@ from sim.departs import ration_journaliere, reserve_en_jours
 from sim.flux import _jours_de_fenetre, flux_de_lieu
 from sim.model import lire_stock_marchandise
 from sim import monnaie as _monnaie, negoce as _negoce
-from sim.raisons import gouverne
+from sim.raisons import SON_SEIGNEUR_SE_REVOLTE, refus_de_gouverner
 
 # Qui tient le bourg, pour la maison qui lit : elle-même, un vassal à n'importe quel degré, une autre maison, personne.
 A_VOUS, A_UN_VASSAL, A_UN_AUTRE, A_PERSONNE = "vous", "vassal", "autre", "personne"
@@ -85,13 +85,19 @@ def _effet(donnees, definition) -> dict:
             "grandeur_nom": donnees.grandeurs[definition.grandeur].nom, "valeur": definition.valeur}
 
 
-def _refus_du_batiment(tenue, commande, devis) -> str | None:
-    """Le refus du dépôt dans les mots du joueur ; `None` quand le dépôt l'accepterait. `commande` : la maison bâtit-elle
-    ici, chez elle ou chez son vassal ?"""
+def _refus_de_commander(monde, maison, cell_id, tenue) -> str | None:
+    """Pourquoi la maison ne commande pas ici, dans les mots du joueur, ou None."""
+    refus = refus_de_gouverner(monde, maison, cell_id)
+    return refus if refus in (None, SON_SEIGNEUR_SE_REVOLTE) else _REFUS_DE_LA_TENUE[tenue]
+
+
+def _refus_du_batiment(droit, devis) -> str | None:
+    """Le refus du dépôt dans les mots du joueur ; `None` quand le dépôt l'accepterait. `droit` : pourquoi la maison ne bâtit
+    pas ici, ou None chez elle et chez son vassal."""
     if devis["refus"] is None:
         return None
-    if not commande:
-        return _REFUS_DE_LA_TENUE[tenue]
+    if droit is not None:
+        return droit
     if devis["manque"] == _batiments.LE_GRAIN:
         return f"il manque {ecrire_masse(devis['manque_kg'])} de grain à votre grenier"
     if devis["manque"] == _batiments.LES_PIECES:
@@ -110,7 +116,7 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
     types = _batiments.charger_types()
     ici = {b.nature: b for b in getattr(monde, "batiments_de_province", ()) if b.cell_id == cell_id}
     commandes = {nature for cid, nature in batiments_engages(monde, maison) if cid == cell_id}
-    commande = gouverne(monde, maison, cell_id)
+    droit = _refus_de_commander(monde, maison, cell_id, tenue)
     libre = not any(types[nature].courant is not None for nature in {*ici, *commandes} if nature in types)
     jour, documents = None, []
     for nature, type_ in sorted(types.items(), key=lambda paire: paire[1].rang):
@@ -133,8 +139,8 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             # Au mieux : tous ses bras chaque jour, sans jour d'attente.
             document |= {"cout_kg": devis["cout_kg"], "florins": devis["florins"],
                          "jours": -(-devis["journees"] // devis["bras_par_jour"]),
-                         "refus": _refus_du_batiment(tenue, commande, devis)}
-            if (type_.courant is not None and commande and libre and _negoce.negoce_de(monde) is not None
+                         "refus": _refus_du_batiment(droit, devis)}
+            if (type_.courant is not None and droit is None and libre and _negoce.negoce_de(monde) is not None
                     and _batiments.manque_a_la_terre(monde, type_, cell_id) is None):
                 jour = _negoce.Jour(monde, _negoce.charger_regles()) if jour is None else jour
                 document["vente"] = _vente(monde, maison, cell_id, *(_negoce.debouche(jour, cell_id, type_.courant) or (None, 0.0)))
@@ -177,7 +183,7 @@ def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:
             "reserve_nom": regles.points[table["reserve"]]["nom"],
             "cout": _jauges.cout_du_niveau_suivant(monde, cell_id, regles, commandees),
             "effet": _effet(donnees, donnees.definitions[table["modificateur"]]),
-            "refus": refus if refus is None or gouverne(monde, maison, cell_id) else _REFUS_DE_LA_TENUE[tenue]}
+            "refus": None if refus is None else _refus_de_commander(monde, maison, cell_id, tenue) or refus}
 
 
 def _modificateurs_de_la_province(monde, cellule, donnees) -> list:

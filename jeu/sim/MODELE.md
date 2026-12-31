@@ -49,6 +49,10 @@ part. À chaque tick, dans cet ordre :
    battent ou se dérobent (« La rencontre »), et les assauts ordonnés se livrent (« Le siège et l'assaut »).
    **Paix** (`paix.avancer`) — les propositions sans réponse deviennent caduques, les
    guerres finies par conquête ou épuisement sortent du monde (« La paix »).
+   **Promesses** (`diplomatie.avancer`) — une demande sans réponse se ferme, une promesse que le jour a rendue
+   impossible finit (« L'opinion et les alliances »).
+   **Vassaux** (`vassalite.avancer`) — un révolté offre son hommage ou se soumet ; au milieu du mois, chaque
+   vassal refuse, se révolte ou se calme, et les terres qu'on reprend se paient (« Les vassaux »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -3153,7 +3157,8 @@ cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'a
 file du tick : le jour est arrêté.
 `accomplir_mission` (« Les missions »), `fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
 d'économie (`gestes_d_economie.CHAMPS` : « Le négoce », « Le prix du grain », « La dette », « Le marché des terres »)
-et les sept gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+, les sept gestes de « L'opinion et les alliances » et les cinq gestes de « Les vassaux »
+(`gestes_d_etat.CHAMPS`) suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -5490,7 +5495,7 @@ Les faits d'histoire qu'elles nomment ont leur source ; leurs seuils et leurs r�
 **Une mission demande un état du monde**, jamais un geste. Chacun de ses `buts` se mesure sur le monde
 (`mesurer` : ce que le pays a, ce qu'il faut) : des provinces tenues, une maison vassale, une foire, des péages,
 des bâtiments, des spécialités, des habitants, un trésor, une dette éteinte, des alliés, l'opinion d'une maison,
-le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
+la part des gens de ses vassaux dont le seigneur lui est fidèle, le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
 
 **Son état** (`etat_de`) : `fermee` tant que celles d'avant elle (`apres`) ne sont pas accomplies, `ouverte`,
 `prete` quand tous ses buts sont atteints, puis `accomplie`.
@@ -5585,9 +5590,9 @@ sortes vont de la plus grave à la moins grave :
 
 | gravité | sortes |
 |---|---|
-| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `perte`, `defaite` |
-| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
-| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre) |
+| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
+| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre) |
 | `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
@@ -5605,7 +5610,8 @@ destination qu'une page servie (« Les pages servies »).
 Une phrase donne à un pays son article (« la France déclare la guerre au
 Portugal ») : celui de son premier mot dans `data/articles.toml`
 (`sim/phrases.py`), où tous les pays de 1400 sont déclarés, même ceux qui n'en
-prennent pas.
+prennent pas. Un titre y perd sa majuscule (« Comté de Genève » sur la carte, « le
+comté de Genève » dans une phrase) : ces mots sont la liste `communs`.
 
 **Une nouvelle** est un fait daté que le monde garde déjà : une guerre déclarée,
 une place prise, une bataille, une paix, un hommage, une mission accomplie, où que ce soit ; un feu, une
@@ -5652,7 +5658,7 @@ Une ville dessinée est la seule à avoir la fièvre et à brûler.
 Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y décide ni un
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
-`missions_servies.py`, `decisions_servies.py`). Lire
+`missions_servies.py`, `vassaux_servis.py`, `decisions_servies.py`). Lire
 une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
@@ -5662,7 +5668,9 @@ trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de 
 ses forces, ses liens, qui viendrait si l'un attaquait l'autre, les terres qu'il vendrait et celles qu'il
 achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, les routes qui passent
 chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
-monnaie), `missions` (« Les missions »), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, chacun avec son humeur, les pays qui
+prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
+terres), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -5683,7 +5691,8 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une paix proposée, une alliance proposée, un appel aux armes, un marché de
-terre, un mariage proposé (« La famille »), une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
+terre, un mariage proposé (« La famille »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
+vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
 ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
 les effets annoncés sont ceux du dépôt.
@@ -6914,7 +6923,8 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
-place de son pays ou contre un ennemi, ou, après des années de paix, déclare la
+place de son pays ou contre un ennemi, tient le siège d'un vassal révolté quand son chef est cassant (« Les
+vassaux »), ou, après des années de paix, déclare la
 guerre à un pays contre qui elle a une raison et que rien ne la retient d'attaquer
 (`diplomatie_ia.retenues`, « L'opinion et les alliances ») ; chaque jour, ses armées
 secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
@@ -6976,6 +6986,7 @@ ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
 | `paix_de_l_empire`, `paix_du_chef` | −10, −30 | 10 | 40, 60 | les autres membres de l'ensemble, et celui qui le mène |
 | `terre_vendue` | 8 | 10 | 24 | les deux pays d'un marché de terre conclu |
 | `banqueroute` | −25 | 12 | 50 | les pays des places qui avaient prêté |
+| `hommage_detourne` | −30 | 10 | 60 | le pays dont un vassal révolté a prêté hommage à un autre |
 
 Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
 qu'il combat.
@@ -6999,8 +7010,9 @@ Florence et Bologne, la Hongrie et la Valachie, l'Ordre teutonique et la Lituani
 | `repondre_a_une_demande` (`maison`, `demande`, `accepte`) | | la réponse, acceptée ou refusée |
 
 Les points de Sceau et les florins d'un geste déposé sont gardés jusqu'au tick
-(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours, ou
-quatre-vingt-dix pour un marché de terre, vaut un refus ; close, elle reste un an.
+(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours,
+vingt-cinq pour l'hommage d'un vassal révolté, quatre-vingt-dix pour un marché de terre, vaut un refus ; close,
+elle reste un an.
 
 **Une guerre déclarée** (`la_guerre_est_declaree`) :
 
@@ -7084,6 +7096,107 @@ s'épuise en 1406. L'IA prend 22 à 29 ms par jour, contre 14 à 18 sans la dipl
 
 **Niveau 3**, pas simulé : les clauses secrètes, les otages, les ambassades en route (un cadeau fait plaisir
 dès son départ), la part de butin d'un allié, l'arbitrage d'un tiers. Les mariages viennent avec la dynastie.
+
+## Les vassaux
+
+`sim/vassalite.py`, `sim/vassalite_ia.py` et `data/vassalite.toml` (niveau 2 : plausible, jamais sourcé). Un
+vassal est une maison que le registre attache à un suzerain et qui tient encore un lieu. Une seigneurie de
+départ est son propre pays et n'en est pas un ; l'hommage d'un pays à un autre (« La paix ») relève de la
+diplomatie. La Savoie en a onze le premier jour.
+
+**Ce qu'il doit.** Un quart de ses pièces (« La monnaie et le trésor »), un dixième de son grain (« Le
+prélèvement »), et ses gens parmi ceux dont se tire l'armée du pays (« La guerre »). Le prince choisit ce qu'il
+demande, à tous ou à l'un d'eux, une fois l'an :
+
+| niveau | pièces et grain | hommes | humeur |
+|---|---|---|---|
+| `menages` | × 0,5 | × 0,5 | +15 |
+| `coutume` | × 1 | × 1 | 0 |
+| `presses` | × 1,5 | × 1,5 | −25 |
+
+**Ce qu'on lui accorde** et qu'il garde, jusqu'à ce qu'on le lui reprenne (le souvenir `privilege_repris`) :
+
+| privilège | ce qu'il change | humeur |
+|---|---|---|
+| `haute_justice` | pièces et grain × 0,75 | +15 |
+| `fief_hereditaire` | ses terres ne se reprennent plus | +20 |
+| `exemption_d_ost` | aucun homme | +10 |
+
+**Son humeur** (`Lecture.humeur`) est la somme, bornée à −100 et 100, de raisons nommées, relues sur le monde :
+
+| raison | points |
+|---|---|
+| `serment` | +15 |
+| `justice` | 0,3 par point de Droit du prince au-dessus de 50, ou en dessous |
+| `concorde`, `renom` | 4 par point de Concorde du prince, 0,15 par point de son Renom |
+| `regence` | −10 tant que le prince n'a pas seize ans |
+| `prince:<trait>` | −10 pour un prince cassant, +10 pour un prince éloquent |
+| `caractere:<trait>` | le sien : ambitieux −15, loyal +15, craintif +5, vaillant −5 |
+| `force` | −20 × ses habitants sur les siens et ceux des terres propres du prince |
+| `eloignement` | −0,15 par jour de route au-delà de quinze, −10 au plus |
+| `devoirs`, `privilege` | les tables ci-dessus |
+| `lassitude` | −4 par année entière passée pressé, −20 au plus |
+| `guerre` | −5 par année entière de la plus vieille guerre du prince, −15 au plus |
+| `absorption` | −20 pendant qu'on reprend ses terres |
+
+S'y ajoutent ses souvenirs, qui s'effacent comme ceux d'un pays : `accord` (+40, le prince lui a cédé),
+`bati_chez_lui` (+8 par bâtiment du prince achevé chez lui, 24 au plus), `privilege_repris` (−25),
+`vassal_absorbe` (−12, un autre vassal dépouillé), `revolte_matee` (−20), chacun pendant dix ans.
+
+**Au milieu de chaque mois** (`avancer`), l'humeur décide :
+
+- sous −25, il **refuse** : ni pièces, ni grain, ni hommes ; il se calme au-dessus de −15 ;
+- à −50, ou après deux ans de refus, il se **révolte**. Son prince ne bâtit plus chez lui et n'y améliore rien.
+
+**Un révolté** cherche un autre maître. Au soixantième jour, puis tous les trente jours, il offre son hommage à un
+prince voisin de ses terres, plus fort que lui (`candidats` : les ennemis de son suzerain d'abord, puis par
+Renom) ; une promesse, une trêve ou l'hommage qui lie ce prince au suzerain l'écarte. Le voisin a vingt-cinq
+jours pour répondre (la demande `hommage`). S'il accepte (`changer_de_suzerain`), le vassal passe à lui avec ses
+terres et ses privilèges ; l'ancien suzerain garde pendant vingt ans le droit de le réclamer, une raison de
+guerre, et s'en souvient (`hommage_detourne`) ; les voisins s'inquiètent comme d'une conquête. Si nul ne veut de lui
+en un an, il rentre chez lui et refuse encore.
+
+**Ce que pèse un hommage** pour celui à qui on l'offre (`peser_un_hommage`) : il accepte à partir de 0. La terre +20,
+−0,4 par point de ce qu'il pense de l'ancien suzerain, 50 × l'écart des hommes que chacun peut tenir, +30 s'il
+le combat déjà, −20 par autre guerre.
+
+**Le ramener.** `apaiser_un_vassal` lui cède : −5 de Renom, des devoirs ménagés et le souvenir `accord`. Ou bien une
+armée du pays plus nombreuse que ses hommes se tient à son siège : au bout de trente jours il se soumet, et ne
+refuse plus rien pendant cinq ans. Le laisser partir, c'est ne rien faire.
+
+**Reprendre ses terres** (`absorber_un_vassal`). D'un vassal fidèle (25 d'humeur) et sans fief héréditaire, un à la
+fois : un point de Sceau par millier d'habitants, trois au plus par mois. Le prix est fixé le jour où l'on commence ;
+y renoncer ne rend rien. Une fois payé, ses lieux, son trésor, son grenier, ce qui était en route vers lui et ses
+propres vassaux passent au prince.
+
+**Les gestes**, par `recevoir_intention` ; `gestes_d_etat.verifier` dit le refus au dépôt, à l'écran et à l'IA. Seule
+la tête d'un pays les fait :
+
+| geste | ce qu'il fait |
+|---|---|
+| `regler_les_devoirs` (`maison`, `niveau`) | ce qu'on demande à tous |
+| `regler_un_vassal` (`maison`, `vassal`, `niveau`) | à celui-ci seul ; `comme_les_autres` le ramène à la règle |
+| `accorder_un_privilege` (`maison`, `vassal`, `privilege`, `accorde`) | l'accorder ou le reprendre |
+| `absorber_un_vassal` (`maison`, `vassal`, `commence`) | commencer, ou renoncer |
+| `apaiser_un_vassal` (`maison`, `vassal`) | céder à qui refuse ou se révolte |
+
+La réponse à un hommage est `repondre_a_une_demande`. `World.vassalite` ne garde que ce qu'un geste a réglé et ce
+qui a commencé ; `to_dict()` le porte dès qu'il y a quelque chose à garder. La maison du joueur, vassale d'un autre,
+ne refuse ni ne se révolte d'elle-même.
+
+**L'IA** fait au plus un geste par mois, au jour de sa part, le premier qui a une raison : céder à un révolté qui
+tient au moins un cinquantième de ses gens ; ménager un vassal sous −10, puis lui laisser un privilège ; presser le
+plus peuplé des fidèles quand une guerre vide son trésor ; revenir à la coutume ; reprendre les terres du plus petit,
+en paix, avec soixante de Sceau, une fois en huit ans. **Un prince cassant** presse aussi en paix, ne ménage
+personne et ne cède pas : il lève des hommes et les envoie au siège du révolté (« L'IA et la guerre »).
+
+**Mesuré** (huit ans avec l'IA, graine 0) : de 1 à 5 refus et, à partir de la troisième année, de 1 à 5 révoltes
+par an en Europe, presque toutes chez des princes cassants ; douze vassaux changent de maître, trois sont ramenés
+par une armée, quatorze absorbés. La huitième année, l'humeur va de −44 à 68, médiane 19.
+L'écart des pièces reste nul.
+
+**Niveau 3**, pas simulé : le siège en règle d'un château de vassal, les ligues de vassaux, l'arrière-vassal qui se
+plaint au roi, la succession contestée d'un fief.
 
 ## La bataille
 
@@ -7420,7 +7533,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables`, `aires_des_terres` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_devoirs_lus`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.
@@ -7582,3 +7695,7 @@ Les marchands, le prix du grain, les dettes et les terres ont chacun leur module
 
 Les missions d'un pays se mesurent et se prennent dans `sim/missions.py`, d'après `data/missions.toml` ; leur
 page se compose dans `sim/missions_servies.py`.
+
+L'humeur, les devoirs et la révolte des vassaux sont dans `sim/vassalite.py`, d'après `data/vassalite.toml` ; les cinq
+gestes de leur prince se vérifient dans `sim/gestes_d_etat.py`, l'IA les choisit dans `sim/vassalite_ia.py`, et leurs
+pages se composent dans `sim/vassaux_servis.py`.

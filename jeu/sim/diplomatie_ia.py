@@ -16,6 +16,7 @@ import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
+from sim import vassalite as _vassalite
 from sim.capitales import cle_du_registre
 from sim.ia import _jour_de_la_part, _paix_assez_longue, _pieces_au_dela_de_la_reserve
 from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_ENVOYER_UN_CADEAU, TYPE_GARANTIR, TYPE_PROPOSER_ALLIANCE,
@@ -138,12 +139,14 @@ def _voir(lecture, geste, maison, **champs):
 def _repondre(lecture, demande):
     """`(intention, raison)` : elle accepte ce qui ne pèse pas contre elle."""
     guerre = next((g for g in lecture.monde.guerres if g.identifiant == demande.guerre), None)
-    if demande.sorte == _diplomatie.APPEL and guerre is None:
+    if ((demande.sorte == _diplomatie.APPEL and guerre is None)
+            or (demande.sorte == _vassalite.HOMMAGE and _vassalite.refus_de_l_hommage(lecture, demande.de, demande.a) is not None)):
         avis = {"accepte": False, "total": 0, "raisons": []}
     else:
         avis = _diplomatie.peser_une_demande(lecture, demande, guerre)
     regles = {(_diplomatie.ALLIANCE, True): "l_alliance_pese_assez", (_diplomatie.ALLIANCE, False): "l_alliance_ne_pese_pas_assez",
-              (_diplomatie.APPEL, True): "elle_tient_sa_parole", (_diplomatie.APPEL, False): "elle_ne_vient_pas"}
+              (_diplomatie.APPEL, True): "elle_tient_sa_parole", (_diplomatie.APPEL, False): "elle_ne_vient_pas",
+              (_vassalite.HOMMAGE, True): "elle_recoit_un_hommage", (_vassalite.HOMMAGE, False): "elle_refuse_un_hommage"}
     return ({"type": TYPE_REPONDRE_A_UNE_DEMANDE, "maison": demande.a, "demande": demande.identifiant,
              "accepte": avis["accepte"]},
             {"regle": regles[demande.sorte, avis["accepte"]], "cible": demande.de, "guerre": demande.guerre,

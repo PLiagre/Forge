@@ -23,7 +23,7 @@ namespace Forge.Interface
             ["peste"] = "AlertesEtOrdres/peste", ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "Bataille/defaite", ["victoire"] = "Bataille/victoire", ["evenement"] = "AlertesEtOrdres/evenement",
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
             ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
-            ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg", ["mission"] = "Missions/arbre",
+            ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg", ["mission"] = "Missions/arbre", ["revolte"] = "AlertesEtOrdres/defi", ["refus"] = "AlertesEtOrdres/cadenas",
             ["sans_heritier"] = "Cabinet/couronne", ["mariage"] = "Diplomatie/alliance", ["maladie"] = "AlertesEtOrdres/fievre", ["conseil"] = "Cabinet/sceau_cire", ["deuil"] = "Grandeurs/tombe", ["naissance"] = "Grandeurs/berceau",
         };
         // Une spécialité porte l'icône du bien qu'elle vend.
@@ -66,11 +66,9 @@ namespace Forge.Interface
         public static string Gens(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " habitants" : " habitant");
         public static string Hommes(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " hommes" : " homme");
         public static string Lieux(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " lieux" : " lieu");
-        // Un lieu de campagne se nomme d'après son bourg : « campagne de Chambéry, au nord-est », « campagne du Souf ». Dans une liste, son icône dit déjà la campagne : reste le nom
-        // du bourg, avec l'article qu'il avait perdu.
-        static readonly (string debut, string article)[] DE_LA_CAMPAGNE = { ("campagne de ", ""), ("campagne d'", ""), ("campagne d’", ""), ("campagne du ", "Le "), ("campagne des ", "Les ") };
-        public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d.debut, StringComparison.OrdinalIgnoreCase));
-        public static string LieuCourt(string lieu) { foreach (var (debut, article) in DE_LA_CAMPAGNE) if (lieu.StartsWith(debut, StringComparison.OrdinalIgnoreCase)) return article + lieu.Substring(debut.Length); return Phrase(lieu).TrimEnd('.'); }
+        // Un lieu de campagne se nomme d'après son bourg : « campagne de Chambéry, au nord-est », « campagne du Souf ».
+        static readonly string[] DE_LA_CAMPAGNE = { "campagne de ", "campagne d'", "campagne d’", "campagne du ", "campagne des " };
+        public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase));
         // La place d'un lieu sans nom autour de son bourg, « à 69 km au sud-ouest », telle que le monde la dit ; nulle quand le lieu a un nom.
         public static string PlaceAuPays(string lieu) { if (!EnCampagne(lieu)) return null; int v = lieu.IndexOf(", ", StringComparison.Ordinal); return v < 0 ? "autour du bourg" : lieu.Substring(v + 2); }
         // La même, à l'étroit : « 69 km sud-ouest », « À l'est ».

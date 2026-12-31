@@ -190,6 +190,8 @@ class World:
         marche     : le prix du grain de chaque terre et l'ordre de chaque grenier (`sim.marche.Marche`) ; None à la main.
         dettes     : les prêts des princes, leurs banqueroutes et leurs monnaies affaiblies (`sim.dette.Dettes`) ; None à la main.
         foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.
+        vassalite  : ce que chaque prince demande à ses vassaux, ce qu'il leur a accordé et ceux qui lui refusent leurs devoirs
+                     (`sim.vassalite.Vassalite`) ; None à la main ; dans to_dict quand il s'y est passé quelque chose.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -231,8 +233,8 @@ class World:
         treves     : les trêves (`sim.raisons.Treve`), posées au chargement ; une trêve échue
                      reste dans la liste et ne lie plus ; dans to_dict s'il y en a une.
         revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées de la table au
-                     chargement, puis les droits que les missions donnent, que to_dict écrit sous
-                     `droits_gagnes` ; () pour un monde construit à la main.
+                     chargement, puis les droits que donnent les missions et un vassal perdu, que to_dict
+                     écrit sous `droits_gagnes` ; () pour un monde construit à la main.
         missions   : maison → les missions que son pays a accomplies (`sim.missions`), chacune et son jour ;
                      dans to_dict s'il y en a une.
         liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
@@ -312,6 +314,7 @@ class World:
         self.marche = None
         self.dettes = None
         self.foncier = None
+        self.vassalite = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -526,12 +529,13 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import dette, foncier, marche, negoce
+        from sim import dette, foncier, marche, negoce, vassalite
 
         negoce.installer(monde)
         marche.installer(monde)
         dette.installer(monde)
         foncier.installer(monde)
+        vassalite.installer(monde)
         # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
         from sim.diplomatie import noter_les_promesses_jugees
 
@@ -590,10 +594,13 @@ class World:
         for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
+        if self.vassalite is not None and (vassaux := self.vassalite.en_document()):
+            document["vassalite"] = vassaux
         if self.missions:
             document["missions"] = {maison: dict(sorted(prises.items())) for maison, prises in sorted(self.missions.items())}
         from sim.missions import SOURCE as _mission
-        gagnes = [r for r in self.revendications if r.raison.source == _mission]
+        from sim.vassalite import SOURCE as _hommage
+        gagnes = [r for r in self.revendications if r.raison.source in (_mission, _hommage)]
         if gagnes:
             document["droits_gagnes"] = [{"maison": r.maison, "cible": r.cible, "raison": r.raison.en_document()} for r in gagnes]
         if self.convois:

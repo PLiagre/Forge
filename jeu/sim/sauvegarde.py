@@ -58,6 +58,7 @@ DERIVES = {
     "_previsions_du_negoce": _CACHE,
     "_facteurs_des_poses": _CACHE,
     "_maisons_par_jour": _CACHE,
+    "_devoirs_lus": _CACHE,
 }
 
 _MARQUE = b"FORGE-PARTIE"

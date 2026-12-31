@@ -1,5 +1,5 @@
-"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre qu'on lui propose, un
-mariage qu'on lui demande, une guerre qu'on lui déclare.
+"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre ou un hommage qu'on lui
+propose, un mariage qu'on lui demande, un vassal qui se révolte, une guerre qu'on lui déclare.
 
 Une vue dérivée (`sim/pages.py`) : chaque source écrit ses décisions, et l'écran n'a qu'une fenêtre pour toutes. Une
 réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle se refuse comme lui. Rien n'est décidé ici.
@@ -9,6 +9,7 @@ from sim import diplomatie as _diplomatie
 from sim import evenements as _evenements
 from sim import famille_pages as _famille_pages
 from sim import paix as _paix
+from sim import vassalite as _vassalite
 from sim.diplomatie_servie import (I_ALLIANCE, I_APPEL, I_DEFI, I_GUERRE, I_HOMMES, I_MARCHE, I_NON, I_OPINION, I_OUI, I_TREVE, RIEN,
                                    alliances_a_appeler, appeler, ce_qui_se_cede, dire_annees, dire_hommes, dire_la_marche,
                                    dire_la_raison, forces, guerre_de, jours_pour_repondre, les_deux_camps, nombre)
@@ -19,6 +20,7 @@ from sim.pages import (ATTENTION, BON, MAUVAIS, SOURD, TITRE, UN_VOLET, UNE_TERR
 from sim.phrases import accorde, le, sujet
 from sim.province_servie import ecrire_masse
 from sim.terres_servies import decision_du_marche
+from sim.vassaux_servis import hommage_a_trancher, revolte_a_trancher
 
 # Une guerre qu'on vient de déclarer au pays se présente pendant tant de jours.
 _JOURS_D_UNE_DECLARATION = 10
@@ -155,10 +157,24 @@ def _demandes(c):
             continue
         if demande.sorte in _diplomatie.MARCHES:
             yield decision_du_marche(c, demande, jours_pour_repondre(c, demande))
+        elif demande.sorte == _vassalite.HOMMAGE:
+            if _vassalite.vassal_de(c.monde, demande.de).revolte is not None:
+                yield hommage_a_trancher(c, demande, _repondre, jours_pour_repondre(c, demande))
         elif demande.sorte == _diplomatie.ALLIANCE:
             yield _alliance_proposee(c, demande)
         elif (guerre := guerre_de(c, demande)) is not None:
             yield _appel_aux_armes(c, demande, guerre)
+
+
+# --- Un vassal qui s'en va -------------------------------------------------------------------------
+
+def _vassaux_revoltes(c):
+    """Il se pose jusqu'à ce que le vassal offre son hommage à un voisin ; l'alerte mène ensuite à sa page."""
+    delai = _vassalite.charger_regles().revolte["jours_avant_l_offre"]
+    for vassal in c.lecture.vassaux(c.maison):
+        depuis = _vassalite.vassal_de(c.monde, vassal).revolte
+        if depuis is not None and c.depuis(depuis) < delai:
+            yield revolte_a_trancher(c, vassal)
 
 
 # --- La guerre qu'on nous déclare --------------------------------------------------------------------
@@ -181,7 +197,7 @@ def _guerres_declarees(c):
                        ecu=c.ecus.get(guerre.agresseur), icone=I_GUERRE)
 
 
-SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, _guerres_declarees)
+SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, _vassaux_revoltes, _guerres_declarees)
 
 
 def decisions(c) -> list:

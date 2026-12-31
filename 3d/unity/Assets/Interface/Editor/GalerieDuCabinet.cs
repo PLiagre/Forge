@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Forge.Pont;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -160,7 +161,7 @@ namespace Forge.Interface.Editor
         // Quatre pages côte à côte, chacune dans une toile de sa largeur.
         static void LesPages(RectTransform toile, int premiere)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, PartieFigee.Main()); var tout = pages.Pages.Append(pages.Regarder(PartieFigee.MILAN)).SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
+            Fond(toile); var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, PartieFigee.Main()); var tout = pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
             for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * 478, 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
         }
 

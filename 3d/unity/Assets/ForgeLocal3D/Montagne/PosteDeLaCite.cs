@@ -46,7 +46,7 @@ namespace Forge.Montagne
             var pages = new PagesDuPays(Ecran.Etat, main); duPays = pages.Pages; Volet = new Volet(toile, duPays, Pages.Pages) { Change = Tourner }; Paix = new PageDePaix(Ecran.Etat, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, Ecran.Etat, main);
             Barre = new BarreDeLaCite(toile, () => Volet.Basculer(PagesDeLaVille.VILLE), Revenir, Construire, Regarder, () => camera.Basculer());
 
-            main.Voir = null; main.Garder = Garder; main.Ouvrir = Volet.Ouvrir; main.Pays = maison => Volet.Montrer(pages.Regarder(maison), true); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier; main.Siege = c => { if (c != cite.cellule || !MontrerLeCamp()) Garder(c); };
+            main.Voir = null; main.Garder = Garder; main.Ouvrir = Volet.Ouvrir; main.Regarder = (page, maison) => Volet.Montrer(pages.Regarder(page, maison), true); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier; main.Siege = c => { if (c != cite.cellule || !MontrerLeCamp()) Garder(c); };
             main.Armee = id => { var a = Ecran.Etat.Ordres?.Armees.FirstOrDefault(x => x.Identifiant == id); if (a != null) Garder(a.CellId); }; Ecran.Mener = Repondre;
             Ecran.Vue.Regler(new Geste(ENSEMBLE, "Cabinet/centrer", () => camera.VueDEnsemble(false), new Bulle(ENSEMBLE, "Montre la ville entière, son château et la vallée.", "F"))); Voiler(); Afficher();
         }

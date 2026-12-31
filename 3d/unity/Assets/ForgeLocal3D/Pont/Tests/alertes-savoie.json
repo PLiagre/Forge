@@ -19,6 +19,7 @@
   "incendie",
   "guerre",
   "appel",
+  "revolte",
   "perte",
   "defaite",
   "evenement",
@@ -26,6 +27,7 @@
   "maladie",
   "sans_heritier",
   "menace",
+  "refus",
   "dette",
   "vivres",
   "grenier",
@@ -208,6 +210,28 @@
    {
     "cas": [
      {
+      "cell_id": 10445,
+      "cle": "revolte:plausible-10445-5:57",
+      "depuis": 57,
+      "dit": "Le seigneur de Moudon se révolte et cherche un autre maître, depuis 3 jours",
+      "lieu": "Seigneur de Moudon",
+      "mesure": "depuis 3 jours",
+      "rang": 5,
+      "vers": {
+       "ou": "decision",
+       "quoi": "revolte:plausible-10445-5:57",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Vassal révolté",
+    "nombre": 1,
+    "sorte": "revolte"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "evenement:famine:60",
       "depuis": 60,
@@ -330,6 +354,28 @@
    {
     "cas": [
      {
+      "cell_id": 10447,
+      "cle": "refus:plausible-10447-2:57",
+      "depuis": 57,
+      "dit": "Le seigneur de Nice refuse ses devoirs, depuis 3 jours",
+      "lieu": "Seigneur de Nice",
+      "mesure": "depuis 3 jours",
+      "rang": 2,
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10447-2"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Vassal qui refuse",
+    "nombre": 1,
+    "sorte": "refus"
+   },
+   {
+    "cas": [
+     {
       "armee": 9,
       "cell_id": 10433,
       "cle": "vivres:9",
@@ -434,6 +480,28 @@
     "nom": "Offre de paix",
     "nombre": 1,
     "sorte": "offre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "hommage:2",
+      "depuis": 58,
+      "dit": "Le seigneur de Grenoble vous offre son hommage : 23 jours pour répondre",
+      "lieu": "Seigneur de Grenoble",
+      "mesure": "23 jours",
+      "rang": 1,
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:2",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Hommage",
+    "nombre": 1,
+    "sorte": "hommage"
    },
    {
     "cas": [
@@ -619,6 +687,21 @@
     "tick": 58
    },
    {
+    "cell_id": 10445,
+    "chez_vous": true,
+    "cle": "revolte:plausible-10445-5:57",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 58
+    },
+    "dit": "Le seigneur de Moudon se révolte contre la Savoie",
+    "gravite": "danger",
+    "nom": "Vassal révolté",
+    "rang": 5,
+    "sorte": "revolte",
+    "tick": 57
+   },
+   {
     "cell_id": 10322,
     "chez_vous": true,
     "cle": "guerre:90",
@@ -677,6 +760,21 @@
     "rang": 0,
     "sorte": "fievre",
     "tick": 40
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": false,
+    "cle": "revolte:plausible-10433-1:0",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 1
+    },
+    "dit": "Le seigneur de Grenoble se révolte contre la France",
+    "gravite": "danger",
+    "nom": "Vassal révolté",
+    "rang": 1,
+    "sorte": "revolte",
+    "tick": 0
    }
   ],
   "tick": 60

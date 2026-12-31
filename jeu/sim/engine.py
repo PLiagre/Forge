@@ -46,6 +46,7 @@ from sim import siege as _siege
 from sim import peste as _peste
 from sim import guerre as _guerre
 from sim import diplomatie as _diplomatie
+from sim import vassalite as _vassalite
 from sim import paix as _paix
 import sim.lieux as _lieux
 from sim.lieux import lieux_de_cellule
@@ -2419,6 +2420,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _paix.avancer(world)
     # Les promesses en dernier : une guerre ou une paix du jour peut les défaire.
     _diplomatie.avancer(world)
+    _vassalite.avancer(world)
     pesee.noter(_livre.GUERRE)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
     # Un monde d'épreuve sans registre ne reçoit pas d'attribut qu'il n'a pas.
