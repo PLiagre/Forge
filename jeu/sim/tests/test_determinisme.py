@@ -598,7 +598,9 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     print(f"mondes_comparés={len(mondes)}, cellules_vues={len(copie['cells'])}, ticks_joués=10, contre_épreuves_rouges=2")
 
 
-# Copies intégrales des anciens chemins : la référence les joue réellement.
+# Copies intégrales des anciens chemins : la référence les joue réellement. Ce que les modificateurs du monde font au commerce
+# n'est pas un chemin ancien ou neuf : elle le lit comme le moteur (`_capacite_modifiee`), car une requête sans réponse baisse le
+# Renom d'un prince, et le Renom porte son commerce.
 _REFERENCE_TICK_331 = {
     "engine": '''
 def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
@@ -657,7 +659,7 @@ def _capacite_transport_arete_kg(world, a_id: int, b_id: int) -> float:
         return 0.0
     carte = getattr(world, "carte", None)
     if not carte:
-        return base
+        return _capacite_modifiee(world, a_id, b_id, base)
     try:
         fa = _facteur_transport_pour_cellule(a_id, carte)
         fb = _facteur_transport_pour_cellule(b_id, carte)
@@ -666,7 +668,7 @@ def _capacite_transport_arete_kg(world, a_id: int, b_id: int) -> float:
             f"arête ({a_id},{b_id}) : {e}"
         ) from e
     facteur = min(fa, fb)
-    return base * facteur
+    return _capacite_modifiee(world, a_id, b_id, base * facteur)
 
 def _initialiser_capacite_aretes(world) -> dict[tuple[int, int], float]:
     """Capacité restante par arête au début du maillon commerce."""
@@ -804,21 +806,22 @@ def _sans_droits(monkeypatch):
 
 
 # Ce que des maisons sont seules à porter, hors du registre, des personnes et des guerres : leurs alliances, leurs trésors,
-# leurs ordres, leurs vassaux et ce que leurs gens leur demandent. Toute autre couche du document se compare : une couche
-# qui suivrait les maisons sans être nommée ici ferait diverger les deux mondes.
-_COUCHES_DES_MAISONS = ("alliances", "monnaie", "ordres", "requetes", "vassalite")
+# leurs ordres, leurs vassaux, ce que leurs gens leur demandent, leurs titres et le pape qu'elles suivent. Toute autre couche
+# du document se compare : une couche qui suivrait les maisons sans être nommée ici ferait diverger les deux mondes.
+_COUCHES_DES_MAISONS = ("alliances", "eglise", "empire", "monnaie", "ordres", "requetes", "vassalite")
 
 
 def _point_registre_bit_pres(monde, alea, retour):
-    from sim import ordres
+    from sim import ordres, papes
     document = _sans_personnes_ni_guerres(monde)
     document.pop("maisons")
     for couche in _COUCHES_DES_MAISONS:
         document.pop(couche, None)
     # Les péages que lèvent les maîtres décident du chemin et du prix de chaque courant.
     document["negoce"] = {champ: v for champ, v in document["negoce"].items() if champ != "passages"}
-    # L'humeur d'un ordre pose ses taux sur les fiefs de sa maison.
-    document["modificateurs"] = [m for m in document["modificateurs"] if m["source"].split(":")[0] != ordres.SOURCE]
+    # L'humeur d'un ordre pose ses taux sur les fiefs de sa maison ; un pays qui ne suit aucun pape garde ce que Rome prenait.
+    document["modificateurs"] = [m for m in document["modificateurs"]
+                                 if m["source"].split(":")[0] not in (ordres.SOURCE, papes.SOURCE)]
     for cellule in document["cells"].values():
         for lieu in cellule["lieux"]:
             lieu.pop("maitre")
@@ -1096,13 +1099,15 @@ def test_noms_purete_et_tick(monkeypatch):
 # de leurs 148 lieux : leur minerai attend la frappe au lieu de passer à l'atelier. Tout le reste est égal.
 # Le prix du grain, qui vient avec le marché, est arrondi dans le document (`_octets_du_document`) : les mêmes empreintes
 # valent sous Windows et sous Linux.
+# Les titres et les deux papes ajoutent au document, à chaque point et pour les deux graines, deux couches (`empire`,
+# `eglise`) et sept taux d'impôt dans `modificateurs`, ceux des pays qui ne suivent aucun pape. L'état physique est le même.
 _PART_BASE = {
-    (0, 0): ('1c0597fd5bcf53366737ddb3809cd593eed1df3792a8a5737bf0a320d0ca8fc2', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
-    (0, 1): ('fe7f7ebe11ae3d08debd7dbd84a150aa95bb199d85737ee3d5f67dc68f6a724f', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
-    (0, 3): ('768232d225fcf3748ada8d8f179350ced053ee96ee881b0aeea9d607cb272b7e', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
-    (42, 0): ('b13561cbc29dd808140c6d940186eb16dfacf9fd48dc7bd7a8beb505c07a1ad9', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
-    (42, 1): ('7cdb0fdc7070444117af84f6493564c986199b4c4445d886d95914ae560bf834', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
-    (42, 3): ('ae24cc88db6c26d9e4ebefd056ae06a9b25959d968030606dbb503fc7e495368', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
+    (0, 0): ('fef2142345a4a147a25184b39c9c4a2ee895802b0c979750d19809436d48bb78', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
+    (0, 1): ('c014397b027bf6f5586d17cba241b6fa916a3d65b9c48d806c8f349a7bb4616a', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
+    (0, 3): ('86578d4bff88ffebb811d3c0757ed3b0c727185c927e0e5df3837cbf2f68e792', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
+    (42, 0): ('f27a626a859e063d2d2b82ecb68a22a629fb8f7c015c40cc4f48fcdd40083447', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
+    (42, 1): ('f101f510737604d19d37126edbeade4829cfae106700c55b3e1c42bb8f3a53df', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
+    (42, 3): ('76fd6457284799095c5dba312c1f7bdde93a16f58001f18836cfe9430691c4d4', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1171,15 +1176,18 @@ def test_part_bit_pres(monkeypatch):
 # greniers au point 3 et de 543 au point 20, et les cumuls. Hors de leurs maîtres, les cellules sont égales, comme le
 # bassin, les tirages et les retours.
 # Les alliances et l'argent des pays y changent les couches de `_PART_BASE`, et les mines aux points 3 et 20.
-# Au point 20, deux vassaux refusent leurs devoirs depuis le jour 15 (`vassalite`), et la noblesse de quatre princes
-# leur est fidèle (`ordres`, avec quatre taux de levée sur leurs fiefs dans `modificateurs`) ; tout le reste est égal.
+# Au point 20, la noblesse de quatre princes leur est fidèle depuis le jour 15 (`ordres`, avec quatre taux de levée sur leurs
+# fiefs dans `modificateurs`) ; tout le reste est égal.
+# Les titres et les deux papes y changent, à chaque point, les couches de `_PART_BASE`. Au point 20, le titre d'un roi ou d'un
+# sultan compte pour ses vassaux : les deux qui refusaient leurs devoirs aux Mamelouks les rendent (`vassalite`), et la
+# noblesse est fidèle à six princes de plus (`ordres`, avec leur taux de levée). L'état physique est le même à tous les points.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('000ab84c3898900691043b51b68872ed236875a41b6f68fd02f283807b267df0', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
-    (0, 3): ('57309bd9265d8034a4066f8ae63d030dd25147f3f7ccfad87e1929c86c78b8d6', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
-    (0, 20): ('e75ba697dd2b34a104a147e3ee1d39968de88807d5eacb8825339b8d51757e6f', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
-    (42, 1): ('8640a90eb07b646820b6d01ad7a62ed2de80aea9da48c3e5bcabb5177d6d1457', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
-    (42, 3): ('b0fa7cea09f3a4af336e91b10b400761747ff1ee5ab18ad56b7b5d2e3a8b1ca5', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
-    (42, 20): ('44724e61a35aa5b043846a1cd7cff1d6447530888f407e42786e95528e958c8b', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
+    (0, 1): ('b2e007770f7c9940167f31ffa7bdbf712f10108012be1bc3d06e4da1e058848c', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
+    (0, 3): ('eaa912cfd5020beb10f052582bece5ff7a634a0177a8a65e8041b95bda139480', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
+    (0, 20): ('088b487d52639a7927479f25300bacdafb6d63b88404e687cf2b689afc6502ea', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
+    (42, 1): ('51afb1d9594abfd664841e986a9ed40584725c075b03d3638d6f24e00b9b61bd', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
+    (42, 3): ('716149e6697d2a22ded6ada0328bb86d7411ceb58873b7c11e20a27917d41b55', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
+    (42, 20): ('26ffdc8dcb32f57b47c53b01c666f8a2aa2fbf21d8df204f5c6205d5bcdfa6a5', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
 }
 
 
@@ -1263,14 +1271,15 @@ def test_prelevement_bit_pres(monkeypatch):
 # Les villes posées à leur vrai point y changent les mêmes couches qu'au monde avec prélèvement, et les dus des vassaux :
 # tous les groupes de convois, et le contenu de 214 greniers au point 3, de 348 au point 20. Le bourg posé au point de son
 # chef-lieu y change ensuite 46 groupes sur 72 et 379 greniers au point 3, 88 sur 111 et 572 greniers au point 20.
-# Les alliances, l'argent des pays et l'humeur des ordres y changent les mêmes couches qu'au monde avec prélèvement. Les
-# deux vassaux qui refusent leurs devoirs y retiennent en plus leur dû : au point 20, deux greniers, dix groupes de
-# convois et les cumuls mangé et perdu.
+# Les alliances, l'argent des pays et l'humeur des ordres y changent les mêmes couches qu'au monde avec prélèvement.
+# Les titres et les deux papes aussi, aux mêmes points. Les deux vassaux des Mamelouks qui ne refusent plus leurs devoirs
+# envoient leur dû : au point 20, le grenier de chacun, dix groupes de convois et les cumuls mangé et perdu. Les cellules, le
+# bassin, les tirages et les retours sont égaux.
 _DU_BASE = {
-    (0, 3): ('2714b1aa5aa372a3b0cb527bfc4cffe01ad19125ea56c28ed4a6ea5177c00dd6', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
-    (0, 20): ('c69f173b3f75270dab3bc51c81755925e3dccf1ce629574b3a461cd46f2ad5fc', '1839cc85cdf4d81f6d51cdd025d4b25db6479274932409e420706ec9ca961825'),
-    (42, 3): ('dd64eae697a42546c40ad7ddb0e174c0a9bbca57f80dbcc7ead17595c6d112c8', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
-    (42, 20): ('847b62b8e2dc5b41e95422a3762224c99607b7de94185aaf0ebb9680ceddb029', 'd7c60f755f4d37d9362fe35565de73a1b0848e54ed2a51aaffa00875d2849b75'),
+    (0, 3): ('da4ae4b07b4bd0efba837d8a52ab20815ac9ddf745a908a9149aa7b9c41a504a', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
+    (0, 20): ('ac95bdc4eab9af8ece165de290c403ed731b595440d66a5da15d97822458cbd3', '255f0f2f7922d32711041d4942573b6147a3decd81a4b00681eee1943e41b4f4'),
+    (42, 3): ('af6ac43df8a4ab4642786666b99d2424cb15fca4179bcb69c0c8f67d5001071b', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
+    (42, 20): ('10c2ed038e30d25e4b4daed983f524781725495fbb8c5282df985ed1178c2f05', '5c2df4670e87f0a66b720a4f74c9a5ca049c6b3b69d48970ab64480062d30da8'),
 }
 
 
