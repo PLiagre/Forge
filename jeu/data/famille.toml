@@ -1,0 +1,177 @@
+# La famille des maisons (sim/famille.py, MODELE.md « La famille »).
+#
+# Les personnes de 1400, leurs dates et leurs liens sont dans `personnages-1400.json` et `familles-1400.json`
+# (niveau 1). Ici, ce qui les fait vivre. Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 :
+# plausibles, jamais sourcées.
+
+[ages]
+# L'âge où l'on gouverne soi-même ; avant, un régent tient la maison.
+majorite = 16
+# L'Église marie une fille à douze ans, un garçon à quatorze.
+mariage_fille = 12
+mariage_garcon = 14
+# Au-delà, une femme n'aura plus d'enfant : un parti ne se cherche plus pour un héritier.
+derniere_naissance = 45
+
+# Les familles que nos sources ne disent pas : un chef adulte dont l'état manque est marié, avec des enfants.
+[familles_plausibles]
+part_des_chefs_maries = 0.9
+ecart_d_age_des_epoux = 7
+age_du_premier_enfant = 21
+# Un enfant vivant toutes les tant d'années, jusqu'à tant au plus.
+annees_entre_enfants = 3
+enfants_au_plus = 5
+part_des_enfants_vivants = 0.6
+part_des_chefs_avec_un_frere = 0.35
+# Sans conjoint connu, un chef n'en reçoit un qu'à partir de cet âge ; son frère est son cadet de tant d'années au plus.
+age_du_chef_marie = 18
+annees_entre_freres = 8
+
+# Une naissance que rien ne dit : un chef a entre tant et tant d'années en 1400, un parent entre tant et tant de plus
+# que son enfant.
+[naissances_estimees]
+chef_age = [25, 60]
+ecart_parent_enfant = [20, 35]
+
+# Qui peut épouser qui : pas d'aïeul commun à tant de générations ou moins ; les partis proposés sont bornés.
+[mariage]
+partis_au_plus = 30
+generations_de_parente = 2
+foi_a_plusieurs_epouses = "musulmane"
+epouses_au_plus = 4
+
+[competences]
+# Une compétence au moins aussi haute, ou aussi basse, se lit dans un trait.
+trait_a_partir_de = 8
+defaut_jusqu_a = 1
+noms = { gestion = "Gestion", diplomatie = "Diplomatie", guerre = "Guerre" }
+
+# Les traits. `domaine` et `sens` : la compétence qu'il montre, en haut ou en bas. `part` : la part des gens qui l'ont,
+# pour ceux qui ne viennent pas d'une compétence. `contraire` : le trait qu'il exclut.
+[traits.lettre]
+noms = { h = "Lettré", f = "Lettrée" }
+dit = "tient ses comptes sans clerc"
+domaine = "gestion"
+sens = 1
+
+[traits.brouillon]
+noms = { h = "Brouillon", f = "Brouillonne" }
+dit = "perd ses comptes et ses quittances"
+domaine = "gestion"
+sens = -1
+
+[traits.eloquent]
+noms = { h = "Éloquent", f = "Éloquente" }
+dit = "gagne qui l'écoute"
+domaine = "diplomatie"
+sens = 1
+
+[traits.cassant]
+noms = { h = "Cassant", f = "Cassante" }
+dit = "blesse sans y penser"
+domaine = "diplomatie"
+sens = -1
+
+[traits.vaillant]
+noms = { h = "Vaillant", f = "Vaillante" }
+dit = "ne craint pas la mêlée"
+domaine = "guerre"
+sens = 1
+
+[traits.craintif]
+noms = { h = "Craintif", f = "Craintive" }
+dit = "fuit le bruit des armes"
+domaine = "guerre"
+sens = -1
+
+[traits.robuste]
+noms = { h = "Robuste", f = "Robuste" }
+dit = "résiste aux maladies"
+part = 0.14
+contraire = "chetif"
+
+[traits.chetif]
+noms = { h = "Chétif", f = "Chétive" }
+dit = "tombe malade à chaque hiver"
+part = 0.12
+contraire = "robuste"
+
+[traits.fecond]
+noms = { h = "Fécond", f = "Féconde" }
+dit = "aura une grande famille"
+part = 0.12
+
+[traits.ambitieux]
+noms = { h = "Ambitieux", f = "Ambitieuse" }
+dit = "veut plus que sa part"
+part = 0.18
+contraire = "loyal"
+
+[traits.loyal]
+noms = { h = "Loyal", f = "Loyale" }
+dit = "ne trahit pas les siens"
+part = 0.18
+contraire = "ambitieux"
+
+[traits.batard]
+noms = { h = "Né hors mariage", f = "Née hors mariage" }
+dit = "la loi l'écarte de l'héritage"
+
+# Les trois places du conseil : chacune remplit une réserve de points, par la compétence de qui la tient.
+[conseil.tresorier]
+nom = "Trésorier"
+dit = "tient les comptes et la justice"
+reserve = "plume"
+
+[conseil.chancelier]
+nom = "Chancelier"
+dit = "écrit aux princes et reçoit leurs envoyés"
+reserve = "sceau"
+
+[conseil.marechal]
+nom = "Maréchal"
+dit = "lève les hommes et mène les armées"
+reserve = "epee"
+
+# Les lois de succession. `filles` : une fille hérite à défaut de fils ; `partage` : les cadets reçoivent des terres.
+[lois.males]
+nom = "Aînesse des mâles"
+dit = "le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils"
+filles = false
+partage = false
+
+[lois.ainesse]
+nom = "Aînesse"
+dit = "le fils aîné, puis ses frères ; à défaut de fils, la fille aînée"
+filles = true
+partage = false
+
+[lois.partage]
+nom = "Partage entre les fils"
+dit = "l'aîné gouverne, et chaque frère reçoit des terres"
+filles = false
+partage = true
+
+[lois.aptitude]
+nom = "Au plus fort"
+dit = "l'homme de la maison le plus capable de se faire obéir"
+filles = false
+partage = false
+
+[lois.election]
+nom = "Élection"
+dit = "les siens élisent leur chef"
+filles = false
+partage = false
+
+[charges]
+chef = { h = "Chef de la maison", f = "Chef de la maison" }
+regent = { h = "Régent", f = "Régente" }
+
+# Ce qu'un héritier est au chef, tel que le joueur le lit.
+[titres]
+fils = { h = "Fils", f = "Fille" }
+petit_enfant = { h = "Petit-fils", f = "Petite-fille" }
+frere = { h = "Frère", f = "Sœur" }
+neveu = { h = "Neveu", f = "Nièce" }
+parent = { h = "Parent", f = "Parente" }

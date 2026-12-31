@@ -23,6 +23,20 @@ ARRETS = {"sans_grain": "sans grain", "sans_bras": "sans bras", "reserve": "grai
           "place_assiegee": "place assiégée", "payeur_absent": "sans grenier", "metiers_non_calcules": "en attente"}
 
 
+def nom_ecrit(par_id, noms, pays, maison) -> str:
+    """Le nom que la carte écrit pour une maison : celui de son pays si elle en tient un, celui de son siège si elle
+    est plausible. Les noms servis oublient un seigneur qui n'y tient plus rien : son siège le nomme encore."""
+    fiche = par_id.get(maison)
+    if maison in pays or fiche is None:
+        return pays.get(maison, maison)
+    if fiche.sorte != "plausible":
+        return fiche.nom
+    servie = noms[fiche.cell_id]["maisons"].get(maison)
+    if servie is not None:
+        return servie["nom"]
+    return nom_de_seigneur(next(l["nom"] for l in noms[fiche.cell_id]["lieux"] if l["rang"] == fiche.rang))
+
+
 class Releve:
     """Une lecture du monde pour une maison : ses lieux et ceux de ses vassaux, et comment chacun s'appelle."""
 
@@ -50,15 +64,8 @@ class Releve:
         return next(l["nom"] for l in self.noms[cell_id]["lieux"] if l["rang"] == rang)
 
     def nom(self, maison) -> str:
-        """Le nom que la carte écrit pour une maison : celui de son pays si elle en tient un, celui de son siège si elle
-        est plausible. Les noms servis oublient un seigneur qui n'y tient plus rien : son siège le nomme encore."""
-        fiche = self.par_id.get(maison)
-        if maison in self.pays or fiche is None:
-            return self.pays.get(maison, maison)
-        if fiche.sorte != "plausible":
-            return fiche.nom
-        servie = self.noms[fiche.cell_id]["maisons"].get(maison)
-        return nom_de_seigneur(self.lieu(fiche.cell_id, fiche.rang)) if servie is None else servie["nom"]
+        """`nom_ecrit`, avec les lectures du relevé."""
+        return nom_ecrit(self.par_id, self.noms, self.pays, maison)
 
     def il_y_a(self, tick) -> int:
         return (self.tick - tick) * _constantes.TICK_DURATION_DAYS

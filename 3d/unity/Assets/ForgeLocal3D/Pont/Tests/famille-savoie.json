@@ -1,0 +1,2220 @@
+{
+ "famille": {
+  "absents": {},
+  "chef": "personne-grande-12",
+  "competences": {
+   "diplomatie": "Diplomatie",
+   "gestion": "Gestion",
+   "guerre": "Guerre"
+  },
+  "conseil": [
+   {
+    "dit": "tient les comptes et la justice",
+    "domaine": "gestion",
+    "nom": "Trésorier",
+    "personne": null,
+    "place": "tresorier",
+    "reserve": "plume",
+    "reserve_nom": "Plume"
+   },
+   {
+    "dit": "écrit aux princes et reçoit leurs envoyés",
+    "domaine": "diplomatie",
+    "nom": "Chancelier",
+    "personne": null,
+    "place": "chancelier",
+    "reserve": "sceau",
+    "reserve_nom": "Sceau"
+   },
+   {
+    "dit": "lève les hommes et mène les armées",
+    "domaine": "guerre",
+    "nom": "Maréchal",
+    "personne": null,
+    "place": "marechal",
+    "reserve": "epee",
+    "reserve_nom": "Épée"
+   }
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 1
+  },
+  "heritiers": [],
+  "loi": {
+   "dit": "le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils",
+   "id": "males",
+   "nom": "Aînesse des mâles"
+  },
+  "maison": "grande-12",
+  "nom": "Savoie",
+  "personnes": [
+   {
+    "age": 31,
+    "charge": null,
+    "competences": {
+     "diplomatie": 10,
+     "gestion": 8,
+     "guerre": 2
+    },
+    "conjoints": [],
+    "enceinte": false,
+    "enfants": [
+     "personne-grande-12",
+     "personne-bonne-savoie",
+     "personne-jeanne-savoie"
+    ],
+    "id": "personne-amedee-vii",
+    "maison": "grande-12",
+    "maison_nom": "Savoie",
+    "mere": null,
+    "mort": {
+     "cause": null,
+     "date": {
+      "annee": 1391,
+      "jour_de_l_annee": 305
+     }
+    },
+    "naissance": {
+     "date": {
+      "annee": 1360,
+      "jour_de_l_annee": 55
+     },
+     "precision": "jour",
+     "valeur": "1360-02-24"
+    },
+    "nom": "Amédée VII de Savoie",
+    "origine": "historique",
+    "pere": null,
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "h",
+    "source": {
+     "fait": "Père d'Amédée VIII, de Bonne et de Jeanne ; mort le 1er novembre 1391.",
+     "url": "https://fr.wikipedia.org/wiki/Am%C3%A9d%C3%A9e_VII_de_Savoie"
+    },
+    "traits": [
+     {
+      "dit": "tient ses comptes sans clerc",
+      "id": "lettre",
+      "nom": "Lettré"
+     },
+     {
+      "dit": "gagne qui l'écoute",
+      "id": "eloquent",
+      "nom": "Éloquent"
+     }
+    ],
+    "tuteur": null,
+    "vivante": false
+   },
+   {
+    "age": 37,
+    "charge": null,
+    "competences": {
+     "diplomatie": 4,
+     "gestion": 9,
+     "guerre": 7
+    },
+    "conjoints": [
+     "personne-grande-37"
+    ],
+    "enceinte": false,
+    "enfants": [
+     "personne-grande-12",
+     "personne-bonne-savoie",
+     "personne-jeanne-savoie",
+     "personne-jean-armagnac",
+     "personne-bonne-armagnac"
+    ],
+    "id": "personne-bonne-berry",
+    "maison": "grande-37",
+    "maison_nom": "Armagnac",
+    "mere": null,
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1362,
+      "jour_de_l_annee": 183
+     },
+     "precision": "vers",
+     "valeur": "1362"
+    },
+    "nom": "Bonne de Berry",
+    "origine": "historique",
+    "pere": "personne-grande-34",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "f",
+    "source": {
+     "fait": "Veuve d'Amédée VII, mère d'Amédée VIII, remariée en 1393 à Bernard VII d'Armagnac.",
+     "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry"
+    },
+    "traits": [
+     {
+      "dit": "tient ses comptes sans clerc",
+      "id": "lettre",
+      "nom": "Lettrée"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 11,
+    "charge": null,
+    "competences": {
+     "diplomatie": 3,
+     "gestion": 1,
+     "guerre": 3
+    },
+    "conjoints": [],
+    "enceinte": false,
+    "enfants": [],
+    "id": "personne-bonne-savoie",
+    "maison": "grande-12",
+    "maison_nom": "Savoie",
+    "mere": "personne-bonne-berry",
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1388,
+      "jour_de_l_annee": 183
+     },
+     "precision": "annee",
+     "valeur": "1388"
+    },
+    "nom": "Bonne de Savoie",
+    "origine": "historique",
+    "pere": "personne-amedee-vii",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "f",
+    "source": {
+     "fait": "Fille d'Amédée VII et de Bonne de Berry, née en 1388 ; mariée seulement en 1403.",
+     "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry"
+    },
+    "traits": [
+     {
+      "dit": "veut plus que sa part",
+      "id": "ambitieux",
+      "nom": "Ambitieuse"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 16,
+    "charge": {
+     "id": "chef",
+     "nom": "Chef de la maison"
+    },
+    "competences": {
+     "diplomatie": 4,
+     "gestion": 10,
+     "guerre": 7
+    },
+    "conjoints": [
+     "personne-marie-bourgogne"
+    ],
+    "enceinte": false,
+    "enfants": [],
+    "id": "personne-grande-12",
+    "maison": "grande-12",
+    "maison_nom": "Savoie",
+    "mere": "personne-bonne-berry",
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1383,
+      "jour_de_l_annee": 247
+     },
+     "precision": "jour",
+     "valeur": "1383-09-04"
+    },
+    "nom": "Amédée VIII de Savoie",
+    "origine": "historique",
+    "pere": "personne-amedee-vii",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "h",
+    "source": {
+     "fait": "Amédée VIII, comte de Savoie de 1391 à 1416, avant son titre ducal.",
+     "url": "https://en.wikipedia.org/wiki/Amadeus_VIII_of_Savoy"
+    },
+    "traits": [
+     {
+      "dit": "tient ses comptes sans clerc",
+      "id": "lettre",
+      "nom": "Lettré"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 57,
+    "charge": {
+     "id": "chef",
+     "nom": "Chef de la maison"
+    },
+    "competences": {
+     "diplomatie": 0,
+     "gestion": 2,
+     "guerre": 8
+    },
+    "conjoints": [
+     "personne-marguerite-flandre"
+    ],
+    "enceinte": false,
+    "enfants": [
+     "personne-jean-sans-peur",
+     "personne-marguerite-bourgogne",
+     "personne-catherine-bourgogne",
+     "personne-antoine-bourgogne",
+     "personne-marie-bourgogne",
+     "personne-philippe-nevers"
+    ],
+    "id": "personne-grande-27",
+    "maison": "grande-27",
+    "maison_nom": "Bourgogne",
+    "mere": null,
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1342,
+      "jour_de_l_annee": 15
+     },
+     "precision": "mois",
+     "valeur": "1342-01"
+    },
+    "nom": "Philippe II le Hardi",
+    "origine": "historique",
+    "pere": "personne-jean-le-bon",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "h",
+    "source": {
+     "fait": "Philippe II le Hardi, duc de Bourgogne de 1363 à 1404, comte de Flandre depuis 1384.",
+     "url": "https://en.wikipedia.org/wiki/Philip_the_Bold"
+    },
+    "traits": [
+     {
+      "dit": "blesse sans y penser",
+      "id": "cassant",
+      "nom": "Cassant"
+     },
+     {
+      "dit": "ne craint pas la mêlée",
+      "id": "vaillant",
+      "nom": "Vaillant"
+     },
+     {
+      "dit": "résiste aux maladies",
+      "id": "robuste",
+      "nom": "Robuste"
+     },
+     {
+      "dit": "ne trahit pas les siens",
+      "id": "loyal",
+      "nom": "Loyal"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 7,
+    "charge": null,
+    "competences": {
+     "diplomatie": 1,
+     "gestion": 1,
+     "guerre": 2
+    },
+    "conjoints": [],
+    "enceinte": false,
+    "enfants": [],
+    "id": "personne-jeanne-savoie",
+    "maison": "grande-12",
+    "maison_nom": "Savoie",
+    "mere": "personne-bonne-berry",
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1392,
+      "jour_de_l_annee": 183
+     },
+     "precision": "annee",
+     "valeur": "1392"
+    },
+    "nom": "Jeanne de Savoie",
+    "origine": "historique",
+    "pere": "personne-amedee-vii",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "f",
+    "source": {
+     "fait": "Fille posthume d'Amédée VII, née en 1392 ; mariée seulement en 1411.",
+     "url": "https://en.wikipedia.org/wiki/Bonne_of_Berry"
+    },
+    "traits": [
+     {
+      "dit": "veut plus que sa part",
+      "id": "ambitieux",
+      "nom": "Ambitieuse"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 49,
+    "charge": null,
+    "competences": {
+     "diplomatie": 6,
+     "gestion": 5,
+     "guerre": 5
+    },
+    "conjoints": [
+     "personne-grande-27"
+    ],
+    "enceinte": false,
+    "enfants": [
+     "personne-jean-sans-peur",
+     "personne-marguerite-bourgogne",
+     "personne-catherine-bourgogne",
+     "personne-antoine-bourgogne",
+     "personne-marie-bourgogne",
+     "personne-philippe-nevers"
+    ],
+    "id": "personne-marguerite-flandre",
+    "maison": "grande-27",
+    "maison_nom": "Bourgogne",
+    "mere": null,
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1350,
+      "jour_de_l_annee": 103
+     },
+     "precision": "jour",
+     "valeur": "1350-04-13"
+    },
+    "nom": "Marguerite III de Flandre",
+    "origine": "historique",
+    "pere": null,
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "f",
+    "source": {
+     "fait": "Marguerite III de Flandre, comtesse de Flandre, épouse de Philippe II le Hardi, duc de Bourgogne.",
+     "url": "https://en.wikipedia.org/wiki/Margaret_III_of_Flanders"
+    },
+    "traits": [],
+    "tuteur": null,
+    "vivante": true
+   },
+   {
+    "age": 13,
+    "charge": null,
+    "competences": {
+     "diplomatie": 1,
+     "gestion": 7,
+     "guerre": 4
+    },
+    "conjoints": [
+     "personne-grande-12"
+    ],
+    "enceinte": false,
+    "enfants": [],
+    "id": "personne-marie-bourgogne",
+    "maison": "grande-12",
+    "maison_nom": "Savoie",
+    "mere": "personne-marguerite-flandre",
+    "mort": null,
+    "naissance": {
+     "date": {
+      "annee": 1386,
+      "jour_de_l_annee": 183
+     },
+     "precision": "annee",
+     "valeur": "1386"
+    },
+    "nom": "Marie de Bourgogne",
+    "origine": "historique",
+    "pere": "personne-grande-27",
+    "sante": {
+     "depuis_jours": null,
+     "etat": "bonne",
+     "nom": null
+    },
+    "sexe": "f",
+    "source": {
+     "fait": "Marie de Bourgogne est l’épouse d’Amédée VIII de Savoie.",
+     "url": "https://en.wikipedia.org/wiki/Mary_of_Burgundy,_Duchess_of_Savoy"
+    },
+    "traits": [
+     {
+      "dit": "tient ses comptes sans clerc",
+      "id": "lettre",
+      "nom": "Lettrée"
+     },
+     {
+      "dit": "blesse sans y penser",
+      "id": "cassant",
+      "nom": "Cassante"
+     },
+     {
+      "dit": "aura une grande famille",
+      "id": "fecond",
+      "nom": "Féconde"
+     },
+     {
+      "dit": "veut plus que sa part",
+      "id": "ambitieux",
+      "nom": "Ambitieuse"
+     }
+    ],
+    "tuteur": null,
+    "vivante": true
+   }
+  ],
+  "regent": null,
+  "suivie": true,
+  "tick": 0
+ },
+ "partis": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 1
+  },
+  "maison": "grande-12",
+  "partis": [
+   {
+    "personne": {
+     "age": 14,
+     "charge": null,
+     "competences": {
+      "diplomatie": 9,
+      "gestion": 9,
+      "guerre": 0
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-gabriele-maria",
+     "maison": "grande-10",
+     "maison_nom": "Milan",
+     "mere": "personne-agnese-mantegazza",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1386,
+       "jour_de_l_annee": 1
+      },
+      "precision": "intervalle",
+      "valeur": "1385 ou 1386"
+     },
+     "nom": "Gabriele Maria Visconti",
+     "origine": "historique",
+     "pere": "personne-grande-10",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Gabriele Maria Visconti : identité documentée dans la famille de Jean Galéas.",
+      "url": "https://en.wikipedia.org/wiki/Gabriele_Maria_Visconti"
+     },
+     "traits": [
+      {
+       "dit": "la loi l'écarte de l'héritage",
+       "id": "batard",
+       "nom": "Né hors mariage"
+      },
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      },
+      {
+       "dit": "aura une grande famille",
+       "id": "fecond",
+       "nom": "Fécond"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 14,
+     "charge": null,
+     "competences": {
+      "diplomatie": 6,
+      "gestion": 4,
+      "guerre": 9
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-52-enfant-4",
+     "maison": "grande-52",
+     "maison_nom": "Holstein",
+     "mere": "personne-grande-52-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1385,
+       "jour_de_l_annee": 363
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Ludwig de Holstein",
+     "origine": "plausible",
+     "pere": "personne-grande-52",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 14,
+     "charge": null,
+     "competences": {
+      "diplomatie": 1,
+      "gestion": 0,
+      "guerre": 6
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-etienne-simmern",
+     "maison": "grande-29",
+     "maison_nom": "Palatinat",
+     "mere": "personne-elisabeth-nuremberg",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1385,
+       "jour_de_l_annee": 174
+      },
+      "precision": "jour",
+      "valeur": "1385-06-23"
+     },
+     "nom": "Étienne de Simmern-Deux-Ponts",
+     "origine": "historique",
+     "pere": "personne-grande-29",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Étienne de Simmern-Deux-Ponts, fils de Robert III et d’Élisabeth de Nuremberg.",
+      "url": "https://en.wikipedia.org/wiki/Rupert,_King_of_the_Romans#Family_and_children"
+     },
+     "traits": [
+      {
+       "dit": "perd ses comptes et ses quittances",
+       "id": "brouillon",
+       "nom": "Brouillon"
+      },
+      {
+       "dit": "blesse sans y penser",
+       "id": "cassant",
+       "nom": "Cassant"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 14,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 9,
+      "guerre": 6
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-69-enfant-3",
+     "maison": "grande-69",
+     "maison_nom": "Ormond",
+     "mere": "personne-grande-69-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1385,
+       "jour_de_l_annee": 44
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "James Butler",
+     "origine": "plausible",
+     "pere": "personne-grande-69",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "ne trahit pas les siens",
+       "id": "loyal",
+       "nom": "Loyal"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 15,
+     "charge": null,
+     "competences": {
+      "diplomatie": 7,
+      "gestion": 9,
+      "guerre": 5
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-antoine-bourgogne",
+     "maison": "grande-27",
+     "maison_nom": "Bourgogne",
+     "mere": "personne-marguerite-flandre",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1384,
+       "jour_de_l_annee": 227
+      },
+      "precision": "mois",
+      "valeur": "1384-08"
+     },
+     "nom": "Antoine de Bourgogne",
+     "origine": "historique",
+     "pere": "personne-grande-27",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Antoine de Bourgogne, fils de Philippe II le Hardi et de Marguerite III de Flandre, futur duc de Brabant.",
+      "url": "https://en.wikipedia.org/wiki/Anthony_of_Brabant"
+     },
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 15,
+     "charge": null,
+     "competences": {
+      "diplomatie": 9,
+      "gestion": 6,
+      "guerre": 8
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-39-enfant-5",
+     "maison": "grande-39",
+     "maison_nom": "Saxe",
+     "mere": "personne-grande-39-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1384,
+       "jour_de_l_annee": 57
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Otto de Saxe",
+     "origine": "plausible",
+     "pere": "personne-grande-39",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 16,
+     "charge": null,
+     "competences": {
+      "diplomatie": 2,
+      "gestion": 1,
+      "guerre": 3
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-gaston-foix",
+     "maison": "grande-36",
+     "maison_nom": "Foix",
+     "mere": "personne-isabelle-foix",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1383,
+       "jour_de_l_annee": 183
+      },
+      "precision": "vers",
+      "valeur": "1383"
+     },
+     "nom": "Gaston de Foix",
+     "origine": "historique",
+     "pere": "personne-grande-36",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Fils d'Archambaud de Grailly et d'Isabelle de Foix, captal de Buch.",
+      "url": "https://en.wikipedia.org/wiki/Archambaud_de_Grailly"
+     },
+     "traits": [
+      {
+       "dit": "perd ses comptes et ses quittances",
+       "id": "brouillon",
+       "nom": "Brouillon"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 16,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 2,
+      "guerre": 1
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-jean-neumarkt",
+     "maison": "grande-29",
+     "maison_nom": "Palatinat",
+     "mere": "personne-elisabeth-nuremberg",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1383,
+       "jour_de_l_annee": 183
+      },
+      "precision": "annee",
+      "valeur": "1383"
+     },
+     "nom": "Jean de Neumarkt",
+     "origine": "historique",
+     "pere": "personne-grande-29",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Jean de Neumarkt, fils de Robert III et d’Élisabeth de Nuremberg.",
+      "url": "https://en.wikipedia.org/wiki/Rupert,_King_of_the_Romans#Family_and_children"
+     },
+     "traits": [
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      },
+      {
+       "dit": "résiste aux maladies",
+       "id": "robuste",
+       "nom": "Robuste"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 17,
+     "charge": null,
+     "competences": {
+      "diplomatie": 5,
+      "gestion": 2,
+      "guerre": 0
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-50-enfant-5",
+     "maison": "grande-50",
+     "maison_nom": "Mecklembourg",
+     "mere": "personne-grande-50-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1382,
+       "jour_de_l_annee": 270
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Rudolf de Mecklembourg",
+     "origine": "plausible",
+     "pere": "personne-grande-50",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      },
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      },
+      {
+       "dit": "ne trahit pas les siens",
+       "id": "loyal",
+       "nom": "Loyal"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 17,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 1,
+      "guerre": 0
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-jean-foix",
+     "maison": "grande-36",
+     "maison_nom": "Foix",
+     "mere": "personne-isabelle-foix",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1382,
+       "jour_de_l_annee": 183
+      },
+      "precision": "annee",
+      "valeur": "1382"
+     },
+     "nom": "Jean de Foix",
+     "origine": "historique",
+     "pere": "personne-grande-36",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Fils aîné d'Archambaud de Grailly et d'Isabelle de Foix ; marié seulement en 1402.",
+      "url": "https://en.wikipedia.org/wiki/John_I,_Count_of_Foix"
+     },
+     "traits": [
+      {
+       "dit": "perd ses comptes et ses quittances",
+       "id": "brouillon",
+       "nom": "Brouillon"
+      },
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 18,
+     "charge": null,
+     "competences": {
+      "diplomatie": 8,
+      "gestion": 6,
+      "guerre": 9
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-39-enfant-4",
+     "maison": "grande-39",
+     "maison_nom": "Saxe",
+     "mere": "personne-grande-39-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1381,
+       "jour_de_l_annee": 193
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Rudolf de Saxe",
+     "origine": "plausible",
+     "pere": "personne-grande-39",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 18,
+     "charge": null,
+     "competences": {
+      "diplomatie": 10,
+      "gestion": 0,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-jean-bourbon",
+     "maison": "grande-35",
+     "maison_nom": "Bourbonnais",
+     "mere": "personne-anne-auvergne",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1381,
+       "jour_de_l_annee": 74
+      },
+      "precision": "mois",
+      "valeur": "1381-03"
+     },
+     "nom": "Jean de Bourbon",
+     "origine": "historique",
+     "pere": "personne-grande-35",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Fils de Louis II de Bourbon ; marié seulement en juin 1400.",
+      "url": "https://en.wikipedia.org/wiki/John_I,_Duke_of_Bourbon"
+     },
+     "traits": [
+      {
+       "dit": "perd ses comptes et ses quittances",
+       "id": "brouillon",
+       "nom": "Brouillon"
+      },
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 19,
+     "charge": null,
+     "competences": {
+      "diplomatie": 10,
+      "gestion": 3,
+      "guerre": 2
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-57-enfant-2",
+     "maison": "grande-57",
+     "maison_nom": "Padoue",
+     "mere": "personne-grande-57-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1380,
+       "jour_de_l_annee": 208
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Pietro de Carrare",
+     "origine": "plausible",
+     "pere": "personne-grande-57",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 19,
+     "charge": null,
+     "competences": {
+      "diplomatie": 6,
+      "gestion": 7,
+      "guerre": 1
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-charles-tarente",
+     "maison": "grande-33",
+     "maison_nom": "Anjou",
+     "mere": "personne-marie-blois",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1380,
+       "jour_de_l_annee": 183
+      },
+      "precision": "annee",
+      "valeur": "1380"
+     },
+     "nom": "Charles d'Anjou",
+     "origine": "historique",
+     "pere": "personne-louis-ier-anjou",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Frère de Louis II d'Anjou, prince de Tarente.",
+      "url": "https://en.wikipedia.org/wiki/Charles,_Prince_of_Taranto"
+     },
+     "traits": [
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 19,
+     "charge": null,
+     "competences": {
+      "diplomatie": 3,
+      "gestion": 5,
+      "guerre": 10
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-jean-bar",
+     "maison": "seigneurie-1",
+     "maison_nom": "Duché de Bar",
+     "mere": "personne-marie-valois",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1380,
+       "jour_de_l_annee": 183
+      },
+      "precision": "annee",
+      "valeur": "1380"
+     },
+     "nom": "Jean de Bar",
+     "origine": "historique",
+     "pere": "personne-seigneurie-1",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Jean de Bar, fils de Robert Ier de Bar et de Marie de Valois, seigneur de Puisaye (https://en.wikipedia.org/wiki/John_of_Bar).",
+      "url": "https://en.wikipedia.org/wiki/John_of_Bar"
+     },
+     "traits": [
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 19,
+     "charge": null,
+     "competences": {
+      "diplomatie": 7,
+      "gestion": 10,
+      "guerre": 1
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-58-frere",
+     "maison": "grande-58",
+     "maison_nom": "Arborée",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1380,
+       "jour_de_l_annee": 118
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Lorenzo d'Arborée",
+     "origine": "plausible",
+     "pere": "personne-grande-58-pere",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 19,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 9,
+      "guerre": 5
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-40-enfant-5",
+     "maison": "grande-40",
+     "maison_nom": "Misnie",
+     "mere": "personne-grande-40-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1380,
+       "jour_de_l_annee": 110
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Albrecht de Misnie",
+     "origine": "plausible",
+     "pere": "personne-grande-40",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "résiste aux maladies",
+       "id": "robuste",
+       "nom": "Robuste"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 20,
+     "charge": null,
+     "competences": {
+      "diplomatie": 3,
+      "gestion": 6,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-52-enfant-2",
+     "maison": "grande-52",
+     "maison_nom": "Holstein",
+     "mere": "personne-grande-52-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1379,
+       "jour_de_l_annee": 320
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Dietrich de Holstein",
+     "origine": "plausible",
+     "pere": "personne-grande-52",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 20,
+     "charge": null,
+     "competences": {
+      "diplomatie": 3,
+      "gestion": 9,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-50-enfant-4",
+     "maison": "grande-50",
+     "maison_nom": "Mecklembourg",
+     "mere": "personne-grande-50-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1379,
+       "jour_de_l_annee": 39
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Ernst de Mecklembourg",
+     "origine": "plausible",
+     "pere": "personne-grande-50",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 20,
+     "charge": null,
+     "competences": {
+      "diplomatie": 10,
+      "gestion": 9,
+      "guerre": 10
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-18-enfant-3",
+     "maison": "grande-18",
+     "maison_nom": "Bosnie",
+     "mere": "personne-kujava-radinovic",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1379,
+       "jour_de_l_annee": 11
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Petar Kotromanić",
+     "origine": "plausible",
+     "pere": "personne-grande-18",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      },
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 21,
+     "charge": null,
+     "competences": {
+      "diplomatie": 1,
+      "gestion": 8,
+      "guerre": 1
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-david-stuart",
+     "maison": "grande-2",
+     "maison_nom": "Écosse",
+     "mere": "personne-annabella",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1378,
+       "jour_de_l_annee": 297
+      },
+      "precision": "jour",
+      "valeur": "1378-10-24"
+     },
+     "nom": "David Stuart",
+     "origine": "historique",
+     "pere": "personne-grande-2",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "David Stuart appartient à la famille de Robert III ; identité distincte des homonymes.",
+      "url": "https://en.wikipedia.org/wiki/David_Stewart,_Duke_of_Rothesay"
+     },
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "blesse sans y penser",
+       "id": "cassant",
+       "nom": "Cassant"
+      },
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 21,
+     "charge": null,
+     "competences": {
+      "diplomatie": 10,
+      "gestion": 10,
+      "guerre": 9
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-louis-palatinat",
+     "maison": "grande-29",
+     "maison_nom": "Palatinat",
+     "mere": "personne-elisabeth-nuremberg",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1378,
+       "jour_de_l_annee": 23
+      },
+      "precision": "jour",
+      "valeur": "1378-01-23"
+     },
+     "nom": "Louis III du Palatinat",
+     "origine": "historique",
+     "pere": "personne-grande-29",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Louis III du Palatinat, fils de Robert III et d’Élisabeth de Nuremberg ; https://en.wikipedia.org/wiki/Louis_III,_Elector_Palatine le dit « troisième fils ».",
+      "url": "https://en.wikipedia.org/wiki/Rupert,_King_of_the_Romans#Family_and_children"
+     },
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "gagne qui l'écoute",
+       "id": "eloquent",
+       "nom": "Éloquent"
+      },
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      },
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": null,
+     "competences": {
+      "diplomatie": 7,
+      "gestion": 6,
+      "guerre": 10
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-vassal-3-enfant-3",
+     "maison": "vassal-3",
+     "maison_nom": "Gruyère",
+     "mere": "personne-vassal-3-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 357
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Antoine de Gruyère",
+     "origine": "plausible",
+     "pere": "personne-vassal-3",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      },
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": {
+      "id": "chef",
+      "nom": "Chef de la maison"
+     },
+     "competences": {
+      "diplomatie": 3,
+      "gestion": 6,
+      "guerre": 8
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-33",
+     "maison": "grande-33",
+     "maison_nom": "Anjou",
+     "mere": "personne-marie-blois",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 278
+      },
+      "precision": "jour",
+      "valeur": "1377-10-05"
+     },
+     "nom": "Louis II d'Anjou",
+     "origine": "historique",
+     "pere": "personne-louis-ier-anjou",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Louis II, duc d'Anjou et comte de Provence de 1384 à 1417.",
+      "url": "https://en.wikipedia.org/wiki/Louis_II_of_Anjou"
+     },
+     "traits": [
+      {
+       "dit": "ne craint pas la mêlée",
+       "id": "vaillant",
+       "nom": "Vaillant"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": null,
+     "competences": {
+      "diplomatie": 1,
+      "gestion": 4,
+      "guerre": 1
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-afonso-bragance",
+     "maison": "grande-4",
+     "maison_nom": "Portugal",
+     "mere": "personne-ines-pires",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 222
+      },
+      "precision": "jour",
+      "valeur": "1377-08-10"
+     },
+     "nom": "Afonso de Bragance",
+     "origine": "historique",
+     "pere": "personne-grande-4",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Afonso de Bragance appartient à la famille de Jean Ier, identité distincte des homonymes.",
+      "url": "https://en.wikipedia.org/wiki/Afonso_I,_Duke_of_Braganza"
+     },
+     "traits": [
+      {
+       "dit": "la loi l'écarte de l'héritage",
+       "id": "batard",
+       "nom": "Né hors mariage"
+      },
+      {
+       "dit": "blesse sans y penser",
+       "id": "cassant",
+       "nom": "Cassant"
+      },
+      {
+       "dit": "fuit le bruit des armes",
+       "id": "craintif",
+       "nom": "Craintif"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": null,
+     "competences": {
+      "diplomatie": 6,
+      "gestion": 9,
+      "guerre": 5
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-frederic-palatinat",
+     "maison": "grande-29",
+     "maison_nom": "Palatinat",
+     "mere": "personne-elisabeth-nuremberg",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 183
+      },
+      "precision": "vers",
+      "valeur": "vers 1377"
+     },
+     "nom": "Frédéric du Palatinat",
+     "origine": "historique",
+     "pere": "personne-grande-29",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Frédéric du Palatinat, fils aîné vivant de Robert III et d’Élisabeth de Nuremberg au départ ; aucun héritier n’est désigné.",
+      "url": "https://en.wikipedia.org/wiki/Rupert,_King_of_the_Romans#Family_and_children"
+     },
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      },
+      {
+       "dit": "résiste aux maladies",
+       "id": "robuste",
+       "nom": "Robuste"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": null,
+     "competences": {
+      "diplomatie": 6,
+      "gestion": 6,
+      "guerre": 4
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-edouard-bar",
+     "maison": "seigneurie-1",
+     "maison_nom": "Duché de Bar",
+     "mere": "personne-marie-valois",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 166
+      },
+      "precision": "mois",
+      "valeur": "1377-06"
+     },
+     "nom": "Édouard de Bar",
+     "origine": "historique",
+     "pere": "personne-seigneurie-1",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Édouard de Bar, fils de Robert Ier de Bar et de Marie de Valois, marquis de Pont-à-Mousson depuis 1399, héritier du duché après la mort de ses frères aînés (https://en.wikipedia.org/wiki/Edward_III_of_Bar) ; aîné des fils laïcs vivants au départ, aucun héritier n’est désigné.",
+      "url": "https://en.wikipedia.org/wiki/Edward_III_of_Bar"
+     },
+     "traits": [
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      },
+      {
+       "dit": "aura une grande famille",
+       "id": "fecond",
+       "nom": "Fécond"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 22,
+     "charge": {
+      "id": "chef",
+      "nom": "Chef de la maison"
+     },
+     "competences": {
+      "diplomatie": 5,
+      "gestion": 8,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-11",
+     "maison": "grande-11",
+     "maison_nom": "Naples",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1377,
+       "jour_de_l_annee": 46
+      },
+      "precision": "jour",
+      "valeur": "1377-02-15"
+     },
+     "nom": "Ladislas d'Anjou-Durazzo",
+     "origine": "historique",
+     "pere": "personne-charles-durazzo",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": {
+      "fait": "Ladislas, roi de Naples de 1386 à 1414, reprend Naples en 1399 après Louis II d'Anjou.",
+      "url": "https://en.wikipedia.org/wiki/Ladislaus_of_Naples"
+     },
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 23,
+     "charge": null,
+     "competences": {
+      "diplomatie": 6,
+      "gestion": 3,
+      "guerre": 3
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-60-frere",
+     "maison": "grande-60",
+     "maison_nom": "Zeta",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1376,
+       "jour_de_l_annee": 3
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Tvrtko Balšić",
+     "origine": "plausible",
+     "pere": "personne-grande-60-pere",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "ne trahit pas les siens",
+       "id": "loyal",
+       "nom": "Loyal"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   },
+   {
+    "personne": {
+     "age": 24,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 1,
+      "guerre": 5
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "personne-grande-46-enfant-3",
+     "maison": "grande-46",
+     "maison_nom": "Gueldre",
+     "mere": "personne-grande-46-epouse",
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1375,
+       "jour_de_l_annee": 286
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Ulrich de Juliers",
+     "origine": "plausible",
+     "pere": "personne-grande-46",
+     "sante": {
+      "depuis_jours": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "perd ses comptes et ses quittances",
+       "id": "brouillon",
+       "nom": "Brouillon"
+      },
+      {
+       "dit": "résiste aux maladies",
+       "id": "robuste",
+       "nom": "Robuste"
+      },
+      {
+       "dit": "veut plus que sa part",
+       "id": "ambitieux",
+       "nom": "Ambitieux"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "refus": null
+   }
+  ],
+  "personne": "personne-bonne-savoie",
+  "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+  "tick": 0
+ },
+ "personne": {
+  "age": 16,
+  "charge": {
+   "id": "chef",
+   "nom": "Chef de la maison"
+  },
+  "competences": {
+   "diplomatie": 4,
+   "gestion": 10,
+   "guerre": 7
+  },
+  "conjoints": [
+   "personne-marie-bourgogne"
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 1
+  },
+  "enceinte": false,
+  "enfants": [],
+  "id": "personne-grande-12",
+  "maison": "grande-12",
+  "maison_nom": "Savoie",
+  "mere": "personne-bonne-berry",
+  "mort": null,
+  "naissance": {
+   "date": {
+    "annee": 1383,
+    "jour_de_l_annee": 247
+   },
+   "precision": "jour",
+   "valeur": "1383-09-04"
+  },
+  "nom": "Amédée VIII de Savoie",
+  "origine": "historique",
+  "pere": "personne-amedee-vii",
+  "sante": {
+   "depuis_jours": null,
+   "etat": "bonne",
+   "nom": null
+  },
+  "sexe": "h",
+  "source": {
+   "fait": "Amédée VIII, comte de Savoie de 1391 à 1416, avant son titre ducal.",
+   "url": "https://en.wikipedia.org/wiki/Amadeus_VIII_of_Savoy"
+  },
+  "tick": 0,
+  "traits": [
+   {
+    "dit": "tient ses comptes sans clerc",
+    "id": "lettre",
+    "nom": "Lettré"
+   }
+  ],
+  "tuteur": null,
+  "vivante": true
+ }
+}

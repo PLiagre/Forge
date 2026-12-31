@@ -5,8 +5,9 @@ Les règles et les chiffres vivent dans
 valeur de départ n'y est pas écrite) ; il change une fois par mois, au début
 du tick, par :
 
-- les **points** : chaque réserve reçoit la compétence du souverain dans son
-  domaine, fois son taux, jusqu'à son plafond ; un pays sans chef connu n'en
+- les **points** : chaque réserve reçoit la compétence, dans son domaine, de
+  qui gouverne la maison (`sim.famille.gouvernant` : le chef majeur, sinon son
+  régent), fois son taux, jusqu'à son plafond ; un pays sans chef connu n'en
   reçoit pas, et le dit ;
 - les **causes du monde**, lues sur les lieux que le pays tient : un mois de
   famine (plus d'une part de ses lieux affamés) ôte un point de Concorde ;
@@ -29,9 +30,9 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 import math
 from pathlib import Path
-import zlib
 
 import sim.constants as _constantes
+from sim import famille as _famille
 from sim import modificateurs as _modificateurs
 from sim.flux import _jours_de_fenetre
 from sim.lecture_toml import lire_toml
@@ -161,18 +162,9 @@ def charger_regles(chemin=None) -> Regles:
 
 
 def competences(monde, maison_id, regles) -> dict | None:
-    """Les compétences du chef de la maison (niveau 2), ou None s'il n'est pas connu.
-
-    Dérivées de l'identifiant de la personne, sans aléa du monde : stables d'une
-    partie à l'autre, rien de stocké.
-    """
-    lien = (getattr(monde, "chefs", None) or {}).get(maison_id)
-    personne = lien.get("personnage") if isinstance(lien, dict) else None
-    if not personne:
-        return None
-    etendue = int(regles.competence_max - regles.competence_min) + 1
-    return {domaine: int(regles.competence_min) + zlib.crc32(f"{personne}:{domaine}".encode("utf-8")) % etendue
-            for domaine in regles.domaines}
+    """Les compétences de qui gouverne la maison (niveau 2), ou None sans famille ou sans chef connu."""
+    gouvernant = _famille.gouvernant(monde, maison_id)
+    return None if gouvernant is None else _famille.competences(gouvernant, monde.ticks_ecoules, regles)
 
 
 def etat_initial(regles) -> dict:
