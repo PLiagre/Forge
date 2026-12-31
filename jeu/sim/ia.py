@@ -649,12 +649,7 @@ def _specialite_a_ouvrir(monde, cle, cid, types, payable):
         if type_.courant is None or not payable(nature, cid) or batiments.verifier(monde, cle, cid, nature, types) is not None:
             continue
         jour = negoce.Jour(monde, negoce.charger_regles()) if jour is None else jour
-        marche = negoce.marche_du_bien(jour, cid, type_.courant.sorte, type_.courant.marches)
-        if marche is None:
-            continue
-        couts, _precedentes = jour.arbre(cid, jour.fermees - {cid}, vers=marche)
-        ouvert = max(0.0, 1 - couts.get(marche, math.inf) / jour.regles.commerce['marge'])
-        par_an = type_.courant.florins_par_millier * monde.cells[cid].population / negoce.MILLIER * ouvert
+        _marche, par_an = negoce.debouche(jour, cid, type_.courant) or (None, 0.0)
         if par_an > 0 and (meilleure is None or par_an > meilleure[1]):
             meilleure = nature, par_an
     return None if meilleure is None else (meilleure[0], {'florins_par_an': meilleure[1]})

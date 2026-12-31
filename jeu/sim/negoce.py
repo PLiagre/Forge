@@ -357,6 +357,7 @@ class Jour:
         self.lecture = Lecture(monde) if lecture is None else lecture
         self.reseau, self.tenants = reseau_des_routes(monde, regles), tenants(self.lecture, regles)
         self.foires = frozenset(etat.foires)
+        self._couts_de = {}
         self._lever(etat.peages)
 
     def _lever(self, niveaux) -> None:
@@ -369,6 +370,7 @@ class Jour:
     def autrement(self, peages=None, foires=None):
         """Le même jour sous d'autres péages ou d'autres foires ; ce qu'on y a lu des routes reste."""
         autre = copy.copy(self)
+        autre._couts_de = {}
         if peages is not None:
             autre._lever(peages)
         if foires is not None:
@@ -451,6 +453,12 @@ class Jour:
                     couts[voisine], precedentes[voisine] = neuf, ici
                     heapq.heappush(file, (neuf, voisine))
         return couts, precedentes
+
+    def couts_de(self, cell_id) -> dict:
+        """cell_id → ce qu'il en coûte d'y porter un bien depuis cette terre, même fermée ; lu une fois par jour et par terre."""
+        if cell_id not in self._couts_de:
+            self._couts_de[cell_id] = self.arbre(cell_id, self.fermees - {cell_id})[0]
+        return self._couts_de[cell_id]
 
     def etapes(self, chemin) -> list:
         """`(d'où, où, coût de la journée, jours, par la mer)` de chaque arête du chemin : la moins chère des deux terres."""
@@ -576,9 +584,19 @@ def marche_du_bien(jour, de, sorte, marches=()) -> int | None:
     candidates = [cid for cid in dict.fromkeys(voulues) if cid != de and cid in jour.monde.cells]
     if not candidates:
         return None
-    couts, _precedentes = jour.arbre(de, jour.fermees - {de})
+    couts = jour.couts_de(de)
     ouvertes = [cid for cid in candidates if cid in couts]
     return min(ouvertes, key=lambda cid: (couts[cid], candidates.index(cid)), default=next(iter(candidates)))
+
+
+def debouche(jour, cell_id, bien) -> tuple | None:
+    """`(le marché, florins par an)` : ce que cette province vendrait de ce bien (`batiments.CourantOuvert`) aux prix et sur
+    les routes du jour ; None quand il n'a aucun marché."""
+    marche = marche_du_bien(jour, cell_id, bien.sorte, bien.marches)
+    if marche is None:
+        return None
+    ouvert = max(0.0, 1 - jour.couts_de(cell_id).get(marche, math.inf) / jour.regles.commerce["marge"])
+    return marche, bien.florins_par_millier * jour.monde.cells[cell_id].population / MILLIER * ouvert * jour.ventes.get(cell_id, 1.0)
 
 
 def ouvrir_un_courant(monde, identifiant, bien, cell_id) -> None:

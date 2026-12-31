@@ -103,7 +103,7 @@ def _controler(monde, rangees, gestes, cles_de_decision):
     """Ce que toute rangée et tout geste servis doivent tenir. Rend les mots écrits."""
     mots, icones, destinations = [], [], []
     for r in rangees:
-        assert set(r) == {"cle", "icone", "ecu", "nom", "ton", "cases", "part", "bulle", "vers", "agir", "gestes", "choisie"}
+        assert set(r) == {"cle", "icone", "ecu", "nom", "ton", "cases", "part", "bulle", "vers", "agir", "gestes", "choisie", "place"}
         assert r["ton"] in PG.TONS and (r["icone"] is None) != (r["ecu"] is None) or r["cle"].startswith("raison:"), r
         assert r["part"] is None or 0 <= r["part"] <= 1
         for case in r["cases"]:
@@ -133,6 +133,16 @@ def _controler(monde, rangees, gestes, cles_de_decision):
     return [m for m in mots if m is not None]
 
 
+def _controler_les_places(section):
+    """Un arbre donne à chaque rangée une place à elle, sous toutes celles qu'elle suit ; ailleurs, aucune n'en a."""
+    places = {r["cle"]: r["place"] for r in section["rangees"]}
+    if section["forme"] != PG.ARBRE:
+        assert not any(places.values())
+        return
+    assert places and len({(p["colonne"], p["ligne"]) for p in places.values()}) == len(places)
+    assert all(places[avant]["ligne"] < p["ligne"] for p in places.values() for avant in p["apres"])
+
+
 @pytest.mark.parametrize("maison", [SAVOIE, FRANCE, FLORENCE, GENEVE, "plausible-10434-0"])
 def test_une_page_se_dessine_telle_quelle(depart, affaire, lus, maison):
     """Un grand pays, une ville, un vassal, un seigneur de village ; au premier jour et quand tout arrive."""
@@ -146,6 +156,7 @@ def test_une_page_se_dessine_telle_quelle(depart, affaire, lus, maison):
                 assert s["forme"] != PG.REGLAGE or [r["choisie"] for r in s["rangees"]].count(True) == 1
                 cles_de_rangee = [r["cle"] for r in s["rangees"]]
                 assert len(set(cles_de_rangee)) == len(cles_de_rangee), cles_de_rangee
+                _controler_les_places(s)
                 mots += _controler(monde, s["rangees"], _gestes(s["rangees"], s["gestes"]), cles) + [x for x in (s["titre"], s["droite"], s["vide"]) if x]
             pages += 1
         assert pages > 40 and len(mots) > 1000
@@ -200,7 +211,7 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         assert _deposer(affaire, g["intention"]) == attendu, g
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
-                        "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", *CHAMPS}
+                        "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS}
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}
 

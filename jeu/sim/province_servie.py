@@ -11,8 +11,7 @@ from sim import batiments as _batiments, guerre as _guerre, jauges as _jauges, m
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.flux import _jours_de_fenetre, flux_de_lieu
 from sim.model import lire_stock_marchandise
-from sim import monnaie as _monnaie
-from sim.negoce import NOMS_DES_BIENS as _NOMS_DES_BIENS
+from sim import monnaie as _monnaie, negoce as _negoce
 from sim.raisons import gouverne
 
 # Qui tient le bourg, pour la maison qui lit : elle-même, un vassal à n'importe quel degré, une autre maison, personne.
@@ -111,7 +110,8 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
     ici = {b.nature: b for b in getattr(monde, "batiments_de_province", ()) if b.cell_id == cell_id}
     commandes = {nature for cid, nature in batiments_engages(monde, maison) if cid == cell_id}
     commande = gouverne(monde, maison, cell_id)
-    documents = []
+    libre = not any(types[nature].courant is not None for nature in {*ici, *commandes} if nature in types)
+    jour, documents = None, []
     for nature, type_ in types.items():
         bati = ici.get(nature)
         if bati is not None:
@@ -124,7 +124,8 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             "travail_requis": None if bati is None else bati.travail_requis,
             "travail_fourni": None if bati is None else bati.travail_fourni,
             "cout_kg": None, "florins": None, "jours": None, "refus": None,
-            "groupe": type_.groupe, "bien": None if type_.courant is None else _NOMS_DES_BIENS[type_.courant.sorte],
+            "groupe": type_.groupe, "bien": None if type_.courant is None else _negoce.NOMS_DES_BIENS[type_.courant.sorte],
+            "vente": None if bati is None else _vente_en_cours(monde, bati),
         }
         if etat == ABSENT and maison is not None:
             devis = _batiments.devis(monde, maison, cell_id, nature, types)
@@ -132,8 +133,28 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             document |= {"cout_kg": devis["cout_kg"], "florins": devis["florins"],
                          "jours": -(-devis["journees"] // devis["bras_par_jour"]),
                          "refus": _refus_du_batiment(tenue, commande, devis)}
+            if (type_.courant is not None and commande and libre and _negoce.negoce_de(monde) is not None
+                    and _batiments.manque_a_la_terre(monde, type_, cell_id) is None):
+                jour = _negoce.Jour(monde, _negoce.charger_regles()) if jour is None else jour
+                document["vente"] = _vente(*(_negoce.debouche(jour, cell_id, type_.courant) or (None, 0.0)))
         documents.append(document)
     return documents
+
+
+def _vente(marche, florins_par_an) -> dict | None:
+    """Où une spécialité se vend, et pour combien ; `None` sans marché."""
+    if marche is None:
+        return None
+    return {"marche": next(p.nom for p in _negoce.charger_regles().places.values() if p.cell_id == marche), "florins_par_an": florins_par_an}
+
+
+def _vente_en_cours(monde, batiment) -> dict | None:
+    """Ce que vend une spécialité achevée, au dernier départ de ses marchands ; `None` d'un autre bâtiment ou d'un chantier."""
+    etat = _negoce.negoce_de(monde)
+    courant = None if etat is None else next((c for c in etat.ouverts if c.id == batiment.source), None)
+    if courant is None:
+        return None
+    return _vente(courant.a, etat.passages[courant.id].florins / _monnaie.part_du_mois())
 
 
 def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:

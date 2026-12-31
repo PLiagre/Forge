@@ -18,7 +18,7 @@ import pytest
 import sim.constants as c
 from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, foncier as FO, guerre as G, paix as P, peste as X,
                  phrases as F, quartiers as Q, rencontres as R)
-from sim.model import ecrire_stock_marchandise
+from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
 from sim.raisons import REGLE_REVENDICATION, Raison, Revendication
@@ -151,6 +151,12 @@ def _grange(monde, fin=JOUR - 1):
     monde.batiments_de_province = [B.BatimentDeProvince(0, "grange", CHAMBERY, SAVOIE, 400, 400, False, 20, fin)]
 
 
+def _geneve_au_pays(monde):
+    """Toute la terre de Genève passe à la Savoie : les buts de sa première mission sont atteints."""
+    for lieu in monde.cells[10434].lieux:
+        ecrire_maitre(lieu, SAVOIE)
+
+
 def _demande(monde, sorte, de=BOURGOGNE, guerre=None, etat=D.EN_ATTENTE):
     monde.demandes = [*monde.demandes, D.Demande(len(monde.demandes), sorte, de, SAVOIE, JOUR - 2, guerre, etat)]
 
@@ -231,6 +237,7 @@ CAUSES = [
     ("chantier", _chantier, lambda monde: monde.cites.update({CHAMBERY: replace(monde.cites[CHAMBERY], chantiers=())})),
     ("offre", _offre, _sans("propositions", [])),
     ("acheve", _grange, lambda monde: _grange(monde, JOUR - 10)),
+    ("mission", _geneve_au_pays, lambda monde: setattr(monde, "missions", {SAVOIE: {"geneve": JOUR}})),
 ]
 
 
@@ -249,7 +256,7 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre"))
-    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee"))
+    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
