@@ -3140,7 +3140,8 @@ matière de maisons n'est calculée. Une maison absente du registre lève
 aucun calcul de maisons IA ni nouvelle clé, mêmes octets et même version.
 Une liste, même vide, ajoute seulement `ia = {maisons, maisons_actives_30j}`.
 Les maisons suivent exactement `maisons_de_l_ia` au tick photographié, sans
-la seigneurie choisie ; leurs sept champs sont complétés par `population` et `gestes`.
+la seigneurie choisie, puis viennent les institutions qui ont fait un geste : elles traitent
+sans bâtir ; leurs sept champs sont complétés par `population` et `gestes`.
 Les gestes copient l'entrée entière du relevé (donc `raison`, et `refus` s'il est noté), filtrent le couple (`sorte`, `id`),
 gardent l'ordre du relevé, sans tri, déduplication ni arrondi, en copies profondes.
 `simulation.ia` de `forge`, dans le résumé et le JSON affiché, reprend exactement
