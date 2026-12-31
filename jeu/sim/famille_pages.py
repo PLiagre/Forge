@@ -3,6 +3,7 @@ maison demande et ce que chaque réponse change, ce que le chef donne à l'armé
 dérivée : rien n'est décidé ici.
 """
 import sim.constants as _constantes
+from sim import empire as _empire
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
@@ -57,11 +58,12 @@ def ce_qu_il_vaut(individu, tick):
 
 
 def place_dans_sa_maison(c, individu) -> str:
-    """Ce qu'il est dans sa maison : son chef, son premier héritier, son rang de parenté, ou simplement des siens."""
+    """Ce qu'il est dans sa maison : son chef et le titre qu'il porte, son premier héritier, son rang de parenté, ou simplement des siens."""
     regles = _famille.regles_de_la_famille()
     chef = _famille.chef_de(c.monde, individu.maison)
     if chef is not None and chef.id == individu.id:
-        return regles["charges"]["chef"][individu.sexe]
+        titre, charge = _empire.dire_le_titre(c.monde, individu.maison), regles["charges"]["chef"][individu.sexe]
+        return charge if titre is None else f"{titre} · {charge.lower()}"
     ordre = _succession.ordre(c.monde, individu.maison)
     for rang, (identifiant, titre) in enumerate(ordre):
         if identifiant == individu.id:

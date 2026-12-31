@@ -17274,9 +17274,9 @@
        "bulle": {
         "lignes": [
          {
-          "libelle": "Opinion des États de l'Église",
+          "libelle": "Loyauté du clergé",
           "ton": "mauvais",
-          "valeur": "−27 sur 40"
+          "valeur": "1 sur 40"
          },
          {
           "libelle": "Droit",
@@ -17313,9 +17313,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Opinion des États de l'Église",
+         "libelle": "Loyauté du clergé",
          "ton": "mauvais",
-         "valeur": "−27 sur 40"
+         "valeur": "1 sur 40"
         },
         {
          "libelle": "Droit",
@@ -17348,7 +17348,7 @@
       "gestes": [],
       "icone": "Missions/eglise",
       "nom": "Protecteur de l'Église",
-      "part": 0.4666666666666667,
+      "part": 0.4891666666666667,
       "place": {
        "apres": [
         "voisins"
@@ -17417,9 +17417,9 @@
        "bulle": {
         "lignes": [
          {
-          "libelle": "Opinion de la Bohême",
+          "libelle": "Estime de l'empereur",
           "ton": "mauvais",
-          "valeur": "−22 sur 30"
+          "valeur": "0 sur 30"
          },
          {
           "libelle": "Droit",
@@ -17456,9 +17456,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Opinion de la Bohême",
+         "libelle": "Estime de l'empereur",
          "ton": "mauvais",
-         "valeur": "−22 sur 30"
+         "valeur": "0 sur 30"
         },
         {
          "libelle": "Droit",
@@ -17507,19 +17507,9 @@
        "bulle": {
         "lignes": [
          {
-          "libelle": "Renom",
+          "libelle": "Porter le titre de duc",
           "ton": "mauvais",
-          "valeur": "22 sur 40"
-         },
-         {
-          "libelle": "Provinces",
-          "ton": "mauvais",
-          "valeur": "3 sur 4"
-         },
-         {
-          "libelle": "Habitants",
-          "ton": "mauvais",
-          "valeur": "314 185 sur 450 000"
+          "valeur": "non"
          },
          {
           "libelle": "Récompense",
@@ -17529,12 +17519,7 @@
          {
           "libelle": "Renom",
           "ton": "bon",
-          "valeur": "+20"
-         },
-         {
-          "libelle": "Droit",
-          "ton": "bon",
-          "valeur": "+5"
+          "valeur": "+10"
          },
          {
           "libelle": "La dignité ducale",
@@ -17561,19 +17546,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Renom",
+         "libelle": "Porter le titre de duc",
          "ton": "mauvais",
-         "valeur": "22 sur 40"
-        },
-        {
-         "libelle": "Provinces",
-         "ton": "mauvais",
-         "valeur": "3 sur 4"
-        },
-        {
-         "libelle": "Habitants",
-         "ton": "mauvais",
-         "valeur": "314 185 sur 450 000"
+         "valeur": "non"
         },
         {
          "libelle": "Récompense",
@@ -17583,12 +17558,7 @@
         {
          "libelle": "Renom",
          "ton": "bon",
-         "valeur": "+20"
-        },
-        {
-         "libelle": "Droit",
-         "ton": "bon",
-         "valeur": "+5"
+         "valeur": "+10"
         },
         {
          "libelle": "La dignité ducale",
@@ -17611,7 +17581,7 @@
       "gestes": [],
       "icone": "Missions/duche",
       "nom": "Duc de Savoie",
-      "part": 0.666062962962963,
+      "part": 0.0,
       "place": {
        "apres": [
         "empereur"
@@ -17737,19 +17707,9 @@
        "bulle": {
         "lignes": [
          {
-          "libelle": "Renom",
+          "libelle": "Porter le titre de roi",
           "ton": "mauvais",
-          "valeur": "22 sur 75"
-         },
-         {
-          "libelle": "Provinces",
-          "ton": "mauvais",
-          "valeur": "3 sur 9"
-         },
-         {
-          "libelle": "Habitants",
-          "ton": "mauvais",
-          "valeur": "314 185 sur 900 000"
+          "valeur": "non"
          },
          {
           "libelle": "Tenir Saluces, Gênes ou Draguignan",
@@ -17764,7 +17724,7 @@
          {
           "libelle": "Renom",
           "ton": "bon",
-          "valeur": "+25"
+          "valeur": "+15"
          },
          {
           "libelle": "Le royaume des Alpes",
@@ -17786,19 +17746,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Renom",
+         "libelle": "Porter le titre de roi",
          "ton": "mauvais",
-         "valeur": "22 sur 75"
-        },
-        {
-         "libelle": "Provinces",
-         "ton": "mauvais",
-         "valeur": "3 sur 9"
-        },
-        {
-         "libelle": "Habitants",
-         "ton": "mauvais",
-         "valeur": "314 185 sur 900 000"
+         "valeur": "non"
         },
         {
          "libelle": "Tenir Saluces, Gênes ou Draguignan",
@@ -17813,7 +17763,7 @@
         {
          "libelle": "Renom",
          "ton": "bon",
-         "valeur": "+25"
+         "valeur": "+15"
         },
         {
          "libelle": "Le royaume des Alpes",
@@ -17831,7 +17781,7 @@
       "gestes": [],
       "icone": "Missions/royaume",
       "nom": "Un royaume des Alpes",
-      "part": 0.24394027777777777,
+      "part": 0.0,
       "place": {
        "apres": [
         "tresor",

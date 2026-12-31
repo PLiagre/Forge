@@ -149,7 +149,8 @@ namespace Forge.Interface.Tests
             foreach (string cle in new[] { "chatelains", "feux", "montres" }) Eteinte(lois.Rangee(cle).Nom, lois.Rangee(cle).Agir.Refus); Assert.That(lois.Rangee("comptes").Choisie && lois.Rangee("comptes").Agir == null, Is.True, "échantillon : une loi est donnée"); Assert.That(JugesDeLEcran.Commande(toile, lois.Rangee("comptes").Nom).interactable, Is.False);
             Fermer(); Ouvrir(); main.Demander = d => demandee = d; var brute = PartieFigee.Document("partie-savoie"); foreach (var s in Liste(brute["page_ordres"], "sections")) foreach (var r in Liste(s, "rangees")) if (Objet(r)["agir"] != null) Objet(r, "agir")["refus"] = null; main.Page = (nom, sujet) => PartieFigee.PageDe(brute, nom, sujet);
             PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.ORDRES); var ordre = PartieFigee.PageDe(brute, PageServie.ORDRES, null).Donnees; foreach (var (cle, accorde) in new[] { ("franchises", true), ("juge_des_clercs", false) }) { Cliquer(ordre.Rangee("privilege:" + cle).Nom); Assert.That(ordres, Is.Empty); demandee.Gestes[0].Agir(); Parti("accorder_a_un_ordre", ("privilege", cle), ("accorde", accorde)); }
-            Cliquer(ordre.Rangee("loyaute:noblesse").Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
+            // Deux ordres peuvent être du même avis : la noblesse est celui du haut.
+            toile.GetComponentsInChildren<Button>(false).First(b => b.name == ordre.Rangee("loyaute:noblesse").Nom).onClick.Invoke(); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
         }
 
         // Une charge se donne d'un clic, confirmé ; celle qu'on vient de donner se reprend plus tard, et la page dit quand. De la famille on passe à chacun des siens, qu'on confie d'un clic à un maître ;

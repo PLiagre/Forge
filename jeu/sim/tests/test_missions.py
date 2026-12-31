@@ -15,8 +15,8 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import (batiments as B, dette as DE, diplomatie as D, engine, ia, jauges as J, lois as L, missions as MI, missions_servies as MS, modificateurs as M,
-                 monnaie as MO, negoce as N, pages as PG, paix as P)
+from sim import (batiments as B, dette as DE, diplomatie as D, empire as E, engine, ia, jauges as J, lois as L, missions as MI, missions_servies as MS,
+                 modificateurs as M, monnaie as MO, negoce as N, ordres as O, pages as PG, paix as P)
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre
 from sim.world import World
@@ -108,6 +108,7 @@ def _changer(document, id_, **champs):
     ("geneve", {"buts": [{"quoi": "opinion", "maison": FRANCE}]}, "opinion avec"),
     ("geneve", {"buts": [{"quoi": "tresor", "au_moins": float("nan")}]}, "un seuil"),
     ("geneve", {"buts": [{"quoi": "sans_dette", "au_moins": 1}]}, "sans_dette avec rien"),
+    ("geneve", {"buts": [{"quoi": "titre", "titre": "pape"}]}, "un titre parmi"),
     ("geneve", {"recompense": {"florins": 1000}}, "recompense"),
     ("geneve", {"recompense": {"jauges": {"gloire": 5}}}, "des gains parmi"),
     ("geneve", {"recompense": {"jauges": {"renom": -5}}}, "des gains parmi"),
@@ -206,6 +207,10 @@ BUTS = {
     "specialites": (MI.But("specialites", au_moins=1), lambda m: _batir(m, "mine", AOSTE), (0, 1), (1, 1)),
     "ameliorations": (MI.But("ameliorations", au_moins=2), lambda m: m.niveaux_de_province.update({AOSTE: 2, 10322: 3}), (0, 2), (2, 2)),
     "opinion": (MI.But("opinion", maison=FRANCE, au_moins=40), lambda m: _aimer(m, FRANCE, 45), None, None),
+    "clerge": (MI.But("clerge", au_moins=40), lambda m: [O.accorder(m, SAVOIE, privilege, True) for privilege in O.charger_regles().privileges
+                                                        if O.charger_regles().privileges[privilege].ordre == O.CLERGE], None, None),
+    "titre": (MI.But("titre", titre=E.DUC), lambda m: E.elever(m, SAVOIE, E.DUC, EMPEREUR), (0, 1), (1, 1)),
+    "estime_de_l_empereur": (MI.But("estime_de_l_empereur", au_moins=30), lambda m: _aimer(m, EMPEREUR, 35), None, None),
 }
 
 
@@ -246,6 +251,24 @@ def test_les_fideles_se_comptent_en_gens_et_un_pays_sans_vassal_ne_manque_de_rie
     _vassaux_contents(monde, [grand])
     assert MI.mesurer(D.Lecture(monde), SAVOIE, but)[0] == pytest.approx(100 * gens[grand] / sum(gens.values()))
     assert D.Lecture(monde).vassaux(GENEVE) == () and MI.mesurer(D.Lecture(monde), GENEVE, but) == (100, 75)
+
+
+def test_l_empereur_a_gagner_est_celui_du_jour(monde):
+    """Élu, un autre prince prend sa place ; vide, le trône n'estime personne ; et l'empereur n'a plus à se plaire."""
+    but = BUTS["estime_de_l_empereur"][0]
+    _aimer(monde, EMPEREUR, 35)
+    _aimer(monde, MILAN, 12)
+    lus = []
+    for empereur in (EMPEREUR, MILAN, None, SAVOIE):
+        monde.empire.empereur = empereur
+        lus.append(MI.mesurer(D.Lecture(monde), SAVOIE, but)[0])
+    assert lus == pytest.approx([35, 12, 0, 30])
+
+
+def test_un_roi_porte_plus_que_le_titre_de_duc(monde):
+    lecture = D.Lecture(monde)
+    assert [MI.mesurer(lecture, maison, MI.But("titre", titre=E.DUC)) for maison in (SAVOIE, MILAN, FRANCE)] == [(0, 1), (1, 1), (1, 1)]
+    assert [MI.mesurer(lecture, maison, MI.But("titre", titre=E.ROI))[0] for maison in (MILAN, FRANCE)] == [0, 1]
 
 
 def test_les_habitants_et_les_peages_sont_ceux_du_pays(monde):
@@ -414,7 +437,8 @@ def service_ouvert():
 def test_une_mission_ouverte_mene_la_ou_se_joue_son_premier_but_qui_manque(monde, arbre):
     lecteur = PG.Lecteur(monde, SAVOIE)
     sortes = {"tenir": "terre", "foire": "terre", "vassal": "page", "opinion": "page", "peages": "page", "foires": "page", "tresor": "page",
-              "sans_dette": "page", "allies": "page", "fideles": "page", "lois": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
+              "sans_dette": "page", "allies": "page", "fideles": "page", "lois": "page", "clerge": "page", "titre": "page", "estime_de_l_empereur": "page",
+              "renom": "volet", "concorde": "volet", "droit": "volet"}
     vues = {}
     for mission in arbre.values():
         for but in mission.buts:
@@ -422,7 +446,7 @@ def test_une_mission_ouverte_mene_la_ou_se_joue_son_premier_but_qui_manque(monde
             ou = MS._ou_se_joue(lecteur, [*((atteint, (1, 1)) for atteint in mission.buts if atteint is not but), (but, (0, 1))])
             vues.setdefault(but.quoi, set()).add(ou["ou"])
             assert ou["ou"] != "terre" or int(ou["quoi"]) in monde.cells
-            assert (ou["quoi"], ou["sujet"]) == ("pays", but.maison) or ou["sujet"] is None
+            assert (ou["quoi"], ou["sujet"]) == ("pays", but.maison or EMPEREUR) or ou["sujet"] is None
     assert vues == {quoi: {sortes.get(quoi, "terre")} for quoi in vues} and set(vues) == {b.quoi for m in arbre.values() for b in m.buts}
 
 
