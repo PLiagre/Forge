@@ -9,6 +9,7 @@ from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
+from sim import gages as _gages
 from sim import gestes_de_la_famille as _gestes
 from sim import heritage as _heritage
 from sim import jauges as _jauges
@@ -76,6 +77,8 @@ def dire_le_fait(famille, fait) -> str:
         return f"{qui.nom} conteste la succession."
     if sorte == _heritage.PRETENDANT:
         return f"{qui.nom} part demander des armes : {fait['hote']}."
+    if sorte == _gages.DEPART:
+        return f"{qui.nom} quitte le conseil : ses gages ne sont plus payés."
     if sorte == _heritage.LOI:
         loi = _famille.regles_de_la_famille()["lois"][fait["loi"]]["nom"]
         return f"{qui.nom} change la loi de succession de sa maison : {loi.lower()}."
@@ -167,7 +170,7 @@ class _Lecture:
     def conseil(self, maison) -> list:
         """Les charges : qui les tient et depuis quand, ce qu'elles rapportent par mois et qui pourrait les prendre."""
         monde, titulaires = self.monde, _conseil.titulaires(self.monde, maison)
-        disponibles = _conseil.libres(monde, maison)
+        disponibles, recettes = _conseil.libres(monde, maison), _gages.recettes_du_mois(monde, maison)
         places = []
         for place, fiche in self.regles["conseil"].items():
             reserve, tenant = self.jauges.points[fiche["reserve"]], titulaires.get(place)
@@ -177,9 +180,10 @@ class _Lecture:
                 "reserve_nom": reserve["nom"], "domaine": reserve["domaine"],
                 "personne": None if tenant is None else tenant.id, "depuis": depuis,
                 "par_mois": 0.0 if tenant is None else _conseil.rapporte(monde, tenant, place, self.jauges),
+                "gages": 0.0 if tenant is None else _gages.gages(monde, tenant, place, recettes),
                 "reprise_dans_jours": _conseil.reprise_dans_jours(monde, maison, place),
                 "candidats": [{"personne": self.fiche(p), "par_mois": _conseil.rapporte(monde, p, place, self.jauges),
-                               "refus": None}
+                               "gages": _gages.gages(monde, p, place, recettes), "refus": _conseil.refus(monde, maison, place, p.id)}
                               for p in _conseil.candidats(monde, maison, place, self.jauges, disponibles)]})
         return places
 

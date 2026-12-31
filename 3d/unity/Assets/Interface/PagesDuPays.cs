@@ -12,36 +12,37 @@ namespace Forge.Interface
     public sealed class PagesDuPays
     {
         public const string PAYS = "Pays", ECONOMIE = "Économie", TERRES = "Terres", ARMEES = "Armées", DIPLOMATIE = "Diplomatie", CHANTIERS = "Chantiers", CHRONIQUE = "Chronique", MISSIONS = "Missions";
-        public const string GOUVERNEMENT = "Gouvernement", ORDRES = "Ordres", LOIS = "Lois", TRESOR = "Trésor", COMMERCE = "Commerce", DETTES = "Dettes", RESERVES = "Grenier", AFFAIRES = "Vos affaires", LES_PAYS = "Les pays", UN_PAYS = "Un pays", VOS_TERRES = "Vos terres", VASSAUX = "Vos vassaux", UN_VASSAL = "Un vassal";
+        public const string GOUVERNEMENT = "Gouvernement", FAMILLE = "Famille", CONSEIL = "Conseil", ORDRES = "Ordres", LOIS = "Lois", TRESOR = "Trésor", COMMERCE = "Commerce", DETTES = "Dettes", RESERVES = "Grenier", AFFAIRES = "Vos affaires", LES_PAYS = "Les pays", UN_PAYS = "Un pays", VOS_TERRES = "Vos terres", VASSAUX = "Vos vassaux", UN_VASSAL = "Un vassal", QUELQU_UN = "Quelqu'un";
         public const string GRENIER = "Au grenier", PART = "Part prélevée", FIXER = "Fixer la part";
         // La plus forte part que le monde accepte (`PART_MAXIMALE`), en pour cent ; une réserve se jauge sur une année.
         const float PART_MAXIMALE = 60, ANNEE = 365;
 
         const int BATAILLES = 6;
         // Où se montre chaque page que le monde écrit : la page du volet, et son onglet.
-        static readonly Dictionary<string, (string page, string onglet)> SERVIES = new Dictionary<string, (string, string)> { [PageServie.TRESOR] = (ECONOMIE, TRESOR), [PageServie.COMMERCE] = (ECONOMIE, COMMERCE), [PageServie.DETTES] = (ECONOMIE, DETTES), [PageServie.AFFAIRES] = (DIPLOMATIE, AFFAIRES), [PageServie.PAYS_DU_MONDE] = (DIPLOMATIE, LES_PAYS), [PageServie.MISSIONS] = (MISSIONS, MISSIONS), [PageServie.VASSAUX] = (TERRES, VASSAUX), [PageServie.ORDRES] = (PAYS, ORDRES), [PageServie.LOIS] = (PAYS, LOIS) };
+        static readonly Dictionary<string, (string page, string onglet)> SERVIES = new Dictionary<string, (string, string)> { [PageServie.TRESOR] = (ECONOMIE, TRESOR), [PageServie.COMMERCE] = (ECONOMIE, COMMERCE), [PageServie.DETTES] = (ECONOMIE, DETTES), [PageServie.AFFAIRES] = (DIPLOMATIE, AFFAIRES), [PageServie.PAYS_DU_MONDE] = (DIPLOMATIE, LES_PAYS), [PageServie.MISSIONS] = (MISSIONS, MISSIONS), [PageServie.VASSAUX] = (TERRES, VASSAUX), [PageServie.FAMILLE] = (PAYS, FAMILLE), [PageServie.CONSEIL] = (PAYS, CONSEIL), [PageServie.ORDRES] = (PAYS, ORDRES), [PageServie.LOIS] = (PAYS, LOIS) };
         public static (string page, string onglet) OuSeMontre(string servie) => SERVIES.TryGetValue(servie, out var ou) ? ou : throw new ArgumentException("page sans place au volet : " + servie);
 
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly DessinServi dessin; float? part, hommes, vivres; float ouvrir;
-        // Celles du rail ; puis celles qui regardent quelqu'un, un autre pays ou un vassal, que le rail ne porte pas, et la maison que chacune montre.
+        // Celles du rail ; puis celles qui regardent un autre pays, un vassal ou quelqu'un, que le rail ne porte pas, et qui chacune montre.
         public readonly IReadOnlyList<Page> Pages; readonly Dictionary<string, Page> desAutres; readonly Dictionary<string, string> regardes = new Dictionary<string, string>();
 
         public PagesDuPays(EtatDuPays etat, MainDuJoueur main)
         {
             e = etat; m = main; dessin = new DessinServi(etat, main); Pages = new[]
             {
-                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet(GOUVERNEMENT, "Cabinet/couronne", Pays), new Onglet(ORDRES, "Etat/noblesse", f => Servie(f, PageServie.ORDRES)), new Onglet(LOIS, "Etat/lois", f => Servie(f, PageServie.LOIS))), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet(TRESOR, "BarreDuPays/tresor", f => Servie(f, PageServie.TRESOR)), new Onglet(COMMERCE, "Commerce/balance", f => Servie(f, PageServie.COMMERCE)), new Onglet(DETTES, "Commerce/pret", f => Servie(f, PageServie.DETTES)), new Onglet(RESERVES, "BarreDuPays/grain", Economie)),
+                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet(GOUVERNEMENT, "Cabinet/couronne", Pays), new Onglet(FAMILLE, "Famille/lignee", f => Servie(f, PageServie.FAMILLE)), new Onglet(CONSEIL, "Etat/conseil", f => Servie(f, PageServie.CONSEIL)), new Onglet(ORDRES, "Etat/noblesse", f => Servie(f, PageServie.ORDRES)), new Onglet(LOIS, "Etat/lois", f => Servie(f, PageServie.LOIS))), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet(TRESOR, "BarreDuPays/tresor", f => Servie(f, PageServie.TRESOR)), new Onglet(COMMERCE, "Commerce/balance", f => Servie(f, PageServie.COMMERCE)), new Onglet(DETTES, "Commerce/pret", f => Servie(f, PageServie.DETTES)), new Onglet(RESERVES, "BarreDuPays/grain", Economie)),
                 new Page(TERRES, "Cabinet/terres", "F3", new Onglet(VOS_TERRES, "Cabinet/capitale", Terres), new Onglet(VASSAUX, "Cabinet/ecu", f => Servie(f, PageServie.VASSAUX))), new Page(ARMEES, "BarreDuPays/hommes", "F4", new Onglet("Armées", "BarreDuPays/hommes", Armees)),
                 new Page(DIPLOMATIE, "Cabinet/diplomatie", "F5", new Onglet(AFFAIRES, "Cabinet/diplomatie", f => Servie(f, PageServie.AFFAIRES)), new Onglet(LES_PAYS, "Cabinet/ecu", f => Servie(f, PageServie.PAYS_DU_MONDE))), new Page(CHANTIERS, "AlertesEtOrdres/chantier", "F6", new Onglet("Chantiers", "AlertesEtOrdres/chantier", Chantiers)),
                 new Page(CHRONIQUE, "Cabinet/livre", "F7", new Onglet("Chez vous", "Cabinet/couronne", f => Chronique(f, true)), new Onglet("Le monde", "Cabinet/terres", f => Chronique(f, false))), new Page(MISSIONS, "Missions/arbre", "F8", new Onglet(MISSIONS, "Missions/arbre", f => Servie(f, PageServie.MISSIONS))),
             };
-            desAutres = new Dictionary<string, Page> { [PageServie.PAYS] = DUnAutre(UN_PAYS, PageServie.PAYS), [PageServie.VASSAL] = DUnAutre(UN_VASSAL, PageServie.VASSAL) };
+            desAutres = new Dictionary<string, Page> { [PageServie.PAYS] = DUnAutre(UN_PAYS, PageServie.PAYS), [PageServie.VASSAL] = DUnAutre(UN_VASSAL, PageServie.VASSAL), [PageServie.PERSONNE] = DUnAutre(QUELQU_UN, PageServie.PERSONNE, "Famille/lignee") };
         }
-        Page DUnAutre(string nom, string servie) => new Page(nom, "Cabinet/ecu", null, new Onglet(nom, "Cabinet/ecu", f => Servie(f, servie, Regarde(servie)))) { Titre = () => DeLAutre(servie)?.Titre ?? e.NomDe(Regarde(servie)) ?? nom, Armes = () => DessinServi.Armes(e, DeLAutre(servie)?.Ecu) };
-        // La page de cette maison : le pays qu'elle tient, ou le vassal qu'elle est.
-        public Page Regarder(string servie, string maison) { regardes[servie] = maison; return desAutres[servie]; }
-        string Regarde(string servie) => regardes.TryGetValue(servie, out string maison) ? maison : null;
-        PageServie DeLAutre(string servie) => Regarde(servie) is string maison && m.Page(servie, maison) is Lecture<PageServie> lue && lue.Presente ? lue.Donnees : null;
+        // Tant qu'elle n'est pas lue, la page d'une maison porte déjà son nom ; celle d'une personne attend que le monde le dise.
+        Page DUnAutre(string nom, string servie, string icone = "Cabinet/ecu") => new Page(nom, icone, null, new Onglet(nom, icone, f => Servie(f, servie, Regarde(servie)))) { Titre = () => DeLAutre(servie)?.Titre ?? (servie == PageServie.PERSONNE ? null : e.NomDe(Regarde(servie))) ?? nom, Armes = () => DessinServi.Armes(e, DeLAutre(servie)?.Ecu) };
+        // La page de cette maison, le pays qu'elle tient ou le vassal qu'elle est, ou de cette personne.
+        public Page Regarder(string servie, string qui) { regardes[servie] = qui; return desAutres[servie]; }
+        string Regarde(string servie) => regardes.TryGetValue(servie, out string qui) ? qui : null;
+        PageServie DeLAutre(string servie) => Regarde(servie) is string qui && m.Page(servie, qui) is Lecture<PageServie> lue && lue.Presente ? lue.Donnees : null;
 
         // Une page que le monde écrit, telle qu'il la sert.
         void Servie(Feuille f, string nom, string sujet = null)
@@ -66,7 +67,7 @@ namespace Forge.Interface
             if (Absente(f, e.Pays)) return; var p = e.Pays; f.Section("Gouvernement"); string suzerain = e.Suzerain?.Nom;
             f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal, Vers(suzerain ?? DIPLOMATIE), e.Suzerain?.Maison is string haut ? () => m.Pays(haut) : (Action)(() => m.Ouvrir(DIPLOMATIE)));
             // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
-            string chef = e.Comptes?.Maison.Chef; f.Ligne("Cabinet/couronne", "Chef", chef != null ? chef.Split(',')[0] : e.Comptes == null ? MotsDuPays.ABSENTE : "non connu", chef == null ? Ton.Sourd : Ton.Normal, chef == null ? null : new Bulle("Chef", chef));
+            string chef = e.Comptes?.Maison.Chef; f.Ligne("Cabinet/couronne", "Chef", chef != null ? chef.Split(',')[0] : e.Comptes == null ? MotsDuPays.ABSENTE : "non connu", chef == null ? Ton.Sourd : Ton.Normal, chef == null ? null : new Bulle("Chef", chef), chef == null ? (Action)null : () => m.Ouvrir(PAYS, FAMILLE));
             if (p.Competences != null)
             {
                 var cases = new List<Case> { Case.Icone("Cabinet/oeil"), Case.Libelle("Compétences") }; var dit = new Bulle("Compétences du chef"); foreach (var x in Rangees(p.Points, MotsDuPays.POINTS)) if (p.Competences.TryGetValue(x.Value.Domaine, out long n)) { cases.Add(Case.Icone(MotsDuPays.IconeDeGrandeur(x.Key))); cases.Add(Case.Valeur(TexteDuMonde.Nombre(n), Ton.Titre)); dit.Ligne(MotsDuPays.Phrase(x.Value.Domaine).TrimEnd('.'), TexteDuMonde.Nombre(n)); }
@@ -132,7 +133,7 @@ namespace Forge.Interface
 
         void Armees(Feuille f)
         {
-            if (Absente(f, e.Ordres)) return; var o = e.Ordres; f.Section("Armées", TexteDuMonde.Nombre(o.Armees.Sum(a => a.Hommes)) + " sous les armes"); foreach (var a in o.Armees) { long id = a.Identifiant; f.Rangee(NomDArmee(e, a), DArmee(e, a), () => m.Armee(id), Case.Icone(IconeDArmee(a)), Case.Libelle(NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, 52), Case.Valeur(Vivres(e, a), Ton.Sourd, 66)); } if (o.Armees.Count == 0) f.Note("Aucune armée levée.");
+            if (Absente(f, e.Ordres)) return; var o = e.Ordres; f.Section("Armées", TexteDuMonde.Nombre(o.Armees.Sum(a => a.Hommes)) + " sous les armes"); foreach (var a in o.Armees) { long id = a.Identifiant; var tete = a.Tete.Meneur == null ? new Case[0] : new[] { Case.Icone(MotsDeLaGuerre.CAPITAINE) }; f.Rangee(NomDArmee(e, a), DArmee(e, a), () => m.Armee(id), new[] { Case.Icone(IconeDArmee(a)), Case.Libelle(NomDArmee(e, a)) }.Concat(tete).Concat(new[] { Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, 52), Case.Valeur(Vivres(e, a), Ton.Sourd, 66) }).ToArray()); } if (o.Armees.Count == 0) f.Note("Aucune armée levée.");
             Lever(f, o.Levee); Batailles(f); var guerres = e.Guerres.ToList(); if (guerres.Count > 0) { f.Section("Guerres"); foreach (var g in guerres) Guerre(f, g); }
             var sieges = e.Sieges.ToList(); if (sieges.Count > 0) { f.Section("Sièges", "habitants restés"); foreach (var s in sieges) f.Jauge("AlertesEtOrdres/siege", e.NomDuLieu(s.CellId), s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal, DuSiege(e, s), () => m.Garder(s.CellId), 62); }
         }
@@ -168,7 +169,10 @@ namespace Forge.Interface
             var (dit, ton) = Lien(e, a.Maison); return b.Ligne("Avec vous", dit, ton);
         }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
-        public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
+        public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a)
+        {
+            var b = new Bulle(NomDArmee(e, a)); if (a.Tete.Meneur != null) b.Ligne("À sa tête", a.Tete.Meneur); return b.Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
+        }
         public static string Depuis(EtatDuPays e, SiegeLu s) => TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut));
         public static Bulle DuSiege(EtatDuPays e, SiegeLu s)
         {

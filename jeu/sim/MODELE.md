@@ -2609,7 +2609,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Mesure**, familles seules avec leurs mois de jauges et d'événements, vingt ans, graines 0 et 1 : 40 successions chacune, 5 et 3 partages, 2 et 3 héritages de terre, 1 et 0 dot en terre, 2 et 4 contestations (une terre donnée, un silence acheté, quatre exils), 8 et 10 revendications vivantes à la fin. Les dots en terre sont rares parce que, sans guerre ni dépense, les trésors ne se vident pas. Avec un `ia_droit` de 50, l'IA quittait le partage cinq à huit fois en vingt ans, et il ne restait presque rien à partager.
 
-**La preuve longue** (`tests/test_vingt_ans.py`) joue vingt ans du monde entier avec l'IA, graine 0, une seule fois pour toutes ses questions, sous un joueur qui a pris Bar et ne fait rien. Mesuré : 320 naissances, 284 mariages (comptés dans chaque maison), 223 morts, 41 successions, 6 terres passées par la part d'une femme et 2 en apanage, 2 contestations, un chef blessé à la bataille ; les maisons suivies passent de 333 à 462 personnes, et le vieux duc de Bar a laissé sa place à son fils.
+**La preuve longue** (`tests/test_vingt_ans.py`) joue vingt ans du monde entier avec l'IA, graine 0, une seule fois pour toutes ses questions, sous un joueur qui a pris Bar et ne fait rien. Mesuré : 322 naissances, 286 mariages (comptés dans chaque maison), 225 morts, 40 successions, 5 lois changées, trois terres passées par la part d'une femme et une en apanage, 2 contestations, deux chefs blessés à la bataille, aucun geste de famille refusé ; les maisons suivies passent de 333 à 470 personnes, et le vieux duc de Bar a laissé sa place à son fils.
 
 ### Le chef à l'armée
 
@@ -2621,7 +2621,7 @@ Chiffres dans les tables `a_l_armee`, `maux.blessure` et `causes` de `data/famil
 
 **Ce qu'il y donne et ce qu'il risque** : « La rencontre ».
 
-**Servi.** Une personne de `/famille` porte `en_campagne: null | {armee, cell_id}`. Chaque armée de `/guerres/ordres` porte `meneur: null | {personne, nom}`, `mener: {refus}` (le refus de `mene` vrai aujourd'hui) et `rentrer: {refus}`.
+**Servi.** Une personne de `/famille` porte `en_campagne: null | {armee, cell_id}`, et sa page dit où elle mène ses hommes. Chaque armée de `/guerres/ordres` porte `meneur: null | {personne, nom}`, `mener: {refus, bulle}` (le refus de `mene` vrai aujourd'hui) et `rentrer: {refus, bulle}`. `bulle` (`famille_pages.a_la_tete`, nulle sans chef) est ce que l'écran dit du geste : la compétence de guerre avec et sans lui, ce qu'il risque au moins à chaque bataille, battu ou vainqueur (`famille_vie.risques_a_la_bataille`, sans pertes ni assaut), et qui lui succéderait.
 
 **L'IA** (`famille_ia`), chaque jour où l'une de ses maisons suivies, hors celle du joueur, a une armée : elle met son chef à la tête de la plus grosse de celles qui sont au siège, quand c'est un homme, majeur et bien portant, qui vaut au moins `ia_guerre` (5) à la guerre et n'a pas passé `ia_age` (60) ans, que rien ne conteste sa succession et que son premier héritier est un fils ou un petit-fils (raison `un_bon_chef_et_un_fils_derriere_lui` : `guerre`, `age`, `heritier`). Elle ne le rappelle pas : l'armée dissoute, il est rentré. Ce geste est hors du geste du mois.
 
@@ -2639,9 +2639,19 @@ Chiffres dans les tables `a_l_armee`, `maux.blessure` et `causes` de `data/famil
 
 **Qui siège.** Un majeur vivant des siens (« Qui gouverne »), ni le chef ni le régent, ou le chef majeur d'un vassal direct du registre. Une personne ne tient qu'une charge. Qui meurt, quitte la maison par mariage, devient son chef ou son régent, ou dont la maison n'est plus vassale directe ne compte plus : les lectures l'ignorent aussitôt, et sa charge s'efface à sa mort, à ses noces, à la succession, sinon au jour du mois de la maison.
 
-**Le geste.** `nommer_au_conseil` `{maison, place, personne}` ; `personne: null` reprend la charge. Redonné pour la même charge avant le tick, il remplace celui qui attend ; il s'applique au tick, sans effet si la personne ne peut plus siéger. Qui reçoit une charge quitte celle qu'elle tenait ; un seul geste change de titulaire. Une charge donnée se garde `jours_avant_de_reprendre` (360) jours : avant, elle ne se reprend ni ne se redonne ; vidée par un départ, elle se redonne aussitôt. Refus en clair : maison inconnue ou sans chef, charge inconnue, charge déjà vide, charge donnée depuis trop peu (avec les jours restants), personne inconnue, morte, mineure, chef ou régent de la maison, hors de portée, siégeant déjà. HTTP ne l'accepte que pour `maison_du_joueur`.
+**Le geste.** `nommer_au_conseil` `{maison, place, personne}` ; `personne: null` reprend la charge. Redonné pour la même charge avant le tick, il remplace celui qui attend ; il s'applique au tick, sans effet si la personne ne peut plus siéger. Qui reçoit une charge quitte celle qu'elle tenait ; un seul geste change de titulaire. Une charge donnée se garde `jours_avant_de_reprendre` (360) jours : avant, elle ne se reprend ni ne se redonne ; vidée par un départ, elle se redonne aussitôt. Refus en clair : maison inconnue ou sans chef, charge inconnue, charge déjà vide, charge donnée depuis trop peu (avec les jours restants), personne inconnue, morte, mineure, chef ou régent de la maison, hors de portée, siégeant déjà, un premier mois de gages que le trésor libre ne paie pas. HTTP ne l'accepte que pour `maison_du_joueur`.
 
-**Les alertes et les nouvelles de la famille** (« Les alertes et les nouvelles ») : `sans_heritier`, le chef sans héritier (hors les institutions), avec qui régnerait à défaut ; `maladie`, le chef ou son premier héritier malade ; `mariage`, une demande qui attend la réponse de la maison ; `conseil`, une charge vide quand quelqu'un peut la prendre ; `deuil` et `naissance`, les morts et les naissances de la maison pendant dix jours, la mort du chef avec son successeur. Une succession contestée se signale comme un événement (`evenement`).
+**Ce qu'il coûte** (`sim/gages.py`, `data/conseil.toml`). Chaque mois (« La monnaie et le trésor »), le trésor paie chaque conseiller là où le prince tient sa cour, sur la ligne `conseil`, « Gages du conseil » :
+
+```
+gages = 0,05 × (compétence / 10)² × ce que rapporte un mois ordinaire × son caractère
+```
+
+Un mois ordinaire (`monnaie.recettes_prevues`), et non le dernier mois fini : il demande chaque mois ce qu'il demandait le jour où on l'a nommé. Loyal, il demande un quart de moins ; ambitieux, moitié plus. Celui que le trésor ne paie pas en entier, une fois gardé ce que les gestes déposés ont engagé, quitte le conseil sans rien prendre, et ne remplit plus de réserve dès ce mois-là ; la chronique le note (`depart`) et l'alerte `conseil` dit trente jours pourquoi la charge est vide.
+
+**Ce que le pays en pense.** Ses qualités et ses défauts comptent dans la loyauté des ordres (« Les trois ordres »), sous la raison `conseil:<charge>` : lettré, clergé +5 ; bâtard, clergé −5 ; éloquent, villes +5 ; brouillon, villes −5 ; vaillant, noblesse +5 ; craintif, noblesse −5 ; cassant, noblesse et villes −5. Le vassal dont le chef siège au conseil de son suzerain l'estime de 15 points de plus (« Les vassaux », raison `conseil`).
+
+**Les alertes et les nouvelles de la famille** (« Les alertes et les nouvelles ») : `sans_heritier`, le chef sans héritier (hors les institutions), avec qui régnerait à défaut ; `maladie`, le chef ou son premier héritier malade ; `mariage`, une demande qui attend la réponse de la maison ; `conseil`, une charge vide quand quelqu'un peut la prendre, et pourquoi le dernier est parti ; `deuil` et `naissance`, les morts et les naissances de la maison pendant dix jours, la mort du chef avec son successeur. Une succession contestée se signale comme un événement (`evenement`).
 
 ### Le mariage
 
@@ -2675,7 +2685,7 @@ Chiffres dans les tables `a_l_armee`, `maux.blessure` et `causes` de `data/famil
 
 **Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause, cause_nom}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, dit, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
 
-- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne, depuis, par_mois, reprise_dans_jours, candidats}], competences, personnes, regne, chronique, tuteurs, demandes, absents, succession, lois, contestation, apanage}`. `succession` : ce que donnerait la mort du chef aujourd'hui, `{heritier, titre, titre_nom, droit, terres: [{personne, maison, cell_id, rangs, nom, habitants, pourquoi}], contestation: null | {personne, chance}}` (`heritier` nul : un inconnu ; `pourquoi` : `partage` ou `heritage` ; la contestation est la plus probable), `null` sans chef. `lois` : `[{id, nom, dit, cout: {plume}, droit, refus}]`, vide pour une institution. `contestation` : `null | {personne, depuis}`. `apanage` : `null | {tronc, tronc_nom}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints, leurs enfants et le chef d'avant, chacun une fois, triés par identifiant. Le conseil a ses trois charges : `personne` et `depuis` (date) nuls quand elle est vide, `par_mois` ce qu'elle rapporte aujourd'hui, `reprise_dans_jours` (0 quand elle peut changer) et `candidats: [{personne: <la personne entière>, par_mois, refus: null}]`, les `candidats_au_plus` (8) meilleurs dans son domaine parmi ceux que le geste accepterait, aucun tant qu'elle ne peut pas changer. `personnes` porte aussi les chefs de vassaux qui siègent. `regne` : `{depuis, titre, titre_nom, avant}`, `depuis` nul et titre `fondateur` pour un chef de 1400, `null` sans chef. `chronique` : les vingt derniers faits de la maison, du plus récent au plus ancien, chacun avec `date` et `dit`, une phrase sans identifiant. `tuteurs` : `[{personne, eleves, refus: null}]`, au plus huit parmi ceux que l'intention accepterait, les plus compétents d'abord.
+- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne, depuis, par_mois, reprise_dans_jours, candidats}], competences, personnes, regne, chronique, tuteurs, demandes, absents, succession, lois, contestation, apanage}`. `succession` : ce que donnerait la mort du chef aujourd'hui, `{heritier, titre, titre_nom, droit, terres: [{personne, maison, cell_id, rangs, nom, habitants, pourquoi}], contestation: null | {personne, chance}}` (`heritier` nul : un inconnu ; `pourquoi` : `partage` ou `heritage` ; la contestation est la plus probable), `null` sans chef. `lois` : `[{id, nom, dit, cout: {plume}, droit, refus}]`, vide pour une institution. `contestation` : `null | {personne, depuis}`. `apanage` : `null | {tronc, tronc_nom}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints, leurs enfants et le chef d'avant, chacun une fois, triés par identifiant. Le conseil a ses trois charges : `personne` et `depuis` (date) nuls quand elle est vide, `par_mois` ce qu'elle rapporte aujourd'hui, `reprise_dans_jours` (0 quand elle peut changer) `gages` ce que son titulaire coûte par mois, et `candidats: [{personne: <la personne entière>, par_mois, gages, refus}]`, les `candidats_au_plus` (8) meilleurs dans son domaine parmi ceux que le geste accepterait, aucun tant qu'elle ne peut pas changer. `personnes` porte aussi les chefs de vassaux qui siègent. `regne` : `{depuis, titre, titre_nom, avant}`, `depuis` nul et titre `fondateur` pour un chef de 1400, `null` sans chef. `chronique` : les vingt derniers faits de la maison, du plus récent au plus ancien, chacun avec `date` et `dit`, une phrase sans identifiant. `tuteurs` : `[{personne, eleves, refus: null}]`, au plus huit parmi ceux que l'intention accepterait, les plus compétents d'abord.
 - `GET /famille/partis?maison=M&personne=P` : `{maison, personne, tick, date, refus, partis: [{personne, dot, accepterait, total, raisons, refus}]}`. `dot` : la dot de coutume, `{donnee_par, florins}` (`florins` nul quand il n'y a rien à donner), nulle pour un petit parti ; `refus` : celui que la proposition recevrait. Les petits partis viennent à la fin, leur `maison_nom` celui du petit seigneur.
 - `GET /famille/personne?id=P` : la personne, avec `tick` et `date`.
 
@@ -2967,8 +2977,9 @@ après une erreur :
    jours de la route du lieu (`routes_des_lieux`). Un bourg assiégé ne donne rien.
 4. **L'hôtel du prince.** Chaque maison dépense une part de ses recettes ordinaires du
    dernier mois fini et une part de son trésor, au lieu où elle siège ; Venise et la
-   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux. Les banquiers passent
-   avant elle : l'intérêt de chaque prêt, puis ceux qui viennent à terme (« La dette »).
+   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux. Passent
+   avant elle les banquiers, l'intérêt de chaque prêt puis ceux qui viennent à terme (« La dette »), et les
+   **gages du conseil** (« Le conseil »), payés au même endroit.
 5. **La solde.** Deux florins par homme et par mois, que les lois du pays peuvent changer (« Les lois »), dépensés au
    lieu où l'armée se tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
    le quart des hommes impayés rentre chez lui (`guerre.deserter`), sauf pendant une
@@ -4390,10 +4401,11 @@ l'IA répond aux demandes en mariage (« Le mariage ») et, si elle a une armée
 siège, peut y mettre son chef (« Le chef à l'armée »). Au jour du mois d'une maison
 suivie, la fenêtre des flux pleine, elle fait **un seul** geste, le premier qui
 tient : (1) donner la première charge vide du conseil au meilleur candidat de son
-domaine, s'il y vaut au moins `ia_au_moins` (1) (raison `une_charge_vide`) ;
+domaine, s'il y vaut au moins `ia_au_moins` (1) et qu'elle a de quoi payer douze mois de ses gages (raison
+`une_charge_vide`) ;
 (2) marier l'un des siens ; (3) confier un enfant (« Confier un enfant ») ;
 (4) remplacer le premier conseiller qu'un candidat dépasse d'au moins
-`ia_ecart_pour_remplacer` (3) points, quand la charge peut changer (raison
+`ia_ecart_pour_remplacer` (3) points, quand la charge peut changer et qu'elle paie douze mois de même (raison
 `un_bien_meilleur_conseiller`). Les raisons du conseil portent `competence` (celle
 du candidat) et `avant` (celle du titulaire, nulle pour une charge vide). Niveau 2.
 
@@ -5751,7 +5763,7 @@ Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
 `missions_servies.py`, `vassaux_servis.py`, `ordres_servis.py`, `requetes_servies.py`, `famille_pages.py`,
-`decisions_servies.py`). Lire une page ne change rien au monde.
+`maison_servie.py`, `decisions_servies.py`). Lire une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
 sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
@@ -5763,7 +5775,10 @@ chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les pr�
 monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, chacun avec son humeur, les pays qui
 prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
 terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
-`lois` (par domaine, ce qu'elle change, son prix, son refus), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+`lois` (par domaine, ce qu'elle change, son prix, son refus), `conseil` (par charge, qui la tient et qui pourrait la tenir :
+ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui), `famille` (qui gouverne, qui lui succéderait, les autres,
+ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et ce qu'il
+sait faire ; un des siens, qui l'élève et qui il pourrait épouser, trois au plus de ceux qui diraient non), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -6696,7 +6711,8 @@ maximum. La même règle vaut pour la force que comptent les
 capitaines, l'IA et les montages : d'une armée, d'une levée ou d'une garnison,
 qui n'ont pas leur chef avec elles. Le `chef` servi d'un camp est qui commande :
 le chef présent, sinon le maréchal s'il vaut mieux, sinon le chef de la maison ;
-`presence` dit si le chef y est.
+`nom` est celui qu'il porte ce jour-là, `presence` dit si le chef y est, `sort`
+ce que la bataille a fait de lui (`tue`, `blesse` ou nul).
 
 Chaque armée entre avec ses hommes par arme (`repartir_les_armes`, d'après le
 relief de leurs lieux), sa **faim**
@@ -7279,6 +7295,7 @@ Un privilège donné à toute la noblesse et la loi de l'hommage lige multiplien
 | `lassitude` | −4 par année entière passée pressé, −20 au plus |
 | `guerre` | −5 par année entière de la plus vieille guerre du prince, −15 au plus |
 | `absorption` | −20 pendant qu'on reprend ses terres |
+| `conseil` | +15 tant que son chef siège au conseil du prince |
 
 S'y ajoutent ses souvenirs, qui s'effacent comme ceux d'un pays : `accord` (+40, le prince lui a cédé),
 `bati_chez_lui` (+8 par bâtiment du prince achevé chez lui, 24 au plus), `privilege_repris` (−25),
@@ -7331,10 +7348,9 @@ plus peuplé des fidèles quand une guerre vide son trésor ; revenir à la cout
 en paix, avec soixante de Sceau, une fois en huit ans. **Un prince cassant** presse aussi en paix, ne ménage
 personne et ne cède pas : il lève des hommes et les envoie au siège du révolté (« L'IA et la guerre »).
 
-**Mesuré** (huit ans avec l'IA, graine 0) : de 6 à 19 refus par an en Europe. Les révoltes commencent la troisième
-année et montent avec les lois que les princes cassants donnent contre leur noblesse (« Les lois ») : 5, 2, 4, 5, 10,
-puis 18 la huitième. Des 1 877 vassaux, seize sont alors sous −25, presque tous pressés par un prince cassant ;
-l'humeur va de −56 à 91, médiane 17. L'écart des pièces reste nul.
+**Mesuré** (huit ans avec l'IA, graine 0) : de 0 à 16 refus par an en Europe. Les révoltes commencent la troisième
+année : une par an, puis dix la sixième et la septième, deux la huitième. Des 1 877 vassaux, sept sont alors sous −25,
+presque tous pressés par un prince cassant ; l'humeur va de −57 à 85, médiane 23. L'écart des pièces reste nul.
 
 **Niveau 3**, pas simulé : le siège en règle d'un château de vassal, les ligues de vassaux, l'arrière-vassal qui se
 plaint au roi, la succession contestée d'un fief.
@@ -7361,7 +7377,8 @@ mois ; `to_dict()` le porte dès qu'il y en a.
   plus), un prince éloquent (+5) ou cassant (−5) ;
 - **le clergé** : l'impôt (de +5 à −20), 0,3 par point de Droit au-dessus de 50 ou en dessous, chaque hôtel-Dieu et chaque
   hospice (+4, 16 au plus), une guerre contre l'Église (−40), un prince lettré (+10) ou brouillon (−5) ;
-- **les trois** : les privilèges, les lois, et ce que chacun a retenu d'un geste, qui s'efface avec les années.
+- **les trois** : les privilèges, les lois, le caractère de chaque conseiller du prince (« Le conseil »), et ce que chacun a
+  retenu d'un geste, qui s'efface avec les années.
 
 **Ce qu'il en fait.** Au milieu de chaque mois (`juger`), l'état de chaque ordre pose ses modificateurs sous la source
 `ordre:<ordre>:<maison>` et déplace une jauge chaque mois ; entre −25 et 25, il est tranquille et ne change rien.
@@ -7391,11 +7408,15 @@ mois ; `to_dict()` le porte dès qu'il y en a.
 
 **L'IA** (`ordres_ia.decider`) fait au plus un geste par mois, au jour de sa part : un privilège à l'ordre le moins loyal,
 dès −15 ; sinon la prochaine loi. **Un prince cassant** n'accorde rien et reprend le privilège d'un ordre qui l'aime
-(30) ; il choisit la loi qui sert son pouvoir, la première des données, les autres celle qui fâche le moins.
+(30) ; il choisit la loi qui sert son pouvoir, la première des données, les autres celle qui fâche le moins. Aucun ne donne
+une loi que son pays ne supporterait pas (`ordres_ia._se_supporte`) : celle qui rendrait un ordre mécontent, ou après
+laquelle un dixième des gens de ses vassaux aurait un seigneur sous −25, qui garde ses devoirs. Il attend, et ne met rien de
+côté pour elle.
 
-**Mesuré** (huit ans avec l'IA, graine 0, sans joueur) : la loyauté médiane passe de 11 à 17 pour la noblesse, de 5 à
-24 pour les villes, de 2 à 13 pour le clergé. La huitième année, 25 noblesses sur 75, 42 villes sur 91 et 15 clergés sur
-98 sont fidèles ; seize privilèges tiennent, trois noblesses au plus ont été mécontentes à la fois, aucun ordre en colère.
+**Mesuré** (huit ans avec l'IA, graine 0, sans joueur) : de la première à la huitième année, la loyauté médiane passe de 17
+à 20 pour la noblesse, de 5 à 30 pour les villes, de 6 à 18 pour le clergé. La huitième, 30 noblesses sur 75, 60 villes sur
+90 et 29 clergés sur 97 sont fidèles ; onze privilèges tiennent, jamais plus d'une noblesse n'est mécontente, aucun ordre
+n'est en colère.
 Une Savoie menée durement (impôt et péages écrasants, vassaux pressés) a ses villes en colère et sa noblesse mécontente
 avant la fin de la première année.
 
@@ -7434,8 +7455,8 @@ insuffisants. Son prix se fixe au dépôt. Ses taux se posent sous la source `lo
 **L'IA** met de côté pour sa prochaine loi (`ordres_ia.a_garder`) : d'autant plus que la dernière du même domaine est
 loin, tout son prix au bout de cinq ans. Ce qu'elle dépense dans ses provinces vient après.
 
-**Mesuré** (les mêmes huit ans) : trois pays ont donné une loi au bout d'un an ; au bout de huit, 88 sur 98, la moitié
-cinq ou plus, neuf au plus.
+**Mesuré** (les mêmes huit ans) : quatre pays ont donné une loi au bout d'un an ; au bout de huit, 87 sur 97, la moitié
+sept ou plus, dix au plus.
 
 ## Les requêtes
 

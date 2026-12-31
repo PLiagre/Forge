@@ -363,8 +363,10 @@ def _jours_de_route(monde, maison) -> int:
 
 def raisons(lecture, maison) -> tuple:
     """Ce qu'un vassal pense de son suzerain, raison par raison : `{regle, nom, points, fin}`, comme `Lecture.raisons`."""
+    from sim import gages
     from sim.diplomatie import SOUVENIRS
     regles, monde, suzerain = charger_regles(), lecture.monde, lecture.par_id[maison].suzerain
+    au_conseil = gages.charger_regles().vassal
     lien, (niveau, depuis) = vassal_de(monde, maison), niveau_d_un_vassal(monde, maison, suzerain, charger_regles())
     siens, du_prince = lecture.habitants(maison), lecture.propres(suzerain)
     force, loin, lassitude, absorption = (regles.raisons[r] for r in (FORCE, ELOIGNEMENT, LASSITUDE, ABSORPTION))
@@ -375,7 +377,8 @@ def raisons(lecture, maison) -> tuple:
             _raison(f"devoirs:{niveau.id}", f"Devoirs : {niveau.nom.lower()}", niveau.humeur),
             *(_raison(f"privilege:{p}", regles.privileges[p].nom, regles.privileges[p].humeur) for p in lien.privileges),
             _raison(LASSITUDE, lassitude.nom, _borne(lassitude, presse)),
-            _raison(ABSORPTION, absorption.nom, absorption.points * (lien.absorbe is not None))]
+            _raison(ABSORPTION, absorption.nom, absorption.points * (lien.absorbe is not None)),
+            _raison(gages.SOURCE, au_conseil.nom, au_conseil.humeur * gages.siege(monde, maison, suzerain))]
     lues += [_raison(s.regle, lecture.regles.souvenirs[s.regle].nom, s.reste(lecture.tick), s.fin)
              for s in sorted(lecture._souvenirs.get((maison, suzerain), ()), key=lambda s: SOUVENIRS.index(s.regle))]
     return tuple(r for r in lues if r["points"])

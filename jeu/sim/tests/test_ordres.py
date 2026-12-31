@@ -99,6 +99,7 @@ def _taux(monde, grandeur, cell_id, rang) -> float:
     (("privileges", "exemption_de_taille", "dus"), -1, "privileges.exemption_de_taille.dus"),
     (("regles_des_privileges", "repris_points"), math.nan, "repris_points"),
     (("ia", "dur"), "beau", "ia.dur"),
+    (("ia", "part_qui_refuserait"), 10, "ia.part_qui_refuserait"),
 ])
 def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
     document = _document()

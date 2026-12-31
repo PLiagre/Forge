@@ -10,9 +10,9 @@ namespace Forge.Pont.Tests
     // écrit, et une clé qui manque ou qui dit autre chose refuse la réponse en la nommant.
     public sealed class ClientPageTests
     {
-        const string SAVOIE = "grande-12", MILAN = "grande-10", MOUDON = "plausible-10445-5";
-        static readonly string[] PAGES = { PageServie.AFFAIRES, PageServie.BANDEAU, PageServie.COMMERCE, PageServie.DETTES, PageServie.LOIS, PageServie.MISSIONS, PageServie.ORDRES, PageServie.PAYS, PageServie.PAYS_DU_MONDE, PageServie.TRESOR, PageServie.VASSAL, PageServie.VASSAUX };
-        static string Sujet(string page) => page == PageServie.PAYS ? MILAN : page == PageServie.VASSAL ? MOUDON : null;
+        const string SAVOIE = "grande-12", MILAN = "grande-10", MOUDON = "plausible-10445-5", BONNE = "personne-bonne-savoie";
+        static readonly string[] PAGES = { PageServie.AFFAIRES, PageServie.BANDEAU, PageServie.COMMERCE, PageServie.CONSEIL, PageServie.DETTES, PageServie.FAMILLE, PageServie.LOIS, PageServie.MISSIONS, PageServie.ORDRES, PageServie.PAYS, PageServie.PAYS_DU_MONDE, PageServie.PERSONNE, PageServie.TRESOR, PageServie.VASSAL, PageServie.VASSAUX };
+        static string Sujet(string page) => page == PageServie.PAYS ? MILAN : page == PageServie.VASSAL ? MOUDON : page == PageServie.PERSONNE ? BONNE : null;
         static Dictionary<string, object> Brute(string cle) => O(LecteurJson.LireObjet(File.ReadAllText("Assets/ForgeLocal3D/Pont/Tests/partie-savoie.json"))[cle]);
         static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
         static List<object> L(object o, string cle) => (List<object>)O(o)[cle];
@@ -52,7 +52,7 @@ namespace Forge.Pont.Tests
         }
 
         // Chaque clé de chaque objet, ôtée à son tour.
-        [TestCase("page_pays")] [TestCase("page_affaires")] [TestCase("page_tresor")] [TestCase("page_commerce")] [TestCase("page_dettes")] [TestCase("page_missions")] [TestCase("page_vassaux")] [TestCase("page_vassal")] [TestCase("page_ordres")] [TestCase("page_lois")] [TestCase("decisions")] public void Une_cle_absente_refuse_la_reponse_en_la_nommant(string cle)
+        [TestCase("page_pays")] [TestCase("page_affaires")] [TestCase("page_tresor")] [TestCase("page_commerce")] [TestCase("page_dettes")] [TestCase("page_missions")] [TestCase("page_vassaux")] [TestCase("page_vassal")] [TestCase("page_ordres")] [TestCase("page_lois")] [TestCase("page_conseil")] [TestCase("page_famille")] [TestCase("page_personne")] [TestCase("decisions")] public void Une_cle_absente_refuse_la_reponse_en_la_nommant(string cle)
         {
             var brute = Brute(cle); int essais = 0; string Absence() => cle == "decisions" ? Relire(brute).Absence : Relire(brute, cle.Substring("page_".Length)).Absence; Assert.IsNull(Absence());
             foreach (var objet in Objets(brute).ToList()) foreach (var paire in objet.ToList()) { objet.Remove(paire.Key); string dite = Absence(); Assert.IsNotNull(dite, paire.Key + " passe sans refus"); StringAssert.Contains(paire.Key, dite); objet[paire.Key] = paire.Value; essais++; } Assert.IsNull(Absence()); Assert.Greater(essais, 100);

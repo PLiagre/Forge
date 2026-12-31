@@ -15,7 +15,7 @@ namespace Forge.Interface.Editor
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
             { "rencontre", t => LaBataille(t, "rase_campagne") }, { "rencontre-place", t => LaBataille(t, "place") }, { "rencontre-defense", LaPlaceDefendue },
-            { "rencontre-reprise", t => LaBataille(t, "rase_campagne", 2, Engager) },
+            { "rencontre-reprise", t => LaBataille(t, "rase_campagne", 2, Engager) }, { "rencontre-en-personne", t => LaBataille(t, "rase_campagne", 2, m => EnPersonne(m, null)) }, { "bilan-chef-blesse", t => LaBataille(t, "gagnee", 2, m => EnPersonne(m, ChefDeCamp.BLESSE)) },
             { "bilan-gagnee", t => LaBataille(t, "gagnee") }, { "bilan-perdue", t => LaBataille(t, "perdue") }, { "bilan-prise", t => LaBataille(t, "prise") }, { "bilan-perte", t => LaBataille(t, "perte") },
             { "temps-arrete", LeTempsArrete }, { "siege-armee", LArmeeQuiAssiege }, { "siege-ordres", LesOrdresDUnSiege }, { "place-assiegee", LaPlaceAssiegee },
         };
@@ -33,6 +33,11 @@ namespace Forge.Interface.Editor
 
         // Engagée sur le champ, puis laissée là.
         static void Engager(Dictionary<string, object> moment) { var b = (Dictionary<string, object>)((List<object>)((Dictionary<string, object>)moment["guerres"])["batailles"])[0]; b["etat"] = EngagementLu.EN_COURS; b.Remove("se_derober"); }
+        // Le comte de Savoie se bat à la tête de ses hommes ; ce que la bataille lui a fait, quand elle est finie.
+        static void EnPersonne(Dictionary<string, object> moment, string sort)
+        {
+            var b = (Dictionary<string, object>)((List<object>)((Dictionary<string, object>)moment["guerres"])["batailles"])[0]; var camp = ((List<object>)b["camps"]).Cast<Dictionary<string, object>>().Single(c => (string)c["maison"] == PartieFigee.SAVOIE); var chef = (Dictionary<string, object>)camp["chef"]; chef["presence"] = true; chef["sort"] = sort;
+        }
         // On assaille la ville du joueur : il ne peut pas s'y dérober, et l'infobulle dit pourquoi.
         static void LaPlaceDefendue(RectTransform toile) { var ecran = LaBataille(toile, "defense"); Dire(ecran, ecran.Bataille.Cadre, FenetreDeBataille.SE_DEROBER, new Vector2(1350, 420)); }
 

@@ -21,7 +21,7 @@ from sim import batiments as _batiments, cite as _cite, conseil as _conseil, dip
 from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vie as _vie, mariage as _mariage
 from sim import heritage as _heritage
 from sim import succession as _succession
-from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
+from sim import dette as _dette, evenements as _evenements, foncier as _foncier, gages as _gages, guerre as _guerre
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim import requetes as _requetes, vassalite as _vassalite
@@ -55,7 +55,7 @@ SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APP
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
 _ROUTE = "route"
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE)
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE)
 # Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
 _A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
 # Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
@@ -547,7 +547,7 @@ def _sans_heritier(r):
     a_defaut = _A_DEFAUT.get(_vie.titre_a_defaut(r.monde, r.par_id[r.maison]))
     if a_defaut is not None:
         yield SANS_HERITIER, _cas(f"{SANS_HERITIER}:{r.chef.id}", f"{r.chef.nom} n'a pas d'héritier : à sa mort, {a_defaut} régnera",
-                                  r.chef.nom, a_defaut, *r.siege(r.maison))
+                                  r.chef.nom, a_defaut, *r.siege(r.maison), vers=vers(UNE_PAGE, "famille"))
 
 
 def _mariages_demandes(r):
@@ -576,20 +576,26 @@ def _maladies(r):
         mal, jours = _famille.regles_de_la_famille()["maux"][individu.mal]["nom"], r.il_y_a(individu.mal_depuis)
         yield MALADIE, _cas(f"{MALADIE}:{individu.id}:{individu.mal_depuis}",
                             f"{individu.nom}, {qui}, est malade : {mal.lower()}, {_depuis(jours)}", individu.nom, mal,
-                            *r.siege(r.maison), individu.mal_depuis, rang)
+                            *r.siege(r.maison), individu.mal_depuis, rang, vers=vers(UNE_PAGE, "personne", individu.id))
 
 
 def _charges_vides(r):
-    """Chaque charge sans titulaire, quand la maison a quelqu'un à y mettre."""
+    """Chaque charge sans titulaire, quand la maison a quelqu'un à y mettre ; quelques jours, pourquoi le dernier est parti."""
     if r.chef is None:
         return
     titulaires, fiches = _conseil.titulaires(r.monde, r.maison), _famille.regles_de_la_famille()["conseil"]
     if len(titulaires) == len(fiches) or not _conseil.libres(r.monde, r.maison):
         return
+    partis = {}
+    for fait in r.faits_de_famille(r.regles.jours[CONSEIL]):
+        if fait["sorte"] == _gages.DEPART and fait["maison"] == r.maison:
+            partis.setdefault(fait["place"], fait)
     for rang, (place, fiche) in enumerate(fiches.items()):
         if place not in titulaires:
-            yield CONSEIL, _cas(f"{CONSEIL}:{place}", f"Votre conseil n'a pas de {fiche['nom'].lower()}", fiche["nom"],
-                                "charge vide", *r.siege(r.maison), tri=rang)
+            parti = partis.get(place)
+            dit = f"Votre conseil n'a pas de {fiche['nom'].lower()}" if parti is None else dire_le_fait(r.famille, parti).removesuffix(".")
+            yield CONSEIL, _cas(f"{CONSEIL}:{place}", dit, fiche["nom"], "charge vide" if parti is None else "gages impayés",
+                                *r.siege(r.maison), tri=rang, vers=vers(UNE_PAGE, "conseil"))
 
 
 def _deuils_et_naissances(r):
@@ -609,7 +615,8 @@ def _deuils_et_naissances(r):
             dit = f"{dit} {dire_le_fait(r.famille, successions[fait['personne']])}"
         nom, jours = r.famille.personnes[fait["personne"]].nom, r.il_y_a(fait["tick"])
         yield sorte, _cas(f"{sorte}:{fait['personne']}", dit.removesuffix("."), nom, _il_y_a(jours), *r.siege(r.maison),
-                          fait["tick"], jours)
+                          fait["tick"], jours,
+                          vers=vers(UNE_PAGE, "famille") if sorte == DEUIL else vers(UNE_PAGE, "personne", fait["personne"]))
 
 
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete,

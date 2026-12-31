@@ -53,7 +53,7 @@ namespace Forge.Interface
         public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
         public Action<long, long> Lieu = (_, __) => { }; // choisit un lieu de la province ouverte, terre et rang : la carte l'entoure
         public OuvertureDePage Ouvrir = (_, __) => { };
-        public Action<string, string> Regarder = (_, __) => { }; // ouvre la page d'un autre pays ou d'un vassal : laquelle (`PageServie`), et la maison qu'elle regarde
+        public Action<string, string> Regarder = (_, __) => { }; // ouvre la page d'un autre pays, d'un vassal ou de quelqu'un : laquelle (`PageServie`), et qui elle regarde
         public Func<string, string, Lecture<PageServie>> Page = (_, __) => null; // une page que le monde écrit, par son nom et ce qu'elle regarde ; nulle tant qu'il n'a rien dit
         public Action<long> Armee = _ => { };         // choisit une de ses armées
         public Action<long> Siege;                    // mène au siège de cette terre : à sa province, ou dans la ville assiégée au camp de l'ennemi

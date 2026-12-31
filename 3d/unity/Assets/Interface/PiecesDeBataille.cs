@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace Forge.Interface
 {
     // Un camp tel que la fenêtre d'une bataille le montre : ses armes, son nom, son chef, et ce qu'il est (assaillant ou défenseur, vainqueur ou vaincu). `Livree` : la couleur que
-    // portent ses gens ; elle teinte son côté. `Eteint` : le camp vaincu perd ses couleurs.
-    sealed class CampMontre { public string Nom, Chef, Signe, Dit; public Texture Ecu; public Color Livree; public Ton Ton = Ton.Normal; public bool Eteint; public Bulle Bulle; }
+    // portent ses gens ; elle teinte son côté. `Eteint` : le camp vaincu perd ses couleurs. `SigneDuChef` : nul quand le chef n'est pas sur le champ en personne.
+    sealed class CampMontre { public string Nom, Chef, SigneDuChef, Signe, Dit; public Texture Ecu; public Color Livree; public Ton Ton = Ton.Normal; public bool Eteint; public Bulle Bulle; }
 
     // Un nombre de chaque camp, sur une ligne.
     sealed class LigneDeCamps { public string Icone, Mot; public long Gauche, Droite; public Color TeinteGauche, TeinteDroite; public Bulle Bulle; }
@@ -35,7 +35,7 @@ namespace Forge.Interface
         internal sealed class BandeDesCamps
         {
             internal const float HAUTEUR = 118; const float ECU = 68, BORD = 20, ENTRE = 16, ROLE = 20, SIGNE = 56, MILIEU = 92;
-            sealed class Cote { internal RectTransform Cadre; internal Image Lavis; internal RawImage Ecu, Role; internal Text Nom, Chef, Dit; internal Infobulle Bulle; }
+            sealed class Cote { internal RectTransform Cadre; internal Image Lavis; internal RawImage Ecu, Role; internal Text Nom, Chef, Dit; internal Infobulle Bulle; internal float Debut, Place; internal bool Droite; internal RawImage EnPersonne; }
 
             internal readonly RectTransform Cadre; readonly Cote[] cotes = new Cote[2]; readonly RawImage signe; readonly Text mot; readonly Infobulle bulle; readonly float moitie;
 
@@ -49,6 +49,7 @@ namespace Forge.Interface
                 var c = new Cote { Cadre = SocleInterface.Cadre(Cadre, droite ? "Camp de droite" : "Camp de gauche", droite ? moitie : 0, 0, moitie, HAUTEUR) }; c.Lavis = Lavis(c.Cadre, "Livrée", 1, moitie - 1, HAUTEUR - 2, droite); c.Lavis.raycastTarget = true; c.Bulle = c.Lavis.gameObject.AddComponent<Infobulle>();
                 float haut = ECU * Blasons.PROPORTION, x = droite ? moitie - BORD - ECU : BORD, debut = droite ? MILIEU / 2 : BORD + ECU + ENTRE, place = moitie - BORD - ECU - ENTRE - MILIEU / 2; var cote = droite ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft; c.Ecu = Signe(c.Cadre, "Écu", x, (HAUTEUR - haut) / 2, ECU, haut);
                 c.Nom = Pieces.Ecrire(c.Cadre, "Pays", "", debut, 19, place, 28, Pieces.GRAND, Ton.Titre, cote, true); c.Chef = Pieces.Ecrire(c.Cadre, "Chef", "", debut, 48, place, 20, Pieces.CORPS, Ton.Normal, cote);
+                (c.Debut, c.Place, c.Droite) = (debut, place, droite); c.EnPersonne = Signe(c.Cadre, "En personne", droite ? debut + place - ROLE : debut, 48, ROLE);
                 c.Role = Signe(c.Cadre, "Rôle", droite ? debut + place - ROLE : debut, 74, ROLE); c.Dit = Pieces.Ecrire(c.Cadre, "Ce qu'il est", "", droite ? debut : debut + ROLE + 6, 74, place - ROLE - 6, ROLE, Pieces.CORPS, Ton.Normal, cote); foreach (var t in new[] { c.Nom, c.Chef, c.Dit }) Detacher(t); return c;
             }
 
@@ -59,7 +60,9 @@ namespace Forge.Interface
             }
             static void Remplir(Cote c, CampMontre m)
             {
-                var fond = Fond(m.Livree, m.Eteint); fond.a = .92f; c.Lavis.color = fond; c.Ecu.texture = m.Ecu; c.Ecu.color = m.Eteint ? new Color(.62f, .60f, .57f) : Color.white; c.Role.texture = SocleInterface.Planche(m.Signe); float place = c.Nom.rectTransform.sizeDelta.x; Pieces.Couper(c.Nom, m.Nom, place); Pieces.Couper(c.Chef, m.Chef ?? "", place);
+                var fond = Fond(m.Livree, m.Eteint); fond.a = .92f; c.Lavis.color = fond; c.Ecu.texture = m.Ecu; c.Ecu.color = m.Eteint ? new Color(.62f, .60f, .57f) : Color.white; c.Role.texture = SocleInterface.Planche(m.Signe); Pieces.Couper(c.Nom, m.Nom, c.Place);
+                // Sur le champ en personne, le chef porte devant son nom le signe de ce qu'il y risque, puis de ce qu'il y a laissé.
+                bool present = m.SigneDuChef != null; c.EnPersonne.enabled = present; if (present) c.EnPersonne.texture = SocleInterface.Planche(m.SigneDuChef); float recul = present ? ROLE + 6 : 0; var r = c.Chef.rectTransform; r.anchoredPosition = new Vector2(c.Droite ? c.Debut : c.Debut + recul, r.anchoredPosition.y); r.sizeDelta = new Vector2(c.Place - recul, r.sizeDelta.y); Pieces.Couper(c.Chef, m.Chef ?? "", c.Place - recul);
                 c.Dit.text = m.Dit; c.Dit.color = Pieces.Couleur(m.Ton); c.Bulle.contenu = m.Bulle;
             }
         }

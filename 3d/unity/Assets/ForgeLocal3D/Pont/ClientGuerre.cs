@@ -181,16 +181,19 @@ namespace Forge.Pont
     public sealed class ArriveeLue { public double Km { get; } public long Jours { get; } public ArriveeLue(double km, long jours) { Km = km; Jours = jours; } }
     // Ce que le monde permet à une armée de la maison. Marche nulle : pas de terre visée ; chaque refus nul : le geste est permis. Ordre nul : aucun donné aujourd'hui ;
     // Arrivee nulle : elle ne marche pas. HommesRendus et VivresRendusKg : ce que le renvoi rendrait à la terre. Assaut : celui qu'elle pourrait donner à la place qu'elle assiège.
+    // Le chef de la maison devant une armée. `Meneur` : le nom de celui qui est à sa tête, nul quand elle n'a que ses capitaines. Un refus nul offre le geste ; `Mener` et `Rentrer` :
+    // ce que le monde en dit, nuls pour une maison sans chef. `Menee` : il la mène, ou l'ordre en est donné.
+    public sealed class TeteDArmee { public string Meneur, RefusDeMener, RefusDeRentrer; public BulleServie Mener, Rentrer; public bool Menee => RefusDeRentrer == null; }
     public sealed class OrdresDUneArmee
     {
         public long Identifiant { get; } public long CellId { get; } public long Rang { get; } public long Hommes { get; } public double VivresKg { get; } public long? Siege { get; }
         public LieuDuPays Destination { get; } public MarcheLue Marche { get; } public string RefusDuSiege { get; } public string RefusDuRenvoi { get; }
-        public long HommesRendus { get; } public double VivresRendusKg { get; } public OrdreDuJour Ordre { get; } public ArriveeLue Arrivee { get; } public AssautPossible Assaut { get; }
+        public long HommesRendus { get; } public double VivresRendusKg { get; } public OrdreDuJour Ordre { get; } public ArriveeLue Arrivee { get; } public AssautPossible Assaut { get; } public TeteDArmee Tete { get; }
         public OrdresDUneArmee(long identifiant, long cellId, long rang, long hommes, double vivresKg, long? siege, LieuDuPays destination, MarcheLue marche,
-            string refusDuSiege, string refusDuRenvoi, long hommesRendus, double vivresRendusKg, OrdreDuJour ordre = null, ArriveeLue arrivee = null, AssautPossible assaut = null)
+            string refusDuSiege, string refusDuRenvoi, long hommesRendus, double vivresRendusKg, TeteDArmee tete, OrdreDuJour ordre = null, ArriveeLue arrivee = null, AssautPossible assaut = null)
         {
             Identifiant = identifiant; CellId = cellId; Rang = rang; Hommes = hommes; VivresKg = vivresKg; Siege = siege; Destination = destination; Marche = marche;
-            RefusDuSiege = refusDuSiege; RefusDuRenvoi = refusDuRenvoi; HommesRendus = hommesRendus; VivresRendusKg = vivresRendusKg; Ordre = ordre; Arrivee = arrivee; Assaut = assaut;
+            RefusDuSiege = refusDuSiege; RefusDuRenvoi = refusDuRenvoi; HommesRendus = hommesRendus; VivresRendusKg = vivresRendusKg; Ordre = ordre; Arrivee = arrivee; Assaut = assaut; Tete = tete ?? throw new ArgumentNullException(nameof(tete));
         }
     }
     // Les ordres de guerre d'une maison, sur une terre visée ou non. Cible nulle : aucune terre visée.
@@ -339,9 +342,18 @@ namespace Forge.Pont
                 armees.Add(new OrdresDUneArmee(ServiceLocal.Entier(a, chemin + ".identifiant", 0), ServiceLocal.Entier(a, chemin + ".cell_id", 0), ServiceLocal.Entier(a, chemin + ".rang", 0),
                     ServiceLocal.Entier(a, chemin + ".hommes", 0), Masse(a, chemin + ".vivres_kg"), EntierOuNul(a, chemin + ".siege", 0), Destination(a, chemin + ".destination"), marche,
                     TexteOuNul(assieger, chemin + ".assieger.refus"), TexteOuNul(renvoyer, chemin + ".renvoyer.refus"),
-                    ServiceLocal.Entier(renvoyer, chemin + ".renvoyer.hommes", 0), Masse(renvoyer, chemin + ".renvoyer.vivres_kg"), Ordre(a, chemin + ".ordre"), Arrivee(a, chemin + ".arrivee"), LecteurDesEngagements.AssautDUneArmee(Objet(a, chemin + ".assaut"), chemin + ".assaut")));
+                    ServiceLocal.Entier(renvoyer, chemin + ".renvoyer.hommes", 0), Masse(renvoyer, chemin + ".renvoyer.vivres_kg"), Tete(a, chemin), Ordre(a, chemin + ".ordre"), Arrivee(a, chemin + ".arrivee"), LecteurDesEngagements.AssautDUneArmee(Objet(a, chemin + ".assaut"), chemin + ".assaut")));
             }
             return new OrdresDeGuerre(maison, tick, date, levee, cible, armees);
+        }
+        static TeteDArmee Tete(Dictionary<string, object> a, string chemin)
+        {
+            var mener = Objet(a, chemin + ".mener"); var rentrer = Objet(a, chemin + ".rentrer"); BulleServie Dite(Dictionary<string, object> geste, string c) => Champs.Nul(geste, c) ? null : ClientPage.Bulle(geste, c);
+            return new TeteDArmee
+            {
+                Meneur = Champs.Nul(a, chemin + ".meneur") ? null : Texte(Objet(a, chemin + ".meneur"), chemin + ".meneur.nom"), RefusDeMener = TexteOuNul(mener, chemin + ".mener.refus"), Mener = Dite(mener, chemin + ".mener.bulle"),
+                RefusDeRentrer = TexteOuNul(rentrer, chemin + ".rentrer.refus"), Rentrer = Dite(rentrer, chemin + ".rentrer.bulle"),
+            };
         }
         static LeveeLue Levee(Dictionary<string, object> levee)
         {

@@ -68,6 +68,19 @@ namespace Forge.Interface.Tests
             Ecran("attaquee"); Images(); Assert.That(Camp("gauche"), Is.EqualTo(new[] { "Savoie", "Amédée VIII de Savoie", "Défenseur" })); Assert.That(Camp("droite")[2], Is.EqualTo("Assaillant")); Assert.That(Hommes, Is.EqualTo(new[] { TexteDuMonde.Nombre(1500), TexteDuMonde.Nombre(1900) }));
         }
 
+        // Le chef qui se bat à la tête de ses hommes porte un signe devant son nom ; après la bataille, celui de ce qu'elle lui a fait. Resté chez lui, il n'en a pas.
+        [Test] public void Un_chef_sur_le_champ_se_voit_et_son_sort_se_dit()
+        {
+            RawImage Signe(string cote) => Cadre.Find("Les deux camps/Camp de " + cote + "/En personne").GetComponent<RawImage>(); string Dit(string cote) => Cadre.Find("Les deux camps/Camp de " + cote + "/Livrée").GetComponent<Infobulle>().Phrase;
+            void Mien(Dictionary<string, object> moment, string sort) { var chef = O(L(LaBataille(moment), "camps").Select(O).Single(c => (string)c["maison"] == SAVOIE)["chef"]); chef["presence"] = true; chef["sort"] = sort; }
+            Ecran("rase_campagne"); Images(); Assert.That((Signe("gauche").enabled, Signe("droite").enabled), Is.EqualTo((false, false))); Assert.That(Dit("gauche"), Does.Not.Contain("Sur le champ"));
+            Ecran("rase_campagne", m => Mien(m, null)); Images(); Assert.That((Signe("gauche").enabled, Signe("droite").enabled), Is.EqualTo((true, false))); Assert.That(Signe("gauche").texture, Is.EqualTo(SocleInterface.Planche("Bataille/capitaine"))); Assert.That(Dit("gauche"), Does.Contain("Sur le champ").And.Contain("en personne")); Assert.That(Camp("gauche")[1], Is.EqualTo("Amédée VIII de Savoie")); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS);
+            foreach (var (sort, signe, dit) in new[] { ("tue", "Grandeurs/tombe", "y laisse la vie"), ("blesse", "Bataille/blesse", "une blessure"), (null, "Bataille/capitaine", "indemne") })
+            {
+                var e = Ecran("gagnee", m => Mien(m, sort)); Images(); Fenetre.Ouvrir(e.Etat.Batailles.Single().Identifiant); Images(); Assert.That(Signe("gauche").texture, Is.EqualTo(SocleInterface.Planche(signe)), dit); Assert.That(Dit("gauche"), Does.Contain(dit)); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS);
+            }
+        }
+
         [Test] public void Devant_une_place_la_rencontre_dit_ses_murs_et_ce_qu_on_a_bati_contre_elle()
         {
             Ecran("place"); Images(); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS); Assert.That(Titre, Is.EqualTo("Assaut de Lyon")); Assert.That(Camp("droite"), Is.EqualTo(new[] { "Seigneur de Lyon", "Guilhem", "Défenseur" })); Assert.That(Dits(0), Is.EqualTo(new[] { "Colline", "Hiver", "Boue", "Rivière", "2 bois" })); Assert.That(Dits(1), Is.EqualTo(new[] { "Murée", "1 brèche", "175 échelles", "1 bélier", "2 machines" }));

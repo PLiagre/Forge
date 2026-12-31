@@ -424,6 +424,24 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Famille/femme.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Famille/fille.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Famille/garcon.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Famille/homme.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Famille/lignee.png"
+      ],
+      "id": "icones-famille",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/baluchon.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/berceau.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/tombe.png"

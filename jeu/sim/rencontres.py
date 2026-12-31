@@ -47,8 +47,8 @@ class CampEngage(_NoBadSpatialField):
     """Un camp d'un engagement. `engagees` : une `ArmeeEngagee` par armée de `armees` ; `composition` : par
     armée, par arme de `bataille.ARMES`, les `(cell_id, rang, hommes)` qui la composent.
 
-    `chef` : qui commande ; `presence` : le chef de la maison, à la tête d'une de ces armées ; `sort` : ce que la bataille
-    a fait de lui (`famille_vie.TUE`, `BLESSE`) ou None."""
+    `chef` et `nom_du_chef` : qui commande, et le nom qu'il porte ce jour-là ; `presence` : le chef de la maison, à la tête
+    d'une de ces armées ; `sort` : ce que la bataille a fait de lui (`famille_vie.TUE`, `BLESSE`) ou None."""
 
     role: str
     maison: str
@@ -60,6 +60,7 @@ class CampEngage(_NoBadSpatialField):
     composition: tuple
     presence: bool = False
     sort: str | None = None
+    nom_du_chef: str | None = None
 
     def hommes_par_arme(self) -> dict:
         return {nom: sum(e.effectifs_par_arme[nom] for e in self.engagees) for nom in _bataille.ARMES}
@@ -129,7 +130,7 @@ def en_bataille(monde, armee) -> bool:
 
 
 def _chef_servi(camp) -> dict:
-    return {"personnage": camp.chef, "guerre": camp.competence, "presence": camp.presence, "sort": camp.sort}
+    return {"personnage": camp.chef, "nom": camp.nom_du_chef, "guerre": camp.competence, "presence": camp.presence, "sort": camp.sort}
 
 
 def resume(engagement) -> dict:
@@ -306,12 +307,20 @@ def _competence(monde, maison, regles) -> float:
 
 
 def _commandement(monde, maison, armees, regles) -> tuple:
-    """`(compétence de guerre, qui commande, présent)` d'un camp de ces `armees` où `maison` parle : son chef s'il en
-    mène une, avec ce que sa présence ajoute ; sinon le meilleur de qui la gouverne et de son maréchal. Le métier que ses
-    lois donnent à ses hommes s'y ajoute, quel que soit celui qui commande."""
-    chef, famille, jauges = _famille.chef_de(monde, maison), _famille.famille_de(monde), _regles_des_competences()
+    """`(compétence de guerre, qui commande, présent)` d'un camp de ces `armees` où `maison` parle : `present` quand son
+    chef en mène une."""
+    chef, famille = _famille.chef_de(monde, maison), _famille.famille_de(monde)
     present = chef is not None and any(famille.meneurs.get(a.identifiant) == chef.id for a in armees)
+    return *qui_commande(monde, maison, present, regles), present
+
+
+def qui_commande(monde, maison, present, regles) -> tuple:
+    """`(compétence de guerre, qui commande)` des hommes d'une maison : son chef quand il est avec eux (`present`), et ce
+    que sa présence ajoute ; sinon le meilleur de qui la gouverne et de son maréchal. Le métier que ses lois donnent à ses
+    hommes s'y ajoute, quel que soit celui qui commande."""
+    jauges = _regles_des_competences()
     if present:
+        chef = _famille.chef_de(monde, maison)
         presence = _famille.regles_de_la_famille()["a_l_armee"]["presence"]
         competence, personnage = _famille.competences(chef, monde.ticks_ecoules, jauges)[_DOMAINE] + presence, chef.id
     else:
@@ -324,7 +333,7 @@ def _commandement(monde, maison, armees, regles) -> tuple:
             marechal = _famille.competences(individu, monde.ticks_ecoules, jauges)[_DOMAINE]
             if marechal > competence:
                 competence, personnage = marechal, individu.id
-    return min(jauges.competence_max, competence + _lois.metier(monde, maison)), personnage, present
+    return min(jauges.competence_max, competence + _lois.metier(monde, maison)), personnage
 
 
 def _engager(monde, armee, regles, regles_guerre, marcheuses):
@@ -340,8 +349,10 @@ def _camp_engage(monde, camp, role, commande, regles, regles_guerre, marcheuses)
     maison = _qui_parle(monde, camp)
     competence, chef, presence = _commandement(monde, maison, camp, regles)
     engagees, composition = zip(*(_engager(monde, a, regles, regles_guerre, marcheuses) for a in camp))
+    famille = _famille.famille_de(monde)
+    commandant = None if famille is None else famille.personnes.get(chef)
     return CampEngage(role, maison, tuple(a.identifiant for a in camp), chef, competence, commande,
-                      engagees, composition, presence)
+                      engagees, composition, presence, nom_du_chef=None if commandant is None else commandant.nom)
 
 
 def _commande(monde, camp) -> str:

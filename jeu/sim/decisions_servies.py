@@ -73,14 +73,12 @@ def _choix_d_un_evenement(c, evenement, choix) -> tuple:
 
 
 def _le_pretendant(c, personne) -> list:
-    """Qui réclame : ce qu'il est au chef, son âge, ses compétences et ses traits."""
-    noms = _famille.regles_de_la_famille()["competences"]["noms"]
-    traits = ", ".join(t["nom"] for t in personne["traits"])
-    return [rangee("pretendant", personne["nom"], case(personne["lien"], TITRE), icone="Cabinet/pastille"),
+    """Qui réclame : ce qu'il est au chef, son âge, ce qu'il sait faire, ses qualités et ses défauts."""
+    individu = _famille.famille_de(c.monde).personnes[personne["id"]]
+    return [rangee("pretendant", personne["nom"], case(personne["lien"], TITRE), icone=_famille_pages.visage(individu, c.tick),
+                   mene=_famille_pages.sa_page(individu)),
             rangee("age", "Âge", case(f"{personne['age']} ans"), icone="Grandeurs/berceau"),
-            *(rangee(f"competence:{domaine}", noms[domaine], case(str(valeur)), icone="Cabinet/pastille")
-              for domaine, valeur in personne["competences"].items()),
-            rangee("traits", "Traits", case(traits or "aucun", SOURD), icone="Cabinet/pastille")]
+            *_famille_pages.ce_qu_il_vaut(individu, c.tick)]
 
 
 def _evenement(c):

@@ -86,7 +86,7 @@ namespace Forge.Interface
         // Une ligne : son icône, ce qu'elle nomme, sa valeur.
         public void Ligne(string icone, string libelle, string valeur, Ton ton = Ton.Normal, Bulle bulle = null, Action clic = null)
         {
-            if (icone == null) Rangee(libelle, bulle, clic, Case.Libelle(libelle), Case.Valeur(valeur, ton)); else Rangee(libelle, bulle, clic, Case.Icone(icone), Case.Libelle(libelle), Case.Valeur(valeur, ton));
+            if (icone == null) Rangee(libelle, bulle, clic, Case.Libelle(libelle), Case.Valeur(valeur, ton).Cedant()); else Rangee(libelle, bulle, clic, Case.Icone(icone), Case.Libelle(libelle), Case.Valeur(valeur, ton).Cedant());
         }
         // Une ligne et sa jauge, à droite de ce qu'elle nomme.
         public void Jauge(string icone, string libelle, float part, string valeur, Ton ton = Ton.Normal, Bulle bulle = null, Action clic = null, float largeurDeLaValeur = 58, float largeurDeLaJauge = 66)

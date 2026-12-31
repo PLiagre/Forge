@@ -13,8 +13,8 @@ namespace Forge.Interface.Editor
     // décisions à prendre (une guerre reçue, un appel aux armes, un mariage, une paix, une famine, une requête, une terre offerte, un vassal révolté), une dette et une terre en gage, deux chantiers ouverts dont un arrêté.
     public static class PartieFigee
     {
-        // `MILAN` est le pays dont la page est figée, `MOUDON` le vassal, révolté.
-        public const string SAVOIE = "grande-12", FRANCE = "grande-3", MILAN = "grande-10", MOUDON = "plausible-10445-5"; public const long CHAMBERY = 10433;
+        // `MILAN` est le pays dont la page est figée, `MOUDON` le vassal, révolté, `BONNE` la sœur du comte, à marier.
+        public const string SAVOIE = "grande-12", FRANCE = "grande-3", MILAN = "grande-10", MOUDON = "plausible-10445-5", BONNE = "personne-bonne-savoie"; public const long CHAMBERY = 10433;
         const string DOSSIER = "Assets/ForgeLocal3D/Pont/Tests/";
         public static Dictionary<string, object> Document(string fichier) => LecteurJson.LireObjet(File.ReadAllText(DOSSIER + fichier + ".json"));
 

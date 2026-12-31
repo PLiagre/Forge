@@ -496,24 +496,31 @@ def succeder(monde, maison):
 
 # ---------- À la bataille ----------
 
-def a_la_bataille(monde, identifiant, engagement, vaincu, part_des_pertes, assaut) -> str | None:
-    """Ce que la bataille de ce numéro fait au chef qui y menait son armée (`[a_l_armee]`) : `tue`, `blesse` ou rien.
-    `part_des_pertes` : la part de ses hommes morts ou blessés. Le hasard est celui de la famille."""
-    famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
-    chef, regles = famille.personnes[identifiant], _famille.regles_de_la_famille()["a_l_armee"]
+def risques_a_la_bataille(chef, vaincu, part_des_pertes=0, assaut=False) -> dict:
+    """sort (`tue`, `blesse`) → la chance qu'une bataille le fasse au chef qui y mène ses hommes (`[a_l_armee]`), selon
+    l'issue, la part de ses hommes morts ou blessés, un assaut et son caractère."""
+    regles, issue = _famille.regles_de_la_famille()["a_l_armee"], "vaincu" if vaincu else "vainqueur"
     facteur = regles["assaut"] if assaut else 1
     for trait in ("vaillant", "craintif"):
         facteur *= regles[trait] if trait in chef.traits else 1
-    issue = "vaincu" if vaincu else "vainqueur"
+    return {sort: (regles[f"{base}_{issue}"] + regles["par_part_des_pertes"] * part_des_pertes) * facteur
+            for sort, base in ((TUE, "meurt"), (BLESSE, "blesse"))}
 
-    def arrive(sort, base) -> bool:
-        chance = (regles[f"{base}_{issue}"] + regles["par_part_des_pertes"] * part_des_pertes) * facteur
-        return _tirage(monde, sort, engagement, identifiant) < chance
 
-    if arrive(TUE, "meurt"):
+def a_la_bataille(monde, identifiant, engagement, vaincu, part_des_pertes, assaut) -> str | None:
+    """Ce que la bataille de ce numéro fait au chef qui y menait son armée : `tue`, `blesse` ou rien. Le hasard est celui de
+    la famille."""
+    famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
+    chef, regles = famille.personnes[identifiant], _famille.regles_de_la_famille()["a_l_armee"]
+    chances = risques_a_la_bataille(chef, vaincu, part_des_pertes, assaut)
+
+    def arrive(sort) -> bool:
+        return _tirage(monde, sort, engagement, identifiant) < chances[sort]
+
+    if arrive(TUE):
         mourir(monde, identifiant, _famille.CAUSE_BATAILLE)
         return TUE
-    if not arrive(BLESSE, "blesse"):
+    if not arrive(BLESSE):
         return None
     _famille.quitter_l_armee(famille, personne=identifiant)
     _famille.ecrire(famille, replace(chef, mal=regles["mal_de_la_blessure"], mal_depuis=tick))
