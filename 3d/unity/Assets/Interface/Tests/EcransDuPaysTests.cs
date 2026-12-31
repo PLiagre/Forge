@@ -616,8 +616,8 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, une charte, un vassal qui se révolte, une terre à vendre.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "intrigue:grande-72:53", "requete:charte:55", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, un agent pris, une charte, le pape qui l'excommunie, un empereur à élire, un vassal qui se révolte, un concile, une terre à vendre.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "intrigue:grande-72:53", "requete:charte:55", "excommunie:58", "election:100", "revolte:" + PartieFigee.MOUDON + ":57", "concile:pise", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {

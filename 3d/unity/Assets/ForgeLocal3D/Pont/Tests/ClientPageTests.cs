@@ -46,7 +46,7 @@ namespace Forge.Pont.Tests
 
         [Test] public void Les_decisions_se_lisent_la_plus_pressee_devant()
         {
-            var b = Brute("decisions"); var lues = Relire(b); Assert.IsTrue(lues.Presente, lues.Absence); var d = lues.Donnees.Decisions; CollectionAssert.AreEqual(L(b, "decisions").Select(x => (string)O(x)["cle"]), d.Select(x => x.Cle)); CollectionAssert.IsOrdered(d.Select(x => x.Jours)); Assert.AreEqual(9, d.Count);
+            var b = Brute("decisions"); var lues = Relire(b); Assert.IsTrue(lues.Presente, lues.Absence); var d = lues.Donnees.Decisions; CollectionAssert.AreEqual(L(b, "decisions").Select(x => (string)O(x)["cle"]), d.Select(x => x.Cle)); CollectionAssert.IsOrdered(d.Select(x => x.Jours)); Assert.AreEqual(12, d.Count);
             var famine = lues.Donnees.De("evenement:famine:60"); Assert.AreEqual(("La famine dure", "Laisser faire", 3), (famine.Titre, famine.Sinon, famine.Choix.Count)); Assert.AreEqual(("BarreDuPays/concorde", "+1", TonServi.Bon), (famine.Choix[0].Cases[1].Icone, famine.Choix[0].Cases[1].Texte, famine.Choix[0].Cases[1].Ton)); Assert.IsNull(lues.Donnees.De("offre:0").Sinon); Assert.IsNull(lues.Donnees.De("inconnue"));
             ((List<object>)b["decisions"]).Clear(); Assert.IsEmpty(Relire(b).Donnees.Decisions, "un jour sans rien à trancher se lit");
         }
