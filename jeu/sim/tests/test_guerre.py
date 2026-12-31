@@ -42,6 +42,7 @@ MILAN = "grande-10"
 PORTUGAL = "grande-4"
 POMERANIE = "grande-51"
 BRUNSWICK = "grande-49"
+STRAUBING = "grande-44"
 LORRAINE = "grande-45"
 
 
@@ -1560,12 +1561,12 @@ JOURS_DE_L_IA = 90  # un mois peut aller à un autre chantier, puis la marche : 
 GESTES_DE_GUERRE = ("declarer_guerre", "lever_armee", "marcher", "assieger", "renvoyer_armee")
 
 
-@pytest.fixture(scope="module", params=[(PORTUGAL, "campagne_contre_l_ennemi"), (POMERANIE, "guerre_pour_une_raison")],
+@pytest.fixture(scope="module", params=[(PORTUGAL, "campagne_contre_l_ennemi"), (STRAUBING, "guerre_pour_une_raison")],
                 ids=["campagne", "guerre_neuve"])
 def guerre_de_l_ia(depart, request):
     """Un mois du monde, puis une maison avec sa caserne achevée et 300 t de grain de plus ; l'IA joue jusqu'à
-    son siège. Le Portugal est en guerre en 1400 ; la Poméranie déclare la sienne, le mois finissant le jour
-    où sa paix est mûre.
+    son siège. Le Portugal est en guerre en 1400 ; Straubing déclare la sienne au Brabant, le mois finissant le jour
+    où sa paix est mûre : aucun cadeau de ce voisin ne la retient.
 
     Rend la maison et sa règle, le monde préparé et son aléa (avant l'IA), le relevé, le monde au jour du
     siège, et le monde que l'IA a lu chaque jour de la part de la maison.
@@ -1612,7 +1613,8 @@ def test_l_ia_declare_leve_marche_et_assiege_par_les_gestes_du_joueur(guerre_de_
     raison, avant = levee["raison"], lectures[levee["tick"]]
     assert raison == _lire_guerre(avant, cle, regles) and raison["regle"] == regle
     assert avant.cells[raison["place"]].lieux[0].maitre == raison["maitre_de_la_place"]
-    nouvelles = [g for g in monde.guerres[len(depart.guerres):] if g.agresseur == cle]
+    de_1400 = {g.identifiant for g in depart.guerres}
+    nouvelles = [g for g in monde.guerres if g.identifiant not in de_1400 and g.agresseur == cle]
     if declare:
         declaration = gestes[0]
         assert declaration["tick"] == levee["tick"] and declaration["raison"] == raison
