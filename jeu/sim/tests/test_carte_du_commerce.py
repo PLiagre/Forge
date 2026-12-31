@@ -7,6 +7,7 @@
 import copy
 import json
 import math
+from pathlib import Path
 import threading
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -20,7 +21,8 @@ from sim.projection import projeter_epsg3035
 from sim.villes import point_dans_geometrie
 from sim.world import World
 
-SAVOIE, GENEVE, TERRE_DE_GENEVE, VENISE, CAFFA = "grande-12", "grande-71", 10434, 10263, 10415
+FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/commerce-savoie.json"
+SAVOIE, TERRE_DE_GENEVE, VENISE, CAFFA = "grande-12", 10434, 10263, 10415
 
 
 @pytest.fixture(scope="module")
@@ -45,14 +47,15 @@ def _passages(monde):
 def test_chaque_marchandise_se_compte_une_fois_sur_chaque_terre_et_chaque_arete(monde, carte):
     passages = _passages(monde)
     assert len(passages) > 50 and all(len(p.chemin) > 1 for p in passages), "échantillon vide"
-    assert math.isclose(math.fsum(t["florins"] for t in carte["terres"]), math.fsum(p.florins * len(p.chemin) for p in passages))
-    assert math.isclose(math.fsum(t["florins"] for t in carte["troncons"]),
-                        math.fsum(p.florins * (len(p.chemin) - 1) for p in passages))
+    # Une somme se sert au florin près : le total s'écarte au plus d'un demi-florin par terre ou par arête.
+    par_terre, par_arete = math.fsum(p.florins * len(p.chemin) for p in passages), math.fsum(p.florins * (len(p.chemin) - 1) for p in passages)
+    assert abs(sum(t["florins"] for t in carte["terres"]) - par_terre) <= len(carte["terres"]) / 2 < par_terre / 1000
+    assert abs(sum(t["florins"] for t in carte["troncons"]) - par_arete) <= len(carte["troncons"]) / 2
     assert sum(t["routes"] for t in carte["troncons"]) == sum(len(p.chemin) - 1 for p in passages)
     geneve = next(t for t in carte["terres"] if t["cell_id"] == TERRE_DE_GENEVE)
     dedans = [p for p in passages if TERRE_DE_GENEVE in p.chemin]
-    assert geneve["routes"] == len(dedans) > 5 and math.isclose(geneve["florins"], math.fsum(p.florins for p in dedans))
-    assert geneve["foire"] and geneve["peage"] == {"nom": "Coutumier", "part": 0.02}
+    assert geneve["routes"] == len(dedans) > 5 and geneve["florins"] == round(math.fsum(p.florins for p in dedans))
+    assert geneve["peage"] == {"nom": "Coutumier", "part": 0.02}
 
 
 def test_une_arete_ne_se_sert_qu_une_fois_et_la_plus_chargee_d_abord(carte):
@@ -73,6 +76,17 @@ def test_les_bouts_d_un_troncon_sont_les_lieux_de_ses_places(monde, places, cart
         "x_m": places[TERRE_DE_GENEVE][0].x_m, "y_m": places[TERRE_DE_GENEVE][0].y_m}
     sans_place = [cid for cid in vus if cid not in regles.par_terre]
     assert sans_place and all(vus[cid] == {"x_m": places[cid][0].x_m, "y_m": places[cid][0].y_m} for cid in sans_place)
+
+
+def test_une_foire_se_montre_la_ou_ses_marchands_s_arretent(monde, places, carte):
+    regles, foires = N.charger_regles(), {t["cell_id"]: t["foire"] for t in carte["terres"] if t["foire"] is not None}
+    assert set(foires) == set(monde.negoce.foires) and len(foires) > 5
+    ici = places[TERRE_DE_GENEVE][regles.par_terre[TERRE_DE_GENEVE].rang]
+    assert foires[TERRE_DE_GENEVE] == {"x_m": ici.x_m, "y_m": ici.y_m}
+    fermee = copy.deepcopy(monde)
+    fermee.negoce.foires = {cid: depuis for cid, depuis in monde.negoce.foires.items() if cid != TERRE_DE_GENEVE}
+    servie = document_du_commerce(fermee, places, fermee.date_simulation)
+    assert next(t for t in servie["terres"] if t["cell_id"] == TERRE_DE_GENEVE)["foire"] is None
 
 
 def test_une_ligne_de_mer_passe_au_large_dans_l_ordre_de_ses_deux_bouts(monde, places, carte):
@@ -124,7 +138,7 @@ def test_les_routes_d_une_maison_sont_celles_qui_lui_paient_un_peage(monde, plac
 def test_la_carte_suit_le_peage_et_le_prix_du_grain(monde, places):
     autre = copy.deepcopy(monde)
     autre.negoce.peages = {SAVOIE: "ecrasant"}
-    autre.marche.prix[TERRE_DE_GENEVE] = 31.5
+    autre.marche.prix[TERRE_DE_GENEVE] = 31.46
     servie = next(t for t in document_du_commerce(autre, places, autre.date_simulation)["terres"] if t["cell_id"] == TERRE_DE_GENEVE)
     assert servie["peage"]["nom"] == "Écrasant" and servie["prix_du_grain"] == 31.5
 
@@ -155,3 +169,14 @@ def test_le_service_la_sert_avec_ou_sans_maison(monde):
     finally:
         serveur.shutdown()
         serveur.server_close()
+
+
+def test_la_reponse_figee_des_tests_d_unity_est_celle_du_monde(carte):
+    """Elle se refait par `py -c "from sim.tests.test_carte_du_commerce import figer; figer()"`, depuis `jeu/`."""
+    assert json.loads(FIGEE.read_text(encoding="utf-8")) == json.loads(json.dumps(carte))
+
+
+def figer():
+    monde = World.charger(rng_seed=0)
+    carte = document_du_commerce(monde, places_du_monde(monde), monde.date_simulation, SAVOIE)
+    FIGEE.write_text(json.dumps(carte, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")

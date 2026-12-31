@@ -23,6 +23,7 @@ namespace Forge.Interface
             ["peste"] = "AlertesEtOrdres/peste", ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "Bataille/defaite", ["victoire"] = "Bataille/victoire", ["evenement"] = "AlertesEtOrdres/evenement",
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
             ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
+            ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg",
         };
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string> { ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes" };
         static readonly Dictionary<string, string> Grandeurs = new Dictionary<string, string> { ["concorde"] = "BarreDuPays/concorde", ["renom"] = "BarreDuPays/renom", ["droit"] = "BarreDuPays/droit", ["plume"] = "BarreDuPays/plume", ["sceau"] = "BarreDuPays/sceau", ["epee"] = "BarreDuPays/epee" };
@@ -31,7 +32,7 @@ namespace Forge.Interface
         static readonly Dictionary<string, string> GrandeursDuMoteur = new Dictionary<string, string>
         {
             ["recolte"] = "BarreDuPays/grain", ["prelevement"] = "BarreDuPays/tresor", ["natalite"] = "Grandeurs/berceau", ["mortalite"] = "Grandeurs/tombe", ["mort_ordinaire"] = "Grandeurs/tombe", ["departs"] = "Grandeurs/baluchon",
-            ["cout_chantier"] = "AlertesEtOrdres/chantier", ["duree_chantier"] = "AlertesEtOrdres/sablier", ["commerce"] = "Cabinet/charrette", ["levee"] = "BarreDuPays/hommes", ["siege"] = "AlertesEtOrdres/siege",
+            ["cout_chantier"] = "AlertesEtOrdres/chantier", ["duree_chantier"] = "AlertesEtOrdres/sablier", ["commerce"] = "Cabinet/charrette", ["voyage"] = "Cabinet/chemins", ["levee"] = "BarreDuPays/hommes", ["siege"] = "AlertesEtOrdres/siege",
         };
 
         // Une sorte neuve que le monde servirait prend l'icône de l'alerte ; un bâtiment neuf, celle du chantier.

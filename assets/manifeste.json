@@ -428,7 +428,8 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/relief.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/population.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/vivres.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/guerres.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/guerres.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/commerce.png"
       ],
       "id": "icones-modes-de-carte",
       "lot": 1187,

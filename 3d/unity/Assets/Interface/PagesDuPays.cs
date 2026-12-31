@@ -12,14 +12,14 @@ namespace Forge.Interface
     public sealed class PagesDuPays
     {
         public const string PAYS = "Pays", ECONOMIE = "Économie", TERRES = "Terres", ARMEES = "Armées", DIPLOMATIE = "Diplomatie", CHANTIERS = "Chantiers", CHRONIQUE = "Chronique";
-        public const string TRESOR = "Trésor", RESERVES = "Grenier", AFFAIRES = "Vos affaires", LES_PAYS = "Les pays", UN_PAYS = "Un pays";
+        public const string TRESOR = "Trésor", COMMERCE = "Commerce", DETTES = "Dettes", RESERVES = "Grenier", AFFAIRES = "Vos affaires", LES_PAYS = "Les pays", UN_PAYS = "Un pays";
         public const string GRENIER = "Au grenier", PART = "Part prélevée", FIXER = "Fixer la part";
         // La plus forte part que le monde accepte (`PART_MAXIMALE`), en pour cent ; une réserve se jauge sur une année.
         const float PART_MAXIMALE = 60, ANNEE = 365;
 
         const int BATAILLES = 6;
         // Où se montre chaque page que le monde écrit : la page du volet, et son onglet.
-        static readonly Dictionary<string, (string page, string onglet)> SERVIES = new Dictionary<string, (string, string)> { [PageServie.TRESOR] = (ECONOMIE, TRESOR), [PageServie.AFFAIRES] = (DIPLOMATIE, AFFAIRES), [PageServie.PAYS_DU_MONDE] = (DIPLOMATIE, LES_PAYS) };
+        static readonly Dictionary<string, (string page, string onglet)> SERVIES = new Dictionary<string, (string, string)> { [PageServie.TRESOR] = (ECONOMIE, TRESOR), [PageServie.COMMERCE] = (ECONOMIE, COMMERCE), [PageServie.DETTES] = (ECONOMIE, DETTES), [PageServie.AFFAIRES] = (DIPLOMATIE, AFFAIRES), [PageServie.PAYS_DU_MONDE] = (DIPLOMATIE, LES_PAYS) };
         public static (string page, string onglet) OuSeMontre(string servie) => SERVIES.TryGetValue(servie, out var ou) ? ou : throw new ArgumentException("page sans place au volet : " + servie);
 
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly DessinServi dessin; float? part, hommes, vivres; float ouvrir; string regarde;
@@ -30,7 +30,7 @@ namespace Forge.Interface
         {
             e = etat; m = main; dessin = new DessinServi(etat, main); Pages = new[]
             {
-                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet("Gouvernement", "Cabinet/couronne", Pays)), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet(TRESOR, "BarreDuPays/tresor", f => Servie(f, PageServie.TRESOR)), new Onglet(RESERVES, "BarreDuPays/grain", Economie)),
+                new Page(PAYS, "Cabinet/couronne", "F1", new Onglet("Gouvernement", "Cabinet/couronne", Pays)), new Page(ECONOMIE, "BarreDuPays/tresor", "F2", new Onglet(TRESOR, "BarreDuPays/tresor", f => Servie(f, PageServie.TRESOR)), new Onglet(COMMERCE, "Commerce/balance", f => Servie(f, PageServie.COMMERCE)), new Onglet(DETTES, "Commerce/pret", f => Servie(f, PageServie.DETTES)), new Onglet(RESERVES, "BarreDuPays/grain", Economie)),
                 new Page(TERRES, "Cabinet/terres", "F3", new Onglet("Vos terres", "Cabinet/capitale", Terres), new Onglet("Vos vassaux", "Cabinet/diplomatie", Vassaux)), new Page(ARMEES, "BarreDuPays/hommes", "F4", new Onglet("Armées", "BarreDuPays/hommes", Armees)),
                 new Page(DIPLOMATIE, "Cabinet/diplomatie", "F5", new Onglet(AFFAIRES, "Cabinet/diplomatie", f => Servie(f, PageServie.AFFAIRES)), new Onglet(LES_PAYS, "Cabinet/ecu", f => Servie(f, PageServie.PAYS_DU_MONDE))), new Page(CHANTIERS, "AlertesEtOrdres/chantier", "F6", new Onglet("Chantiers", "AlertesEtOrdres/chantier", Chantiers)),
                 new Page(CHRONIQUE, "Cabinet/livre", "F7", new Onglet("Chez vous", "Cabinet/couronne", f => Chronique(f, true)), new Onglet("Le monde", "Cabinet/terres", f => Chronique(f, false))),

@@ -57,7 +57,7 @@ namespace Forge.Interface
             Feuille = new FeuilleDAttente(toile);
 
             calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
-            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; laGuerre.LecteurDesArmes = () => Partie?.Armes?.Donnees; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
+            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; laGuerre.LecteurDesArmes = () => Partie?.Armes?.Donnees; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); calques.Joueur = () => pays.Maison; atlas.Eviter(calques);
             // Les capitales se lisent dans les pays jouables que la partie lit déjà.
             villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas, laGuerre.LecteurDesArmes); lieux.Eviter(laGuerre, calques);
 
