@@ -23,10 +23,11 @@ _MOTS = {
     "provinces": ("Provinces", ""), "habitants": ("Habitants", ""), "tresor": ("Trésor", " florins"),
     "peages": ("Péages par mois", " florins"), "foires": ("Foires", ""), "allies": ("Alliés", ""),
     "batiments": ("Bâtiments de province", ""), "specialites": ("Provinces spécialisées", ""),
-    "ameliorations": ("Niveaux d'amélioration", ""),
+    "ameliorations": ("Niveaux d'amélioration", ""), "fideles": ("Gens de vassaux fidèles", " %"),
 }
 # La page où se joue un but qui n'est ni sur une terre ni auprès d'un pays.
-_PAGES_DES_BUTS = {"peages": "commerce", "foires": "commerce", "tresor": "tresor", "sans_dette": "dettes", "allies": "pays_du_monde"}
+_PAGES_DES_BUTS = {"peages": "commerce", "foires": "commerce", "tresor": "tresor", "sans_dette": "dettes", "allies": "pays_du_monde",
+                   "fideles": "vassaux"}
 _CHEZ_SOI = ("provinces", "habitants", "batiments", "specialites", "ameliorations")
 
 

@@ -27,6 +27,7 @@ REGLE_GUERRE_NEUVE = 'guerre_pour_une_raison'
 REGLE_SECOURS_D_UNE_PLACE = 'secours_d_une_place'
 REGLE_ASSAUT = 'assaut_d_une_place'
 REGLE_DU_CAMP_LEVE = 'assaut_repousse'
+REGLE_D_UN_REBELLE = 'siege_d_un_vassal_revolte'
 
 
 def _cle_du_grenier(maison):
@@ -557,6 +558,18 @@ def _place_de_guerre(monde, maison, cle, regles, par_id, lecture=None, barree=No
             'maitre': maitre, 'cible': cible, 'raison': None if rivaux is None else rivaux[cible]}
 
 
+def _place_d_un_rebelle(monde, maison, cle, regles, par_id, lecture=None, depart=None):
+    """Le siège d'un vassal révolté qu'un prince dur va cerner, ou None ; la forme est celle de `_place_de_guerre`, avec les
+    hommes du rebelle (`siens`) et ceux qu'on lève contre lui (`hommes`)."""
+    from sim import diplomatie, vassalite_ia
+    lecture = diplomatie.Lecture(monde, par_id, regles_de_guerre=regles) if lecture is None else lecture
+    rebelle = vassalite_ia.rebelle_a_soumettre(lecture, cle, maison.cell_id if depart is None else depart, regles)
+    if rebelle is None:
+        return None
+    return {'regle': REGLE_D_UN_REBELLE, 'place': rebelle['place'], 'jours': rebelle['jours'], 'maitre': rebelle['vassal'],
+            'cible': rebelle['vassal'], 'raison': None, 'siens': rebelle['siens'], 'hommes': rebelle['hommes']}
+
+
 def _batit_deja(monde, cle) -> bool:
     """Un chantier de province à la fois : elle en a un en cours, ou déposé pour demain."""
     return (any(b.en_chantier and b.maison == cle for b in getattr(monde, 'batiments_de_province', ()))
@@ -570,7 +583,8 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     Un bâtiment qui n'est ni bâti ni déposé, que le grenier et le trésor paient au-delà
     de la réserve voulue, se propose pour sa raison, la première qui tient, dans cet
     ordre (le grain nourrit tout le reste). La caserne se bâtit quand une place
-    de guerre est à prendre (`guerre_` : les règles de la guerre, l'index du registre et la lecture du jour).
+    de guerre est à prendre ou un vassal révolté à cerner (`guerre_` : les règles de la guerre, l'index du registre
+    et la lecture du jour).
     Un bâtiment déjà déposé en attente arrête la maison : jamais un grenier payé
     deux fois.
     """
@@ -598,7 +612,8 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
             continue
         raison = {'regle': regle}
         if nature == 'caserne':
-            place = None if guerre_ is None else _place_de_guerre(monde, maison, cle, *guerre_)
+            place = None if guerre_ is None else (_place_d_un_rebelle(monde, maison, cle, *guerre_)
+                                                  or _place_de_guerre(monde, maison, cle, *guerre_))
             if place is None:
                 continue
             raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
@@ -870,8 +885,9 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
     la règle du dépôt.
 
     Une place de son pays assiégée qu'elle peut secourir (`_place_a_secourir`) passe avant toute place à
-    prendre. Sa capitale assiégée et elle trop faible pour la secourir, elle ne lève pas : les murs valent
-    mieux. Une place au bout d'une route barrée (`_Ennemies.barrage`) n'est pas à prendre.
+    prendre, et le siège d'un vassal révolté après elle. Sa capitale assiégée et elle trop faible pour la secourir,
+    elle ne lève pas : les murs valent mieux. Une place au bout d'une route barrée (`_Ennemies.barrage`) n'est pas à
+    prendre.
     """
     from sim import guerre, intentions, monnaie, rencontres
     if any(a.maison == cle for a in monde.armees) or any(
@@ -924,14 +940,17 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
     if place is None:
         if maison.cell_id in ennemies.assiegees():
             return []
-        place = _place_de_guerre(monde, maison, cle, regles, par_id, lecture,
-                                 ennemies.barrage(maison.cell_id, notre_force))
+        place = (_place_d_un_rebelle(monde, maison, cle, regles, par_id, lecture)
+                 or _place_de_guerre(monde, maison, cle, regles, par_id, lecture,
+                                     ennemies.barrage(maison.cell_id, notre_force)))
     if place is None or grain_libre(monde, cle) != lire_les_moyens()['grenier']:
         return []
     cid_place, jours, maitre = place['place'], place['jours'], place['maitre']
     lus, hommes = lire_les_moyens(), hommes_pour(jours)
-    if hommes < regles.ia_hommes_minimum:
+    if hommes < max(regles.ia_hommes_minimum, place.get('hommes', 0)):
         return []
+    # Un rebelle ne demande que de quoi le cerner ; un ennemi, tout ce qu'elle peut tenir.
+    hommes = max(regles.ia_hommes_minimum, place.get('hommes', hommes))
     levee, reste = [], hommes
     for c, r, n in lus['lieux']:
         if reste <= 0:
@@ -968,8 +987,10 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
     6. devant une place que son capitaine juge pouvoir enlever, ses échelles et ses béliers prêts : elle donne
        l'assaut (`assaut_d_une_place`), une seule fois par place ;
     7. devant une place, ou en marche par une route libre, tant qu'une guerre l'engage : elle continue ;
-    8. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
-    9. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
+    8. en paix, un vassal révolté qu'elle peut cerner : elle marche à son siège et s'y tient jusqu'à ce qu'il se
+       soumette (`siege_d_un_vassal_revolte`) ;
+    9. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
+    10. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
        (`marche_vers_la_place`), ou rentre s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre
        finie comprise.
     """
@@ -1028,6 +1049,17 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
         if (armee.siege is not None or armee.destination is not None) and _en_campagne(monde, cle, par_id):
             # La route qui reste à faire : une ennemie plus forte venue s'y tenir la ferme.
             if armee.siege is not None or barree is None or not barree(armee.route, 0):
+                continue
+        rebelle = _place_d_un_rebelle(monde, maison, cle, regles, par_id, _lecture, armee.cell_id)
+        if rebelle is not None and armee.hommes > rebelle['siens']:
+            cid = rebelle['place']
+            if armee.destination == (cid, 0) or (armee.destination is None and (armee.cell_id, armee.rang) == (cid, 0)):
+                continue
+            if guerre.verifier_marche(monde, cle, armee.identifiant, cid, 0) is None:
+                propositions.append(_proposition(
+                    maison, {'type': TYPE_MARCHER, 'maison': cle, 'armee': armee.identifiant, 'cell': cid, 'rang': 0},
+                    {'regle': REGLE_D_UN_REBELLE, **base, 'place': cid, 'jours_de_marche': rebelle['jours'],
+                     'maitre_de_la_place': rebelle['maitre']}))
                 continue
         if guerre.verifier_siege(monde, cle, armee.identifiant) is None:
             maitre = monde.cells[armee.cell_id].lieux[0].maitre
@@ -1131,11 +1163,14 @@ def decider_intentions(monde, releve, maisons=None):
             # route ou ouvre son grenier (le grenier ne paie pas deux projets).
             guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             libre = route is None and secours is None
-            batiment = _proposition_de_batiment(monde, maison, cle, types, guerre_) if libre else None
+            # Un vassal révolté n'attend pas : ses hommes partent avant le chantier du mois.
+            campagne = (_propositions_de_guerre(monde, maison, cle, *guerre_)
+                        if libre and reponse is None and _place_d_un_rebelle(monde, maison, cle, *guerre_) else [])
+            batiment = _proposition_de_batiment(monde, maison, cle, types, guerre_) if libre and not campagne else None
             # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre ; elle passe avant ce que
             # la maison bâtirait dans ses autres provinces et dans ses villes.
-            campagne = (_propositions_de_guerre(monde, maison, cle, *guerre_)
-                        if libre and reponse is None and batiment is None else [])
+            if libre and reponse is None and batiment is None and not campagne:
+                campagne = _propositions_de_guerre(monde, maison, cle, *guerre_)
             if libre and batiment is None and not campagne:
                 batiment = _proposition_du_royaume(monde, maison, cle, types, guerre_)
             if batiment is not None:
@@ -1177,6 +1212,9 @@ def decider_intentions(monde, releve, maisons=None):
         # L'économie des pays qui traitent, après leurs promesses.
         from sim import economie_ia
         propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        # Ses vassaux ensuite : ceux qu'il faut ménager, presser ou reprendre.
+        from sim import vassalite_ia
+        propositions.extend(vassalite_ia.decider(guerre_[-1], maisons, choix, pleine))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
     # La maisonnée en dernier : les réponses aux demandes en mariage, chaque jour ; les mariages et qui élève les enfants,

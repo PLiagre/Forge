@@ -1,6 +1,7 @@
 # L'article que prend le nom d'un pays ou d'un seigneur dans une phrase, d'après son premier mot : « la France »,
 # « l'Archevêché de Trèves », « les Îles de l'Égée ». `aucun` : les noms qui n'en prennent pas (« Milan », « Chypre »).
 # Un premier mot absent d'ici n'en prend pas non plus ; tous les pays de 1400 doivent y être.
+# `communs` : les titres, qui perdent leur majuscule dans une phrase (« le comté de Genève », « au seigneur de Moudon »).
 
 la = ["Bavière", "Bohême", "Bosnie", "Bourgogne", "Bretagne", "Castille", "Confédération", "France", "Frise", "Gueldre",
       "Guyenne", "Hesse", "Hollande", "Hongrie", "Horde", "Lituanie", "Lorraine", "Mazovie", "Misnie", "Moldavie",
@@ -15,3 +16,5 @@ les = ["Bédouins", "Champs", "États", "Évêchés", "Hafsides", "Hospitaliers"
 aucun = ["Bologne", "Byzance", "Céphalonie", "Chypre", "Clèves", "Desmond", "Florence", "Foix", "Gênes", "Grenade", "Íochtar",
          "Milan", "Naples", "Novgorod", "Orléans", "Ormond", "Padoue", "Pskov", "Raguse", "Rimini", "Thomond", "Tír",
          "Venise"]
+communs = ["Archevêché", "Burgraviat", "Comté", "Despotat", "Duché", "Émirat", "Évêché", "Évêchés", "Marquisat", "Patriarcat",
+           "Principauté", "Seigneur", "Seigneuries"]

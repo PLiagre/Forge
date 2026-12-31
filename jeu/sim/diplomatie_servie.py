@@ -9,6 +9,7 @@ from sim import diplomatie_ia as _diplomatie_ia
 from sim import guerre as _guerre
 from sim import monnaie as _monnaie
 from sim import paix as _paix
+from sim import vassalite as _vassalite
 from sim.guerre import ecrire_nombre
 from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_DECLARER_GUERRE, TYPE_ENVOYER_UN_CADEAU, TYPE_GARANTIR,
                             TYPE_PROPOSER_ALLIANCE, TYPE_ROMPRE_ALLIANCE, TYPE_SE_RETIRER, declarations_en_attente,
@@ -99,6 +100,11 @@ def guerre_de(c, demande):
     return next((g for g in c.monde.guerres if g.identifiant == demande.guerre), None)
 
 
+# Ce que demande une demande qui n'est pas un marché.
+_TITRES = {_diplomatie.ALLIANCE: ("Alliance proposée", I_ALLIANCE, ATTENTION), _diplomatie.APPEL: ("Appel aux armes", I_APPEL, MAUVAIS),
+           _vassalite.HOMMAGE: ("Hommage offert", I_SUZERAIN, ATTENTION)}
+
+
 def _a_repondre(c) -> dict:
     rangees = []
     for demande in c.monde.demandes:
@@ -109,8 +115,7 @@ def _a_repondre(c) -> dict:
             (titre, icone), ton = titre_du_marche(demande), ATTENTION
             lignes = [ligne(lieux_du_marche(c, demande), _monnaie.dire_florins(demande.terre["florins"]))]
         else:
-            titre, icone, ton = (("Alliance proposée", I_ALLIANCE, ATTENTION) if demande.sorte == _diplomatie.ALLIANCE
-                                 else ("Appel aux armes", I_APPEL, MAUVAIS))
+            titre, icone, ton = _TITRES[demande.sorte]
         rangees.append(c.pays(f"demande:{demande.identifiant}", demande.de, case(titre.lower(), ton, icone), case(reste, SOURD),
                               infobulle=bulle(titre, *lignes, ligne("Pour répondre", reste)),
                               mene=vers(UNE_DECISION, f"demande:{demande.identifiant}")))

@@ -11,6 +11,7 @@
 #   tenir          `terres` (cell_id) : le pays en tient `au_moins` (toutes sinon) ; `lieux = "tous"`, chaque lieu compte
 #   vassal         `maison` : elle prête l'hommage au pays, ou il tient sa `terre`
 #   provinces, habitants, tresor, peages (florins par mois), foires, allies, batiments, specialites, ameliorations
+#   fideles        en pour cent, les gens de ses vassaux dont le seigneur lui est fidèle (data/vassalite.toml, seuils.fidele)
 #   renom, concorde, droit
 #   opinion        `maison` : ce qu'elle pense du pays
 #   foire          `terre` : le pays y tient une foire
@@ -48,12 +49,12 @@ recompense = { jauges = { renom = 5 }, points = { plume = 20 }, modificateurs = 
 [[arbres.missions]]
 id = "vassaux"
 nom = "Des vassaux fidèles"
-dit = "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent."
+dit = "Vos seigneurs vous servent de bon cœur : nul voisin ne vous les prendra."
 icone = "Cabinet/diplomatie"
 colonne = 0
 ligne = 2
 apres = ["batir"]
-buts = [{ quoi = "concorde", au_moins = 2 }]
+buts = [{ quoi = "fideles", au_moins = 75 }]
 recompense = { points = { sceau = 15, epee = 20 }, modificateurs = ["mission_vassaux"] }
 
 [[arbres.missions]]

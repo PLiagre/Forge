@@ -3,7 +3,7 @@
 from array import array
 
 import sim.constants as constantes
-from sim import flux, modificateurs
+from sim import flux, modificateurs, vassalite
 from sim.model import ecrire_stock_marchandise, lire_stock_marchandise, retirer_des_paniers
 
 
@@ -94,6 +94,8 @@ def prelever(monde, recoltes) -> None:
         facteur = arrives.facteur
         dus = monde.dus_des_vassaux.par_indice
         part_due = constantes.PART_DUE_AU_SUZERAIN
+        # Ce que chaque vassal rend de la coutume, d'après ce que son suzerain exige et ce qu'il lui refuse.
+        rendus = vassalite.facteurs(monde, vassalite.DUS)
         for i, (nom, kg) in enumerate(zip(routes.noms, arrives.charges)):
             if kg:
                 panier = monde.greniers[nom]
@@ -101,9 +103,9 @@ def prelever(monde, recoltes) -> None:
                 if jour is not None:
                     en_route[i] -= entree
                 route_due = dus[i] if dus else None
-                if route_due is not None and part_due:
+                du = 0.0 if route_due is None else entree * part_due * rendus.get(nom, 1.0)
+                if du:
                     indice, jours = route_due
-                    du = entree * part_due
                     entree -= du
                     arrivee = tick + jours
                     groupe = convois.get(arrivee)

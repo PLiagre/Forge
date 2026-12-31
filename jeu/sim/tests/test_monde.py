@@ -5390,7 +5390,10 @@ def test_service_ia_raison():
                                                'elle_garde_son_grain'),
                            'envoyer_un_cadeau': ('un_cadeau_pour_la_paix', 'un_cadeau_pour_une_alliance'),
                            'tenir_la_cour': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants'),
-                           'confier_l_education': ('un_maitre_meilleur_que_le_parent',)}
+                           'confier_l_education': ('un_maitre_meilleur_que_le_parent',),
+                           'regler_un_vassal': ('elle_menage_un_vassal', 'elle_presse_un_vassal', 'elle_revient_a_la_coutume'),
+                           'accorder_un_privilege': ('elle_menage_un_vassal',), 'absorber_un_vassal': ('elle_reprend_des_terres',),
+                           'apaiser_un_vassal': ('elle_cede_a_un_revolte',)}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

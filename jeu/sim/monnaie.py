@@ -17,6 +17,7 @@ from pathlib import Path
 
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
+from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
 
@@ -480,7 +481,7 @@ def impot_d_une_rente(monde, maison, cell_id, rang, pieces_par_an, regles=None) 
         bourse += pieces_par_an * part_du_mois()
         leve += bourse * taux
         bourse -= bourse * taux
-    return leve * regles.impot["part_due_au_suzerain"] ** lignee.index(maison)
+    return leve * math.prod(part_due(monde, vassal, regles) for vassal in lignee[:lignee.index(maison)])
 
 
 def recettes_ordinaires(etat, maison) -> float:
@@ -538,6 +539,12 @@ def _payer_les_soldes(monde, etat, regles, engagees) -> None:
 
 # --- Le jour ------------------------------------------------------------------------
 
+def part_due(monde, maison, regles) -> float:
+    """La part de ses recettes ordinaires qu'un vassal rend à son suzerain : la coutume, et ce qu'il en reste d'après ce que
+    le prince exige et ce que le vassal lui refuse (`sim.vassalite`)."""
+    return regles.impot["part_due_au_suzerain"] * _vassalite.facteurs(monde, _vassalite.DUS).get(maison, 1.0)
+
+
 def _route_du_du(monde, maison) -> tuple | None:
     """`(suzerain, jours)` : où va la part due par la maison ; par la mer si le suzerain siège hors carte. None sans suzerain."""
     dus = monde.dus_des_vassaux
@@ -552,11 +559,12 @@ def avancer(monde) -> None:
     coffres = None if etat is None else etat.en_route.pop(monde.ticks_ecoules, None)
     if not coffres:
         return
-    part = charger_regles().impot["part_due_au_suzerain"]
+    regles = charger_regles()
     for (maison, ligne), pieces in sorted(coffres.items()):
         etat.tresors[maison] = etat.tresors.get(maison, 0.0) + pieces
         _noter(etat, maison, ligne, pieces)
-        route = _route_du_du(monde, maison) if ligne in ORDINAIRES and part > 0 else None
+        part = part_due(monde, maison, regles) if ligne in ORDINAIRES else 0
+        route = _route_du_du(monde, maison) if part > 0 else None
         if route is not None:
             suzerain, jours = route
             du = pieces * part
@@ -641,24 +649,37 @@ def _mines_du_mois(monde, regles) -> dict:
     return mines
 
 
-def prevoir(monde, maison, regles=None) -> dict:
-    """ligne → pièces d'un mois ordinaire si rien ne change : ce que l'impôt, les péages, les vassaux et les mines
-    rapporteront, ce que le suzerain, les banquiers, la cour, la solde et les foires prendront, et le grain du marché."""
-    from sim import dette, marche, negoce
-    regles = charger_regles() if regles is None else regles
-    etat = monde.monnaie
-    assiettes, mines = _assiettes(monde, etat), _mines_du_mois(monde, regles)
-    vassaux, part, dus = {}, regles.impot["part_due_au_suzerain"], monde.dus_des_vassaux
+def _lire_les_recettes(monde, regles) -> tuple:
+    """`(recettes, vassaux)` : ce que l'impôt, les péages, les vassaux et les mines rapportent par mois à une maison, et ceux
+    qui lui rendent leur part."""
+    from sim import negoce
+    assiettes, mines = _assiettes(monde, monde.monnaie), _mines_du_mois(monde, regles)
+    vassaux, dus = {}, monde.dus_des_vassaux
     for vassal, suzerain in sorted([*dus.par_mer.items(), *((v, s) for v, (s, _jours) in dus.routes.items())]):
         vassaux.setdefault(suzerain, []).append(vassal)
 
     def recettes(qui) -> tuple:
         return (assiettes.get(qui, 0.0) * niveau_d_impot(monde, qui, regles).par_mois, negoce.recettes_du_mois(monde, qui),
-                math.fsum(part * sum(recettes(v)) for v in vassaux.get(qui, ())), mines.get(qui, 0.0))
+                math.fsum(part_due(monde, v, regles) * sum(recettes(v)) for v in vassaux.get(qui, ())), mines.get(qui, 0.0))
+    return recettes, vassaux
 
+
+def coutume_des_vassaux(monde, maison) -> dict:
+    """vassal → les pièces qu'il rendrait par mois à la maison par la coutume, avant ce que `sim.vassalite` y change."""
+    regles = charger_regles()
+    recettes, vassaux = _lire_les_recettes(monde, regles)
+    return {v: regles.impot["part_due_au_suzerain"] * sum(recettes(v)) for v in vassaux.get(maison, ())}
+
+
+def prevoir(monde, maison, regles=None) -> dict:
+    """ligne → pièces d'un mois ordinaire si rien ne change : ce que l'impôt, les péages, les vassaux et les mines
+    rapporteront, ce que le suzerain, les banquiers, la cour, la solde et les foires prendront, et le grain du marché."""
+    from sim import dette, marche, negoce
+    regles = charger_regles() if regles is None else regles
+    etat, (recettes, _vassaux) = monde.monnaie, _lire_les_recettes(monde, regles)
     impot, peages, des_vassaux, des_mines = recettes(maison)
     brut = impot + peages + des_vassaux + des_mines
-    du = 0.0 if _route_du_du(monde, maison) is None else brut * part
+    du = 0.0 if _route_du_du(monde, maison) is None else brut * part_due(monde, maison, regles)
     train = train_de_la_cour(monde, maison, regles)
     solde = regles.solde["par_homme_et_par_mois"] * sum(a.hommes for a in monde.armees if a.maison == maison)
     lignes = {IMPOT: impot, PEAGES: peages, VASSAUX: des_vassaux, MINES: des_mines, SUZERAIN: -du,

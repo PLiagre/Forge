@@ -44,6 +44,7 @@ _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
 # Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.
 PAS_SUR_VOS_TERRES = "pas sur vos terres : ce bourg a un autre maître"
+SON_SEIGNEUR_SE_REVOLTE = "son seigneur s'est révolté : il ne vous obéit plus"
 
 
 class GuerreInvalide(ValueError):
@@ -316,12 +317,25 @@ def tete_du_pays(par_id, maison) -> str:
     return _tete(par_id, lignee_du_registre(par_id, maison))
 
 
-def gouverne(monde, maison, cell_id, par_id=None) -> bool:
-    """Vrai si cette maison commande la province : elle en tient le bourg, ou son vassal, elle étant à la tête du pays."""
+def refus_de_gouverner(monde, maison, cell_id, par_id=None) -> str | None:
+    """Pourquoi cette maison ne commande pas la province, ou None. Elle en tient le bourg, ou son vassal, elle étant à la
+    tête du pays et nul, de lui à elle, ne s'étant révolté."""
+    from sim.vassalite import vassal_de
     maitre = next((lieu.maitre for lieu in monde.cells[cell_id].lieux if lieu.rang == 0), None)
     if maitre is None or maison is None:
-        return False
-    return maitre == maison or tete_du_pays(index_des_maisons(monde) if par_id is None else par_id, maitre) == maison
+        return PAS_SUR_VOS_TERRES
+    if maitre == maison:
+        return None
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    lignee = lignee_du_registre(par_id, maitre)
+    if _tete(par_id, lignee) != maison:
+        return PAS_SUR_VOS_TERRES
+    return SON_SEIGNEUR_SE_REVOLTE if any(vassal_de(monde, m).revolte is not None for m in lignee[:lignee.index(maison)]) else None
+
+
+def gouverne(monde, maison, cell_id, par_id=None) -> bool:
+    """Vrai si cette maison commande la province (`refus_de_gouverner`)."""
+    return refus_de_gouverner(monde, maison, cell_id, par_id) is None
 
 
 def camps(guerre) -> tuple:

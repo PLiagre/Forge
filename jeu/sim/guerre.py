@@ -30,11 +30,12 @@ import sim.constants as _constantes
 from sim import flux as _flux
 from sim import modificateurs as _modificateurs
 from sim import monnaie as _monnaie
+from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
 from sim.raisons import (GuerreInvalide, Raison, chaine, couples, en_conflit, index_des_maisons,
-                         lire_le_dossier, pays_du_registre, tete_du_pays, treve_entre, verifier_paix_interieure)
+                         lignee_du_registre, lire_le_dossier, pays_du_registre, tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
 GRANDEUR_LEVEE = "levee"
@@ -328,17 +329,22 @@ def levee_maximale(monde, cell_id, rang, regles, en_attente=()) -> int:
 def hommes_du_pays_maximum(monde, maison, regles, par_id=None) -> int:
     """Les hommes que la maison peut tenir sous les armes : la part des habitants de ses lieux et de ceux
     de ses vassaux du registre, à tous les degrés, leurs hommes déjà levés compris, sans dépasser
-    `hommes_maximum`. Une passe des cellules."""
+    `hommes_maximum`. Les gens d'un vassal comptent d'après ce qu'il doit à l'ost (`sim.vassalite`).
+    Une passe des cellules."""
     par_id = index_des_maisons(monde) if par_id is None else par_id
-    pays = pays_du_registre(par_id, maison)
-    siens, habitants = set(), 0
-    for cid, cellule in monde.cells.items():
+    pays, par_maitre = pays_du_registre(par_id, maison), {}
+    for cellule in monde.cells.values():
         for lieu in cellule.lieux:
             if lieu.maitre in pays:
-                siens.add((cid, lieu.rang))
-                habitants += lieu.population
-    habitants += sum(h for armee in monde.armees for c, r, h in armee.effectifs if (c, r) in siens)
-    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * habitants))
+                par_maitre[lieu.maitre] = par_maitre.get(lieu.maitre, 0) + lieu.population
+    for armee in monde.armees:
+        for c, r, h in armee.effectifs:
+            maitre = monde.cells[c].lieux[r].maitre
+            if maitre in pays:
+                par_maitre[maitre] = par_maitre.get(maitre, 0) + h
+    lignees = {maitre: lignee_du_registre(par_id, maitre) for maitre in par_maitre}
+    servent = _vassalite.gens_qui_servent(monde, lignees, par_maitre).get(maison, 0)
+    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * servent))
 
 
 def hommes_de_la_maison_sous_les_armes(monde, maison, en_attente=()) -> int:

@@ -2,9 +2,9 @@
 
 Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke, rien ne s'écrit. Une alerte dure tant que
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
-déjà : une guerre, une place prise, une bataille, une paix, un hommage, une promesse jurée ou rompue, un cadeau, une terre
-vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une mission accomplie. Un cas que la maison tranche porte la
-clé de sa décision (`sim/decisions_servies.py`).
+déjà : une guerre, une place prise, une bataille, une paix, un hommage, la révolte d'un vassal, une promesse jurée ou
+rompue, un cadeau, une terre vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une
+mission accomplie. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
 vassaux : la guerre, la famine et la peste s'y signalent partout, le grain et les chantiers chez elle seule.
@@ -20,7 +20,7 @@ import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi
-from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
+from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres, vassalite as _vassalite
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.model import lire_stock_marchandise
@@ -41,8 +41,9 @@ RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
 DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_perdue", "route_gagnee", "mission"
-SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, PERTE, DEFAITE, EVENEMENT, MENACE,
-          DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
+REVOLTE, REFUS = "revolte", "refus"
+SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MENACE,
+          REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
           ALLIANCE, CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
@@ -277,6 +278,8 @@ def _ce_qu_on_demande(r, demande, nom) -> tuple:
         return APPEL, accorde(nom, "vous appelle aux armes", "vous appellent aux armes")
     if demande.sorte == _diplomatie.ALLIANCE:
         return PACTE, accorde(nom, "vous propose une alliance", "vous proposent une alliance")
+    if demande.sorte == _vassalite.HOMMAGE:
+        return HOMMAGE, accorde(nom, "vous offre son hommage", "vous offrent leur hommage")
     prix = f"pour {_monnaie.dire_florins(demande.terre['florins'])}"
     if demande.sorte == _foncier.ACHAT:
         return TERRE, f"{accorde(nom, 'veut', 'veulent')} vous acheter une terre {prix}"
@@ -284,7 +287,7 @@ def _ce_qu_on_demande(r, demande, nom) -> tuple:
 
 
 def _demandes(r):
-    """Ce qu'un autre pays demande à la maison : ses armes, son alliance ou un marché."""
+    """Ce qu'on demande à la maison : ses armes, son alliance, un marché, ou de recevoir un hommage."""
     for demande in getattr(r.monde, "demandes", ()):
         if demande.a != r.maison or demande.etat != _diplomatie.EN_ATTENTE:
             continue
@@ -292,6 +295,40 @@ def _demandes(r):
         sorte, quoi = _ce_qu_on_demande(r, demande, nom)
         yield sorte, _cas(f"{sorte}:{demande.identifiant}", f"{sujet(nom)} {quoi} : {_delai(jours)} pour répondre", nom, _delai(jours),
                           *r.siege(demande.de), demande.tick, jours, vers=vers(UNE_DECISION, f"demande:{demande.identifiant}"))
+
+
+def _vassaux(r):
+    """Ses vassaux qui se révoltent ou refusent leurs devoirs, et ceux qui viennent de la quitter."""
+    etat = _vassalite.vassalite_de(r.monde)
+    if etat is None:
+        return
+    delai = _vassalite.charger_regles().revolte["jours_avant_l_offre"]
+    for vassal in r.lecture.vassaux(r.maison):
+        lien, nom = _vassalite.vassal_de(r.monde, vassal), r.nom(vassal)
+        if lien.revolte is not None:
+            jours = r.il_y_a(lien.revolte)
+            ou = vers(UNE_DECISION, f"{REVOLTE}:{vassal}:{lien.revolte}") if jours < delai else vers(UNE_PAGE, "vassal", vassal)
+            yield REVOLTE, _cas(f"{REVOLTE}:{vassal}:{lien.revolte}", f"{sujet(nom)} se révolte et cherche un autre maître, {_depuis(jours)}", nom,
+                                _depuis(jours), *r.siege(vassal), lien.revolte, -r.lecture.habitants(vassal), vers=ou)
+        elif lien.refuse is not None:
+            jours = r.il_y_a(lien.refuse)
+            yield REFUS, _cas(f"{REFUS}:{vassal}:{lien.refuse}", f"{sujet(nom)} refuse ses devoirs, {_depuis(jours)}", nom, _depuis(jours),
+                              *r.siege(vassal), lien.refuse, -r.lecture.habitants(vassal), vers=vers(UNE_PAGE, "vassal", vassal))
+    for fait in etat.finis:
+        if fait["issue"] == _vassalite.PARTI and fait["suzerain"] == r.maison and r.recent(PERTE, fait["tick"]):
+            jours = r.il_y_a(fait["tick"])
+            yield PERTE, _cas(f"{PERTE}:{fait['vassal']}:{fait['tick']}", _dire_le_depart(r, fait), r.nom(fait["vassal"]), _il_y_a(jours),
+                              *r.siege(fait["vassal"]), fait["tick"], jours, vers=vers(UNE_PAGE, "pays", fait["nouveau"]))
+
+
+def _dire_le_depart(r, fait) -> str:
+    """« Le Seigneur de Nice quitte la Savoie pour Milan », et ce que deviennent les autres révoltes."""
+    vassal, ancien = r.nom(fait["vassal"]), r.nom(fait["suzerain"])
+    if fait["issue"] == _vassalite.PARTI:
+        return f"{sujet(vassal)} {accorde(vassal, 'quitte', 'quittent')} {le(ancien)} pour {le(r.nom(fait['nouveau']))}"
+    if fait["issue"] == _vassalite.ABSORBE:
+        return f"{sujet(ancien)} {accorde(ancien, 'reprend', 'reprennent')} les terres {de(vassal)}"
+    return f"{sujet(vassal)} {accorde(vassal, 'se soumet', 'se soumettent')} {a(ancien)}"
 
 
 def _menaces(r):
@@ -447,7 +484,7 @@ def _missions_a_prendre(r):
                             tri=mission.ligne, vers=vers(UNE_PAGE, _missions.PAGE))
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _places, _evenement,
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _places, _evenement,
              _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves)
 
@@ -507,6 +544,7 @@ def _faits(r):
     for pays, tick, dit in _cadeaux_recus(r):
         yield _Fait(tick, CADEAU, f"{CADEAU}:{pays}:{tick}", dit, *r.siege(pays), True)
     yield from _faits_d_argent(r)
+    yield from _faits_des_vassaux(r)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)
@@ -558,6 +596,20 @@ def _faits(r):
             mission = _missions.missions_de(pays).get(identifiant)
             if mission is not None:
                 yield _Fait(tick, MISSION, f"{MISSION}:{pays}:{identifiant}", f"{sujet(r.nom(pays))} : « {mission.nom} »", *r.siege(pays), des_miens(pays))
+
+
+def _faits_des_vassaux(r):
+    """Les vassaux qui se révoltent, partent ou se soumettent, et les terres reprises ; qui rentre chez lui ne fait rien d'autre."""
+    etat = _vassalite.vassalite_de(r.monde)
+    for vassal, lien in () if etat is None else sorted(etat.vassaux.items()):
+        if lien.revolte is not None and vassal in r.par_id:
+            suzerain = r.par_id[vassal].suzerain
+            yield _Fait(lien.revolte, REVOLTE, f"{REVOLTE}:{vassal}:{lien.revolte}", f"{sujet(r.nom(vassal))} se révolte contre {le(r.nom(suzerain))}",
+                        *r.siege(vassal), r.est_des_miens(suzerain))
+    for fait in () if etat is None else etat.finis:
+        if fait["issue"] != _vassalite.RENTRE and fait["vassal"] in r.par_id:
+            yield _Fait(fait["tick"], HOMMAGE, f"{HOMMAGE}:{fait['vassal']}:{fait['tick']}", _dire_le_depart(r, fait), *r.siege(fait["vassal"]),
+                        any(r.est_des_miens(m) for m in (fait["suzerain"], fait["nouveau"]) if m is not None))
 
 
 def _faits_d_argent(r):

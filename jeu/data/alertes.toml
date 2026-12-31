@@ -72,6 +72,10 @@ gravite = "danger"
 nom = "Appel aux armes"
 gravite = "danger"
 
+[sortes.revolte]
+nom = "Vassal révolté"
+gravite = "danger"
+
 [sortes.perte]
 nom = "Place perdue"
 gravite = "danger"
@@ -90,6 +94,10 @@ gravite = "attention"
 
 [sortes.rupture]
 nom = "Promesse rompue"
+gravite = "attention"
+
+[sortes.refus]
+nom = "Vassal qui refuse"
 gravite = "attention"
 
 [sortes.dette]

@@ -17,7 +17,7 @@ namespace Forge.Interface.Tests
         [SetUp] public void Ouvrir()
         {
             objet = new GameObject("Toile de contrôle", typeof(RectTransform), typeof(Canvas)); feuille = new Feuille(SocleInterface.Cadre(objet.transform, "Page", 0, 0, 400, 0), 400); etat = PartieFigee.Etat(); menes.Clear();
-            main = new MainDuJoueur { Ouvrir = (page, onglet) => menes.Add(page + " / " + onglet), Pays = m => menes.Add("pays " + m), Garder = c => menes.Add("terre " + c), Paix = m => menes.Add("paix " + m), Decider = d => menes.Add("décision " + d) }; dessin = new DessinServi(etat, main);
+            main = new MainDuJoueur { Ouvrir = (page, onglet) => menes.Add(page + " / " + onglet), Regarder = (page, m) => menes.Add(page + " " + m), Garder = c => menes.Add("terre " + c), Paix = m => menes.Add("paix " + m), Decider = d => menes.Add("décision " + d) }; dessin = new DessinServi(etat, main);
         }
         [TearDown] public void Fermer() => UnityEngine.Object.DestroyImmediate(objet);
 
@@ -92,8 +92,8 @@ namespace Forge.Interface.Tests
         [Test] public void Chaque_ton_et_chaque_destination_ont_leur_ecran()
         {
             var tons = ((TonServi[])Enum.GetValues(typeof(TonServi))).Select(DessinServi.De).ToArray(); Assert.That(tons.Distinct().Count(), Is.EqualTo(tons.Length), "deux tons du monde se ressemblent"); void Mener(string ou, string quoi, string sujet = null) => dessin.Mener(new Destination { Ou = ou, Quoi = quoi, Sujet = sujet });
-            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE, PageServie.MISSIONS }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE); Mener(Destination.VOLET, Destination.GOUVERNEMENT);
-            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "Missions / Missions", "pays grande-10", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / ", "Pays / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
+            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE, PageServie.MISSIONS, PageServie.VASSAUX }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.PAGE, PageServie.VASSAL, "vassal-1"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE); Mener(Destination.VOLET, Destination.GOUVERNEMENT);
+            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "Missions / Missions", "Terres / Vos vassaux", "pays grande-10", "vassal vassal-1", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / ", "Pays / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
             // Chaque onglet où le monde mène existe au volet.
             var pages = new PagesDuPays(etat, main).Pages; foreach (string page in servies) { var (ou, onglet) = PagesDuPays.OuSeMontre(page); Assert.That(pages.Single(p => p.Nom == ou).Onglets.Select(o => o.Nom), Does.Contain(onglet)); }
         }

@@ -53,7 +53,7 @@ namespace Forge.Interface
         public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
         public Action<long, long> Lieu = (_, __) => { }; // choisit un lieu de la province ouverte, terre et rang : la carte l'entoure
         public OuvertureDePage Ouvrir = (_, __) => { };
-        public Action<string> Pays = _ => { };        // ouvre la page d'un autre pays, par la maison qui le tient
+        public Action<string, string> Regarder = (_, __) => { }; // ouvre la page d'un autre pays ou d'un vassal : laquelle (`PageServie`), et la maison qu'elle regarde
         public Func<string, string, Lecture<PageServie>> Page = (_, __) => null; // une page que le monde écrit, par son nom et ce qu'elle regarde ; nulle tant qu'il n'a rien dit
         public Action<long> Armee = _ => { };         // choisit une de ses armées
         public Action<long> Siege;                    // mène au siège de cette terre : à sa province, ou dans la ville assiégée au camp de l'ennemi
@@ -71,8 +71,9 @@ namespace Forge.Interface
 
         public MainDuJoueur() { Chantier = c => Garder(c.CellId); Siege = c => Garder(c); }
 
-        // Une page que le monde écrit, là où le volet la montre.
-        public void Montrer(string page, string sujet) { if (page == PageServie.PAYS) { Pays(sujet); return; } var (ou, onglet) = PagesDuPays.OuSeMontre(page); Ouvrir(ou, onglet); }
+        public void Pays(string maison) => Regarder(PageServie.PAYS, maison);
+        // Une page que le monde écrit, là où le volet la montre ; un sujet dit qui elle regarde.
+        public void Montrer(string page, string sujet) { if (sujet != null) { Regarder(page, sujet); return; } var (ou, onglet) = PagesDuPays.OuSeMontre(page); Ouvrir(ou, onglet); }
 
         // Un ordre simple part au clic. Pendant qu'un ordre attend son reçu, aucun autre ne part.
         public void Ordonner(string json, string nom, Action reussi = null) => Depot?.Envoyer(json, nom, reussi);

@@ -17,7 +17,7 @@ import pytest
 
 import sim.constants as c
 from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, foncier as FO, guerre as G, paix as P, peste as X,
-                 phrases as F, quartiers as Q, rencontres as R)
+                 phrases as F, quartiers as Q, rencontres as R, vassalite as V)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -31,6 +31,8 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 SAVOIE, FRANCE, CHAMBERY, PARIS = "grande-12", "grande-3", 10433, 10322
 BOURGOGNE, GENES, BAVIERE, GENEVE = "grande-27", "institution-16", "grande-38", "grande-71"
 LYON, TERRE_DE_GENEVE, AOSTE = 10424, 10434, 10444
+# Un vassal de la Savoie, et un du roi de France, aux portes de Chambéry.
+MOUDON, GRENOBLE = "plausible-10445-5", "plausible-10433-1"
 JOUR = 60
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/alertes-savoie.json"
 
@@ -201,6 +203,25 @@ def _engagee(monde, a=MILAN):
     monde.foncier.gages = [FO.Gage(0, AOSTE, tuple(G.transmettre(monde, AOSTE, lieu.maitre, a, (lieu.rang,))), SAVOIE, a, 900, 20, 7000)]
 
 
+def _revoltee(monde, vassal=MOUDON):
+    """Le seigneur de Moudon ne reconnaît plus la Savoie depuis trois jours."""
+    V._ecrire(monde, vassal, refuse=0, revolte=JOUR - 3)
+
+
+def _refusee(monde, vassal=MOUDON):
+    V._ecrire(monde, vassal, refuse=JOUR - 3)
+
+
+def _calmee(monde, vassal=MOUDON):
+    V._ecrire(monde, vassal, refuse=None, revolte=None)
+
+
+def _hommage_offert(monde, etat=D.EN_ATTENTE):
+    """Le seigneur de Grenoble, révolté contre le roi de France, offre son hommage à la Savoie."""
+    V._ecrire(monde, GRENOBLE, refuse=0, revolte=0)
+    _demande(monde, V.HOMMAGE, GRENOBLE, etat=etat)
+
+
 def _route(monde, venue, quand=JOUR - 4):
     """Une route de marchands vient au pays, ou l'évite, depuis quatre jours."""
     passage = next(p for _id, p in sorted(monde.negoce.passages.items()) if p.chemin and (SAVOIE in p.pays) == venue)
@@ -223,6 +244,9 @@ CAUSES = [
     ("appel", _appelee, _sans("demandes", [])),
     ("pacte", lambda monde: _demande(monde, D.ALLIANCE), lambda monde: (_sans("demandes", [])(monde), _demande(monde, D.ALLIANCE, etat=D.REFUSEE))),
     ("menace", _convoitee, _sans("revendications", [])),
+    ("revolte", _revoltee, _calmee),
+    ("refus", _refusee, _calmee),
+    ("hommage", _hommage_offert, lambda monde: (_sans("demandes", [])(monde), _hommage_offert(monde, D.REFUSEE))),
     ("dette", _endettee, lambda monde: _endettee(monde, 0)),
     ("terre", _terre_offerte, lambda monde: (_sans("demandes", [])(monde), _terre_offerte(monde, etat=D.REFUSEE))),
     ("route_perdue", lambda monde: _route(monde, False), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
@@ -255,17 +279,17 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     # Où mène l'alerte existe : la décision attend, ou la page se sert.
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
-    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre"))
-    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission"))
+    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage"))
+    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
 
 
 def test_les_alertes_couvrent_toutes_les_sortes_du_fichier():
-    """La bataille, la victoire et la défaite se jouent dans une vraie rencontre ; la paix, l'hommage et l'alliance jurée ne
-    sont que des nouvelles."""
-    assert {cause[0] for cause in CAUSES} | {"bataille", "victoire", "defaite", "paix", "hommage", "alliance"} == set(A.SORTES)
+    """La bataille, la victoire et la défaite se jouent dans une vraie rencontre ; la paix et l'alliance jurée ne sont que des
+    nouvelles."""
+    assert {cause[0] for cause in CAUSES} | {"bataille", "victoire", "defaite", "paix", "alliance"} == set(A.SORTES)
 
 
 def test_ce_qu_une_alerte_mesure(calme, noms):
@@ -320,6 +344,19 @@ def test_une_parole_reprise_se_dit_a_qui_la_perd_et_aux_autres(calme, noms, caus
     assert nouvelle["dit"] == aux_autres
     calme.alliances_finies = [{**calme.alliances_finies[0], "cause": D.FIN_HOMMAGE, "par": None}]
     assert "rupture" not in _alertes(calme, noms)
+
+
+def test_un_vassal_revolte_mene_a_sa_page_quand_il_n_y_a_plus_rien_a_trancher(calme, noms):
+    """Les premiers jours, l'alerte ouvre la décision ; dès qu'il offre son hommage ailleurs, elle mène à sa page."""
+    _revoltee(calme)
+    (cas,) = _alertes(calme, noms)["revolte"]["cas"]
+    assert cas["vers"] == {"ou": "decision", "quoi": f"revolte:{MOUDON}:{JOUR - 3}", "sujet": None}
+    calme.ticks_ecoules = JOUR - 3 + V.charger_regles().revolte["jours_avant_l_offre"]
+    (cas,) = _alertes(calme, noms)["revolte"]["cas"]
+    assert cas["vers"] == {"ou": "page", "quoi": "vassal", "sujet": MOUDON}
+    # Son suzerain seul s'en alarme ; les autres pays le lisent dans les nouvelles.
+    assert "revolte" not in _alertes(calme, noms, FRANCE)
+    assert [(n["tick"], n["chez_vous"]) for n in A.document_des_alertes(calme, FRANCE, noms)["nouvelles"] if n["sorte"] == "revolte"] == [(JOUR - 3, False)]
 
 
 def test_un_compte_nul_se_dit_en_mots(calme, noms):
@@ -532,6 +569,9 @@ def reponse_figee():
     monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
     _convoitee(monde, MILAN)
     _trahie(monde)
+    _revoltee(monde)
+    _refusee(monde, "plausible-10447-2")
+    _hommage_offert(monde)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -539,7 +579,7 @@ def reponse_figee():
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
-    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture"} <= {
+    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture", "revolte", "refus", "hommage"} <= {
         a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
