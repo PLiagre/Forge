@@ -1638,13 +1638,13 @@
          }
         ],
         "phrase": "La ville s'enrichit, et rend moins.",
-        "titre": "Accorder la charte"
+        "titre": "L'accorder"
        },
        "engage": false,
        "icone": "Cabinet/sceau_cire",
        "intention": "{\"type\":\"repondre_a_une_requete\",\"maison\":\"grande-12\",\"choix\":\"accorder\"}",
-       "libelle": "Accorder la charte",
-       "nom": "Accorder la charte",
+       "libelle": "L'accorder",
+       "nom": "L'accorder",
        "refus": null,
        "vers": null
       }
@@ -16078,6 +16078,31 @@
      {
       "agir": null,
       "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Friedrich, seigneur de Moudon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "26 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "chef",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Friedrich, seigneur de Moudon",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
        "lignes": [
         {
          "libelle": "Cassant",
@@ -16096,26 +16121,21 @@
         }
        ],
        "phrase": null,
-       "titre": "Friedrich, seigneur de Moudon"
+       "titre": "Défauts"
       },
       "cases": [
        {
         "icone": null,
         "texte": "cassant, craintif, ambitieux",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "26 ans",
-        "ton": "normal"
+        "ton": "mauvais"
        }
       ],
       "choisie": false,
-      "cle": "chef",
+      "cle": "defauts",
       "ecu": null,
       "gestes": [],
-      "icone": "Cabinet/couronne",
-      "nom": "Friedrich, seigneur de Moudon",
+      "icone": "Cabinet/moins",
+      "nom": "Défauts",
       "part": null,
       "place": null,
       "ton": "normal",

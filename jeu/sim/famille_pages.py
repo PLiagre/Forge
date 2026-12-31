@@ -35,7 +35,7 @@ def _place(c, individu) -> str:
     return "Hors de la succession"
 
 
-def _caractere(individu):
+def caractere(individu):
     """Une rangée pour ses qualités, une pour ses défauts, s'il en a ; ce que chacun veut dire se lit au survol."""
     traits = _famille.regles_de_la_famille()["traits"]
     for qualite, (cle, nom, icone, ton) in _CARACTERE.items():
@@ -90,7 +90,7 @@ def _mariage_propose(c, examen, demande) -> dict:
                icone=_I_AGE),
         *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=f"BarreDuPays/{reserves[domaine]}")
           for domaine, valeur in competences.items()),
-        *_caractere(eux),
+        *caractere(eux),
         rangee("place", "Dans sa maison", case(_place(c, eux)), icone=_I_PLACE),
     ]
     epouse = eux if eux.sexe == _famille.FEMME else mien

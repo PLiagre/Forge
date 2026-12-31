@@ -15,6 +15,7 @@ from sim import monnaie as _monnaie
 from sim import vassalite as _vassalite
 from sim.constants import dire_date
 from sim.diplomatie_servie import I_HOMMES, I_NON, I_OPINION, I_SUZERAIN, dire_annees, dire_hommes, nombre
+from sim.famille_pages import caractere
 from sim.flux import _jours_de_fenetre
 from sim.guerre import ecrire_nombre
 from sim.pages import (ATTENTION, BON, MAUVAIS, MESURE, NORMAL, REGLAGE, SOURD, TITRE, UN_VOLET, UNE_PAGE, UNE_TERRE,
@@ -279,10 +280,7 @@ def _son_chef(c, vassal) -> list:
     chef = _famille.chef_de(c.monde, vassal)
     if chef is None:
         return []
-    traits, ans = _famille.regles_de_la_famille()["traits"], _famille.age(chef, c.tick)
-    dits = [traits[t] for t in chef.traits]
-    return [rangee("chef", chef.nom, *([case(", ".join(t["noms"][chef.sexe].lower() for t in dits), SOURD)] if dits else []), case(f"{ans} ans", NORMAL), icone=I_SUZERAIN,
-                   infobulle=bulle(chef.nom, *(ligne(t["noms"][chef.sexe], t["dit"]) for t in dits)))]
+    return [rangee("chef", chef.nom, case(f"{_famille.age(chef, c.tick)} ans", NORMAL), icone=I_SUZERAIN), *caractere(chef)]
 
 
 def _ce_qu_il_rend(c, devoirs, vassal) -> dict:

@@ -249,7 +249,7 @@ par_defaut = "refuser"
 
 [[requetes.charte.choix]]
 id = "accorder"
-nom = "Accorder la charte"
+nom = "L'accorder"
 dit = "La ville s'enrichit, et rend moins."
 ordres = { villes = 10 }
 annees = 12

@@ -16,7 +16,7 @@ namespace Forge.Interface
         public Case Eteindre(bool oui = true) { Eteinte = oui; return this; }
         // La même, large de tant : une colonne qui se règle sur ses voisines.
         public Case Large(float largeur) { Largeur = largeur; return this; }
-        // Le libellé de sa rangée passe d'abord : trop longue, c'est elle qui se coupe, mais elle garde toujours la moitié de ce qu'ils se partagent.
+        // Le libellé de sa rangée passe d'abord : trop longue, c'est elle qui se coupe, mais elle garde toujours le tiers de ce qu'ils se partagent.
         public Case Cedant() { Cede = true; return this; }
         // L'écu d'un pays (`Blasons`), large de tant.
         public static Case Ecu(Texture armes, float largeur) => new Case { De = Matiere.Icone, Armes = armes, Largeur = largeur };
@@ -198,7 +198,7 @@ namespace Forge.Interface
                     var c = cases[k]; if (c.De == Case.Matiere.Texte) { var x = Texte(t++); x.font = SocleInterface.Police(c.Serif); x.fontSize = c.Taille; x.color = Pieces.Couleur(choisie && c.Ton == Ton.Sourd ? Ton.Normal : c.Ton); x.alignment = c.Place; if (x.text != c.Contenu) x.text = c.Contenu; larges[k] = c.Largeur < 0 ? Mathf.Ceil(x.preferredWidth) : c.Largeur; if (c.Cede) cede = k; if (c.Largeur == 0) { libres++; if (libelle == null) libelle = x; } }
                     else larges[k] = c.Largeur; fixe += larges[k];
                 }
-                if (cede >= 0 && libelle != null) { float ensemble = largeur - 2 * RETRAIT - (n - 1) * ENTRE - fixe + larges[cede], tenue = Mathf.Min(larges[cede], Mathf.Max(ensemble - Mathf.Ceil(libelle.preferredWidth), ensemble / 2)); fixe += tenue - larges[cede]; larges[cede] = tenue; }
+                if (cede >= 0 && libelle != null) { float ensemble = largeur - 2 * RETRAIT - (n - 1) * ENTRE - fixe + larges[cede], tenue = Mathf.Min(larges[cede], Mathf.Max(ensemble - Mathf.Ceil(libelle.preferredWidth), ensemble / 3)); fixe += tenue - larges[cede]; larges[cede] = tenue; }
                 Prise = fixe + n * ENTRE; reste = Mathf.Max(0, largeur - 2 * RETRAIT - (n - 1) * ENTRE - fixe) / Mathf.Max(1, libres); float ici = RETRAIT; t = 0;
                 for (int k = 0; k < n; k++)
                 {
