@@ -20,7 +20,7 @@ namespace Forge.Interface.Editor
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
             { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) }, { "pages-4", t => LesPages(t, 12) }, { "pages-5", t => LesPages(t, 16) },
-            { "province", LaProvince }, { "province-batir", CeQuiSeBatit }, { "decisions", LesDecisions }, { "paix", LaPaix },
+            { "province", LaProvince }, { "province-batir", CeQuiSeBatit }, { "decisions-1", t => LesDecisions(t, 0) }, { "decisions-2", t => LesDecisions(t, 4) }, { "confirmer", CeQuiSeConfirme }, { "paix", LaPaix },
         };
 
         public static void Photographier() => Photographier(Planches);
@@ -143,12 +143,15 @@ namespace Forge.Interface.Editor
             var fiche = new FicheDArmee(toile, etat, main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Viser(10322); PartieFigee.Attendre(() => { fiche.Afficher(); return fiche.Marche != null; });
         }
 
-        // Ce qui se décide dans la petite fenêtre : tout ce que le pays doit trancher, et une guerre à confirmer ; et le menu.
-        static void LesDecisions(RectTransform toile)
+        // Ce que le pays doit trancher, quatre fenêtres côte à côte.
+        static void LesDecisions(RectTransform toile, int premiere)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); RectTransform Coin(string nom, float x, float y) => SocleInterface.Cadre(toile, nom, x, y, 470, 520); int i = 0;
-            foreach (var d in etat.Decisions.Decisions) { new FenetreAChoix(Coin(d.Titre, 5 + i % 4 * 478, 5 + i / 4 * 540), etat, main).Decider(d.Cle); i++; }
-            var guerre = new FenetreAChoix(Coin("Guerre", 5, 560), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER, "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
+            Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); int i = 0; foreach (var d in etat.Decisions.Decisions.Skip(premiere).Take(4)) new FenetreAChoix(SocleInterface.Cadre(toile, d.Titre, 5 + i++ * 478, 0, 470, HAUTEUR), etat, main).Decider(d.Cle);
+        }
+        // Une guerre à confirmer, et le menu.
+        static void CeQuiSeConfirme(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); var guerre = new FenetreAChoix(SocleInterface.Cadre(toile, "Guerre", 5, 0, 470, HAUTEUR), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER, "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
             var menu = new MenuDuJeu(toile, _ => { }, () => { }); menu.Ouvrir();
         }
 
