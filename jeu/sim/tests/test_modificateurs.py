@@ -112,8 +112,10 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # (`monnaie`). Rien d'autre ne change, ni une cellule, ni la photographie : la population reste 65 270 697.
 # Les spécialités des provinces ajoutent à `negoce` la liste `ouverts` des courants qu'elles ouvrent, vide dans une année
 # sans geste. Rien d'autre ne change : la population reste 65 270 697.
+# L'humeur des vassaux ajoute la clé `vassalite` : ceux qui refusent leurs devoirs gardent leur grain, et les greniers, les
+# convois et les cumuls mangé et perdu en route changent avec lui. Aucune cellule ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("400315f0af93662410a674a79980146ebab20d77ecb0da04e12dcf4109013276",
+    "linux": ("3f60b192ef35091a9ebca6abc040b2e5eae438490a079e408bd22bf64f855418",
               "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
 }
 
