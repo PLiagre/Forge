@@ -1509,6 +1509,9 @@ def _lire_raison_part(monde, cle):
     for batiment in getattr(monde, 'batiments_de_province', ()) if vus else ():
         if batiment.en_chantier and batiment.maison == cle:
             journees += batiment.travail_requis - batiment.travail_fourni
+    # De même les chantiers de ses villes dessinées.
+    for cite in getattr(monde, 'cites', {}).values() if vus else ():
+        journees += sum(chantier.journees - chantier.fourni for chantier in cite.chantiers if chantier.maison == cle)
     salaires = journees * k.SALAIRE_JOURNEE_KG
     reserve_gens = (k.consommation_kg_par_habitant_par_tick(nourriture)
                     * (k.RESERVE_VOULUE_JOURS / k.TICK_DURATION_DAYS)

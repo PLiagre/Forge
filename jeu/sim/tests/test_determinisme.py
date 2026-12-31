@@ -509,7 +509,7 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
     assert etats[0] == etats[1] and empreintes[0] == empreintes[1]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
     assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves",
-                              "metiers", "modificateurs", "cites", "greniers", "pertes_kg"}
+                              "metiers", "modificateurs", "monnaie", "alliances", "cites", "greniers", "pertes_kg"}
     assert etats[-1]["maisons"]
     for etat in etats:
         assert etat["maisons"] == etats[-1]["maisons"]
@@ -573,7 +573,7 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
         assert [rue["travail_fourni"] for rue in etat["plans"][str(route["cell"])]["rues"]] == [10 * k.TAILLE_FOYER, 7 * k.TAILLE_FOYER]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
     assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs",
-                             "guerres", "treves", "metiers", "modificateurs", "cites"}
+                             "guerres", "treves", "alliances", "metiers", "modificateurs", "monnaie", "cites"}
     stock, pertes = 1_000_000, 0
     for jours in [k.TAILLE_FOYER] * 3 + [2 * k.TAILLE_FOYER] * 7:
         perte = stock * (k.PERTE_GRENIER_PAR_AN * k.TICK_DURATION_DAYS / k.CALENDAR_DAYS_PER_YEAR)
@@ -594,11 +594,11 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
 _REFERENCE_TICK_331 = {
     "engine": '''
 def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
-    """Noms des matières premières présentes dans le panier, ordre stable."""
+    """Noms des matières premières présentes dans le panier, ordre stable ; le minerai à monnayer attend la frappe."""
     panier = cellule_vers_dict(cell).get("stocks") or {}
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     objet = _constantes.MARCHANDISE_OBJET
-    return sorted(m for m in panier if m not in (nourriture, objet))
+    return sorted(m for m in panier if m not in (nourriture, objet, *_constantes.MARCHANDISES_MONNAYEES))
 
 def _arete_adjacence(world, a_id: int, b_id: int) -> dict | None:
     """Entrée d'adjacence appariée aux deux cell_id, sans recalcul."""

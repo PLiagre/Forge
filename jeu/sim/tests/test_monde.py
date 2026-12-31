@@ -4341,6 +4341,10 @@ _JOURS_DU_PROGRAMME = 100  # la première route du programme tombe vers le jour 
 from sim.tests.amorcage_d_avant import PREAMBULE as _AMORCAGE_DU_PROGRAMME, amorcer_comme_avant_la_soudure
 
 
+# Leurs raisons se jugent dans `test_diplomatie`.
+_GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
+
+
 def _verifier_raisons(ticks):
     """Joue la graine 0 et exige que chaque raison égale le monde à son tick, selon sa règle."""
     from sim import __main__ as cli
@@ -4389,11 +4393,10 @@ def _verifier_raisons(ticks):
     finally:
         cli.tick, cli.jouer_ia = reel, reel_ia
     releve = resume['ia']['releve']
-    assert releve and all(
-        entree['intention']['type'] in ('tracer_route', 'fixer_part', 'ouvrir_grenier',
-                                        'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
-                                        'declarer_guerre', 'lever_armee', 'marcher', 'assieger',
-                                        'renvoyer_armee') for entree in releve)
+    inconnus = {entree['intention']['type'] for entree in releve} - {
+        'tracer_route', 'fixer_part', 'ouvrir_grenier', 'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
+        'declarer_guerre', 'lever_armee', 'marcher', 'assieger', 'renvoyer_armee', *_GESTES_ENTRE_PAYS}
+    assert releve and not inconnus, inconnus
     _controler_raisons(releve, lectures_champ)
     _controler_raisons_du_pays(releve, lectures_pays)
     _verifier_raisons.secours = lectures_secours
