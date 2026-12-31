@@ -174,7 +174,7 @@ namespace Forge.Interface.Tests
             var e = Ecran("rase_campagne"); Images(); bool Vitesses() => Enumerable.Range(1, 5).Any(i => e.Temps.Cadre.Find("Vitesse " + i).gameObject.activeSelf); Assert.That((e.Temps.Pause.Geste.Nom, Vitesses()), Is.EqualTo((BlocDuTemps.BATAILLE, false))); Assert.That(e.Temps.Pause.Clic.interactable, Is.True); Assert.That(Bulle(e.Temps.Cadre, BlocDuTemps.BATAILLE), Does.Contain("Bataille à Chambéry").And.Contain("Savoie : " + MotsDuPays.Hommes(1500)).And.Contain("France : " + MotsDuPays.Hommes(1400))); JugesDeLEcran.Juger(e.Temps.Cadre, IDENTIFIANTS);
             Monde("gagnee"); Images(); Assert.That((e.Temps.Pause.Geste.Nom, Vitesses()), Is.EqualTo((BlocDuTemps.PAUSE, true)), "la bataille livrée retient encore le temps"); Assert.That(TouchesDuTemps.Detour(), Is.False, "Espace n'arrête plus le temps");
             // L'horloge l'annonce avant que le pays soit relu : le bloc la montre aussitôt, et l'écran relit le monde.
-            Fenetre.Fermer(); Images(1); e.Fenetre.Fermer(); int lues = e.Partie.Version; annoncee = 7; Images(1); Assert.That(e.Temps.Pause.Geste.Nom, Is.EqualTo(BlocDuTemps.BATAILLE)); Attendre(() => e.Partie.Version > lues); Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 7d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(7));
+            Fenetre.Fermer(); PartieFigee.Remettre(e, () => Images(1)); int lues = e.Partie.Version; annoncee = 7; Images(1); Assert.That(e.Temps.Pause.Geste.Nom, Is.EqualTo(BlocDuTemps.BATAILLE)); Attendre(() => e.Partie.Version > lues); Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 7d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(7));
         }
 
         [Test] public void L_alerte_d_une_bataille_livree_ouvre_son_bilan()

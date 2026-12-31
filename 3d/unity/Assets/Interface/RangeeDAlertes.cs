@@ -22,7 +22,8 @@ namespace Forge.Interface
     {
         public const string NOM = "Alertes", ANNONCE = "Annonce";
         public const float Y = 50, PAS = 50, DUREE_S = 6;
-        const int AU_PLUS = 14; const float LARGEUR_DE_L_ANNONCE = 420, ECART = 8, TEXTE_DE_L_ANNONCE = 46;
+        // Au-delà, seules les plus graves se montrent.
+        public const int AU_PLUS = 20; const float LARGEUR_DE_L_ANNONCE = 420, ECART = 8, TEXTE_DE_L_ANNONCE = 46;
 
         sealed class Fanion { public RectTransform Cadre; public Image Fond; public RawImage Icone; public Image Pastille; public Text Compte; public Infobulle Bulle; public ClicDeFanion Clic; }
 
