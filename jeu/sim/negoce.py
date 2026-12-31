@@ -25,6 +25,8 @@ _CHEMIN = Path(__file__).parents[1] / "data" / "negoce.toml"
 # La grandeur que lisent les journées de route d'une terre (`data/modificateurs.toml`).
 GRANDEUR_VOYAGE = "voyage"
 _DEUX_BOUTS = 2
+# La plus grande latitude et la plus grande longitude d'un point.
+_BORNES_D_UN_POINT = (90, 180)
 
 _SECTIONS = {
     "voyage": ("km_par_jour", "relief", "par_jour", "par_jour_de_mer", "armee", "peste"),
@@ -65,6 +67,17 @@ class Courant:
     de: int
     a: int
     florins_par_an: float
+
+
+@dataclass(frozen=True)
+class LigneDeMer:
+    """Une ligne entre deux ports, dans les deux sens. `au_large` : où passe la nef, en latitude et longitude, du premier port
+    au second ; la carte l'y dessine, et le marchand ne compte que les jours."""
+
+    de: int
+    a: int
+    jours: float
+    au_large: tuple
 
 
 @dataclass(frozen=True)
@@ -164,6 +177,13 @@ def _place(places, nom, ou) -> int:
     return places[nom].cell_id
 
 
+def _au_large(brut) -> tuple:
+    ou = "lignes_de_mer.au_large"
+    if not isinstance(brut, list) or not brut or any(not isinstance(p, list) or len(p) != len(_BORNES_D_UN_POINT) for p in brut):
+        _refuser(ou, "au moins un point, chacun une latitude et une longitude", brut)
+    return tuple(tuple(_nombre(valeur, ou, borne, -borne) for valeur, borne in zip(point, _BORNES_D_UN_POINT)) for point in brut)
+
+
 def _lire_une_place(id_, brut) -> Place:
     ou = f"places.{id_}"
     if not isinstance(brut, dict):
@@ -203,11 +223,11 @@ def lire_regles(document) -> Regles:
                   for nom, maison in document["tenues_par"].items()}
     lignes = []
     for ligne in document["lignes_de_mer"]:
-        _champs(ligne, ("entre", "jours"), "lignes_de_mer")
+        _champs(ligne, ("entre", "jours", "au_large"), "lignes_de_mer")
         if not isinstance(ligne["entre"], list) or len(ligne["entre"]) != _DEUX_BOUTS:
             _refuser("lignes_de_mer.entre", "deux places", ligne["entre"])
         une, autre = (_place(places, nom, "lignes_de_mer.entre") for nom in ligne["entre"])
-        lignes.append((une, autre, _nombre(ligne["jours"], "lignes_de_mer.jours")))
+        lignes.append(LigneDeMer(une, autre, _nombre(ligne["jours"], "lignes_de_mer.jours"), _au_large(ligne["au_large"])))
     courants = []
     for brut in document["courants"]:
         _champs(brut, ("id", "nom", "sorte", "de", "a", "florins_par_an"), "courants")
@@ -283,9 +303,9 @@ def reseau_des_routes(monde, regles) -> dict:
         for voisine in voisines:
             jours = _longueur(cid, voisine, centres, allures) / voyage["km_par_jour"]
             aretes.setdefault(cid, []).append((voisine, jours * voyage["par_jour"], jours, False))
-    for une, autre, jours in regles.lignes_de_mer:
-        for depart, arrivee in ((une, autre), (autre, une)):
-            aretes.setdefault(depart, []).append((arrivee, jours * voyage["par_jour_de_mer"], jours, True))
+    for ligne in regles.lignes_de_mer:
+        for depart, arrivee in ((ligne.de, ligne.a), (ligne.a, ligne.de)):
+            aretes.setdefault(depart, []).append((arrivee, ligne.jours * voyage["par_jour_de_mer"], ligne.jours, True))
     reseau = {cid: tuple(liste) for cid, liste in aretes.items()}
     vars(monde)["_reseau_des_marchands"] = (monde.adjacency, reseau)
     return reseau

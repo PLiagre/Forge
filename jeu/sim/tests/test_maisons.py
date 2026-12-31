@@ -876,16 +876,30 @@ def test_registre_serialisation(monkeypatch):
 
 
 def _tick_sans_lecture_registre(monkeypatch, monde, tick, numero):
+    """Un tick dont aucun maillon ne lit le registre, sauf celui des marchands (`negoce.avancer`), qui y cherche à qui va
+    chaque péage : pour lui seul, le registre s'ouvre, et le maître d'un lieu quand l'appelant l'a gardé aussi."""
+    from sim import negoce
+    from sim.model import EtatDeLieu
     assert monde.maisons
-    acces = []
-    original = World.__getattribute__
+    acces, marchands = [], []
+    original, avancer = World.__getattribute__, negoce.avancer
     def intercepter(self, nom):
-        if nom == "maisons":
+        if nom == "maisons" and not marchands:
             acces.append(nom)
             raise RuntimeError("registre consulté au tick")
         return original(self, nom)
+    def laisser_lire(monde):
+        gardien = vars(EtatDeLieu)["maitre"]
+        EtatDeLieu.maitre = None  # la valeur par défaut du champ : chaque lieu rend le sien
+        marchands.append(monde.ticks_ecoules)
+        try:
+            avancer(monde)
+        finally:
+            marchands.clear()
+            EtatDeLieu.maitre = gardien
     with monkeypatch.context() as garde:
         garde.setattr(World, "__getattribute__", intercepter)
+        garde.setattr(negoce, "avancer", laisser_lire)
         tick(monde, random.Random(numero), numero)
     assert acces == []
 

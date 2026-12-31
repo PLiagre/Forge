@@ -143,85 +143,112 @@ tunis = { nom = "Tunis", cell_id = 10143 }
 venise = "institution-13"
 caffa = "institution-16"
 
-# Les lignes de mer, entre deux ports, dans les deux sens, en jours de mer ordinaires.
+# Les lignes de mer, entre deux ports, dans les deux sens, en jours de mer ordinaires. `au_large` : où passe la nef,
+# en latitude et longitude, du premier port au second ; la carte l'y dessine, et le marchand ne compte que les jours.
 [[lignes_de_mer]]
 entre = ["genes", "barcelone"]
 jours = 8
+au_large = [[43.6, 8.2], [42.6, 5.5], [41.6, 3.2]]
 [[lignes_de_mer]]
 entre = ["genes", "avignon"]
 jours = 5
+au_large = [[43.8, 8.4], [42.9, 6.5], [43.0, 5.1], [43.25, 4.7]]
 [[lignes_de_mer]]
 entre = ["genes", "naples"]
 jours = 6
+au_large = [[43.6, 9.6], [42.9, 10.0], [42.1, 10.6], [41.3, 12.0], [40.8, 13.5]]
 [[lignes_de_mer]]
 entre = ["genes", "tunis"]
 jours = 9
+au_large = [[43.4, 9.7], [42.0, 10.2], [40.0, 10.3], [38.4, 10.2], [37.2, 10.6]]
 [[lignes_de_mer]]
 entre = ["genes", "palerme"]
 jours = 9
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 12.0]]
 [[lignes_de_mer]]
 entre = ["genes", "seville"]
 jours = 18
+au_large = [[43.5, 8.0], [42.2, 5.5], [40.3, 1.9], [38.7, 0.7], [37.3, -0.4], [36.5, -2.4], [36.0, -4.8], [35.9, -5.8], [36.5, -6.6]]
 [[lignes_de_mer]]
 entre = ["genes", "constantinople"]
 jours = 32
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 13.0], [38.6, 15.3], [38.2, 15.62], [37.8, 15.8], [37.2, 17.0], [36.6, 20.5], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [39.3, 25.2], [39.95, 26.0], [40.4, 26.7], [40.8, 27.7]]
 [[lignes_de_mer]]
 entre = ["avignon", "barcelone"]
 jours = 5
+au_large = [[43.25, 4.7], [42.9, 4.5], [42.0, 3.6], [41.5, 2.9]]
 [[lignes_de_mer]]
 entre = ["barcelone", "palerme"]
 jours = 10
+au_large = [[40.6, 4.4], [38.6, 8.0], [38.4, 10.5]]
 [[lignes_de_mer]]
 entre = ["naples", "palerme"]
 jours = 3
+au_large = [[40.4, 14.0], [39.3, 13.6]]
 [[lignes_de_mer]]
 entre = ["palerme", "tunis"]
 jours = 4
+au_large = [[38.3, 12.4], [37.6, 11.2]]
 [[lignes_de_mer]]
 entre = ["palerme", "alexandrie"]
 jours = 20
+au_large = [[38.4, 14.4], [38.4, 15.4], [38.2, 15.62], [37.8, 15.8], [36.4, 17.6], [34.6, 23.0], [32.3, 28.4]]
 [[lignes_de_mer]]
 entre = ["seville", "lisbonne"]
 jours = 6
+au_large = [[36.6, -6.6], [36.7, -8.9], [37.4, -9.3], [38.5, -9.6]]
 [[lignes_de_mer]]
 entre = ["lisbonne", "bruges"]
 jours = 18
+au_large = [[38.7, -9.9], [41.0, -9.5], [43.4, -9.9], [46.0, -7.6], [48.6, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
 [[lignes_de_mer]]
 entre = ["burgos", "bruges"]
 jours = 12
+au_large = [[43.6, -3.8], [45.5, -4.8], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
 [[lignes_de_mer]]
 entre = ["bordeaux", "londres"]
 jours = 10
+au_large = [[45.6, -1.4], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.5, 0.3], [51.1, 1.6], [51.45, 1.6], [51.6, 1.0]]
 [[lignes_de_mer]]
 entre = ["bordeaux", "bruges"]
 jours = 11
+au_large = [[45.6, -1.4], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
 [[lignes_de_mer]]
 entre = ["rouen", "londres"]
 jours = 4
+au_large = [[49.5, 0.0], [50.4, 0.6], [51.1, 1.6], [51.45, 1.6], [51.6, 1.0]]
 [[lignes_de_mer]]
 entre = ["bruges", "londres"]
 jours = 3
+au_large = [[51.4, 2.8], [51.5, 1.2]]
 [[lignes_de_mer]]
 entre = ["bruges", "lubeck"]
 jours = 14
+au_large = [[51.5, 3.0], [53.3, 4.3], [55.5, 7.2], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [55.5, 11.0], [55.0, 10.98], [54.6, 10.9], [54.15, 11.0]]
 [[lignes_de_mer]]
 entre = ["lubeck", "dantzig"]
 jours = 7
+au_large = [[54.15, 11.1], [54.75, 12.4], [54.85, 14.5], [55.0, 17.5], [54.85, 18.7], [54.6, 18.95]]
 [[lignes_de_mer]]
 entre = ["lubeck", "riga"]
 jours = 12
+au_large = [[54.15, 11.1], [54.75, 12.4], [54.85, 14.5], [55.7, 16.8], [57.0, 20.2], [57.9, 21.8], [57.6, 23.2]]
 [[lignes_de_mer]]
 entre = ["venise", "raguse"]
 jours = 6
+au_large = [[45.3, 12.8], [44.2, 13.8], [43.0, 15.6], [42.5, 17.4]]
 [[lignes_de_mer]]
 entre = ["venise", "constantinople"]
 jours = 30
+au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [39.0, 19.7], [37.0, 20.8], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [39.3, 25.2], [39.95, 26.0], [40.4, 26.7], [40.8, 27.7]]
 [[lignes_de_mer]]
 entre = ["venise", "alexandrie"]
 jours = 30
+au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [39.0, 19.7], [37.0, 20.8], [34.7, 23.2], [33.0, 27.5]]
 [[lignes_de_mer]]
 entre = ["constantinople", "caffa"]
 jours = 10
+au_large = [[41.4, 29.3], [43.0, 31.5], [44.5, 34.4]]
 
 # Les foires qui se tiennent le premier jour : celles du pays qui tient le bourg.
 [[foires.tenues]]
