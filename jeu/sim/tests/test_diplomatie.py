@@ -752,6 +752,17 @@ def test_les_defenseurs_et_les_forces_retiennent(monde):
     assert "defenseurs" not in _regles_des_retenues(monde, MILAN, SAVOIE)
 
 
+def test_l_alliance_de_bourgogne_protege_de_la_france_un_prince_peu_estime(monde):
+    """La France ménage l'allié de son vassal malgré la terre qu'ils se disputent, même quand son Renom baisse ; seul, plus rien ne
+    retient son opinion."""
+    _mur(monde)
+    for renom in (0, -20):
+        monde.jauges = {**monde.jauges, SAVOIE: J.etat(monde, SAVOIE, J.charger_regles()) | {"renom": renom}}
+        assert "opinion" in _regles_des_retenues(monde, FRANCE, SAVOIE), renom
+    monde.alliances = []
+    assert "opinion" not in _regles_des_retenues(monde, FRANCE, SAVOIE)
+
+
 def test_un_membre_de_l_empire_sans_droit_n_en_rompt_pas_la_paix(monde, regles):
     _mur(monde)
     seuil = regles.ia["droit_pour_rompre_la_paix"]

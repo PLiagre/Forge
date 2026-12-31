@@ -2579,7 +2579,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -2594,7 +2594,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -13.912668098989418
+    "total": -16.912668098989418
    },
    {
     "accepterait": true,
@@ -2656,7 +2656,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -2671,7 +2671,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.1001031991744066
+    "total": 0.10010319917440663
    },
    {
     "accepterait": true,
@@ -2741,7 +2741,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -2756,7 +2756,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.971404775124931
+    "total": 1.9714047751249306
    },
    {
     "accepterait": true,
@@ -2822,6 +2822,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": 18.518941122774986,
       "regle": "rang"
@@ -2833,7 +2838,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 20.518941122774986
+    "total": 17.518941122774986
    },
    {
     "accepterait": false,
@@ -2985,7 +2990,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3000,7 +3005,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 19.42274678111588
+    "total": 16.42274678111588
    },
    {
     "accepterait": true,
@@ -3145,7 +3150,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3160,7 +3165,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.971404775124931
+    "total": 1.9714047751249306
    },
    {
     "accepterait": true,
@@ -3232,7 +3237,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3247,7 +3252,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 5.595765842568912
+    "total": 2.5957658425689116
    },
    {
     "accepterait": true,
@@ -3399,7 +3404,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3414,7 +3419,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 19.42274678111588
+    "total": 16.42274678111588
    },
    {
     "accepterait": true,
@@ -3560,6 +3565,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": 16.67395104895105,
       "regle": "rang"
@@ -3571,7 +3581,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 18.67395104895105
+    "total": 15.67395104895105
    },
    {
     "accepterait": false,
@@ -3792,6 +3802,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": 1.1018341089515467,
       "regle": "rang"
@@ -3803,7 +3818,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.1018341089515467
+    "total": 0.10183410895154665
    },
    {
     "accepterait": false,
@@ -3870,7 +3885,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3885,7 +3900,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -2.7892464678178968
+    "total": -5.789246467817897
    },
    {
     "accepterait": true,
@@ -3941,7 +3956,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -3956,7 +3971,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.1001031991744066
+    "total": 0.10010319917440663
    },
    {
     "accepterait": true,
@@ -4018,7 +4033,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -4033,7 +4048,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 5.595765842568912
+    "total": 2.5957658425689116
    },
    {
     "accepterait": true,
@@ -4109,6 +4124,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": 1.8289251547552055,
       "regle": "rang"
@@ -4120,7 +4140,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.8289251547552055
+    "total": 0.8289251547552055
    },
    {
     "accepterait": false,
@@ -4290,7 +4310,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -4305,7 +4325,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.971404775124931
+    "total": 1.9714047751249306
    },
    {
     "accepterait": true,
@@ -4549,6 +4569,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": -16.300182481751825,
       "regle": "rang"
@@ -4565,7 +4590,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -15.800182481751825
+    "total": -18.800182481751825
    },
    {
     "accepterait": true,
@@ -4635,7 +4660,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -4655,7 +4680,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.4714047751249306
+    "total": 0.4714047751249306
    },
    {
     "accepterait": true,
@@ -4807,6 +4832,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": -18.15014367816092,
       "regle": "rang"
@@ -4823,7 +4853,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -17.65014367816092
+    "total": -20.65014367816092
    },
    {
     "accepterait": true,
@@ -4884,6 +4914,11 @@
       "regle": "engagement"
      },
      {
+      "nom": "Son opinion de vous",
+      "points": -3.0,
+      "regle": "opinion"
+     },
+     {
       "nom": "La grandeur de votre maison",
       "points": 23.20525783619818,
       "regle": "rang"
@@ -4900,10 +4935,10 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 22.20525783619818
+    "total": 19.20525783619818
    },
    {
-    "accepterait": true,
+    "accepterait": false,
     "dot": {
      "donnee_par": "grande-12",
      "florins": 7700
@@ -4972,7 +5007,7 @@
      },
      {
       "nom": "Son opinion de vous",
-      "points": 1.5,
+      "points": -1.5,
       "regle": "opinion"
      },
      {
@@ -4992,7 +5027,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 2.5821342925659474
+    "total": -0.4178657074340526
    },
    {
     "accepterait": true,

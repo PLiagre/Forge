@@ -235,7 +235,8 @@ def mois_ecoule(monde) -> bool:
 def avant_le_tick(monde, regles=None):
     """Ce que la boucle de jeu joue avant chaque tick, comme l'IA : la vie des familles, puis le mois écoulé des jauges.
 
-    La vie d'abord (`famille_vie.avancer`, chaque jour) : les points du mois sont ceux de qui gouverne ce jour-là.
+    La vie d'abord (`famille_vie.avancer`, chaque jour) : les points du mois sont ceux de qui gouverne ce jour-là. Un empereur
+    mort laisse aussitôt son trône vide, et une excommunication s'éteint avec son prince.
     Hors du tick : la mise à jour lit le registre des maisons, leurs chefs et les
     maîtres des lieux, que le tick ne lit jamais (MODELE.md, « Les maisons du
     monde », « Les personnes »). Les trois boucles — le service, `python -m sim`
@@ -244,8 +245,10 @@ def avant_le_tick(monde, regles=None):
     Juste après la mise à jour, les événements à choix du mois (`evenements.au_mois`) :
     ils se ferment par défaut ou s'ouvrent sur la cause que le mois vient de lire.
     """
-    from sim import famille_vie
+    from sim import empire, famille_vie, papes
     famille_vie.avancer(monde)
+    empire.suivre_les_princes(monde)
+    papes.suivre_les_princes(monde)
     if mois_ecoule(monde):
         from sim import evenements, monnaie
         regles = charger_regles() if regles is None else regles
@@ -266,7 +269,7 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import heritage, lois, monnaie, ordres
+    from sim import empire, heritage, lois, monnaie, ordres
     famille = _famille.famille_de(monde)
     suivies = set() if famille is None else set(famille.suivies)
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
@@ -276,8 +279,9 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         comp, gains = gains_du_mois(monde, maison.id, regles)
         for nom, (gain, _du_conseil) in gains.items():
             valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
-        for nom, gain in lois.points_du_mois(monde, maison.id).items():
-            valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
+        for verses in (lois.points_du_mois(monde, maison.id), empire.points_du_mois(monde, maison.id)):
+            for nom, gain in verses.items():
+                valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
         lieux = tenus.get(maison.id, ())
         if lieux:
             part_affamee = sum(cle in affames for cle in lieux) / len(lieux)
@@ -292,7 +296,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
             valeurs["droit"] = heritage.droit_releve(monde, maison.id, valeurs["droit"], regles)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
-        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id)):
+        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id),
+                        empire.derives_du_mois(monde, maison.id)):
             _deplacer(regles, valeurs, derives)
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:

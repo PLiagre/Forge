@@ -239,8 +239,8 @@ def _reprendre(c, devoirs, vassal) -> dict:
     par_mois, amer = devoirs.regles.absorption["sceau_par_mois"], c.lecture.regles.souvenirs[_diplomatie.VASSAL_ABSORBE]
     return _offert(c, f"Reprise des terres {de(c.nom(vassal))}", I_ABSORBE, {"type": _gestes.ABSORBER_UN_VASSAL, "maison": c.maison, "vassal": vassal, "commence": True},
                    libelle="Reprendre ses terres", engage=True,
-                   infobulle=bulle("Reprendre ses terres", ligne("Coûte", f"{ecrire_nombre(sceau, 0)} de Sceau"),
-                                   ligne("Au plus par mois", f"{ecrire_nombre(par_mois, 0)} de Sceau"), ligne("Dure au moins", f"{math.ceil(sceau / par_mois)} mois"),
+                   infobulle=bulle("Reprendre ses terres", ligne("Coûte", f"{ecrire_nombre(sceau, 0)} points de Sceau"),
+                                   ligne("Au plus par mois", f"{ecrire_nombre(par_mois, 0)} points de Sceau"), ligne("Dure au moins", f"{math.ceil(sceau / par_mois)} mois"),
                                    compte("Son humeur", devoirs.regles.raisons[_vassalite.ABSORPTION].points), compte("L'humeur des autres, à la fin", amer.points)))
 
 

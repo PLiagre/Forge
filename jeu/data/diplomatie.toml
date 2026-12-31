@@ -24,10 +24,11 @@ points = 15
 nom = "Suzerain et vassal"
 points = 10
 
-# L'allié de son vassal, ou de son suzerain : on ménage qui est lié aux siens.
+# L'allié de son vassal, ou de son suzerain : on ménage qui est lié aux siens. De quoi passer `ia.opinion_qui_retient` malgré une
+# terre disputée, avec une marge pour un Renom qui baisse.
 [raisons.ami_d_un_proche]
 nom = "Allié d'un proche"
-points = 25
+points = 30
 
 [raisons.meme_ensemble]
 nom = "Du même empire"
@@ -45,6 +46,15 @@ points = 0.15
 [raisons.autre_foi]
 nom = "Autre foi"
 points = -15
+
+# Chacun reconnaît un pape, et pas le même.
+[raisons.autre_obedience]
+nom = "Un autre pape"
+points = -10
+
+[raisons.excommunie]
+nom = "Excommunié"
+points = -20
 
 # Un voisin plus fort inquiète : au plus ces points, quand il a tous les hommes.
 [raisons.voisin_plus_fort]
@@ -268,6 +278,38 @@ nom = "Un prince étranger le soutient"
 points = -30
 annees = 5
 au_plus = 45
+
+# Le titre que l'empereur, ou un roi, a donné ou refusé, et les voisins qu'il dépasse.
+[souvenirs.titre_accorde]
+nom = "Titre accordé"
+points = 20
+annees = 10
+au_plus = 40
+
+[souvenirs.titre_refuse]
+nom = "Titre refusé"
+points = -15
+annees = 5
+au_plus = 30
+
+[souvenirs.titre_envie]
+nom = "Un titre qu'il lui envie"
+points = -8
+annees = 10
+au_plus = 16
+
+# Ce que l'empereur retient de l'élection : les princes qui l'ont voulu, et ceux qui en voulaient un autre.
+[souvenirs.voix_donnee]
+nom = "Sa voix à l'Empire"
+points = 20
+annees = 10
+au_plus = 40
+
+[souvenirs.voix_refusee]
+nom = "Un autre candidat à l'Empire"
+points = -10
+annees = 5
+au_plus = 20
 
 [gestes]
 # Le cadeau : d'autant plus beau que le pays qui le reçoit est peuplé, sans être

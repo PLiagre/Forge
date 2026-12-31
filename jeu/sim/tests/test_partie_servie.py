@@ -7,16 +7,18 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
-from sim import batiments as B, conseil as CS, constants as C, diplomatie as D, famille as F, guerre as G, intrigue as N, jauges as J, lois as L, mariage as MA, ordres as O, paix as P, raisons as R, requetes as RQ, vassalite as V
+from sim import (batiments as B, conseil as CS, constants as C, diplomatie as D, empire as EM, famille as F, guerre as G, intrigue as N, jauges as J, lois as L, mariage as MA,
+                 ordres as O, paix as P, papes as PP, raisons as R, requetes as RQ, vassalite as V)
 from sim.pages import noms_des_pages
-from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
+from sim.tests.test_alertes import (BAVIERE, BOURGOGNE, CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
                                     _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _route, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_empire import PALATINAT, SAXE
 from sim.tests.test_famille_vie import _changer
 from sim.tests.test_mariage import BONNE
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
-from sim.tests.test_vassalite import CHALLANT, GENEVE, GRUYERE, PIEMONT, PIGNEROL, SALUCES, TERRE_DE_BOURG
+from sim.tests.test_vassalite import BOURG, CHALLANT, GENEVE, GRUYERE, NICE, PIEMONT, PIGNEROL, SALUCES, TERRE_DE_BOURG
 
 MONTFERRAT = "grande-73"
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/partie-savoie.json"
@@ -39,6 +41,8 @@ CIBLES = {
     "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
     "page_conseil": f"/page?maison={SAVOIE}&nom=conseil",
     "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
+    "page_eglise": f"/page?maison={SAVOIE}&nom=eglise",
+    "page_empire": f"/page?maison={SAVOIE}&nom=empire",
     "page_famille": f"/page?maison={SAVOIE}&nom=famille",
     "page_intrigue": f"/page?maison={SAVOIE}&nom=intrigue",
     "page_intriguer": f"/page?maison={SAVOIE}&nom=intriguer&sujet={MILAN}",
@@ -59,7 +63,9 @@ def _partie(depart):
     Les villes, à qui l'on a repris deux privilèges, sont mécontentes et s'opposent à une loi ; le clergé juge ses clercs ; une loi est
     donnée ; Chambéry demande une charte. Le comte de Gruyère est trésorier, les deux autres charges attendent quelqu'un. Milan demande
     la main de Bonne de Savoie, qui vient d'avoir douze ans, et une dot. La Savoie a un homme à Milan et se forge un droit sur
-    Bourg-en-Bresse ; le Montferrat l'a surprise chez lui ; un agent de Saluces, pris à Chambéry, poussait le comte de Gruyère."""
+    Bourg-en-Bresse ; le Montferrat l'a surprise chez lui ; un agent de Saluces, pris à Chambéry, poussait le comte de Gruyère.
+    Les électeurs ont déposé l'empereur et trois princes veulent sa couronne ; un concile siège à Pise ; le pape d'Avignon a
+    excommunié le comte."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     _au_jour(monde, 10, lambda: N._placer_un_homme(monde, SAVOIE, N.Affaire(N.HOMME, MILAN, 0, 10, 0, 0)))
@@ -101,6 +107,12 @@ def _partie(depart):
     monde.requetes.ouvertes = {SAVOIE: RQ.Requete("charte", JOUR - 5, 2200.0, CHAMBERY, 0)}
     _changer(monde, BONNE, naissance=JOUR - 9 - 12 * C.CALENDAR_DAYS_PER_YEAR)
     _au_jour(monde, JOUR - 9, lambda: MA.proposer(monde, MILAN, "personne-gabriele-maria", BONNE, {"florins": 3000}))
+    monde.empire.empereur = monde.empire.personne = None
+    monde.empire.election = EM.Election(JOUR - 50, JOUR + 40, EM.DEPOSITION, {PALATINAT: JOUR - 45, SAXE: JOUR - 38, BAVIERE: JOUR - 20})
+    monde.eglise.concile = PP.Concile("pise", JOUR - 6, JOUR + 90, {BOURGOGNE: True, MILAN: False})
+    _au_jour(monde, JOUR - 2, lambda: PP._excommunier(monde, SAVOIE, PP.COLERE))
+    # Ses vassaux l'en estiment moins ; deux d'entre eux gardent la mémoire de ses faveurs, et ses seigneurs ne s'opposent pas aux lois.
+    D._retenir(monde, [(vassal, SAVOIE, D.FAVEUR) for vassal in (NICE, BOURG) for _fois in range(2)])
     return monde
 
 
@@ -141,13 +153,13 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     assert [(g["raison"]["nom"], g["raison"]["regle"]) for g in guerres["guerres"] if g["defenseur"] == SAVOIE] == [(None, R.REGLE_TERRE_DISPUTEE)]
     assert guerres["treves"] and lues["paix"]["avis"]["raisons"]
     decisions = {d["cle"].partition(":")[0]: d for d in lues["decisions"]["decisions"]}
-    assert set(decisions) == {"evenement", "offre", "demande", "revolte", "guerre", "requete", "mariage", "intrigue"} and all(len(d["choix"]) > 1 for d in decisions.values())
+    assert set(decisions) == {"evenement", "offre", "demande", "revolte", "guerre", "requete", "mariage", "intrigue", "election", "concile", "excommunie"} and all(len(d["choix"]) > 1 for d in decisions.values())
     assert {lues[p]["page"] for p in lues if p.startswith("page_")} == set(noms_des_pages())
     for nom in (p for p in lues if p.startswith("page_")):
         assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus", "ordre", "agent"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus", "ordre", "agent", "election", "concile", "excommunie"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

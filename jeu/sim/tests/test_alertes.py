@@ -16,8 +16,9 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
-                 foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
+from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, empire as EM, evenements as E, famille as FA, famille_vie as V,
+                 foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, ordres as O, paix as P, papes as PP, peste as X, phrases as F,
+                 quartiers as Q, rencontres as R, vassalite as VA)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -30,7 +31,7 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 SAVOIE, FRANCE, CHAMBERY, PARIS = "grande-12", "grande-3", 10433, 10322
-BOURGOGNE, GENES, BAVIERE, GENEVE = "grande-27", "institution-16", "grande-38", "grande-71"
+BOURGOGNE, GENES, BAVIERE, GENEVE, AUTRICHE, BOHEME = "grande-27", "institution-16", "grande-38", "grande-71", "grande-30", "grande-9"
 LYON, TERRE_DE_GENEVE, AOSTE = 10424, 10434, 10444
 # Un vassal de la Savoie, et un du roi de France, aux portes de Chambéry.
 MOUDON, GRENOBLE = "plausible-10445-5", "plausible-10433-1"
@@ -269,6 +270,21 @@ def _en_deuil(monde):
     V.mourir(monde, JEANNE, "flux")
 
 
+def _trone_vide(monde, appuis=()):
+    """L'empereur est déposé depuis vingt jours, l'Autriche veut sa couronne, et les électeurs votent dans trente."""
+    monde.empire.empereur = monde.empire.personne = None
+    monde.empire.election = EM.Election(JOUR - 20, JOUR + 30, EM.DEPOSITION, {AUTRICHE: JOUR - 10}, dict(appuis))
+
+
+def _concile(monde, reponses=()):
+    monde.eglise.concile = PP.Concile("pise", JOUR - 10, JOUR + 200, dict(reponses))
+
+
+def _elu(monde):
+    """Les électeurs ont choisi le duc d'Autriche, avant-hier."""
+    EM.noter(monde.empire, JOUR - 2, EM.ELU, AUTRICHE, personne=FA.chef_de(monde, AUTRICHE).id, voix=5)
+
+
 def _nee(monde):
     """Une fille naît au comte : la maison n'en a pas plus d'héritier."""
     _ne(monde, "personne-nouvelle-nee", 0, sexe=FA.FEMME, pere=AMEDEE, mere=MARIE, prenom="Anne", nom="Anne de Savoie")
@@ -315,6 +331,11 @@ CAUSES = [
     ("agent", lambda monde: _intrigue_finie(monde, IN.DECOUVERTE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 28)),
     ("intrigue", lambda monde: _intrigue_finie(monde, IN.REUSSIE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 28)),
     ("deuil", _en_deuil, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
+    ("excommunie", lambda monde: PP._excommunier(monde, SAVOIE, PP.COLERE), lambda monde: setattr(monde.eglise, "excommunies", {})),
+    ("election", _trone_vide, lambda monde: _trone_vide(monde, {SAVOIE: AUTRICHE})),
+    ("titre", lambda monde: EM.elever(monde, SAVOIE, EM.DUC, BOHEME), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 30)),
+    ("empereur", _elu, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 28)),
+    ("concile", _concile, lambda monde: _concile(monde, {SAVOIE: False})),
     ("naissance", _nee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
 ]
 
@@ -333,9 +354,9 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     # Où mène l'alerte existe : la décision attend, ou la page se sert.
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
-    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage"))
+    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage", "excommunie", "election", "concile"))
     assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
-                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue"))
+                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "titre", "empereur"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
@@ -718,6 +739,16 @@ def reponse_figee():
     # À Milan, un homme en place, et un autre pris ce matin.
     _intrigue_finie(monde, IN.REUSSIE)
     _intrigue_finie(monde, IN.DECOUVERTE, JOUR)
+    # Le roi de Bohême a fait le comte duc, puis les électeurs l'ont déposé : l'Autriche veut sa couronne et l'on vote bientôt. Un
+    # concile siège, et le pape excommunie le duc.
+    monde.ticks_ecoules = JOUR - 25
+    EM.elever(monde, SAVOIE, EM.DUC, BOHEME)
+    monde.ticks_ecoules = JOUR
+    EM.noter(monde.empire, JOUR - 20, EM.DEPOSE, BOHEME, personne=FA.chef_de(monde, BOHEME).id)
+    EM.noter(monde.empire, JOUR - 10, EM.CANDIDAT, AUTRICHE, personne=FA.chef_de(monde, AUTRICHE).id)
+    _trone_vide(monde)
+    _concile(monde)
+    PP._excommunier(monde, SAVOIE, PP.COLERE)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -726,7 +757,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
     assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture", "revolte", "refus", "hommage",
-            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue"} <= {
+            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "excommunie", "election", "titre", "empereur", "concile"} <= {
         a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse

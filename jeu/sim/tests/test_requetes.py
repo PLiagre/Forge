@@ -2,7 +2,8 @@
 
 - Les données : une requête qui promet ce que sa cause ou le moteur ne donne pas est refusée.
 - Les causes : chacune naît d'un état du monde, et de lui seul.
-- S'ouvrir : une à la fois, espacées, l'urgence d'abord ; une affaire sans objet se ferme sans suite.
+- S'ouvrir : une à la fois, espacées, l'urgence d'abord, seule en guerre ; le pays qui a autre chose à trancher attend ; une
+  affaire sans objet se ferme sans suite.
 - Répondre : chaque réponse change ce qu'elle dit et rien d'autre ; ni pièce ni kilo ne naît ou ne se perd.
 - Le délai : la réponse par défaut vaut au dernier jour, pas avant.
 - L'IA : le même chemin que le joueur, le trésor, les gens touchés et le caractère du prince.
@@ -17,8 +18,9 @@ import random
 import pytest
 
 import sim.constants as c
-from sim import (alertes as A, diplomatie as D, engine, evenements as E, guerre as G, intentions as I, jauges as J, modificateurs as M, monnaie as MO,
-                 ordres as O, pages as PG, requetes as R, requetes_ia as RI, sauvegarde, vassalite as V)
+from sim import (alertes as A, diplomatie as D, engine, evenements as E, guerre as G, intentions as I, intrigue as IN, jauges as J,
+                 modificateurs as M, monnaie as MO, ordres as O, pages as PG, papes as P, requetes as R, requetes_ia as RI, sauvegarde,
+                 vassalite as V)
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.ia import _jour_de_la_part
 from sim.lecture_toml import lire_toml
@@ -33,6 +35,7 @@ from sim.tests.test_vassalite import (AN, BOURG, BOURGOGNE, FRANCE, JOUR, MILAN,
 from sim.world import World
 
 CHAMBERY, TERRE_DE_BOURG, TERRE_D_AOSTE = 10433, 10434, 10444
+BOHEME, OTTOMANS, EGLISE = "grande-9", "grande-16", "institution-17"
 MOIS = 2000  # les florins d'un mois de recettes, dans ces essais
 REQUETES = R.charger_regles().requetes
 REPONSES = [(i, choix) for i, sorte in REQUETES.items() for choix in sorte.choix]
@@ -109,6 +112,7 @@ FAUTES = [
     (lambda d: d["requetes"]["paysans"]["seuils"].update(impots=["immense"]), "requetes.paysans.seuils.impots"),
     (lambda d: d["requetes"]["pont"]["seuils"].update(saisons=[[300, 400]]), "requetes.pont.seuils.saisons"),
     (lambda d: d["requetes"]["charte"].update(urgente=1), "requetes.charte.urgente"),
+    (lambda d: d["requetes"]["clerc"].update(catholique="oui"), "requetes.clerc.catholique"),
     (lambda d: d["requetes"]["charte"].update(annees_entre=0), "requetes.charte.annees_entre"),
     (lambda d: d["requetes"]["charte"].update(par_defaut="rien"), "requetes.charte.par_defaut"),
     (lambda d: d["requetes"]["charte"].update(par_defaut="vendre"), "requetes.charte.par_defaut"),
@@ -149,7 +153,7 @@ def test_une_donnee_qui_ne_tient_pas_est_refusee(fausser, motif):
 
 def test_nulle_reponse_n_est_vide_et_nulle_cause_ne_sert_a_rien():
     """Une réponse qui ne change rien laisse au moins les autres changer quelque chose ; chaque cause a sa requête."""
-    assert {s.cause for s in REQUETES.values()} == set(R._CAUSES) and len(REQUETES) >= 15
+    assert {s.cause for s in REQUETES.values()} == set(R._CAUSES) and len(REQUETES) >= 40
     vides = {(i, choix.identifiant) for i, sorte in REQUETES.items() for choix in sorte.choix.values()
              if not (choix.florins or choix.points or choix.jauges or choix.ordres or choix.gens or choix.privilege or choix.modificateurs)}
     assert vides == {("maitre_d_oeuvre", "laisser_partir"), ("chroniqueur", "renvoyer")}
@@ -189,6 +193,27 @@ def _amis(monde):
     monde.alliances = [*monde.alliances, *(D.Alliance(SAVOIE, v, D.ALLIANCE, monde.ticks_ecoules) for v in sorted(voisins))]
 
 
+def _en_chantier(chez):
+    """Une halle que `chez` bâtit à Chambéry, et qui n'est pas finie."""
+    def changer(monde):
+        _batir(("halle", CHAMBERY))(monde)
+        *autres, halle = monde.batiments_de_province
+        monde.batiments_de_province = [*autres, copy.replace(halle, maison=chez, en_chantier=True, fin=None)]
+    return changer
+
+
+def _tous_sous(pape):
+    def changer(monde):
+        monde.eglise.obediences = {maison: pape for maison in monde.eglise.obediences}
+    return changer
+
+
+def _regner(maison):
+    def changer(monde):
+        monde.empire.empereur = maison
+    return changer
+
+
 _ORDRE_VILLES = {"ordre": "villes", "loyaute": 20}
 CAUSES = {
     "vassal_sans_privilege": [
@@ -213,6 +238,13 @@ CAUSES = {
     "crue": [(_au(90), {"saisons": [[60, 151]]}, True), (_au(20), {"saisons": [[60, 151]]}, False),
              (lambda m: (_au(90)(m), _sans_courant(m)), {"saisons": [[60, 151]]}, False)],
     "voisin_a_la_frontiere": [(None, {}, True), (_amis, {}, False)],
+    "saison": [(_au(20), {"saisons": [[1, 75], [335, 365]]}, True), (_au(340), {"saisons": [[1, 75], [335, 365]]}, True),
+               (_au(90), {"saisons": [[1, 75], [335, 365]]}, False)],
+    "chantier_ouvert": [(_en_chantier(SAVOIE), {}, True), (_en_chantier(MILAN), {}, False), (_batir(("halle", CHAMBERY)), {}, False)],
+    "autre_pape": [(None, {}, True), (_tous_sous("avignon"), {}, False), (_tous_sous(P.NEUTRE), {}, False)],
+    "suit_un_pape": [(None, {}, True), (_tous_sous(P.NEUTRE), {}, False)],
+    "prince_de_l_empire": [(None, {}, True), (_regner(None), {}, False), (_regner(SAVOIE), {}, False),
+                           (lambda m: setattr(m, "guerres", [*m.guerres, G.Guerre(90, BOHEME, SAVOIE, m.ticks_ecoules)]), {}, False)],
 }
 
 
@@ -244,6 +276,11 @@ def test_une_cause_nomme_les_bons(monde):
     assert {lue["vassal"], lue["autre"]} <= set(lecture.vassaux(SAVOIE)) and lue["vassal"] != lue["autre"]
     lue = _cause(monde, "voisin_a_la_frontiere", {})
     assert lue["voisin"] in lecture.voisins(lue["cell_id"]) and lue["voisin"] != BOURGOGNE, "un allié ne vient pas s'y battre"
+    assert _cause(monde, "prince_de_l_empire", {})["voisin"] == BOHEME == monde.empire.empereur
+    assert _cause(monde, "prince_de_l_empire", {}, maison=FRANCE) is None, "la France n'est pas de l'Empire"
+    abbaye = _cause(monde, "autre_pape", {})["cell_id"]
+    assert P.pape_de(monde, SAVOIE) == "avignon" and "rome" in {P.pape_de(monde, voisin) for voisin in lecture.voisins(abbaye)}
+    assert _cause(monde, "suit_un_pape", {}, maison=EGLISE) is None, "le pape ne lève rien sur lui-même"
     _affamer(monde)
     assert _cause(monde, "campagne_chargee", {"impots": ["lourd"]}) == {"cell_id": CHAMBERY, "rang": 0}
 
@@ -284,11 +321,11 @@ def test_les_requetes_viennent_une_a_une_espacees_et_sans_se_repeter(monde, regl
     ticks = [tick for tick, _ in vues]
     assert regles["premiere_jours"] <= ticks[0] <= regles["premiere_jours"] + regles["etalement_jours"] + c.FENETRE_FLUX_TICKS
     assert min(b - a for a, b in zip(ticks, ticks[1:])) >= regles["jours_entre_deux"]
-    assert 9 <= len(vues) <= 13, "deux à trois par an"
+    assert 18 <= len(vues) <= 21, "quatre par an"
     for identifiant in {i for _, i in vues}:
         siennes = [tick for tick, i in vues if i == identifiant]
         assert all(b - a >= REQUETES[identifiant].annees_entre * AN for a, b in zip(siennes, siennes[1:]))
-    assert len({i for _, i in vues}) >= 9, "elles changent"
+    assert len({i for _, i in vues}) >= 15, "elles changent"
     assert _mois_apres_mois(copy.deepcopy(monde), 12) == _mois_apres_mois(copy.deepcopy(monde), 12), "rien ne se tire au sort"
 
 
@@ -301,6 +338,62 @@ def test_une_requete_sans_reponse_en_empeche_une_autre_et_une_famine_aussi(monde
     assert _mois_apres_mois(monde, 6) == []
     monde.evenements = {}
     assert len(_mois_apres_mois(monde, 1)) == 1
+
+
+def _une_offre(monde):
+    monde.demandes = [*monde.demandes, D.Demande(90, D.ALLIANCE, FRANCE, SAVOIE, monde.ticks_ecoules)]
+
+
+def _un_agent_pris(monde):
+    monde.intrigues.decouvertes = [IN.Decouverte(monde.ticks_ecoules, SAVOIE, MILAN, "homme")]
+
+
+def _une_revolte(monde):
+    V._ecrire(monde, NICE, revolte=monde.ticks_ecoules, refuse=monde.ticks_ecoules)
+
+
+@pytest.mark.parametrize("arriver, finir", [
+    (_une_offre, lambda m: setattr(m, "demandes", [copy.replace(d, etat="refusee") for d in m.demandes])),
+    (_un_agent_pris, lambda m: setattr(m.intrigues, "decouvertes", [copy.replace(d, reponse="denoncer", repondue=d.tick) for d in m.intrigues.decouvertes])),
+    (_une_revolte, lambda m: V._ecrire(m, NICE, revolte=None))], ids=["offre", "agent", "revolte"])
+def test_le_pays_qui_a_autre_chose_a_trancher_attend_le_mois_suivant(monde, arriver, finir):
+    monde.ticks_ecoules = 180
+    temoin = copy.deepcopy(monde)
+    arriver(monde)
+    assert SAVOIE in R.deja_occupes(D.Lecture(monde)) and len(_mois_apres_mois(temoin, 1)) == 1
+    assert _mois_apres_mois(monde, 1) == [], "une question à la fois"
+    finir(monde)
+    assert SAVOIE not in R.deja_occupes(D.Lecture(monde)) and len(_mois_apres_mois(monde, 1)) == 1
+
+
+def test_un_vassal_revolte_de_longue_date_ne_fait_plus_attendre(monde):
+    delai = V.charger_regles().revolte["jours_avant_l_offre"]
+    _une_revolte(monde)
+    for passes, occupe in ((delai - 1, True), (delai, False)):
+        V._ecrire(monde, NICE, revolte=monde.ticks_ecoules - passes)
+        assert (SAVOIE in R.deja_occupes(D.Lecture(monde))) == occupe
+
+
+def test_en_guerre_seules_les_urgences_viennent(monde):
+    monde.ticks_ecoules = 180
+    temoin = copy.deepcopy(monde)
+    monde.guerres = [*monde.guerres, G.Guerre(90, MILAN, SAVOIE, monde.ticks_ecoules)]
+    lues = [identifiant for _, identifiant in _mois_apres_mois(monde, 24)]
+    assert lues and all(REQUETES[i].urgente for i in lues) and "capitaine" in lues
+    assert any(not REQUETES[i].urgente for _, i in _mois_apres_mois(temoin, 24))
+
+
+def test_les_affaires_d_eglise_ne_vont_qu_aux_pays_latins(monde):
+    """Les Ottomans n'ont ni évêque ni abbé : on ne vient pas leur en parler."""
+    latines = {i for i, sorte in REQUETES.items() if sorte.catholique}
+    assert {"clerc", "interdit", "lombards", "relique", "ecole"} <= latines and not P.est_catholique(monde, OTTOMANS)
+    monde.ticks_ecoules, monde.guerres = 0, []
+    for _ in range(120):
+        monde.ticks_ecoules += c.FENETRE_FLUX_TICKS
+        R.ouvrir(D.Lecture(monde))
+        monde.requetes.ouvertes = {}
+    vues = {maison: set(monde.requetes.vues.get(maison, ())) for maison in (SAVOIE, OTTOMANS)}
+    assert len(vues[OTTOMANS]) >= 8 and not vues[OTTOMANS] & latines and len(vues[SAVOIE] & latines) >= 4
 
 
 def test_une_urgence_passe_devant(monde):

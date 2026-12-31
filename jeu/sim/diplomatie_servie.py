@@ -6,10 +6,12 @@ dépôt. Rien n'est décidé ici.
 """
 from sim import diplomatie as _diplomatie
 from sim import diplomatie_ia as _diplomatie_ia
+from sim import empire as _empire
 from sim import guerre as _guerre
 from sim import intrigue as _intrigue
 from sim import monnaie as _monnaie
 from sim import paix as _paix
+from sim import papes as _papes
 from sim import vassalite as _vassalite
 from sim.guerre import ecrire_nombre
 from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_DECLARER_GUERRE, TYPE_ENVOYER_UN_CADEAU, TYPE_GARANTIR,
@@ -17,9 +19,9 @@ from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_DECLARER_GUERRE, TYPE_E
                             verifier_diplomatie)
 from sim.pages import (ATTENTION, BON, LA_PAIX, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, UNE_DECISION, UNE_PAGE, PageInconnue, bulle, case, compte, dire_date, dire_jours, dire_signe, geste, ligne, rangee, section,
                        signe, ton_du_signe, vers)
-from sim.phrases import a, de, le
+from sim.phrases import a, de, en_tete, le
 from sim.province_servie import ecrire_masse
-from sim.raisons import (REGLE_HERITAGE, REGLE_OFFENSE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
+from sim.raisons import (REGLE_EXCOMMUNIE, REGLE_HERITAGE, REGLE_OFFENSE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
                          camps, treve_entre)
 from sim.terres_servies import lieux_du_marche, sections_des_terres, titre_du_marche
 
@@ -29,7 +31,7 @@ _GRANDS_PAYS = 30
 # Une réponse reçue se lit encore tant de jours parmi les demandes envoyées.
 _JOURS_D_UNE_REPONSE = 60
 _NOMS_DES_RAISONS = {REGLE_REVENDICATION: "Revendication", REGLE_PRETENDANT: "Prétendant", REGLE_HERITAGE: "Héritage",
-                     REGLE_PLACE_PERDUE: "Place perdue", REGLE_OFFENSE: "Intrigue découverte",
+                     REGLE_PLACE_PERDUE: "Place perdue", REGLE_OFFENSE: "Intrigue découverte", REGLE_EXCOMMUNIE: "Prince excommunié",
                      REGLE_TERRE_DISPUTEE: "Terre disputée"}
 REPONSES = {_diplomatie.EN_ATTENTE: ("réponse attendue", ATTENTION), _diplomatie.ACCEPTEE: ("acceptée", BON),
             _diplomatie.REFUSEE: ("refusée", MAUVAIS), _diplomatie.SANS_REPONSE: ("sans réponse", MAUVAIS)}
@@ -105,7 +107,9 @@ def guerre_de(c, demande):
 
 # Ce que demande une demande qui n'est pas un marché.
 _TITRES = {_diplomatie.ALLIANCE: ("Alliance proposée", I_ALLIANCE, ATTENTION), _diplomatie.APPEL: ("Appel aux armes", I_APPEL, MAUVAIS),
-           _vassalite.HOMMAGE: ("Hommage offert", I_SUZERAIN, ATTENTION)}
+           _vassalite.HOMMAGE: ("Hommage offert", I_SUZERAIN, ATTENTION), _empire.TITRE: ("Titre demandé", I_SUZERAIN, ATTENTION)}
+# Ce que le pays a demandé, dit de son côté.
+_DEMANDES = {_diplomatie.ALLIANCE: "Alliance", _diplomatie.APPEL: "Appel aux armes", _vassalite.HOMMAGE: "Hommage", _empire.TITRE: "Titre"}
 
 
 def _a_repondre(c) -> dict:
@@ -262,7 +266,7 @@ def _demandes_envoyees(c) -> dict:
             titre, _icone = titre_du_marche(demande, envoyee=True)
             lignes = [ligne(lieux_du_marche(c, demande), _monnaie.dire_florins(demande.terre["florins"]))]
         else:
-            titre = "Appel aux armes" if demande.sorte == _diplomatie.APPEL else "Alliance"
+            titre = _DEMANDES[demande.sorte]
         rangees.append(c.pays(f"envoyee:{demande.identifiant}", demande.a, case(titre.lower(), SOURD), case(*REPONSES[demande.etat]),
                               infobulle=bulle(titre, ligne("Envoyé", dire_date(demande.tick)), *lignes), mene=la_page_de(demande.a)))
     for offre in c.monde.propositions:
@@ -331,7 +335,7 @@ def _alliance(c, eux) -> dict:
     return geste(f"Alliance avec {le(c.nom(eux))}", I_ALLIANCE, intention, libelle="Alliance",
                  refus="ce pays refuserait aujourd'hui" if refus is None and not avis["accepte"] else refus,
                  infobulle=bulle("Proposer une alliance", *pesee(avis),
-                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['alliance_sceau'])} de Sceau")))
+                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['alliance_sceau'])} points de Sceau")))
 
 
 def _garantie(c, eux) -> dict:
@@ -340,7 +344,7 @@ def _garantie(c, eux) -> dict:
                  refus=verifier_diplomatie(c.monde, intention, c.lecture)[0],
                  infobulle=bulle("Protéger ce pays", compte("Son opinion de vous", c.lecture.regles.raisons["protection"].points),
                                  ligne("S'il est attaqué", "il vous appelle"),
-                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['garantie_sceau'])} de Sceau")))
+                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['garantie_sceau'])} points de Sceau")))
 
 
 def _rupture(c, eux) -> dict:
@@ -367,6 +371,9 @@ def _guerre_a_declarer(c, eux) -> dict:
         lignes = [ligne(dire_la_raison(c, raison), None, BON), *lignes]
     if _diplomatie.meme_empire(lecture, c.maison, eux) is not None:
         lignes.append(compte("Paix de l'Empire, Droit", lecture.regles.gestes["empire_droit"]))
+    pape = _papes.qui_frapperait(c.monde, c.maison, eux)
+    if pape is not None:
+        lignes.append(ligne("Vous excommunie", _papes.dire(c.monde, pape), MAUVAIS))
     return geste("Guerre déclarée", I_DEFI, {"type": TYPE_DECLARER_GUERRE, "maison": c.maison, "cible": eux},
                  libelle="Déclarer la guerre", engage=True, refus=refus, infobulle=bulle("Déclarer la guerre", *lignes))
 
@@ -407,7 +414,8 @@ def _comparer(cle, nom, icone, lire, c, eux) -> dict:
 
 
 def _liens(c, eux) -> dict:
-    """Les liens du pays avec les autres : son suzerain, ceux qui viendraient l'aider, ses guerres, sa trêve avec la maison."""
+    """Les liens du pays avec les autres : son titre et son pape, son suzerain, ceux qui viendraient l'aider, ses guerres, sa trêve
+    avec la maison."""
     lecture = c.lecture
     suzerain, guerres = {next(iter(lecture.chaine(eux)[1:]), None)} - {None}, [m for m in lecture.ennemis(eux) if lecture.traite(m)]
     rangees = [c.pays(f"{dit}:{m}", m, case(dit, ton, icone), mene=None if m == c.maison else la_page_de(m))
@@ -419,7 +427,24 @@ def _liens(c, eux) -> dict:
     if treve is not None:
         rangees.append(rangee("treve", "Trêve avec vous", case(f"jusqu'au {dire_date(treve.fin)}", BON), icone=I_TREVE,
                               infobulle=bulle("Trêve", phrase=treve.raison.texte)))
-    return section("Ses liens", rangees)
+    return section("Ses liens", [*_son_rang(c, eux), *rangees])
+
+
+def _son_rang(c, eux) -> list:
+    """Le titre du prince, et le pape qu'il reconnaît, avec ce que cela pèse entre lui et la maison."""
+    monde, titre, pape = c.monde, _empire.dire_le_titre(c.monde, eux), _papes.pape_de(c.monde, eux)
+    rangees = []
+    if titre is not None:
+        empereur = _empire.empereur_de(monde) == eux
+        rangees.append(rangee("titre", titre, case("son titre", SOURD), *([case("empereur", TITRE)] if empereur else []), icone=I_SUZERAIN))
+    if pape is not None:
+        # Ce que pèse, dans son opinion, de ne pas suivre le même pape que lui.
+        pese = c.lecture.regles.raisons["autre_obedience"].points * _papes.autre_obedience(monde, c.maison, eux)
+        rangees.append(rangee("pape", en_tete(_papes.dire(monde, pape)), case("son pape", SOURD), *([signe(pese)] if pese else []), icone="Empire/tiare"))
+    frappe = _papes.excommunication_de(monde, eux)
+    if frappe is not None:
+        rangees.append(rangee("excommunie", "Excommunié", case(_papes.dire(monde, frappe.pape), SOURD), icone="Empire/cierge", ton=MAUVAIS))
+    return rangees
 
 
 def page_d_un_pays(c) -> dict:

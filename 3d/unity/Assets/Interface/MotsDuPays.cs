@@ -24,7 +24,7 @@ namespace Forge.Interface
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
             ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
             ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg", ["mission"] = "Missions/arbre", ["revolte"] = "AlertesEtOrdres/defi", ["refus"] = "AlertesEtOrdres/cadenas", ["ordre"] = "Etat/privilege",
-            ["sans_heritier"] = "Cabinet/couronne", ["mariage"] = "Diplomatie/alliance", ["maladie"] = "AlertesEtOrdres/fievre", ["conseil"] = "Cabinet/sceau_cire", ["agent"] = "Intrigue/demasque", ["intrigue"] = "Intrigue/homme", ["deuil"] = "Grandeurs/tombe", ["naissance"] = "Grandeurs/berceau",
+            ["sans_heritier"] = "Cabinet/couronne", ["mariage"] = "Diplomatie/alliance", ["maladie"] = "AlertesEtOrdres/fievre", ["conseil"] = "Cabinet/sceau_cire", ["agent"] = "Intrigue/demasque", ["intrigue"] = "Intrigue/homme", ["excommunie"] = "Empire/cierge", ["election"] = "Empire/voix", ["titre"] = "Cabinet/couronne", ["empereur"] = "Missions/empereur", ["concile"] = "Missions/eglise", ["deuil"] = "Grandeurs/tombe", ["naissance"] = "Grandeurs/berceau",
         };
         // Une spécialité porte l'icône du bien qu'elle vend.
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string>
@@ -77,6 +77,8 @@ namespace Forge.Interface
         public static string EtatDuLieu(string etat) => etat == PaysageLu.SIEGE ? "Assiégé" : etat == PaysageLu.INCENDIE ? "En feu" : etat == PaysageLu.CHANTIER ? "En chantier" : throw new ArgumentException("état inconnu : " + etat);
         // Un nombre entier, arrondi vers le bas : 5,9 points n'en paient pas six.
         public static string Entier(double v) => Math.Floor(v + 1e-9).ToString("0", Fr);
+        // Des points d'une réserve, sous son nom : « 30 points de Sceau », « 1 point d'Épée ».
+        public static string PointsDe(double points, string reserve) => TexteDuMonde.Points(points) + " " + DossierTerritoire.De(reserve);
         public static string Signe(double v) => (v > 0 ? "+" : "") + v.ToString("0.#", Fr);
         // Une part sans signe : ce qui est fait, ce qui est pris.
         public static string Part(double fraction) => Math.Round(fraction * 100, fraction < .1 ? 1 : 0, MidpointRounding.AwayFromZero).ToString("0.#", Fr) + " %";

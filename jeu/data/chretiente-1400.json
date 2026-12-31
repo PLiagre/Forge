@@ -1,0 +1,274 @@
+{
+  "description": "Les titres que portent les princes, l'empereur et ses électeurs, et le pape que chaque pays catholique reconnaît au 1er janvier 1400 ; puis les faits que l'histoire pose : la déposition de Venceslas et l'ouverture des conciles. Aucune ligne ne dit une issue.",
+  "date": "1400-01-01",
+  "fidelite": "Niveau 1, d'après des sources publiques : le titre d'un prince est le plus haut de ceux que l'identité sourcée de son chef lui donne (data/personnages-1400.json) ; un royaume a un roi, un sultanat un sultan. L'obéissance d'un pays que les sources ne tranchent pas est plausible (niveau 2) et le dit.",
+  "titres": {
+    "duc": [
+      "grande-10",
+      "grande-27",
+      "grande-28",
+      "grande-30",
+      "grande-31",
+      "grande-32",
+      "grande-33",
+      "grande-34",
+      "grande-35",
+      "grande-38",
+      "grande-39",
+      "grande-42",
+      "grande-43",
+      "grande-44",
+      "grande-45",
+      "grande-46",
+      "grande-49",
+      "grande-50",
+      "grande-51",
+      "grande-52",
+      "grande-55",
+      "grande-63",
+      "seigneurie-1"
+    ],
+    "grand_duc": [
+      "grande-54"
+    ],
+    "comte_palatin": [
+      "grande-29"
+    ],
+    "comte": [
+      "grande-12",
+      "grande-36",
+      "grande-37",
+      "grande-47",
+      "grande-62",
+      "grande-69",
+      "grande-70",
+      "grande-71",
+      "seigneurie-2"
+    ],
+    "marquis": [
+      "grande-72",
+      "grande-73"
+    ],
+    "margrave": [
+      "grande-40"
+    ],
+    "landgrave": [
+      "grande-41",
+      "grande-48"
+    ],
+    "burgrave": [
+      "grande-53"
+    ],
+    "prince": [
+      "grande-17",
+      "grande-19",
+      "grande-20"
+    ],
+    "despote": [
+      "grande-61",
+      "seigneurie-3"
+    ],
+    "emir": [
+      "grande-64",
+      "seigneurie-6"
+    ],
+    "seigneur": [
+      "grande-57",
+      "grande-59",
+      "grande-60",
+      "grande-67",
+      "seigneurie-4",
+      "seigneurie-5"
+    ]
+  },
+  "titres_par_nature": {
+    "royaume": "roi",
+    "empire": "empereur",
+    "sultanat": "sultan",
+    "khanat": "khan"
+  },
+  "empire": {
+    "nom": "Saint-Empire",
+    "empereur": "grande-9",
+    "electeurs": [
+      "institution-71",
+      "institution-70",
+      "institution-11",
+      "grande-29",
+      "grande-39",
+      "grande-42",
+      "grande-9"
+    ],
+    "source": "Wikipédia en anglais, article Golden Bull of 1356 : les sept électeurs du roi des Romains (https://en.wikipedia.org/wiki/Golden_Bull_of_1356) ; Venceslas, roi de Bohême, est roi des Romains jusqu'au 20 août 1400 (data/personnages-1400.json)"
+  },
+  "deposition": {
+    "convocation": "1400-05-31",
+    "depose": "1400-08-20",
+    "vote": "1400-08-21",
+    "source": "Allgemeine Deutsche Biographie, articles Wenzel et Ruprecht von der Pfalz : fin mai 1400 à Francfort, les quatre électeurs du Rhin appellent Venceslas à Oberlahnstein pour le 11 août ; ils le déposent le 20 et élisent un autre roi le 21 à Rhens (https://de.wikisource.org/wiki/ADB:Wenzel_(deutscher_K%C3%B6nig)) ; https://de.wikisource.org/wiki/ADB:Ruprecht_von_der_Pfalz_(r%C3%B6misch-deutscher_K%C3%B6nig)"
+  },
+  "papes": [
+    {
+      "id": "rome",
+      "nom": "Rome",
+      "siege": 10276,
+      "source": "Wikipédia en anglais, article Pope Boniface IX : pape à Rome depuis le 2 novembre 1389 (https://en.wikipedia.org/wiki/Pope_Boniface_IX)"
+    },
+    {
+      "id": "avignon",
+      "nom": "Avignon",
+      "siege": 10426,
+      "source": "Wikipédia, article Benoît XIII (antipape) : élu à Avignon le 28 septembre 1394 (https://fr.wikipedia.org/wiki/Beno%C3%AEt_XIII_(antipape))"
+    }
+  ],
+  "conciles": [
+    {
+      "id": "pise",
+      "nom": "Pise",
+      "ouvre": "1409-03-25",
+      "elit": "1409-06-26",
+      "siege": 10267,
+      "source": "Wikipédia en anglais, article Council of Pisa : ouvert le 25 mars 1409, il élit un pape le 26 juin (https://en.wikipedia.org/wiki/Council_of_Pisa) ; ce pape et son successeur vivent à Bologne (https://en.wikipedia.org/wiki/Antipope_Alexander_V)"
+    },
+    {
+      "id": "constance",
+      "nom": "Constance",
+      "ouvre": "1414-11-16",
+      "elit": "1417-11-11",
+      "siege": 10276,
+      "source": "Wikipédia en anglais, article Council of Constance : ouvert le 16 novembre 1414, il élit un pape le 11 novembre 1417 (https://en.wikipedia.org/wiki/Council_of_Constance)"
+    }
+  ],
+  "obediences": [
+    {
+      "pape": "rome",
+      "niveau": 1,
+      "source": "Wikipédia en anglais, article Western Schism (https://en.wikipedia.org/wiki/Western_Schism) et Wikipédia, article Grand Schisme d'Occident (https://fr.wikipedia.org/wiki/Grand_Schisme_d%27Occident) : l'Angleterre, l'empereur et la plus grande part de l'Empire, Venise, Florence, Naples, la Hongrie, la Pologne, le Danemark et la Suède, le Portugal suivent Rome",
+      "maisons": [
+        "grande-1",
+        "grande-4",
+        "grande-9",
+        "grande-11",
+        "grande-13",
+        "grande-14",
+        "grande-29",
+        "grande-39",
+        "grande-54",
+        "grande-56",
+        "institution-11",
+        "institution-13",
+        "institution-15",
+        "institution-16",
+        "institution-17",
+        "institution-22",
+        "institution-70",
+        "institution-71"
+      ]
+    },
+    {
+      "pape": "avignon",
+      "niveau": 1,
+      "source": "Wikipédia en anglais, article Western Schism (https://en.wikipedia.org/wiki/Western_Schism) et Wikipédia, article Grand Schisme d'Occident (https://fr.wikipedia.org/wiki/Grand_Schisme_d%27Occident) : l'Écosse, l'Aragon, la Savoie, Chypre, la Bretagne et les Hospitaliers de Rhodes suivent Avignon",
+      "maisons": [
+        "grande-2",
+        "grande-6",
+        "grande-12",
+        "grande-26",
+        "grande-28",
+        "institution-39"
+      ]
+    },
+    {
+      "pape": "neutre",
+      "quitte": "avignon",
+      "depuis": "1398-07-28",
+      "niveau": 1,
+      "source": "Wikipédia, article Benoît XIII (antipape) : la France lui retire son obéissance le 28 juillet 1398, la Castille et la Navarre la suivent, et ne reconnaissent alors aucun pape (https://fr.wikipedia.org/wiki/Beno%C3%AEt_XIII_(antipape))",
+      "maisons": [
+        "grande-3",
+        "grande-5",
+        "grande-7"
+      ]
+    },
+    {
+      "pape": "rome",
+      "niveau": 2,
+      "source": "Plausible, aucune source ne le tranche : les princes de l'Empire et d'Italie suivent l'empereur ou leurs voisins, l'Irlande et la Guyenne le roi d'Angleterre",
+      "maisons": [
+        "grande-10",
+        "grande-18",
+        "grande-30",
+        "grande-31",
+        "grande-38",
+        "grande-40",
+        "grande-41",
+        "grande-42",
+        "grande-43",
+        "grande-44",
+        "grande-46",
+        "grande-47",
+        "grande-48",
+        "grande-49",
+        "grande-50",
+        "grande-51",
+        "grande-52",
+        "grande-53",
+        "grande-55",
+        "grande-57",
+        "grande-58",
+        "grande-59",
+        "grande-60",
+        "grande-61",
+        "grande-62",
+        "grande-63",
+        "grande-65",
+        "grande-67",
+        "grande-68",
+        "grande-69",
+        "grande-70",
+        "grande-73",
+        "institution-12",
+        "institution-72",
+        "institution-73",
+        "institution-74",
+        "institution-75",
+        "institution-76",
+        "institution-77",
+        "institution-78",
+        "institution-81",
+        "institution-84",
+        "institution-88",
+        "institution-101",
+        "seigneurie-2"
+      ]
+    },
+    {
+      "pape": "avignon",
+      "niveau": 2,
+      "source": "Plausible, aucune source ne le tranche : Louis d'Orléans et Louis d'Anjou défendent Benoît XIII à la cour de France, la Lorraine, Bar, Foix et Saluces penchent du même côté, Tír Chonaill suit l'Écosse ; le premier pape d'Avignon du Schisme était de la maison des comtes de Genève",
+      "maisons": [
+        "grande-32",
+        "grande-33",
+        "grande-36",
+        "grande-45",
+        "grande-66",
+        "grande-71",
+        "grande-72",
+        "seigneurie-1"
+      ]
+    },
+    {
+      "pape": "neutre",
+      "quitte": "avignon",
+      "depuis": "1398-07-28",
+      "niveau": 2,
+      "source": "Plausible, aucune source ne le tranche : ces princes tiennent leurs terres du roi de France et ont voulu avec lui le retrait de 1398",
+      "maisons": [
+        "grande-27",
+        "grande-34",
+        "grande-35",
+        "grande-37"
+      ]
+    }
+  ]
+}

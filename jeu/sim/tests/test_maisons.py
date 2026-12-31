@@ -880,12 +880,20 @@ def test_registre_serialisation(monkeypatch):
     assert hashlib.sha256(alteres).digest() != hashlib.sha256(original).digest()
 
 
+def _retirer_les_taux_de_pays(monde):
+    """Un taux posé sur un pays cherche ses terres au registre (`modificateurs.facteurs_du_monde`) : un monde jugé sans registre
+    n'en porte aucun, et son témoin non plus."""
+    from sim.modificateurs import DES_MAITRES
+    monde.modificateurs = [pose for pose in monde.modificateurs if pose.cible[0] not in DES_MAITRES]
+
+
 def _tick_sans_lecture_registre(monkeypatch, monde, tick, numero):
     """Un tick dont aucun maillon ne lit le registre, sauf celui des marchands (`negoce.avancer`), qui y cherche à qui va
     chaque péage : pour lui seul, le registre s'ouvre, et le maître d'un lieu quand l'appelant l'a gardé aussi."""
     from sim import negoce
     from sim.model import EtatDeLieu
     assert monde.maisons
+    _retirer_les_taux_de_pays(monde)
     acces, marchands = [], []
     original, avancer = World.__getattribute__, negoce.avancer
     def intercepter(self, nom):
@@ -1055,7 +1063,7 @@ def test_grenier_serialisation():
     _verifier_grenier_serialise(monde.to_dict(), monde)
     assert set(monde.to_dict()) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs",
                                     "guerres", "treves", "alliances", "metiers", "modificateurs", "monnaie",
-                                    "negoce", "marche", "dettes", "foncier", "famille"}
+                                    "negoce", "marche", "dettes", "foncier", "famille", "empire", "eglise"}
     nourriture = constantes.MARCHANDISE_NOURRITURE
     choisis = [m for m in monde.maisons if m.cell_id in monde.cells][:2]
     assert len(choisis) == 2

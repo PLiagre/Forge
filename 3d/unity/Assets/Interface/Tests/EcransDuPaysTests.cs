@@ -102,7 +102,7 @@ namespace Forge.Interface.Tests
 
         [Test] public void Un_geste_du_pays_part_ou_dit_ce_qui_l_empeche()
         {
-            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); Assert.That(etat.Gestes.Gestes.Count, Is.GreaterThan(1)); foreach (var g in etat.Gestes.Gestes) { Assert.That(Bulle(g.Nom), Does.Contain("Coûte")); Cliquer(g.Nom); Parti("depenser_jauge", ("geste", g.Id)); }
+            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); Assert.That(etat.Gestes.Gestes.Count, Is.GreaterThan(1)); foreach (var g in etat.Gestes.Gestes) { Assert.That(Bulle(g.Nom), Does.Match(@"Coûte : \d+ points? (de |d')\p{Lu}")); Cliquer(g.Nom); Parti("depenser_jauge", ("geste", g.Id)); }
             string premier = etat.Gestes.Gestes[0].Nom; Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => { foreach (var g in Objet(d["pays"], "jauges", "gestes").Values) Objet(g)["refus"] = REFUS; }), PagesDuPays.PAYS); Eteinte(premier, REFUS);
         }
 
@@ -149,7 +149,8 @@ namespace Forge.Interface.Tests
             foreach (string cle in new[] { "chatelains", "feux", "montres" }) Eteinte(lois.Rangee(cle).Nom, lois.Rangee(cle).Agir.Refus); Assert.That(lois.Rangee("comptes").Choisie && lois.Rangee("comptes").Agir == null, Is.True, "échantillon : une loi est donnée"); Assert.That(JugesDeLEcran.Commande(toile, lois.Rangee("comptes").Nom).interactable, Is.False);
             Fermer(); Ouvrir(); main.Demander = d => demandee = d; var brute = PartieFigee.Document("partie-savoie"); foreach (var s in Liste(brute["page_ordres"], "sections")) foreach (var r in Liste(s, "rangees")) if (Objet(r)["agir"] != null) Objet(r, "agir")["refus"] = null; main.Page = (nom, sujet) => PartieFigee.PageDe(brute, nom, sujet);
             PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.ORDRES); var ordre = PartieFigee.PageDe(brute, PageServie.ORDRES, null).Donnees; foreach (var (cle, accorde) in new[] { ("franchises", true), ("juge_des_clercs", false) }) { Cliquer(ordre.Rangee("privilege:" + cle).Nom); Assert.That(ordres, Is.Empty); demandee.Gestes[0].Agir(); Parti("accorder_a_un_ordre", ("privilege", cle), ("accorde", accorde)); }
-            Cliquer(ordre.Rangee("loyaute:noblesse").Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
+            // Deux ordres peuvent être du même avis : la noblesse est celui du haut.
+            toile.GetComponentsInChildren<Button>(false).First(b => b.name == ordre.Rangee("loyaute:noblesse").Nom).onClick.Invoke(); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
         }
 
         // Une charge se donne d'un clic, confirmé ; celle qu'on vient de donner se reprend plus tard, et la page dit quand. De la famille on passe à chacun des siens, qu'on confie d'un clic à un maître ;
@@ -548,7 +549,7 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); int villes = 0; main.Ville = () => villes++; Montrer(Province("chambery", etat, d => { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "caserne") Objet(b)["refus"] = null; }).Page);
             Cliquer(PageDeProvince.VILLE); Assert.That(villes, Is.EqualTo(1)); Cliquer(PageDeProvince.LEVER); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False);
-            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Assert.That(Bulle(PageDeProvince.AMELIORER), Does.Contain("Places à bâtir : +1")); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici.");
+            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Assert.That(Bulle(PageDeProvince.AMELIORER), Does.Contain("Places à bâtir : +1").And.Match(@"Coûte : \d+ points? de Plume")); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici.");
         }
         // Les places d'une province : ce qui y est, ce qui s'y bâtit, ce qui ouvre demain, puis les places libres. L'une d'elles ouvre la liste de ce qui peut s'y bâtir : un clic
         // l'ordonne et referme la liste, une ligne éteinte dit ce qui manque.
@@ -616,8 +617,8 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, une charte, un vassal qui se révolte, une terre à vendre.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "intrigue:grande-72:53", "requete:charte:55", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, un agent pris, une charte, le pape qui l'excommunie, un empereur à élire, un vassal qui se révolte, un concile, une terre à vendre.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "intrigue:grande-72:53", "requete:charte:55", "excommunie:58", "election:100", "revolte:" + PartieFigee.MOUDON + ":57", "concile:pise", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {
@@ -663,7 +664,7 @@ namespace Forge.Interface.Tests
         [Test] public void Une_alerte_mene_la_ou_l_on_y_repond()
         {
             var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = Inscrire; e.Main.Regarder = Inscrire; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; Assert.That(PartieFigee.Remettre(e, () => e.Afficher()), Is.EqualTo(DECISIONS)); int suivies = 0;
-            foreach (var a in e.Etat.Alertes.Alertes) { pagesOuvertes.Clear(); gardees.Clear(); vues.Clear(); e.Fenetre.Fermer(); Clic(e.Alertes.Cadre.Cast<Transform>().First(t => t.gameObject.activeSelf && t.name == a.Nom), PointerEventData.InputButton.Left); Assert.That(pagesOuvertes.Count + gardees.Count + (e.Fenetre.Ouverte ? 1 : 0), Is.EqualTo(1), a.Nom + " ne mène nulle part"); if (a.Cas[0].CellId is long c) Assert.That(vues, Is.EqualTo(new[] { c })); suivies++; } Assert.That(suivies, Is.GreaterThan(4));
+            foreach (var a in e.Etat.Alertes.Alertes.Take(RangeeDAlertes.AU_PLUS)) { pagesOuvertes.Clear(); gardees.Clear(); vues.Clear(); e.Fenetre.Fermer(); Clic(e.Alertes.Cadre.Cast<Transform>().First(t => t.gameObject.activeSelf && t.name == a.Nom), PointerEventData.InputButton.Left); Assert.That(pagesOuvertes.Count + gardees.Count + (e.Fenetre.Ouverte ? 1 : 0), Is.EqualTo(1), a.Nom + " ne mène nulle part"); if (a.Cas[0].CellId is long c) Assert.That(vues, Is.EqualTo(new[] { c })); suivies++; } Assert.That(suivies, Is.GreaterThan(4));
         }
         // La fenêtre grandit, le monde en pause : les écrans se récrivent sans attendre une réponse du monde, et chaque texte tient encore dans sa boîte.
         [Test] public void A_une_autre_echelle_les_ecrans_du_pays_se_mesurent_a_neuf()

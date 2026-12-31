@@ -17,7 +17,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, ia as IA, jauges as J, modificateurs as M, monnaie as MO
+from sim import batiments as B, diplomatie as D, empire as E, engine, guerre as G, ia as IA, jauges as J, modificateurs as M, monnaie as MO, papes as P
 from sim import intentions as I
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import IntentionRefusee, recevoir_intention
@@ -215,7 +215,7 @@ def test_l_impot_entame_chaque_bourse_et_voyage_jusqu_au_tresor(monde, regles):
     monde.modificateurs = [*monde.modificateurs, M.Pose("essai", "Essai", "impot", 0.5, "loi:essai", ("pays", SAVOIE), 0, None)]
     avant = copy.deepcopy(etat.bourses)
     MO._lever_l_impot(monde, etat, regles)
-    routes, vus = monde.routes_des_lieux, 0
+    routes, vus, lecture, sans_pape = monde.routes_des_lieux, 0, D.Lecture(monde), E.charger_regles().obedience["sans_pape_impot"]
     attendus = {}
     for cid, (indices, durees) in routes.par_cellule.items():
         for rang, (indice, jours) in enumerate(zip(indices, durees)):
@@ -224,6 +224,8 @@ def test_l_impot_entame_chaque_bourse_et_voyage_jusqu_au_tresor(monde, regles):
                 continue
             maison = routes.noms[indice]
             taux = regles.niveaux["ecrasant"].par_mois * 1.5 if maison == SAVOIE else regles.niveaux["coutume"].par_mois
+            # Un pays sans pape garde aussi les taxes que le sien levait, jusque chez ses vassaux.
+            taux *= 1 + sans_pape * (monde.eglise.obediences.get(lecture.tete(maison)) == P.NEUTRE)
             pris = avant[cid][rang] * taux
             assert etat.bourses[cid][rang] == pytest.approx(avant[cid][rang] - pris)
             cle = (monde.ticks_ecoules + jours - 1, maison)

@@ -27,7 +27,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, modificateurs as M
+from sim import batiments as B, empire as E, engine, guerre as G, modificateurs as M
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import (ecrire_habitants_par_metier, lire_habitants_par_metier, lire_ouvriers_du_jour,
                        lire_report_de_depart)
@@ -649,6 +649,11 @@ def _facteurs_de(monde, cid):
     return {grandeur: facteurs for grandeur, facteurs in lus.items() if facteurs}
 
 
+def _taxe_sans_pape(lieux):
+    """Ce que Paris porte avant tout bâtiment : la France de 1400 ne suit aucun pape, et son prince garde la taxe."""
+    return {"impot": {cle: pytest.approx(1 + E.charger_regles().obedience["sans_pape_impot"]) for cle in lieux}}
+
+
 def _verser(monde, alea, monkeypatch):
     """Joue un tick ; rend la récolte versée à chaque cellule."""
     verse = {}
@@ -668,10 +673,11 @@ def _verser(monde, alea, monkeypatch):
 def test_le_marche_acheve_change_le_commerce_de_sa_cellule_au_tick_pres(depart, monkeypatch):
     avant, monde, _, cid, maison, rng = _jouer_jusqu_a_l_achevement(depart, "marche")
     batiment = monde.batiments_de_province[0]
-    # Au tick près : aucune entrée à Paris avant, `commerce` à 1.20 pour chacun de ses lieux après, et rien d'autre.
-    assert _facteurs_de(avant, cid) == {}
+    # Au tick près : la seule taxe de la France à Paris avant, `commerce` à 1.20 de plus pour chacun de ses lieux après.
     lieux = {(cid, lieu.rang) for lieu in monde.cells[cid].lieux}
-    assert _facteurs_de(monde, cid) == {"commerce": {cle: pytest.approx(1.20) for cle in lieux}} and len(lieux) >= 2
+    assert _facteurs_de(avant, cid) == _taxe_sans_pape(lieux)
+    assert _facteurs_de(monde, cid) == _taxe_sans_pape(lieux) | {"commerce": {cle: pytest.approx(1.20) for cle in lieux}}
+    assert len(lieux) >= 2
     poses = [p for p in monde.modificateurs if p.source == batiment.source]
     assert batiment.source == f"batiment:marche-{batiment.identifiant}"
     assert [(p.identifiant, p.grandeur, p.valeur, p.cible) for p in poses] == [("marche", "commerce", 0.20, ("cellule", cid))]
@@ -712,9 +718,10 @@ def _vider_le_bourg(monde, cid):
 def test_la_grange_achevee_change_les_departs_de_sa_cellule_au_tick_pres(depart, monkeypatch):
     avant, monde, _, cid, maison, rng = _jouer_jusqu_a_l_achevement(depart, "grange")
     batiment = monde.batiments_de_province[0]
-    assert _facteurs_de(avant, cid) == {}
     lieux = {(cid, lieu.rang) for lieu in monde.cells[cid].lieux}
-    assert _facteurs_de(monde, cid) == {"departs": {cle: pytest.approx(0.75) for cle in lieux}} and len(lieux) >= 2
+    assert _facteurs_de(avant, cid) == _taxe_sans_pape(lieux)
+    assert _facteurs_de(monde, cid) == _taxe_sans_pape(lieux) | {"departs": {cle: pytest.approx(0.75) for cle in lieux}}
+    assert len(lieux) >= 2
     poses = [p for p in monde.modificateurs if p.source == batiment.source]
     assert [(p.identifiant, p.grandeur, p.valeur, p.cible) for p in poses] == [("grange", "departs", -0.25, ("cellule", cid))]
     sans = copy.deepcopy(monde)

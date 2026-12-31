@@ -23,7 +23,7 @@ import json
 
 import sim.constants as _constantes
 from sim.constants import dire_date
-from sim.guerre import ecrire_nombre
+from sim.guerre import MOINS as _MOINS, ecrire_nombre
 
 NORMAL, BON, MAUVAIS, ATTENTION, SOURD, TITRE = "normal", "bon", "mauvais", "attention", "sourd", "titre"
 TONS = (NORMAL, BON, MAUVAIS, ATTENTION, SOURD, TITRE)
@@ -39,7 +39,6 @@ VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT = "armees", "dip
 VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT)
 # Les pages qui parlent de quelqu'un : elles ne s'ouvrent pas sans dire de qui.
 PAGES_D_UN_SUJET = frozenset({"intriguer", "pays", "personne", "vassal"})
-_MOINS = "−"
 # Les jauges et les réserves de points ont chacune la leur, de même nom.
 _ICONES_DES_JAUGES = "BarreDuPays/"
 _ICONES_DES_GRANDEURS = {
@@ -199,10 +198,10 @@ class Lecteur:
 
 
 def _pages() -> dict:
-    from sim import (dette_servie, diplomatie_servie, intrigue_servie, maison_servie, missions_servies, negoce_servi, ordres_servis,
-                     tresor_servi, vassaux_servis)
+    from sim import (dette_servie, diplomatie_servie, empire_servi, intrigue_servie, maison_servie, missions_servies, negoce_servi,
+                     ordres_servis, tresor_servi, vassaux_servis)
     return {**tresor_servi.PAGES, **negoce_servi.PAGES, **dette_servie.PAGES, **diplomatie_servie.PAGES, **missions_servies.PAGES,
-            **vassaux_servis.PAGES, **ordres_servis.PAGES, **maison_servie.PAGES, **intrigue_servie.PAGES}
+            **vassaux_servis.PAGES, **ordres_servis.PAGES, **maison_servie.PAGES, **intrigue_servie.PAGES, **empire_servi.PAGES}
 
 
 def noms_des_pages() -> tuple:

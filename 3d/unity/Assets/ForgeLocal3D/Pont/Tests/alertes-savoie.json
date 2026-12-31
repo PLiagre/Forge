@@ -52,7 +52,12 @@
   "route_gagnee",
   "victoire",
   "prise",
-  "acheve"
+  "acheve",
+  "excommunie",
+  "election",
+  "titre",
+  "empereur",
+  "concile"
  ],
  "tout": {
   "alertes": [
@@ -253,6 +258,50 @@
     "nom": "Décision attendue",
     "nombre": 1,
     "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "excommunie:60",
+      "depuis": 60,
+      "dit": "Le pape d'Avignon vous a excommunié, aujourd'hui",
+      "lieu": "Le pape d'Avignon",
+      "mesure": "depuis ce matin",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "excommunie:60",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Excommunication",
+    "nombre": 1,
+    "sorte": "excommunie"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "election:90",
+      "depuis": 40,
+      "dit": "Les électeurs choisissent un empereur : 30 jours pour soutenir un candidat",
+      "lieu": "L'Empire",
+      "mesure": "30 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "election:90",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Élection de l'empereur",
+    "nombre": 1,
+    "sorte": "election"
    },
    {
     "cas": [
@@ -542,6 +591,72 @@
     "cas": [
      {
       "cell_id": 10433,
+      "cle": "titre:titre:grande-12:35",
+      "depuis": 35,
+      "dit": "La Savoie : Amédée VIII de Savoie devient duc",
+      "lieu": "Titre",
+      "mesure": "il y a 25 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "empire",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Titre",
+    "nombre": 1,
+    "sorte": "titre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10284,
+      "cle": "empereur:depose:grande-9:40",
+      "depuis": 40,
+      "dit": "Les électeurs déposent l'empereur Venceslas IV de Luxembourg",
+      "lieu": "L'Empire",
+      "mesure": "il y a 20 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "empire",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "L'Empire",
+    "nombre": 1,
+    "sorte": "empereur"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "concile:pise",
+      "depuis": 50,
+      "dit": "Le concile de Pise vous demande de le suivre : 80 jours pour répondre",
+      "lieu": "Concile de Pise",
+      "mesure": "80 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "concile:pise",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "L'Église",
+    "nombre": 1,
+    "sorte": "concile"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
       "cle": "deuil:personne-marie-bourgogne",
       "depuis": 60,
       "dit": "Marie de Bourgogne meurt : flux de ventre",
@@ -691,6 +806,21 @@
     "nom": "Famine",
     "rang": 0,
     "sorte": "famine",
+    "tick": 60
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "excommunie:frappe:grande-12:60",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 61
+    },
+    "dit": "La Savoie : le pape d'Avignon excommunie Amédée VIII de Savoie",
+    "gravite": "attention",
+    "nom": "Excommunication",
+    "rang": 0,
+    "sorte": "excommunie",
     "tick": 60
    },
    {
@@ -844,6 +974,21 @@
     "tick": 55
    },
    {
+    "cell_id": 10294,
+    "chez_vous": false,
+    "cle": "empereur:candidat:grande-30:50",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 51
+    },
+    "dit": "L'Autriche : Albert IV d'Autriche se présente à l'Empire",
+    "gravite": "information",
+    "nom": "L'Empire",
+    "rang": 0,
+    "sorte": "empereur",
+    "tick": 50
+   },
+   {
     "cell_id": 10433,
     "chez_vous": true,
     "cle": "peste:10433:40",
@@ -872,6 +1017,36 @@
     "rang": 0,
     "sorte": "fievre",
     "tick": 40
+   },
+   {
+    "cell_id": 10284,
+    "chez_vous": false,
+    "cle": "empereur:depose:grande-9:40",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 41
+    },
+    "dit": "Les électeurs déposent l'empereur Venceslas IV de Luxembourg",
+    "gravite": "information",
+    "nom": "L'Empire",
+    "rang": 0,
+    "sorte": "empereur",
+    "tick": 40
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "titre:titre:grande-12:35",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 36
+    },
+    "dit": "La Savoie : Amédée VIII de Savoie devient duc",
+    "gravite": "information",
+    "nom": "Titre",
+    "rang": 0,
+    "sorte": "titre",
+    "tick": 35
    },
    {
     "cell_id": 10433,

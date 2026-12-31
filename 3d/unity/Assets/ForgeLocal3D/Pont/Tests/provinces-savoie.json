@@ -2229,7 +2229,22 @@
    }
   ],
   "maison": "grande-12",
-  "modificateurs": [],
+  "modificateurs": [
+   {
+    "effets": [
+     {
+      "ailleurs_max": 0.0003,
+      "ailleurs_min": 0.0003,
+      "bourg": 0.0003,
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce"
+     }
+    ],
+    "nom": "Renom (+0,3)",
+    "reste_jours": null,
+    "source_dite": "jauge du pays"
+   }
+  ],
   "nom": "Paris",
   "peste": null,
   "places": {

@@ -263,14 +263,14 @@ def _payable(monde, cle, geste, regles):
     return jauges.verifier_geste(monde, cle, geste, regles) is None
 
 
-def _proposition_de_jauge(monde, maison, cle, regles):
+def _proposition_de_jauge(monde, maison, cle, regles, lecture):
     """Au plus un geste de jauge par mois : la concorde d'abord, puis le droit (sim.jauges).
 
     « Affermir la concorde » quand elle est sous son neutre et que la Plume la paie ;
     sinon « Asseoir le droit » quand le droit est sous le seuil des données
-    (`regles.ia['droit_bas']`) et que le Sceau le paie.
+    (`regles.ia['droit_bas']`) et que le Sceau le paie, ce qu'elle garde pour l'Empire ou un titre mis à part.
     """
-    from sim import jauges
+    from sim import empire_ia, jauges
     valeurs = jauges.etat(monde, cle, regles)
     geste = 'affermir_la_concorde'
     if geste in regles.gestes and 'concorde' in regles.jauges:
@@ -285,7 +285,8 @@ def _proposition_de_jauge(monde, maison, cle, regles):
     geste = 'asseoir_le_droit'
     if geste in regles.gestes and 'droit' in regles.jauges:
         seuil = regles.ia['droit_bas']
-        if valeurs['droit'] < seuil and _payable(monde, cle, geste, regles):
+        reste = valeurs['sceau'] - regles.gestes[geste]['cout'].get('sceau', 0)
+        if valeurs['droit'] < seuil and _payable(monde, cle, geste, regles) and reste >= empire_ia.a_garder(lecture, cle):
             return {
                 'maison': {'sorte': maison.sorte, 'id': maison.id},
                 'intention': {'type': TYPE_DEPENSER_JAUGE, 'maison': cle, 'geste': geste},
@@ -300,9 +301,10 @@ def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
     pour sa prochaine loi.
 
     D'abord là où il n'y a plus de place pour bâtir et où un niveau en ouvre une ; sinon la province la moins
-    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un seigneur chez lui.
+    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un vassal révolté mis à
+    part ; un seigneur, chez lui.
     """
-    from sim import batiments, jauges, ordres_ia
+    from sim import batiments, jauges, ordres_ia, raisons
     reserve = regles.amelioration['reserve']
     plume = jauges.etat(monde, cle, regles)[reserve]
     libre = plume - max((geste['cout'].get(reserve, 0) for geste in regles.gestes.values()), default=0)
@@ -315,7 +317,7 @@ def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
     au_choix = []
     for cid in siennes:
         niveau = jauges.niveau_de_province(monde, cid)
-        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre:
+        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre and raisons.gouverne(monde, cle, cid, lecture.par_id):
             ouvre = poses[cid] >= places.dans(niveau) < places.dans(niveau + 1)
             au_choix.append((not ouvre, niveau, -monde.cells[cid].population, cid))
     if not au_choix:
@@ -1148,7 +1150,8 @@ def decider_intentions(monde, releve, maisons=None):
             if regles is None:
                 from sim import jauges
                 regles = jauges.charger_regles()
-            jauge = _proposition_de_jauge(monde, maison, cle, regles)
+            guerre_ = lire_la_guerre() if guerre_ is None else guerre_
+            jauge = _proposition_de_jauge(monde, maison, cle, regles, guerre_[-1])
             if jauge is not None:
                 propositions.append(jauge)
             # Ses comptes : l'impôt en pièces et le train de sa cour.
@@ -1166,7 +1169,6 @@ def decider_intentions(monde, releve, maisons=None):
                 types = batiments.charger_types()
             # Un chantier à la fois : pas de bâtiment le jour où la maison trace une
             # route ou ouvre son grenier (le grenier ne paie pas deux projets).
-            guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             libre = route is None and secours is None
             # Un vassal révolté n'attend pas : ses hommes partent avant le chantier du mois.
             campagne = (_propositions_de_guerre(monde, maison, cle, *guerre_)
@@ -1228,6 +1230,9 @@ def decider_intentions(monde, releve, maisons=None):
         # Ce qu'elle mène en secret, de ce qui lui reste de points et de pièces.
         from sim import intrigue_ia
         propositions.extend(intrigue_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
+        # Son titre, la couronne de l'Empire et son pape, de ce qui lui en reste encore.
+        from sim import empire_ia
+        propositions.extend(empire_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
     # La maisonnée en dernier : les réponses aux demandes en mariage et le chef à la tête de son armée, chaque jour ; les

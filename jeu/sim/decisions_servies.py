@@ -1,11 +1,13 @@
 """Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre ou un hommage qu'on lui
-propose, un mariage qu'on lui demande, une requête de ses gens, un vassal qui se révolte, une guerre qu'on lui déclare.
+propose, un mariage ou un titre qu'on lui demande, une requête de ses gens, une intrigue découverte, un vassal qui se révolte, une
+guerre qu'on lui déclare, l'élection d'un empereur, un concile, une excommunication.
 
 Une vue dérivée (`sim/pages.py`) : chaque source écrit ses décisions, et l'écran n'a qu'une fenêtre pour toutes. Une
 réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle se refuse comme lui. Rien n'est décidé ici.
 """
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
+from sim import empire as _empire
 from sim import evenements as _evenements
 from sim import famille as _famille
 from sim import famille_pages as _famille_pages
@@ -15,6 +17,7 @@ from sim import vassalite as _vassalite
 from sim.diplomatie_servie import (I_ALLIANCE, I_APPEL, I_DEFI, I_GUERRE, I_HOMMES, I_MARCHE, I_NON, I_OPINION, I_OUI, I_TREVE, RIEN,
                                    alliances_a_appeler, appeler, ce_qui_se_cede, dire_annees, dire_hommes, dire_la_marche,
                                    dire_la_raison, forces, guerre_de, jours_pour_repondre, les_deux_camps, nombre)
+from sim.empire_servi import concile_a_trancher, election_a_trancher, excommunication_a_trancher, titre_a_trancher
 from sim.intentions import (TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_REPONDRE_EVENEMENT,
                             verifier_diplomatie, verifier_reponse_a_la_paix)
 from sim.intrigue_servie import intrigue_a_trancher
@@ -189,6 +192,8 @@ def _demandes(c):
                 yield hommage_a_trancher(c, demande, _repondre, jours_pour_repondre(c, demande))
         elif demande.sorte == _diplomatie.ALLIANCE:
             yield _alliance_proposee(c, demande)
+        elif demande.sorte == _empire.TITRE:
+            yield titre_a_trancher(c, demande, _repondre, jours_pour_repondre(c, demande))
         elif (guerre := guerre_de(c, demande)) is not None:
             yield _appel_aux_armes(c, demande, guerre)
 
@@ -225,7 +230,7 @@ def _guerres_declarees(c):
 
 
 SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, requete_a_trancher, intrigue_a_trancher,
-           _vassaux_revoltes, _guerres_declarees)
+           _vassaux_revoltes, _guerres_declarees, election_a_trancher, concile_a_trancher, excommunication_a_trancher)
 
 
 def decisions(c) -> list:

@@ -4,8 +4,9 @@ Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke,
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
 déjà : une guerre, une place prise, une bataille, une paix, un hommage, la révolte d'un vassal, une promesse jurée ou
 rompue, un cadeau, une terre vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une
-mission accomplie, une intrigue ; dans les familles, une naissance, une mort, un mariage, une succession. Un cas que la
-maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
+mission accomplie, une intrigue, un titre, l'élection d'un empereur, une excommunication, un concile ; dans les familles, une
+naissance, une mort, un mariage, une succession. Un cas que la maison tranche porte la clé de sa décision
+(`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
 vassaux : la guerre, la famine et la peste s'y signalent partout, le grain, les chantiers et les siens chez elle seule.
@@ -22,10 +23,11 @@ from sim import batiments as _batiments, cite as _cite, conseil as _conseil, dip
 from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vie as _vie, mariage as _mariage
 from sim import heritage as _heritage
 from sim import succession as _succession
-from sim import dette as _dette, evenements as _evenements, foncier as _foncier, gages as _gages, guerre as _guerre
+from sim import dette as _dette, empire as _empire, empire_servi, evenements as _evenements, foncier as _foncier, gages as _gages
+from sim import guerre as _guerre
 from sim import intrigue as _intrigue, intrigue_servie
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
-from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
+from sim import paix as _paix, papes as _papes, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim import requetes as _requetes, vassalite as _vassalite
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
@@ -33,7 +35,7 @@ from sim.famille_servie import dire_le_fait
 from sim.model import lire_stock_marchandise
 from sim.pages import UN_VOLET, UNE_DECISION, UNE_PAGE, VOLET_DE_LA_DIPLOMATIE, vers
 from sim.pays_servis import noms_des_pays_tenus
-from sim.phrases import a, accorde, de, le, sujet
+from sim.phrases import a, accorde, de, en_tete, le, sujet
 from sim.province_servie import ecrire_masse
 from sim.raisons import camps, en_conflit
 from sim.registre import Releve, chantiers
@@ -52,17 +54,28 @@ REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
 SANS_HERITIER, MARIAGE, MALADIE, CONSEIL = "sans_heritier", "mariage", "maladie", "conseil"
 DEUIL, NAISSANCE = "deuil", "naissance"
 AGENT, INTRIGUE = "agent", "intrigue"
+EXCOMMUNIE, ELECTION, TITRE, EMPEREUR, CONCILE = "excommunie", "election", "titre", "empereur", "concile"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MARIAGE,
           MALADIE, SANS_HERITIER, MENACE, AGENT, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
-          CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
+          CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE, EXCOMMUNIE, ELECTION, TITRE,
+          EMPEREUR, CONCILE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
 _ROUTE = "route"
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE, INTRIGUE)
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE, INTRIGUE,
+                    TITRE, EMPEREUR, CONCILE)
 # Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
 _A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
 # Comment finit une intrigue que son prince a lui-même arrêtée : il le sait déjà.
 _FINS_VOULUES = (_intrigue.ABANDONNEE, _intrigue.RAPPELE)
+# Ce que devient un fait de l'Empire ou de l'Église parmi les nouvelles.
+_NOUVELLES_DE_L_EMPIRE = {
+    _empire.ELEVE: TITRE, _empire.CANDIDAT: EMPEREUR, _empire.ELU: EMPEREUR, _empire.SANS_ELU: EMPEREUR, _empire.DEPOSE: EMPEREUR,
+    _empire.VACANCE: EMPEREUR, _papes.FRAPPE: EXCOMMUNIE, _papes.ABSOUS: CONCILE, _papes.OBEDIENCE: CONCILE, _papes.OUVERTURE: CONCILE,
+    _papes.NOUVEAU_PAPE: CONCILE, _papes.SANS_EFFET: CONCILE}
+# Ceux que tout l'Empire regarde, et ceux que regarde toute l'Église.
+_AFFAIRES_DE_L_EMPIRE = (_empire.VACANCE, _empire.DEPOSE, _empire.ELU, _empire.SANS_ELU)
+_AFFAIRES_DE_L_EGLISE = (_papes.NOUVEAU_PAPE, _papes.SANS_EFFET)
 # Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
 _NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE,
                            _heritage.APANAGE: TERRE, _heritage.HERITAGE: TERRE, _heritage.RETOUR: TERRE,
@@ -318,6 +331,9 @@ def _ce_qu_on_demande(r, demande, nom) -> tuple:
         return PACTE, accorde(nom, "vous propose une alliance", "vous proposent une alliance")
     if demande.sorte == _vassalite.HOMMAGE:
         return HOMMAGE, accorde(nom, "vous offre son hommage", "vous offrent leur hommage")
+    if demande.sorte == _empire.TITRE:
+        titre, florins = _empire.dire_le_titre(r.monde, demande.de, demande.titre["titre"]).lower(), _monnaie.dire_florins(demande.titre["florins"])
+        return TITRE, f"{accorde(nom, 'vous demande', 'vous demandent')} le titre de {titre} pour {florins}"
     prix = f"pour {_monnaie.dire_florins(demande.terre['florins'])}"
     if demande.sorte == _foncier.ACHAT:
         return TERRE, f"{accorde(nom, 'veut', 'veulent')} vous acheter une terre {prix}"
@@ -485,6 +501,69 @@ def _intrigues(r):
             ou = r.lieu(droit.raison.cell_id)
             yield INTRIGUE, _cas(f"{INTRIGUE}:droit:{droit.raison.cell_id}", f"Votre droit sur {ou} s'éteint à la fin de l'année", ou, "dernière année",
                                  droit.raison.cell_id, 0, vers=page)
+
+
+def _l_empire(r):
+    """L'élection où la maison a son mot à dire, le titre qu'elle n'a plus qu'à demander, et ce qui vient de changer dans l'Empire."""
+    etat = _empire.empire_de(r.monde)
+    if etat is None:
+        return
+    page, ouverte = vers(UNE_PAGE, empire_servi.EMPIRE), empire_servi.election_ouverte(r.lecture, r.maison)
+    if ouverte is not None:
+        cle, jours = empire_servi.cle_d_une_election(ouverte), -r.il_y_a(ouverte.vote)
+        yield ELECTION, _cas(cle, f"Les électeurs choisissent un empereur : {_delai(jours)} pour soutenir un candidat", "L'Empire", _delai(jours),
+                             *r.siege(r.maison), ouverte.depuis, jours, vers=vers(UNE_DECISION, cle))
+    voulu = empire_servi.titre_a_demander(r.lecture, r.maison)
+    if voulu is not None:
+        dit = _empire.dire_le_titre(r.monde, r.maison, voulu)
+        yield TITRE, _cas(f"{TITRE}:{voulu}", f"Tout y est pour devenir {dit.lower()}", dit, "à demander", *r.siege(r.maison), tri=-1, vers=page)
+    regarde = _empire.est_de_l_empire(r.lecture, r.maison)
+    yield from _faits_du_moment(r, etat, page, lambda fait: (regarde and fait["sorte"] in _AFFAIRES_DE_L_EMPIRE)
+                                or (fait["maison"] == r.maison and fait["sorte"] in (_empire.ELEVE, _empire.ELU)))
+
+
+def _l_eglise(r):
+    """L'excommunication du prince, et celle dont son clergé le menace ; le concile qui attend sa réponse, puis ce qu'il décide."""
+    etat = _papes.eglise_de(r.monde)
+    if etat is None or not _papes.est_catholique(r.monde, r.maison):
+        return
+    page, frappe = vers(UNE_PAGE, empire_servi.EGLISE), _papes.excommunication_de(r.monde, r.maison)
+    reste = _papes.jours_avant_la_frappe(r.monde, r.maison)
+    if frappe is not None:
+        cle, jours, pape = empire_servi.cle_d_une_excommunication(frappe), r.il_y_a(frappe.depuis), _papes.dire(r.monde, frappe.pape)
+        yield EXCOMMUNIE, _cas(cle, f"{en_tete(pape)} vous a excommunié, {_il_y_a(jours)}", en_tete(pape), _depuis(jours), *r.siege(r.maison), frappe.depuis, jours,
+                               vers=vers(UNE_DECISION, cle) if empire_servi.jours_pour_plier(r.monde, frappe) > 0 else page)
+    elif reste is not None:
+        pape = _papes.dire(r.monde, _papes.pape_de(r.monde, r.maison))
+        yield EXCOMMUNIE, _cas(f"{EXCOMMUNIE}:menace", f"Votre clergé se plaint de vous : {pape} vous excommunie dans {_jours(reste)}", en_tete(pape),
+                               f"dans {_jours(reste)}", *r.siege(r.maison), tri=reste, vers=page)
+    if etat.concile is not None and _papes.refus_de_repondre_au_concile(r.monde, r.maison) is None:
+        cle, jours, ville = empire_servi.cle_d_un_concile(etat.concile), _papes.jours_pour_repondre(r.monde), _papes.concile_par_id(etat.concile.identifiant).nom
+        yield CONCILE, _cas(cle, f"Le concile {de(ville)} vous demande de le suivre : {_delai(jours)} pour répondre", f"Concile {de(ville)}", _delai(jours),
+                            *r.siege(r.maison), etat.concile.ouvert, jours, vers=vers(UNE_DECISION, cle))
+    yield from _faits_du_moment(r, etat, page, lambda fait: fait["sorte"] in _AFFAIRES_DE_L_EGLISE)
+
+
+def _faits_du_moment(r, etat, page, regarde):
+    """Quelques jours, les faits de l'Empire ou de l'Église que la maison regarde."""
+    for fait in etat.faits:
+        sorte = _NOUVELLES_DE_L_EMPIRE[fait["sorte"]]
+        if regarde(fait) and r.recent(sorte, fait["tick"]):
+            jours = r.il_y_a(fait["tick"])
+            yield sorte, _cas(_cle_d_un_fait(sorte, fait), empire_servi.dire_un_fait(r, fait), r.regles.sortes[sorte]["nom"], _il_y_a(jours),
+                              *_ou_d_un_fait(r, fait), fait["tick"], jours, vers=page)
+
+
+def _cle_d_un_fait(sorte, fait) -> str:
+    return f"{sorte}:{fait['sorte']}:{fait['maison'] or fait.get('concile', '')}:{fait['tick']}"
+
+
+def _ou_d_un_fait(r, fait) -> tuple:
+    """Le siège de la maison, ou celui du pape qu'un concile élit ; nulle part quand les électeurs ou le concile n'élisent personne."""
+    if fait["maison"] is not None:
+        return r.siege(fait["maison"])
+    siege = _papes.concile_par_id(fait["concile"]).siege if fait["sorte"] == _papes.NOUVEAU_PAPE else None
+    return (siege, 0) if siege in r.monde.cells else (None, None)
 
 
 def _grenier_et_vivres(r):
@@ -655,7 +734,7 @@ def _deuils_et_naissances(r):
 
 
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete, _intrigues,
-             _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
+             _l_empire, _l_eglise, _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves, _mariages_demandes, _maladies, _sans_heritier, _charges_vides,
              _deuils_et_naissances)
 
@@ -718,6 +797,7 @@ def _faits(r):
     yield from _faits_des_vassaux(r)
     yield from _faits_des_familles(r)
     yield from _faits_des_intrigues(r)
+    yield from _faits_de_l_empire(r)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)
@@ -802,6 +882,15 @@ def _faits_des_intrigues(r):
         if a_vous or (trouvee.reponse == _intrigue.DENONCER and trouvee.coupable != r.maison):
             yield _Fait(trouvee.tick if a_vous else trouvee.repondue, AGENT, f"{AGENT}:{trouvee.victime}:{trouvee.coupable}:{trouvee.tick}",
                         intrigue_servie.dire_le_masque(r, trouvee, a_vous), *r.siege(trouvee.coupable), a_vous)
+
+
+def _faits_de_l_empire(r):
+    """Les titres donnés, les élections, les papes que l'on quitte, les excommunications et les conciles."""
+    for etat in (_empire.empire_de(r.monde), _papes.eglise_de(r.monde)):
+        for fait in () if etat is None else etat.faits:
+            sorte = _NOUVELLES_DE_L_EMPIRE[fait["sorte"]]
+            yield _Fait(fait["tick"], sorte, _cle_d_un_fait(sorte, fait), empire_servi.dire_un_fait(r, fait), *_ou_d_un_fait(r, fait),
+                        fait["maison"] is not None and r.est_des_miens(fait["maison"]))
 
 
 def _a_ete_chef(r, maison, personne) -> bool:

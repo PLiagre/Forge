@@ -6,6 +6,7 @@ arbre ; son infobulle dit où en est chaque but et ce qu'elle rapporte.
 import math
 
 import sim.constants as _constantes
+from sim import empire as _empire
 from sim import jauges as _jauges
 from sim import missions as _missions
 from sim import modificateurs as _modificateurs
@@ -24,17 +25,16 @@ _MOTS = {
     "peages": ("Péages par mois", " florins"), "foires": ("Foires", ""), "allies": ("Alliés", ""),
     "batiments": ("Bâtiments de province", ""), "specialites": ("Provinces spécialisées", ""),
     "ameliorations": ("Niveaux d'amélioration", ""), "fideles": ("Gens de vassaux fidèles", " %"),
-    "lois": ("Lois données", ""),
+    "lois": ("Lois données", ""), "clerge": ("Loyauté du clergé", ""), "estime_de_l_empereur": ("Estime de l'empereur", ""),
 }
 # La page où se joue un but qui n'est ni sur une terre ni auprès d'un pays.
 _PAGES_DES_BUTS = {"peages": "commerce", "foires": "commerce", "tresor": "tresor", "sans_dette": "dettes", "allies": "pays_du_monde",
-                   "fideles": "vassaux", "lois": "lois"}
+                   "fideles": "vassaux", "lois": "lois", "clerge": "ordres", "titre": "empire", "estime_de_l_empereur": "empire"}
 _CHEZ_SOI = ("provinces", "habitants", "batiments", "specialites", "ameliorations")
 
 
 def _nombre(valeur) -> str:
-    entier = math.floor(valeur)
-    return dire_signe(entier) if entier < 0 else ecrire_nombre(entier, 0)
+    return ecrire_nombre(math.floor(valeur), 0)
 
 
 def _mot_du_but(c, but) -> tuple:
@@ -52,6 +52,8 @@ def _mot_du_but(c, but) -> tuple:
         return f"Une foire à {nommer_la_place(c, next(iter(but.terres)))}", ""
     if but.quoi == "sans_dette":
         return "Aucun prêt en cours", ""
+    if but.quoi == "titre":
+        return f"Porter le titre de {_empire.dire_le_titre(c.monde, c.maison, but.titre).lower()}", ""
     if but.quoi in _MOTS:
         return _MOTS[but.quoi]
     return _jauges.charger_regles().jauges[but.quoi]["nom"], ""
@@ -69,6 +71,8 @@ def _ou_se_joue(c, mesures) -> dict:
         return vers(UNE_TERRE, next((cid for cid in terres if c.lecture.tenants.get(cid) != c.maison), terres[0]))
     if but.quoi in ("vassal", "opinion") and but.maison in c.lecture.pays:
         return vers(UNE_PAGE, "pays", but.maison)
+    if but.quoi == "estime_de_l_empereur" and _empire.empereur_de(c.monde) in c.lecture.pays:
+        return vers(UNE_PAGE, "pays", _empire.empereur_de(c.monde))
     if but.quoi in _PAGES_DES_BUTS:
         return vers(UNE_PAGE, _PAGES_DES_BUTS[but.quoi])
     if but.quoi in _CHEZ_SOI:
@@ -85,7 +89,7 @@ def _part(mesures) -> float:
 def _ligne_du_but(c, but, mesure) -> dict:
     a, voulu = mesure
     nom, unite = _mot_du_but(c, but)
-    if but.quoi in ("vassal", "foire", "sans_dette"):
+    if but.quoi in ("vassal", "foire", "sans_dette", "titre"):
         return ligne(nom, "oui" if a >= voulu else "non", BON if a >= voulu else MAUVAIS)
     return ligne(nom, f"{_nombre(a)} sur {_nombre(voulu)}{unite}", BON if a >= voulu else MAUVAIS)
 

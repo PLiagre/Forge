@@ -29,6 +29,9 @@ cadeau = 10
 conseil = 30
 route = 30
 intrigue = 30
+titre = 30
+empereur = 30
+concile = 30
 
 # Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.
 [cas]
@@ -90,6 +93,14 @@ gravite = "danger"
 
 [sortes.evenement]
 nom = "Décision attendue"
+gravite = "attention"
+
+[sortes.excommunie]
+nom = "Excommunication"
+gravite = "attention"
+
+[sortes.election]
+nom = "Élection de l'empereur"
 gravite = "attention"
 
 [sortes.mariage]
@@ -166,6 +177,18 @@ gravite = "information"
 
 [sortes.hommage]
 nom = "Hommage"
+gravite = "information"
+
+[sortes.titre]
+nom = "Titre"
+gravite = "information"
+
+[sortes.empereur]
+nom = "L'Empire"
+gravite = "information"
+
+[sortes.concile]
+nom = "L'Église"
 gravite = "information"
 
 [sortes.deuil]

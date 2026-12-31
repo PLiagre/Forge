@@ -38,7 +38,7 @@ namespace Forge.Pont.Tests
 
         [Test] public void Les_nouvelles_vont_de_la_plus_recente_a_la_plus_ancienne_et_un_jour_calme_n_a_rien()
         {
-            var tout = Lire("tout"); Assert.IsTrue(tout.Nouvelles.Count >= 4); CollectionAssert.IsOrdered(tout.Nouvelles.Select(n => -n.Tick)); Assert.IsTrue(tout.Nouvelles.All(n => n.CellId != null)); CollectionAssert.AreEqual(new[] { "guerre:91", "revolte:plausible-10433-1:0" }, tout.Nouvelles.Where(n => !n.ChezVous).Select(n => n.Cle), "une guerre entre d'autres pays, une révolte chez un autre se disent sans être les vôtres");
+            var tout = Lire("tout"); Assert.IsTrue(tout.Nouvelles.Count >= 4); CollectionAssert.IsOrdered(tout.Nouvelles.Select(n => -n.Tick)); Assert.IsTrue(tout.Nouvelles.All(n => n.CellId != null)); CollectionAssert.AreEqual(new[] { "guerre:91", "empereur:candidat:grande-30:50", "empereur:depose:grande-9:40", "revolte:plausible-10433-1:0" }, tout.Nouvelles.Where(n => !n.ChezVous).Select(n => n.Cle), "une guerre entre d'autres pays, un candidat à l'Empire, une révolte chez un autre se disent sans être les vôtres");
             Assert.AreEqual(("famine", "La famine prend Chambéry"), (tout.Nouvelles[0].Sorte, tout.Nouvelles[0].Dit));
             var calme = Lire("calme"); Assert.IsEmpty(calme.Alertes); Assert.IsEmpty(calme.Nouvelles); Assert.AreEqual(tout.Date.JourDeLAnnee, calme.Date.JourDeLAnnee);
         }

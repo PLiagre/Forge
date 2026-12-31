@@ -31,9 +31,10 @@ _BUTS = {
     "opinion": (("maison", "au_moins"), ()),
     "foire": (("terre",), ()),
     "sans_dette": ((), ()),
+    "titre": (("titre",), ()),
     **{quoi: (("au_moins",), ()) for quoi in (
         "provinces", "habitants", "tresor", "peages", "foires", "allies", "fideles", "batiments", "specialites", "ameliorations",
-        "lois", "renom", "concorde", "droit")},
+        "lois", "renom", "concorde", "droit", "clerge", "estime_de_l_empereur")},
 }
 
 
@@ -48,6 +49,7 @@ class But:
     terres: tuple = ()
     lieux: str | None = None
     au_moins: float | None = None
+    titre: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,8 +94,11 @@ def _lire_but(brute, ou) -> But:
         _refuser(ou, "un seuil", seuil)
     if brute.get("lieux") not in (None, "tous"):
         _refuser(ou, "lieux = \"tous\"", brute.get("lieux"))
+    from sim.empire import DEMANDES
+    if brute.get("titre") not in (None, *DEMANDES):
+        _refuser(ou, f"un titre parmi {', '.join(DEMANDES)}", brute.get("titre"))
     terres = _terres(brute["terres"], ou) if "terres" in brute else (brute["terre"],) if "terre" in brute else ()
-    return But(brute["quoi"], brute.get("maison"), terres, brute.get("lieux"), seuil)
+    return But(brute["quoi"], brute.get("maison"), terres, brute.get("lieux"), seuil, brute.get("titre"))
 
 
 def _lire_mission(brute, regles, donnees) -> Mission:
@@ -217,6 +222,16 @@ def mesurer(lecture, maison, but) -> tuple:
     if quoi == "lois":
         from sim.lois import donnees_par
         return len(donnees_par(monde, maison)), but.au_moins
+    if quoi == "clerge":
+        from sim.ordres import CLERGE
+        return lecture.loyaute(maison, CLERGE), but.au_moins
+    if quoi in ("titre", "estime_de_l_empereur"):
+        from sim import empire
+        if quoi == "titre":
+            return int(empire.degre(monde, maison) >= empire.charger_regles().titres[but.titre].degre), 1
+        # Un trône vide n'estime personne, et qui le tient n'a plus personne à gagner.
+        empereur = empire.empereur_de(monde)
+        return but.au_moins if empereur == maison else lecture.opinion(empereur, maison) if empereur in lecture.par_id else 0, but.au_moins
     if quoi == "habitants":
         return lecture.habitants(maison), but.au_moins
     provinces = _au_pays(lecture, maison)

@@ -17,6 +17,9 @@
 #   opinion        `maison` : ce qu'elle pense du pays
 #   foire          `terre` : le pays y tient une foire
 #   sans_dette     aucun prêt en cours
+#   clerge         la loyauté du clergé
+#   titre          `titre` (duc, roi) : le pays le porte, ou un plus haut (data/empire.toml)
+#   estime_de_l_empereur   ce que celui du jour pense du pays ; rien quand le trône est vide
 # `recompense` : `jauges` (renom, concorde, droit), `points` (plume, sceau, epee), `modificateurs` posés sur `ou` (les provinces du pays, sinon), `droits` sur des terres.
 #
 # Les faits d'histoire (`source`) sont de niveau 1 ; les seuils et les récompenses, de niveau 2.
@@ -114,7 +117,7 @@ colonne = 1
 ligne = 3
 apres = ["voisins"]
 source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "opinion", maison = "institution-17", au_moins = 40 }, { quoi = "droit", au_moins = 60 }]
+buts = [{ quoi = "clerge", au_moins = 40 }, { quoi = "droit", au_moins = 60 }]
 recompense = { jauges = { droit = 5, renom = 10 } }
 
 # --- Du comté au duché, puis à la couronne ---
@@ -138,7 +141,7 @@ icone = "Missions/empereur"
 colonne = 2
 ligne = 1
 apres = ["geneve"]
-buts = [{ quoi = "opinion", maison = "grande-9", au_moins = 30 }, { quoi = "droit", au_moins = 55 }]
+buts = [{ quoi = "estime_de_l_empereur", au_moins = 30 }, { quoi = "droit", au_moins = 55 }]
 recompense = { jauges = { droit = 5 }, points = { sceau = 30 } }
 
 [[arbres.missions]]
@@ -150,8 +153,8 @@ colonne = 2
 ligne = 2
 apres = ["empereur"]
 source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "renom", au_moins = 40 }, { quoi = "provinces", au_moins = 4 }, { quoi = "habitants", au_moins = 450000 }]
-recompense = { jauges = { renom = 20, droit = 5 }, modificateurs = ["mission_duche"], droits = [10446] }
+buts = [{ quoi = "titre", titre = "duc" }]
+recompense = { jauges = { renom = 10 }, modificateurs = ["mission_duche"], droits = [10446] }
 
 [[arbres.missions]]
 id = "statuts"
@@ -173,9 +176,8 @@ icone = "Missions/royaume"
 colonne = 1
 ligne = 4
 apres = ["tresor", "eglise", "statuts"]
-buts = [{ quoi = "renom", au_moins = 75 }, { quoi = "provinces", au_moins = 9 }, { quoi = "habitants", au_moins = 900000 },
-        { quoi = "tenir", terres = [10447, 10456, 10436], au_moins = 1 }]
-recompense = { jauges = { renom = 25 }, modificateurs = ["mission_royaume"] }
+buts = [{ quoi = "titre", titre = "roi" }, { quoi = "tenir", terres = [10447, 10456, 10436], au_moins = 1 }]
+recompense = { jauges = { renom = 15 }, modificateurs = ["mission_royaume"] }
 
 # --- Les alliés, le Piémont et la mer ---
 

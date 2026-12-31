@@ -406,14 +406,15 @@ def test_l_ia_asseoit_son_droit_par_le_meme_chemin(depart, regles, monkeypatch):
 
 
 def test_une_ia_qui_depense_sans_points_ou_dont_la_raison_ne_se_relit_pas_echoue(depart, regles, monkeypatch):
-    from sim import ia
+    from sim import empire_ia, ia
     from sim.capitales import toutes_les_maisons_de_l_ia
     from sim.tests.test_monde import _controler_raisons_du_pays, _lire_jauge
     cle = "seigneurie-1"
     base, _ = _monde_a_son_jour(depart, regles, cle)
     maisons = toutes_les_maisons_de_l_ia(base)
-    # Une IA qui dépense sans points : sa vérification accepte tout, le dépôt garde la sienne.
+    # Une IA qui dépense sans points : sa vérification et sa réserve acceptent tout, le dépôt garde la sienne.
     monkeypatch.setattr(ia, "_payable", lambda *args: True)
+    monkeypatch.setattr(empire_ia, "a_garder", lambda *args: float("-inf"))
     monde = _forcer(base, regles, cle, droit=50, sceau=10.0, concorde=0, plume=0.0)
     releve, gestes = _gestes_de(monde, cle, maisons)
     assert len(gestes) == 1 and "pas assez de points de Sceau" in gestes[0]["refus"]
@@ -1020,6 +1021,26 @@ def test_l_ia_ameliore_une_province_de_la_plume_qui_lui_reste(depart, regles):
     # Un seigneur ne choisit que là où le bourg est à lui.
     seigneur = monde.cells[aoste].lieux[0].maitre
     assert seigneur != savoie and proposee(garde + premier, seigneur) == (aoste, "plume_de_reste")
+
+
+def test_l_ia_n_ameliore_pas_la_province_d_un_vassal_revolte(depart, regles):
+    """Son seigneur ne lui obéit plus : le dépôt refuserait ; elle choisit une autre province, ou rien."""
+    from sim import ia, vassalite as V
+    from sim.diplomatie import Lecture
+    savoie, chambery = "grande-12", 10433
+    monde = _avec_plume(copy.deepcopy(depart), savoie, 10 * regles.gestes["affermir_la_concorde"]["cout"]["plume"])
+    maison = next(m for m in ia.maisons_de_l_ia(monde) if ia._cle_du_grenier(m) == savoie)
+    monde.niveaux_de_province[chambery] = 1
+    seigneurs = {cid: monde.cells[cid].lieux[0].maitre for cid, pays in Lecture(monde).tenants.items() if pays == savoie and cid != chambery}
+    choisies = []
+    for _ in range(len(seigneurs) + 1):
+        geste = ia._proposition_d_amelioration(monde, maison, savoie, regles, Lecture(monde))["intention"]
+        recevoir_intention(copy.deepcopy(monde), geste)
+        choisies.append(geste["cell"])
+        if geste["cell"] == chambery:
+            break
+        V._ecrire(monde, seigneurs[geste["cell"]], revolte=monde.ticks_ecoules)
+    assert sorted(choisies) == sorted({*seigneurs, chambery}), "chaque province sort de son choix quand son seigneur se révolte"
 
 
 def test_amelioration_meme_monde_l_ia_et_le_joueur(depart, regles, monkeypatch):

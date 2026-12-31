@@ -155,6 +155,14 @@ nom = "Votre guerre contre l'Église"
 points = -40
 maison = "institution-17"
 
+[raisons.clerge.sans_pape]
+nom = "Aucun pape"
+points = -15
+
+[raisons.clerge.excommunie]
+nom = "Votre excommunication"
+points = -30
+
 # Ce que le caractère du prince y ajoute : les traits de `data/famille.toml`. La noblesse le juge par ses vassaux.
 [prince.villes]
 eloquent = 5

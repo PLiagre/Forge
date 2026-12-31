@@ -14,6 +14,7 @@ from sim import famille as _famille
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
 from sim import gestes_d_etat as _etat
+from sim import gestes_d_empire as _honneurs
 from sim import gestes_d_intrigue as _intrigues
 from sim import requetes as _requetes
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
@@ -118,6 +119,7 @@ CHAMPS_OBLIGATOIRES = {
     **_etat.CHAMPS,
     **_requetes.CHAMPS,
     **_intrigues.CHAMPS,
+    **_honneurs.CHAMPS,
 }
 
 
@@ -240,7 +242,8 @@ def _pieces_d_un_geste(monde, geste) -> float:
     from sim import batiments
     if isinstance(geste, BatirDansUneProvince):
         return batiments.cout_pieces(monde, batiments.charger_types()[geste.nature], geste.cell_id)
-    if isinstance(geste, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, _requetes.RepondreAUneRequete, *_GESTES_A_DOT)):
+    if isinstance(geste, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, _requetes.RepondreAUneRequete, *_honneurs.QUI_PAIENT,
+                          *_GESTES_A_DOT)):
         return geste.florins
     return _economie.florins_engages(geste)
 
@@ -868,12 +871,13 @@ def gestes_de_diplomatie(monde, maison, classe) -> list:
 
 def points_des_gestes(monde, maison) -> dict:
     """réserve → les points que lui prendront les gestes déjà déposés par la maison, hors de ses jauges et de ses provinces :
-    une alliance, une garantie, et chaque geste qui dit ce qu'il en coûte (`points`) : une loi, une réponse, une intrigue."""
+    une alliance, une garantie, et chaque geste qui dit ce qu'il en coûte (`points`) : une loi, une réponse, une intrigue, un titre."""
     from sim import diplomatie
     couts = diplomatie.charger_regles().gestes
     lus = {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
-    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, *_intrigues.QUI_COUTENT, _maisonnee.ChangerLaLoi, _requetes.RepondreAUneRequete)):
+    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, *_intrigues.QUI_COUTENT, *_honneurs.QUI_COUTENT, _maisonnee.ChangerLaLoi,
+                                                        _requetes.RepondreAUneRequete)):
         for reserve, points in geste.points().items():
             lus[reserve] = lus.get(reserve, 0) + points
     return lus
@@ -903,6 +907,8 @@ def points_d_une_intention(monde, intention) -> dict:
         return _maisonnee.points_de_la_loi()
     if sorte in _intrigues.CHAMPS:
         return _intrigues.points_demandes(intention)
+    if sorte in _honneurs.CHAMPS:
+        return _honneurs.points_demandes(intention)
     if sorte == _etat.DONNER_UNE_LOI:
         return _etat.points_demandes(monde, intention)
     if sorte == _requetes.REPONDRE:
@@ -932,7 +938,8 @@ def pieces_prises(monde, propositions, lecture=None) -> dict:
             florins = batiments.cout_pieces(monde, batiments.charger_types()[intention["nature"]], intention["cell"])
         else:
             juger = next((juge for types, juge in ((TYPES_DE_DIPLOMATIE, verifier_diplomatie), (_economie.CHAMPS, _economie.verifier),
-                                                   (_requetes.CHAMPS, _requetes.verifier)) if sorte in types), None)
+                                                   (_requetes.CHAMPS, _requetes.verifier), (_honneurs.CHAMPS, _honneurs.verifier))
+                          if sorte in types), None)
             florins = 0 if juger is None else _pieces_d_un_geste(monde, juger(monde, intention, lecture)[1])
         if florins:
             prises[maison] = prises.get(maison, 0) + florins
@@ -947,7 +954,7 @@ def sceau_libre(monde, maison) -> float:
 
 def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
     """`(refus, geste)` d'une intention de diplomatie, ses champs déjà lus : le dépôt et l'écran la jugent à l'identique."""
-    from sim import diplomatie, foncier, vassalite
+    from sim import diplomatie, empire, foncier, vassalite
     lecture = diplomatie.Lecture(monde) if lecture is None else lecture
     type_intention, maison = intention["type"], intention["maison"]
 
@@ -962,6 +969,8 @@ def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
             refus, florins = foncier.verifier_reponse(lecture, demande, pieces_libres(monde, maison))
         elif refus is None and accepte and demande.sorte == vassalite.HOMMAGE:
             refus = vassalite.refus_de_l_hommage(lecture, demande.de, maison)
+        elif refus is None and accepte and demande.sorte == empire.TITRE:
+            refus = empire.refus_de_l_accorder(lecture, demande)
         return refus, RepondreAUneDemande(maison, intention["demande"], accepte, florins)
     if type_intention == TYPE_SE_RETIRER:
         refus = diplomatie.verifier_retrait(lecture, maison, intention["guerre"], [i.guerre for i in deposes(SeRetirer)])
@@ -1483,7 +1492,7 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    for gestes in (_economie, _etat, _maisonnee, _requetes, _intrigues):
+    for gestes in (_economie, _etat, _maisonnee, _requetes, _intrigues, _honneurs):
         if type_intention in gestes.CHAMPS:
             refus, geste = gestes.deposer(monde, intention)
             if refus is not None:

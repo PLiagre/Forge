@@ -25,9 +25,18 @@ points = 4
 nom = "Votre Renom"
 points = 0.15
 
+# Par degré au-dessus d'un comte : un duc, puis un roi (data/empire.toml).
+[raisons.titre]
+nom = "Votre titre"
+points = 5
+
 # Un régent tient la maison du suzerain, dont le chef n'a pas l'âge.
 [raisons.regence]
 nom = "Un prince mineur"
+points = -10
+
+[raisons.excommunie]
+nom = "Votre excommunication"
 points = -10
 
 # Un vassal plus peuplé que les terres du prince se croit son égal : au plus ces points.

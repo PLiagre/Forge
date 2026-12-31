@@ -43,8 +43,10 @@ DUS, HOMMES = "dus", "hommes"
 
 SERMENT, JUSTICE, CONCORDE, RENOM, REGENCE, FORCE = "serment", "justice", "concorde", "renom", "regence", "force"
 ELOIGNEMENT, LASSITUDE, GUERRE, ABSORPTION = "eloignement", "lassitude", "guerre", "absorption"
+TITRE, EXCOMMUNIE = "titre", "excommunie"
 _CHAMPS_DES_RAISONS = {
-    SERMENT: ("points",), JUSTICE: ("points",), CONCORDE: ("points",), RENOM: ("points",), REGENCE: ("points",),
+    SERMENT: ("points",), JUSTICE: ("points",), CONCORDE: ("points",), RENOM: ("points",), TITRE: ("points",), REGENCE: ("points",),
+    EXCOMMUNIE: ("points",),
     FORCE: ("points",), ELOIGNEMENT: ("points", "au_plus", "jours_libres"), LASSITUDE: ("points", "au_plus"),
     GUERRE: ("points", "au_plus"), ABSORPTION: ("points",)}
 RAISONS = tuple(_CHAMPS_DES_RAISONS)
@@ -326,9 +328,10 @@ def _borne(regle, mesure) -> float:
 
 
 def ce_que_vaut_le_prince(lecture, suzerain) -> tuple:
-    """Les raisons que tous ses vassaux partagent : le serment, sa justice, la Concorde, son Renom, son trop jeune âge, sa plus
-    vieille guerre, son caractère, et ce que la noblesse entière pense de ses privilèges, de ses lois et de ses gestes."""
-    from sim import famille as _famille, jauges as _jauges, ordres as _ordres
+    """Les raisons que tous ses vassaux partagent : le serment, sa justice, la Concorde, son Renom, son titre, son trop jeune âge,
+    son excommunication, sa plus vieille guerre, son caractère, et ce que la noblesse entière pense de ses privilèges, de ses lois
+    et de ses gestes."""
+    from sim import empire as _empire, famille as _famille, jauges as _jauges, ordres as _ordres, papes as _papes
     toutes, des_jauges, monde = charger_regles(), lecture._regles_des_jauges, lecture.monde
     regles = toutes.raisons
     valeurs, chef = _jauges.etat(monde, suzerain, des_jauges), _famille.chef_de(monde, suzerain)
@@ -336,6 +339,8 @@ def ce_que_vaut_le_prince(lecture, suzerain) -> tuple:
     annees = max((_annees(lecture.tick - max(0, g.debut)) for g in lecture.guerres(suzerain)), default=0)
     pesees = ((SERMENT, regles[SERMENT].points), (JUSTICE, regles[JUSTICE].points * ecart["droit"]),
               (CONCORDE, regles[CONCORDE].points * ecart["concorde"]), (RENOM, regles[RENOM].points * ecart["renom"]),
+              (TITRE, regles[TITRE].points * max(0, _empire.degre(monde, suzerain) - 1)),
+              (EXCOMMUNIE, regles[EXCOMMUNIE].points * _papes.est_excommunie(monde, suzerain)),
               (REGENCE, regles[REGENCE].points * (chef is not None and _famille.age(chef, lecture.tick) < _famille.regles_de_la_famille()["ages"]["majorite"])),
               (GUERRE, _borne(regles[GUERRE], annees)))
     return (*(_raison(regle, regles[regle].nom, points) for regle, points in pesees if points),

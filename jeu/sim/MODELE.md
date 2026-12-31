@@ -57,6 +57,8 @@ part. À chaque tick, dans cet ordre :
    **Requêtes** (`requetes.avancer`) — celle qui est restée sans réponse reçoit celle par défaut.
    **Intrigues** (`intrigue.avancer`) — chacune vit son mois : elle paie, on la découvre, elle avance ou elle aboutit
    (« Les intrigues »).
+   **Empire et Église** (`empire.avancer`, `papes.avancer`) — les électeurs déposent ou votent ; un pape excommunie, un
+   concile s'ouvre ou élit (« L'Empire et l'Église »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -3008,6 +3010,8 @@ autre trésor, ou l'inverse, sur la ligne `requetes`.
 
 **Les intrigues** paient leurs gens chaque mois sur la ligne `intrigues` (« Les intrigues ») : à la bourse du bourg où siège leur
 cible, ou au trésor du vassal qu'elles soutiennent. Une réparation va du trésor de l'auteur à celui de la victime, sur la même ligne.
+**Un titre ou une pénitence** (« L'Empire et l'Église ») se paie sur la ligne `honneurs` : au trésor du prince qui l'accorde, ou à la
+bourse de la ville où siège le pape.
 **Le silence d'un prétendant** (« La famille ») quitte le trésor pour la bourse du bourg du siège, sur la ligne `succession`, « Prétendants » : rien ne se perd.
 
 **Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
@@ -3222,7 +3226,7 @@ file du tick : le jour est arrêté.
 `accomplir_mission` (« Les missions »), `fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
 d'économie (`gestes_d_economie.CHAMPS` : « Le négoce », « Le prix du grain », « La dette », « Le marché des terres »)
 , les sept gestes de « L'opinion et les alliances », les cinq gestes de « Les vassaux »
-(`gestes_d_etat.CHAMPS`) et les quatre des « Intrigues » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+(`gestes_d_etat.CHAMPS`), les quatre des « Intrigues » et les six de « L'Empire et l'Église » (`gestes_d_empire.CHAMPS`) suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -4975,8 +4979,8 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `mission`, `ordre`, `privilege`, `loi`, `requete`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`,
-`impot`…), les grandeurs
+(`batiment`, `mission`, `ordre`, `privilege`, `loi`, `requete`, `eglise`, `idee`, `conseiller`, `evenement`, `jauge`,
+`atelier`, `impot`…), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -5332,7 +5336,8 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   dont plus de 10 % des lieux ont eu faim dans le mois perd un point de
   Concorde ; son impôt et sa cour y ajoutent ou en ôtent (« La monnaie et le trésor ») ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
   point de Renom, qui s'efface de 2 % par mois ; ses lois versent des points à ses réserves, et l'état de ses ordres,
-  ses privilèges et ses lois déplacent ses jauges (« Les trois ordres », « Les lois »).
+  ses privilèges et ses lois déplacent ses jauges (« Les trois ordres », « Les lois ») ; le titre d'un prince et la
+  couronne de l'Empire y ajoutent du Renom et du Sceau (« L'Empire et l'Église »).
   Le Droit part de 50. Une succession pose celui de l'héritier (« Ce qu'une succession entraîne ») ; un événement, un geste, une loi
   de succession changée, le clergé, un privilège et les lois le déplacent ; et, sous 50, il se relève de 0,25 par mois dans
   une maison suivie dont le chef est majeur.
@@ -5603,7 +5608,9 @@ Les faits d'histoire qu'elles nomment ont leur source ; leurs seuils et leurs r�
 **Une mission demande un état du monde**, jamais un geste. Chacun de ses `buts` se mesure sur le monde
 (`mesurer` : ce que le pays a, ce qu'il faut) : des provinces tenues, une maison vassale, une foire, des péages,
 des bâtiments, des spécialités, des habitants, un trésor, une dette éteinte, des alliés, l'opinion d'une maison,
-la part des gens de ses vassaux dont le seigneur lui est fidèle, des lois données, le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
+la part des gens de ses vassaux dont le seigneur lui est fidèle, des lois données, la loyauté de son clergé, le titre que porte son
+prince, l'estime de l'empereur du jour, le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre
+aussitôt.
 
 **Son état** (`etat_de`) : `fermee` tant que celles d'avant elle (`apres`) ne sont pas accomplies, `ouverte`,
 `prete` quand tous ses buts sont atteints, puis `accomplie`.
@@ -5699,8 +5706,8 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
-| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
-| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre), `intrigue` (la sienne a abouti, ou s'est arrêtée) |
+| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `excommunie` (son prince l'est, ou son clergé est sur le point de s'en plaindre au pape), `election` (le trône de l'Empire est à prendre, pour qui y a une voix ou pourrait s'y présenter), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre), `titre` (tout y est pour le demander, et celui qui l'accorde dirait oui), `empereur` (un empereur élu ou déposé), `concile` (il attend sa réponse, ou il a voté), `intrigue` (la sienne a abouti, ou s'est arrêtée) |
 | `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
@@ -5728,6 +5735,10 @@ ou un de ses vassaux y est mêlé. Elles tiennent un an.
 
 **Les nouvelles des intrigues** (`intrigue`, `agent`) : la fin des siennes, l'agent surpris chez elle ou des siens surpris
 ailleurs, le droit qu'un pays retrouve sur une terre et les agents que les autres dénoncent. Le reste ne se dit pas.
+
+**Les nouvelles de l'Empire et de l'Église** (`empereur`, `titre`, `excommunie`, `concile`) disent tout ce que `World.empire.faits` et
+`World.eglise.faits` gardent : les candidats, l'élu, un trône vide ou un vote sans élu, un titre accordé, un pays qui change de pape,
+une excommunication et sa fin, un concile. L'empereur mort ou déposé y garde son nom.
 
 **Les nouvelles des familles** viennent de la chronique (« La famille »), lue par
 la fin jusqu'au premier fait d'un an : chez la maison et ses vassaux suivis, les
@@ -5771,7 +5782,7 @@ Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
 `missions_servies.py`, `vassaux_servis.py`, `ordres_servis.py`, `requetes_servies.py`, `famille_pages.py`,
-`maison_servie.py`, `intrigue_servie.py`, `decisions_servies.py`). Lire une page ne change rien au monde.
+`maison_servie.py`, `intrigue_servie.py`, `empire_servi.py`, `decisions_servies.py`). Lire une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
 sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
@@ -5788,7 +5799,9 @@ ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui), `famille` (
 ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et ce qu'il
 sait faire ; un des siens, qui l'élève et qui il pourrait épouser, trois au plus de ceux qui diraient non), `intrigue` (la vôtre, ce qu'il en reste et ce qu'elle risque, vos hommes, vos droits et ceux
 qu'on a contre vous, où l'on peut intriguer), `intriguer` (`sujet`, un pays : qui mènerait et qui garde sa cour, ce que votre homme y
-voit, chaque intrigue avec ses mois, son prix et son risque), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+voit, chaque intrigue avec ses mois, son prix et son risque), `empire` (votre titre et le suivant, condition par condition, avec ce
+qu'en pense qui l'accorde ; le trône, ses candidats et les voix de chacun ce jour-là), `eglise` (votre pape et les autres, qui les
+suit, ce que changer vous coûterait, votre excommunication, le concile), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -5809,7 +5822,8 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une requête (« Les requêtes »), une paix proposée, une alliance proposée, un appel aux armes, un marché de
-terre, un mariage proposé (« La famille »), un agent démasqué (« Les intrigues »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
+terre, un mariage proposé (« La famille »), un agent démasqué (« Les intrigues »), un titre qu'on lui demande, l'élection de l'empereur,
+un concile, son excommunication (« L'Empire et l'Église »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
 vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
 ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
@@ -6436,7 +6450,9 @@ et aucun de ceux de son côté (`raisons.camps`, `raisons.couples`).
 2. `place_perdue` — une place prise à son pays est encore aux mains de ce pays
    (niveau 2) ;
 3. `terre_disputee` — des lieux d'une même cellule obéissent aux deux pays
-   (niveau 2).
+   (niveau 2) ;
+4. `excommunie` — le pape que la maison reconnaît a excommunié leur prince
+   (« L'Empire et l'Église », niveau 2).
 
 Celles de la table portent `guerre_de_1400`. Une raison a sa `regle`, un `texte`
 qui se lit tel quel par le joueur (sans identifiant ni nombre nu), et selon la
@@ -7123,11 +7139,13 @@ monde, sans y être gardées :
 | `mariage` | 15 | deux époux vivent, dont l'un habite une maison de l'un des pays et est né dans une maison de l'autre |
 | `protection` | 15 | B garantit A |
 | `vassalite` | 10 | l'hommage lie l'un à l'autre |
-| `ami_d_un_proche` | 25 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
+| `ami_d_un_proche` | 30 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
 | `meme_ensemble` | 5 | A et B sont du même ensemble (le Saint-Empire) |
 | `ennemi_commun` | 20 | A et B combattent un même pays |
 | `renom` | 0,15 par point | le Renom de B, de −100 à 100 |
 | `autre_foi` | −15 | leurs pays n'ont pas la même religion |
+| `autre_obedience` | −10 | chacun reconnaît un pape, et pas le même |
+| `excommunie` | −20 | le prince de B est excommunié, et A est catholique |
 | `voisin_plus_fort` | −25 × l'écart | B borde A et peut tenir plus d'hommes que lui ; l'écart est la différence sur la somme |
 | `terre_disputee` | −15 | A et B tiennent des lieux d'une même cellule |
 | `revendication_faite`, `revendication_subie` | −10, −30 | A réclame quelque chose à B, B à A |
@@ -7157,6 +7175,9 @@ ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
 | `intrigue_decouverte`, `agent_surpris` | −35, −15 | 10, 5 | 70, 30 | le pays chez qui on intriguait, de qui l'a fait |
 | `intrigue_denoncee` | −8 | 5 | 24 | les voisins de celui qu'on dénonce |
 | `brouille` | −40 | 6 | 60 | deux alliés qu'une intrigue a brouillés, l'un de l'autre |
+| `titre_accorde`, `titre_refuse` | 20, −15 | 10, 5 | 40, 30 | le prince qui demandait un titre, de qui l'accordait |
+| `titre_envie` | −8 | 10 | 16 | les voisins qu'un nouveau titre dépasse |
+| `voix_donnee`, `voix_refusee` | 20, −10 | 10, 5 | 40, 20 | l'empereur élu, de ceux qui l'ont voulu ou en voulaient un autre |
 
 Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
 qu'il combat.
@@ -7312,6 +7333,8 @@ Un privilège donné à toute la noblesse et la loi de l'hommage lige multiplien
 | `guerre` | −5 par année entière de la plus vieille guerre du prince, −15 au plus |
 | `absorption` | −20 pendant qu'on reprend ses terres |
 | `conseil` | +15 tant que son chef siège au conseil du prince |
+| `titre` | +5 pour un duc, +10 pour un roi |
+| `excommunie` | −10 tant que le prince est excommunié |
 
 S'y ajoutent ses souvenirs, qui s'effacent comme ceux d'un pays : `accord` (+40, le prince lui a cédé),
 `bati_chez_lui` (+8 par bâtiment du prince achevé chez lui, 24 au plus), `privilege_repris` (−25),
@@ -7392,7 +7415,8 @@ mois ; `to_dict()` le porte dès qu'il y en a.
   touchés dans l'année, une monnaie affaiblie (−15), une banqueroute (−20), −5 par année de la plus vieille guerre (−15 au
   plus), un prince éloquent (+5) ou cassant (−5) ;
 - **le clergé** : l'impôt (de +5 à −20), 0,3 par point de Droit au-dessus de 50 ou en dessous, chaque hôtel-Dieu et chaque
-  hospice (+4, 16 au plus), une guerre contre l'Église (−40), un prince lettré (+10) ou brouillon (−5) ;
+  hospice (+4, 16 au plus), une guerre contre l'Église (−40), un prince lettré (+10) ou brouillon (−5), un pays sans pape (−15), un
+  prince excommunié (−30) ;
 - **les trois** : les privilèges, les lois, le caractère de chaque conseiller du prince (« Le conseil »), et ce que chacun a
   retenu d'un geste, qui s'efface avec les années.
 
@@ -7481,24 +7505,32 @@ pays viennent demander à leur prince. `World.requetes` garde celle qui attend d
 chacune y a été vue.
 
 **S'ouvrir** (`ouvrir`), au milieu du mois. Un pays reçoit sa première au plus tôt entre le soixante-dixième et le cent
-quarantième jour, puis une au plus tous les cent quarante jours, jamais pendant qu'une famine attend sa réponse. Une urgence passe
-devant ; sinon vient celle qu'il a le moins vue, et rien ne se tire au sort. Chacune naît d'un état du monde :
+quarantième jour, puis une au plus tous les soixante-quinze jours : quatre par an. Une urgence passe devant ; sinon vient celle
+qu'il a le moins vue, et rien ne se tire au sort. Le pays qui a déjà autre chose à trancher attend le mois suivant
+(`deja_occupes`) : une famine, la demande d'un autre pays, un vassal révolté depuis moins de soixante jours, un agent pris chez
+lui. En guerre, seules viennent les urgences. Une requête `catholique` ne vient qu'aux pays de la chrétienté latine. Chacune
+naît d'un état du monde :
 
 | cause | requêtes |
 |---|---|
-| un vassal qui n'a pas ce droit, ni trop fidèle ni trop fâché | la haute justice |
-| deux vassaux voisins | une lisière disputée |
+| un vassal qui n'a pas ce droit, ni trop fidèle ni trop fâché | la haute justice, un fief de père en fils |
+| deux vassaux voisins | une lisière disputée, une chasse qui tourne mal |
 | un ordre mécontent (urgente) | la ligue des seigneurs, les villes ne paient plus, la menace d'interdit |
-| un ordre fidèle | le don des villes |
+| un ordre mécontent, sans urgence | un bailli trop avide |
+| un ordre fidèle | le don des villes, prendre la croix, les os d'un saint |
 | une guerre qui dure (urgente) | un capitaine et ses lances |
-| la paix, et un trésor en avance | un tournoi attendu, un maître d'œuvre, un chroniqueur |
-| un bourg que le prince tient lui-même | une charte de franchises |
-| un bourg où passent des marchands | des marchands détroussés ; le pont emporté, à la saison des crues |
-| une foire, un marché, une halle ou une draperie | drapiers contre marchands |
-| une grande ville | une table de change, un prêcheur |
-| un bourg | le clerc meurtrier |
+| la paix, et un trésor en avance | un tournoi attendu, un maître d'œuvre, un chroniqueur, une horloge au beffroi |
+| un bourg que le prince tient lui-même | une charte de franchises, le moulin du prince, le ban du vin |
+| un bourg où passent des marchands | des marchands détroussés, une tour sur la route ; le pont emporté, à la saison des crues |
+| une foire, un marché, une halle ou une draperie | drapiers contre marchands, de faux poids |
+| une grande ville | une table de change, un prêcheur, un maître et ses écoliers, un médecin de passage, qui marche devant |
+| un bourg | le clerc meurtrier, un toit pour les lépreux |
+| un bourg, à la saison | les loups, le bois du prince |
 | une terre affamée ou trop imposée | des familles qui s'en vont |
-| un pays voisin, ni ami ni ennemi | une querelle de frontière |
+| un chantier du prince | les maçons posent leurs outils |
+| un pays voisin, ni ami ni ennemi | une querelle de frontière, des envoyés sur vos routes, des familles d'en face |
+| un pape que le pays suit | le collecteur du pape ; deux abbés pour une abbaye, si un voisin suit l'autre |
+| l'Empire, pour qui en est sans porter la couronne | l'empereur va à Rome |
 
 **Répondre** (`repondre_a_une_requete` : `maison`, `choix`). Deux à quatre réponses, quarante jours. Sans réponse, celle par
 défaut vaut : elle ne prend ni pièce ni point. Une affaire dont les gens ne sont plus là se ferme sans rien changer.
@@ -7514,9 +7546,10 @@ section `ia`) : les pièces en mois de recettes, d'autant plus chères que son t
 l'estime d'un ordre pour ce qu'il tient du pays ; un vassal ou un voisin pour ce qu'il a de gens ; un taux pour ceux qu'il
 touche et le temps qu'il dure. Le caractère du chef y ajoute son penchant.
 
-**Mesuré** (900 jours avec l'IA, graine 0) : 581 requêtes dans 102 pays, toutes répondues par l'IA, six en Savoie ; aucune
-pièce créée ni perdue. La ligue, les villes fermées, l'interdit et les familles qui s'en vont ne viennent qu'à un prince
-dur : l'IA n'en a pas vu en 900 jours, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 226e.
+**Mesuré** (900 jours avec l'IA, graine 0) : 820 requêtes dans 102 pays, de 38 sortes sur 41, toutes répondues par l'IA ; neuf en
+Savoie, une tous les trois mois ; aucune pièce créée ni perdue. La ligue, les villes fermées et l'interdit ne viennent qu'à un
+prince dur : l'IA n'en a pas vu en vingt ans, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 256e.
+Une Savoie qui ne répond à rien reçoit de 4,6 à 4,8 fenêtres par an, toutes causes comprises (douze ans, graines 0 et 1).
 
 ## Les intrigues
 
@@ -7597,6 +7630,117 @@ voisins). Aucun geste refusé.
 
 **Niveau 3**, pas simulé : ce que l'homme écrit mot à mot, l'assassinat, le vol de lettres, l'agent double qui trompe son
 nouveau maître.
+
+## L'Empire et l'Église
+
+`sim/empire.py`, `sim/papes.py`, `sim/empire_ia.py` et `data/empire.toml` (niveau 2 : plausible, jamais sourcé). Qui porte quel
+titre, qui élit l'empereur et qui suit quel pape en 1400 est dans `data/chretiente-1400.json`, avec ses sources (niveau 1). Un
+monde construit à la main n'a ni titres ni papes : rien n'y est lu ni écrit.
+
+`World.empire` garde les titres (`titres`), le pays, la personne et le jour de l'empereur élu (`empereur`, `personne`, `depuis`), le
+trône à prendre (`election`), le prince déposé (`depose`), la dernière demande de chacun (`demandes`) et les faits de cinq ans
+(`faits`). `World.eglise` garde le pape de chaque pays catholique (`obediences`, `neutre` quand il n'en reconnaît aucun), celui qu'il
+a quitté (`quittes`), le jour de son dernier changement (`changements`), les excommunications (`excommunies`), les pénitences
+(`absous`), le concile qui siège (`concile`), les conciles qui ont élu un pape (`elus`) et ses faits. `to_dict()` les porte sous
+`empire` et `eglise`.
+
+### Les titres
+
+Un titre a un degré : 0 pour un seigneur ; 1 pour un comte, un marquis, un prince ; 2 pour un duc ; 3 pour un roi, un sultan, un
+empereur. Au degré 2, il donne 0,15 de Renom par mois ; au degré 3, 0,3. Les vassaux d'un duc ou d'un roi l'en estiment mieux (« Les
+vassaux »). Une ville et un prélat n'en portent pas.
+
+**Demander un titre** (`demander_un_titre`) : celui d'un duc, puis celui d'un roi.
+
+| titre | Renom | Droit | habitants | provinces | ce qu'il coûte | ce qu'il donne le jour même |
+|---|---|---|---|---|---|---|
+| `duc` | 25 | 55 | 340 000 | 3 | 40 de Sceau, douze mois ordinaires de recettes | +15 de Renom, +5 de Droit |
+| `roi` | 50 | 65 | 900 000 | 9 | 80 de Sceau, vingt-quatre mois | +25 de Renom, +10 de Droit |
+
+**Qui l'accorde** (`qui_l_accorde`) : l'empereur, à un pays du Saint-Empire ; son suzerain, au vassal d'un roi, s'il est plus haut que
+ce titre ; à tout autre pays catholique, le pape qu'il reconnaît. Un trône vide, un pays sans pape ou un prince excommunié n'ont
+personne à qui le demander. Une demande par an.
+
+- **Un prince** la pèse comme une autre (« L'opinion et les alliances », `World.demandes`, sorte `titre`, quarante jours) : −40 pour
+  un duc, −70 pour un roi, puis son opinion, 0,25 par point de Renom, +15 pour les florins, −10 s'il est voisin, −40 si le demandeur est
+  en guerre avec lui ou un de ses alliés. Il dit oui à 0 ou plus. Les florins vont alors d'un trésor à l'autre, sur la ligne
+  `honneurs` ; sinon rien n'est payé que le Sceau, et le souvenir `titre_refuse` reste.
+- **Un pape** élève le jour même celui dont le clergé pense au moins 25 ; les florins vont à la bourse de la ville où il siège.
+
+Les voisins que le nouveau titre dépasse, s'ils ne sont pas des proches, l'envient (`titre_envie`). Un pays garde sur la carte son nom
+de 1400 : le titre s'écrit avec celui du prince.
+
+### L'élection de l'empereur
+
+Le trône se vide quand l'empereur meurt ou n'est plus chef chez lui, le jour même : `suivre_les_princes` le lit hors du tick, juste
+après la vie des familles, comme la fin d'une excommunication. Il se vide aussi quand son pays n'a plus de terre, ce que le tick
+regarde une fois par mois. En 1400, trois jours viennent de l'histoire,
+et rien de plus : les électeurs du Rhin convoquent Venceslas fin mai, le déposent le 20 août et votent le lendemain. Ensuite ils
+votent après 90 jours de vacance.
+
+**Se présenter** (`se_presenter`, 15 de Sceau) demande d'être duc ou roi, catholique, homme fait, et ni excommunié ni l'empereur
+déposé. **Soutenir** un candidat (`soutenir_un_candidat`, 10 de Sceau) est ouvert à tout pays de l'Empire.
+
+**Un électeur** donne sa voix au candidat qu'il a dit soutenir, sinon à celui qui pèse le plus pour lui, s'il pèse plus que rien
+(`peser_un_candidat`) : 60 pour lui-même, son opinion, 0,25 par point de Renom, 4 par point de diplomatie au-dessus de 5, +10 à qui
+porte une couronne, −40 à qui n'est pas de l'Empire, jusqu'à −20 à qui est bien plus fort que lui, et 3 par prince de l'Empire qui
+le soutient, 15 au plus. Le joueur électeur ne vote que pour celui qu'il a choisi.
+
+**Le vote.** Il faut la majorité des électeurs qui tiennent encore une terre. Sans elle, le trône reste vide, le dernier des candidats
+se retire s'ils étaient plusieurs, et les électeurs se retrouvent 90 jours plus tard. L'élu reçoit chaque mois 0,4 de Renom et 2 de
+Sceau, accorde les titres de l'Empire et tient sa paix ; il se souvient de qui l'a voulu (`voix_donnee`) et de qui en voulait un
+autre (`voix_refusee`).
+
+### Les papes et l'excommunication
+
+Deux pays qui suivent deux papes s'en estiment moins (`autre_obedience`). **Changer de pape** (`reconnaitre_un_pape`) coûte 20 de
+Sceau, une fois en trois ans, et 15 points de loyauté du clergé pendant cinq ans ; un pays qui tient le siège de son pape ne le quitte
+pas. Un pays peut n'en reconnaître aucun : il garde les taxes que le sien levait (`impot` +5 % dans tout le royaume, source
+`eglise:<maison>`), et son clergé lui en veut tant que cela dure (`sans_pape`, −15).
+
+**Un pape excommunie** un prince de son obédience qui attaque l'Église ou un prince-évêque qui le reconnaît aussi, ou qui laisse son
+clergé en colère 180 jours. Tous les pays catholiques l'en estiment moins (`excommunie`), son clergé et ses vassaux aussi ; ceux qui
+suivent ce pape ont une raison de lui faire la guerre ; nul ne l'élève ni ne vote pour lui. L'excommunication s'éteint à la mort du
+prince, s'il change de pape, ou par une **pénitence** (`faire_penitence`) : trois mois ordinaires de recettes à la ville du pape, −10
+de Renom, et +20 de loyauté du clergé pendant cinq ans ; elle se refuse tant qu'il fait la guerre à l'Église.
+
+### Les conciles
+
+Celui de Pise s'ouvre le 25 mars 1409 et vote le 26 juin ; celui de Constance s'ouvre le 16 novembre 1414 et vote le 11 novembre 1417.
+Ces jours sont ceux de l'histoire ; l'issue est au monde, et un concile ne s'ouvre que si le Schisme dure encore.
+
+Chaque pays catholique a 90 jours pour dire s'il le suit (`repondre_au_concile`) ; se taire vaut non. Au jour du vote, le concile élit
+un pape si ceux qui le suivent ont 40 % des habitants des pays catholiques, et eux seuls le reconnaissent, avec un clergé content
+(+10 pendant cinq ans). Sinon il se sépare sans rien changer. Un pays de l'IA pèse la lassitude du Schisme (+10), un pays sans pape
+(+25), le siège de son pape sur ses terres (−100), l'empereur et ses alliés qui le suivent, le caractère de son prince et sa conscience,
+tirée entre −20 et 20 par `graine_de_la_famille`.
+
+### Ce que fait l'IA
+
+`empire_ia.decider`, le jour de sa part, un geste au plus, le premier qui lui sert : répondre au concile, une fois passé un mois ;
+faire pénitence, ou changer de pape si son prince est cassant ; demander le titre qu'on lui accorderait ; se présenter à l'Empire quand
+deux électeurs au moins voteraient pour lui ; soutenir le candidat dont il pense du bien, dans les 45 derniers jours ; passer au pape
+de ses alliés, de ses voisins et de ceux qui le menacent quand il y gagne 60 points d'opinion ; sans pape, revenir à celui qu'il a
+quitté quand son clergé lui en veut. Il garde son Sceau pour l'Empire ou le titre à sa portée (`a_garder`), et ses autres dépenses de
+Sceau l'attendent.
+
+**Mesuré** (vingt ans avec l'IA partout, graine 0) : aucun des 17 250 gestes de l'IA n'est refusé, et l'argent du monde tombe juste
+chaque année.
+
+- **Le trône.** Venceslas est déposé le 20 août 1400 et le comte palatin élu le lendemain, par cinq voix sur sept. Il meurt en
+  octobre 1411 : un Wittelsbach de Hollande lui succède trois mois plus tard, puis un autre comte palatin en avril 1418.
+- **Les papes.** La France revient à Avignon en août 1401, la Castille en mai 1403, la Bourgogne en janvier 1405. En 1409, 65 pays
+  suivent le pape élu à Pise ; en 1417, 56 celui de Constance.
+- **L'excommunication** frappe trois princes, chacun pour avoir attaqué un prince-évêque. Deux sont attaqués à leur tour pour cette
+  raison ; les trois font pénitence, de deux à dix-sept mois après.
+- **Les titres.** L'IA n'en demande aucun : nul prince n'a réuni les quatre conditions. Une Savoie menée par un script appliqué, qui
+  ne fait que ce que les pages offrent, achète Genève au début de 1401 en empruntant et devient un duché au printemps 1404 (en avril
+  ou en juin, graines 1 et 0).
+- **Seul ou allié.** La même Savoie qui ne fait rien garde la paix dix ans au moins avec l'alliance de Bourgogne ; si elle la rompt au
+  premier jour, la France l'attaque avant la fin de 1403 (graines 0 et 1).
+
+**Niveau 3**, pas simulé : le couronnement, les diètes, les bulles, les légats, les évêchés que se disputent un prince et son pape, et
+le détail des sessions d'un concile.
 
 ## La bataille
 
@@ -8109,3 +8253,7 @@ La loyauté des trois ordres et leurs privilèges sont dans `sim/ordres.py`, d'a
 Les intrigues vivent dans `sim/intrigue.py`, d'après `data/intrigue.toml` ; leurs quatre gestes se vérifient dans
 `sim/gestes_d_intrigue.py`, l'IA les choisit dans `sim/intrigue_ia.py`, et leurs pages se composent dans
 `sim/intrigue_servie.py`.
+
+Les titres et l'élection de l'empereur vivent dans `sim/empire.py`, les papes, l'excommunication et les conciles dans
+`sim/papes.py`, d'après `data/empire.toml` et `data/chretiente-1400.json` ; leurs six gestes se vérifient dans
+`sim/gestes_d_empire.py`, l'IA les choisit dans `sim/empire_ia.py`, et leurs pages se composent dans `sim/empire_servi.py`.

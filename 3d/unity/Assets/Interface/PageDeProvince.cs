@@ -155,7 +155,7 @@ namespace Forge.Interface
         }
         static Bulle DeLAmelioration(AmeliorationLue a)
         {
-            var b = new Bulle(AMELIORER).Ligne(a.Effet.Grandeur, MotsDuPays.PourCent(a.Effet.Valeur), Ton.Bon).Ligne("Coûte", TexteDuMonde.Nombre((long)Math.Ceiling(a.Cout)) + " de " + a.Reserve.ToLowerInvariant()); if (a.Places > 0) b.Ligne("Places à bâtir", "+" + TexteDuMonde.Nombre(a.Places), Ton.Bon); if (a.Niveau > 0) b.Ligne("Déjà améliorée", TexteDuMonde.Nombre(a.Niveau) + " fois"); if (a.Commandees > 0) b.Ligne("Commandée pour demain", TexteDuMonde.Nombre(a.Commandees)); return b;
+            var b = new Bulle(AMELIORER).Ligne(a.Effet.Grandeur, MotsDuPays.PourCent(a.Effet.Valeur), Ton.Bon).Ligne("Coûte", MotsDuPays.PointsDe(Math.Ceiling(a.Cout), a.Reserve)); if (a.Places > 0) b.Ligne("Places à bâtir", "+" + TexteDuMonde.Nombre(a.Places), Ton.Bon); if (a.Niveau > 0) b.Ligne("Déjà améliorée", TexteDuMonde.Nombre(a.Niveau) + " fois"); if (a.Commandees > 0) b.Ligne("Commandée pour demain", TexteDuMonde.Nombre(a.Commandees)); return b;
         }
 
         // --- Le grain ------------------------------------------------------------------------------------------------------------------------------
