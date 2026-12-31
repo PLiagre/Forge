@@ -31,8 +31,8 @@ guerre, une bataille et un siège en 3D
 | la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
 | des voisins à sa taille | Genève, Sion, Saluces et le Montferrat sont là, avec trois vassaux qui ont un nom | S8 |
 | un pays à gouverner | ni argent, ni alliés, ni vassal qui ait une humeur ; en quatre ans la Savoie amasse 240 points de Plume et 168 d'Épée, et rien ne dépense l'Épée | S15, menée en direct |
-| une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, le siège, la paix que l'on compose ou que l'on reçoit ; une bataille se décide sans nous | la bataille, menée en direct |
-| la bataille et le siège en 3D | la bataille et l'assaut d'une ville se calculent et se commandent par le service : les échelles, le bélier, la brèche, les rues, et des murs qui gardent leurs plaies ; rien à l'écran encore ; un prototype à part tient 10 000 hommes | la bataille, menée en direct |
+| une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, la bataille que l'on mène ou que l'on confie à son capitaine, le siège, la paix que l'on compose ou que l'on reçoit ; en quatre ans, une seule bataille se livre | S4 |
+| la bataille et le siège en 3D | une armée se mène en rase campagne, troupe par troupe, et chaque homme se voit ; Chambéry voit l'ennemi camper dans sa vallée, se défend sur ses murs, à ses portes et dans ses rues, et garde ses plaies jusqu'à ce qu'on les répare ; une ville ennemie se prend par ses brèches, ses portes et ses échelles ; il y manque l'avis du propriétaire | la bataille, menée en direct |
 | une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
 | une partie qui se garde | rien : quitter, c'est tout perdre | S10, V6 |
 | un monde qui tient la soirée | en quatre ans, les habitants se gardent et les grandes villes perdent de 3 à 19 % ; onze guerres finissent par un traité, dont deux cèdent une terre, et une seule bataille se livre | S4 |
@@ -506,15 +506,15 @@ loin, une carte de papier où se lisent les royaumes. Une PR par étape :
 6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées (**livrée**) ;
 7. la vitesse, le chargement, et chaque vue avant et après (**livrée**).
 
-**La bataille, l'assaut et le siège** (branches `direct/bataille…`) : deux armées se rangent, chargent
-et rompent en 3D, une ville se prend par ses murs, et Chambéry se défend dans les siens. Elle
-reprend S11, V10 et V12, sorties des deux files : leurs prompts se relisent par
-`git show c8068bca:CAP.md`, et leur « Fini quand » reste dû. Trois étapes, en petites PR :
+**La bataille, l'assaut et le siège** (branches `direct/bataille…` et `direct/siege-3d`,
+**livrée**) : deux armées se rangent, chargent et rompent en 3D, une ville se prend par ses
+murs, et Chambéry se défend dans les siens. Elle reprend S11, V10 et V12, sorties des deux
+files : leurs prompts se relisent par `git show c8068bca:CAP.md`. Trois étapes :
 
 1. le calcul de l'assaut : l'assiégeant bâtit ses échelles, son bélier et ses machines, la garnison
    tient ses murs, et la ville garde ses plaies jusqu'à ce qu'on les répare (S11, **livrée**) ;
 2. la bataille rangée à l'écran, de la carte à la carte (V10, **livrée**) ;
-3. Chambéry défendue dans ses murs, puis une ville ennemie assaillie (V12).
+3. Chambéry défendue dans ses murs, puis une ville ennemie assaillie (V12, **livrée**).
 
 ## Ce qui attend
 
