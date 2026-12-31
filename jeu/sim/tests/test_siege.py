@@ -27,7 +27,7 @@ from sim.model import lire_stock_marchandise
 from sim.place import PAN, PORTE, dresser
 from sim.siege import Travaux
 from sim.tests.assauts_a_la_main import cote, prises, ville
-from sim.tests.test_guerre import _maison_ia
+from sim.tests.test_guerre import _lire_armee, _maison_ia
 from sim.tests.test_rencontres import (BELLIGERANTS, CAPITALE_DE_FLORENCE as FLORENCE, MILAN, NOURRITURE, _armee, _comptes, _geste,
                                        _lever, _par_lieu, _refus)
 from sim.world import World
@@ -808,6 +808,8 @@ def test_l_ia_repoussee_et_moins_nombreuse_que_la_garnison_leve_le_camp(repousse
     (renvoi,) = gestes(peu)
     assert renvoi["intention"] == {"type": "renvoyer_armee", "maison": MILAN, "armee": armee}
     assert (renvoi["raison"]["regle"], renvoi["raison"]["place"], renvoi["raison"]["garnison"]) == (ia.REGLE_DU_CAMP_LEVE, CHAMBERY, garnison)
+    # La preuve d'un an lit le même geste sur le monde, les années où une place repousse un assaut.
+    assert _lire_armee(peu, MILAN, armee, G.charger_regles()) == ("renvoyer_armee", renvoi["raison"])
     # Aussi nombreuse qu'elle, ou aussi faible mais sans avoir donné l'assaut, elle reste et l'affame.
     assert gestes(assez) == gestes(avec(garnison - 1, replace(_travaux(peu), dernier_assaut=None))) == []
     # Le chantier des murs attendait : le camp levé, les maçons s'y mettent.

@@ -2,6 +2,7 @@
 
 - Les données : un chiffre hors de ses bornes est refusé en le nommant.
 - La vague : elle naît de la graine, passe de terre en terre, et s'éteint ; la même graine rend la même.
+- Sa loi : ce que quarante vagues d'un même monde prennent et tuent, l'IA fermant ses capitales ou non.
 - Ce qui la porte : une route, un marchand, un convoi, une armée, et rien d'autre.
 - Ce qu'elle fait : des morts en plus par la mortalité du moteur, des bras en moins, puis plus rien.
 - Le geste : une province fermée ne la prend pas là où, ouverte, elle la prend ; rien n'y passe, ses champs en souffrent, et
@@ -12,12 +13,14 @@ import copy
 from dataclasses import replace
 import json
 import random
+from statistics import median
 import tomllib
 
 import pytest
 
 import sim.constants as c
 from sim import engine, guerre as G, ia, modificateurs as M, peste as P, province_servie as V, quartiers as Q
+from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.flux import JourDeFlux
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.noms import noms_depuis_monde
@@ -121,6 +124,50 @@ def test_en_dix_ans_une_vague_voyage_par_les_routes_puis_s_eteint_et_la_meme_gra
                 assert foyer.voie in (P.ROUTE, P.CONVOI) and source.debut < foyer.debut
                 assert foyer.voie == P.CONVOI or foyer.de in P._voisines(joue, foyer.cell_id)
     assert len(departs) == 5
+
+
+# --- Sa loi --------------------------------------------------------------------------
+
+VAGUES = 40
+
+
+def _vague(depart, graine, maisons):
+    """Les foyers de la vague de cette graine, seule dans ce monde, de sa naissance à son dernier malade. `maisons` : celles
+    dont l'IA ferme la capitale comme en jeu, par leur clé ; aucune : personne ne ferme."""
+    monde, regles = copy.copy(depart), P.charger_regles()
+    monde.graine_des_villes, monde.peste = graine, P.Peste(prochaine=monde.ticks_ecoules)
+    for _ in range(regles.passage["vague_jours"] + regles.terre["jours"] + 1):
+        _jours(monde, 1)
+        if not P.en_cours(monde):
+            return list(monde.peste.foyers.values())
+        for cle in sorted(ia._capitales_a_fermer(monde)) if maisons else ():
+            proposition = ia._proposition_de_fermeture(monde, maisons[cle], cle)
+            if proposition is not None:
+                P.fermer(monde, proposition["intention"]["cell"])
+    raise AssertionError(f"graine {graine} : la vague court encore")
+
+
+def _juger_la_loi(monde):
+    """Quarante vagues de ce monde, une fois où l'IA ferme ses capitales et une où nul ne ferme : une sur trois au moins
+    prend ; celles qui prennent tuent en médiane plus de 0,7 % des gens du monde, plus de 2 % si nul ne ferme, et aucune
+    plus de 12 % ; fermer en sauve."""
+    habitants, medianes = sum(cellule.population for cellule in monde.cells.values()), []
+    de_l_ia = {ia._cle_du_grenier(m): m for m in toutes_les_maisons_de_l_ia(monde)}
+    for qui, maisons, au_moins in (("l'IA", de_l_ia, 0.007), ("personne", {}, 0.02)):
+        vagues = [_vague(monde, graine, maisons) for graine in range(VAGUES)]
+        prises = [v for v in vagues if len(v) >= P.charger_regles().retour["manquee_terres"]]
+        parts = [sum(foyer.morts for foyer in v) / habitants for v in prises]
+        print(f"{qui} ferme : {len(prises)} vagues sur {VAGUES} prennent, terres {sorted(map(len, prises))}, morts "
+              f"{median(parts or [0]):.2%} en médiane, {max(parts, default=0):.2%} au plus", flush=True)
+        assert len(prises) >= VAGUES / 3
+        assert au_moins < median(parts) and max(parts) < 0.12, (qui, median(parts))
+        medianes.append(median(parts))
+    assert medianes[0] < medianes[1]
+
+
+def test_quarante_vagues_disent_la_force_de_la_peste(monde):
+    """Le monde du départ, la peste seule : ce que valent la contagion et la mort, sans tenir au tirage d'une vague."""
+    _juger_la_loi(monde)
 
 
 # --- Ce qui la porte -----------------------------------------------------------------
@@ -364,20 +411,26 @@ def test_l_ia_ferme_sa_capitale_quand_la_peste_est_a_ses_portes_et_qu_elle_a_du_
 
 @pytest.mark.longue
 def test_en_dix_ans_une_peste_entre_voyage_tue_et_s_eteint(monde):
-    """Le monde entier, avec l'IA : la première vague qui prend, de sa naissance à son dernier malade."""
-    habitants, terres, eteinte, releve = None, {}, None, []
+    """Le monde entier, avec l'IA : la première vague qui prend, de sa naissance à son dernier malade ; puis, dans ce monde
+    vieilli, la loi des vagues : une seule, tirée au sort, ne dit pas la force de la peste."""
+    regles, releve, nee, eteinte, terres = P.charger_regles(), [], None, None, {}
     for numero in range(10 * AN):
         ia.jouer_ia(monde, releve)
         engine.tick(monde, random.Random(numero), numero)
-        if monde.peste.vagues:
-            habitants = habitants or sum(cellule.population for cellule in monde.cells.values())
-            terres = dict(monde.peste.foyers)
-            if monde.peste.debut is None and len(terres) >= 20:
+        if P.en_cours(monde):
+            if nee != monde.peste.debut:
+                nee, habitants = monde.peste.debut, sum(cellule.population for cellule in monde.cells.values())
+        elif nee is not None:
+            terres = {cid: foyer for cid, foyer in monde.peste.foyers.items() if foyer.debut >= nee}
+            if len(terres) >= regles.retour["manquee_terres"]:
                 eteinte = numero
                 break
-    assert eteinte is not None and len(terres) >= 20
+    assert eteinte is not None, f"aucune des {monde.peste.vagues} vagues n'a pris puis fini en dix ans"
     voies = {foyer.voie for foyer in terres.values()}
     assert P.ROUTE in voies and voies <= {None, *P.VOIES}
-    morts = sum(foyer.morts for foyer in terres.values())
-    assert 0.005 < morts / habitants < 0.12, morts / habitants
+    # Une seule terre l'a vue naître ; chaque autre la tient d'une terre de la même vague, malade avant elle.
+    (origine,) = [foyer for foyer in terres.values() if foyer.de is None]
+    assert origine.debut == nee and all(terres[foyer.de].debut < foyer.debut for foyer in terres.values() if foyer is not origine)
     assert all(foyer.fin <= eteinte for foyer in terres.values())
+    assert 0 < sum(foyer.morts for foyer in terres.values()) < 0.12 * habitants
+    _juger_la_loi(monde)

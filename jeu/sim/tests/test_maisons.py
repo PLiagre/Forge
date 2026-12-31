@@ -802,12 +802,17 @@ def test_registre_world(registre, monkeypatch):
     retraits += [m for m in attendu if m.nom in homonymes]
     faux = [tuple(m for m in attendu if m.id != retiree.id) for retiree in retraits]
     faux += [(), (dataclasses.replace(attendu[0], nom="Altérée"),) + attendu[1:]]
-    monkeypatch.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
+    # Sans personnes ni famille, qui nomment des maisons : le registre seul est en cause.
+    monkeypatch.setattr(etat_monde, 'construire_personnages', lambda monde, places, sources: ((), {}))
+    monkeypatch.setattr("sim.famille.installer", lambda monde: None)
     for resultat in faux:
         monkeypatch.setattr(etat_monde, "charger_registre_maisons", lambda carte: resultat)
-        # Retirer une maison hors du bourg décale les sièges posés de sa cellule : le chargement se refuse déjà.
-        with pytest.raises((AssertionError, maitres.AttributionInvalide)):
+        # Le chargement se refuse déjà quand retirer une maison décale les sièges posés de sa cellule, ou ôte son nom à un
+        # bourg que son seul siège nomme.
+        sans_nom = {f"chefs-lieux, cellule {m.cell_id} : ni nommée ni déclarée sans ville" for m in attendu if m not in resultat}
+        with pytest.raises((AssertionError, ValueError)) as refus:
             _preuve_registre_charge(World.charger(0), documents)
+        assert isinstance(refus.value, (AssertionError, maitres.AttributionInvalide)) or str(refus.value) in sans_nom
     p = next(m for m in charge.maisons if m.sorte == "plausible")
     for fiches in (tuple(m for m in charge.maisons if m != p), charge.maisons + (p,),
                    charge.maisons + (dataclasses.replace(p, id="plausible-ajouté"),),
@@ -1435,6 +1440,16 @@ PERSONNAGES = TABLE.with_name("personnages-1400.json")
 
 def _personnages(chemin=PERSONNAGES):
     return json.loads(chemin.read_text(encoding="utf-8"))
+
+
+def _ids_attendus(document, monde):
+    """Les personnes du monde, dans leur ordre : le chef de chaque maison que l'histoire nomme et les proches du catalogue,
+    puis un seigneur par maison plausible du registre, dont le nombre suit les frontières, les villes et les pays."""
+    connus = [c["maison"] for c in document["chefs"] if c["nom"] is not None]
+    plausibles = [m.id for m in monde.maisons if m.sorte == "plausible"]
+    proches = [f["id"] for f in document["familles"]]
+    assert connus and plausibles and proches
+    return sorted([f"personne-{maison}" for maison in connus + plausibles] + proches)
 
 
 def _personnages_couverture(document, references, vue):
@@ -4008,7 +4023,7 @@ def test_familles_historiques_palatinat():
     _palatinat({f['id']: f for f in d['familles'] + d['liens']}); _palatinat(etat=next(e for e in d['etats'] if e['maison'] == PALATINAT))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(PALATINAT_EXCLUSIONS) == 7 and len(FICHES_PALATINAT) == 9 and len(ENFANTS_PALATINAT) == 8
     assert {e['maison'] for e in d['etats']} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f} == MAISONS_AVEC_ETAT
-    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
+    assert [p['id'] for p in monde.personnages] == _ids_attendus(d, monde)
     _preuve_monde_palatinat(list(monde.personnages))
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
     feuilles = []
@@ -4281,7 +4296,7 @@ def test_familles_historiques_bar():
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(BAR_EXCLUSIONS) == 6 and len(FICHES_BAR) == 7 and len(ENFANTS_BAR) == 6
     assert {e['maison'] for e in d['etats']} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f} == MAISONS_AVEC_ETAT
     assert {e['maison'] for e in d['etats'] if e['maison'].startswith('seigneurie-')} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f and f['maison'].startswith('seigneurie-')} == {BAR, 'seigneurie-2', 'seigneurie-3', 'seigneurie-4', 'seigneurie-5', 'seigneurie-6'}
-    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
+    assert [p['id'] for p in monde.personnages] == _ids_attendus(d, monde)
     _preuve_monde_bar(list(monde.personnages))
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
     ids = {'personne-' + i for i in FICHES_BAR} | {CHEF_BAR, BAR}
@@ -4599,7 +4614,7 @@ def test_familles_historiques_wurtemberg():
     _chef_wurtemberg_moree(chef); _chef_wurtemberg_moree(next(c for c in d['chefs'] if c['maison'] == MOREE))
     _wurtemberg({f['id']: f for f in d['familles'] + d['liens']}); _wurtemberg(etat=next(e for e in d['etats'] if e['maison'] == WURTEMBERG))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(WURTEMBERG_EXCLUSIONS) == 5 and len(FICHES_WURTEMBERG) == 2
-    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
+    assert [p['id'] for p in monde.personnages] == _ids_attendus(d, monde)
     _preuve_monde_wurtemberg(list(monde.personnages))
     ids = {'personne-' + i for i in FICHES_WURTEMBERG} | {CHEF_WURTEMBERG, WURTEMBERG}
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
@@ -4960,7 +4975,7 @@ def test_familles_historiques_brankovic():
         if c['maison'] in CHEFS_TROIS: _chef_trois(c)
     _brankovic({f['id']: f for f in d['familles'] + d['liens']}); _brankovic(etat=next(e for e in d['etats'] if e['maison'] == BRANKOVIC))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(BRANKOVIC_EXCLUSIONS) == 8
-    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
+    assert [p['id'] for p in monde.personnages] == _ids_attendus(d, monde)
     _preuve_monde_brankovic(list(monde.personnages))
     ids = {CHEF_BRANKOVIC, BRANKOVIC}
     _reperes_lisibles(d, ids, BRANKOVIC_DIVERGENCES)

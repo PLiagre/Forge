@@ -3832,6 +3832,7 @@ def _lire_en_retard(ticks, alterer=False):
 
     Rend les octets du dernier jour lus par `tot`, et ceux lus par `tard` (après avoir altéré son monde
     en place si `alterer`) ; les jours d'avant sont comparés en chemin."""
+    from sim.flux import jour_courant
     from sim.service import ServeurMonde
     with ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True) as tot, ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True) as tard:
         cid = _preparer_occupation_service(tot)
@@ -3855,7 +3856,8 @@ def _lire_en_retard(ticks, alterer=False):
             monde.plans[cid].batiments.pop()
             grenier = next(iter(monde.greniers.values()))
             grenier[next(iter(grenier))] += 1000
-            monde.flux.jours[max(monde.flux.jours)].preleve[0] += 1
+            # Les jours clos ne s'écrivent plus (test_flux) : le monde ouvre un jour neuf.
+            jour_courant(monde).preleve[0] += 1
             monde.morts_des_armees += 1
             monde.prises.append({"tick": monde.ticks_ecoules, "cell_id": cid, "de": monde.maisons[0].id,
                                  "a": monde.maisons[1].id, "armee": 0, "rangs": [0]})
@@ -5354,9 +5356,14 @@ def test_service_ia_sans(monkeypatch):
     # 9922 au tick 4 est la réponse figée du pont, déjà recapturée.
     # Les métiers de Chambéry ne changent que `/monde` au tick 4, et là que la nourriture de sa cellule.
     # Ses quartiers, chacun avec sa classe, ne changent encore que cette nourriture-là.
+    # Le bourg posé au point de son chef-lieu change, aux deux ticks, le point du bourg des deux cellules ; pour 9922,
+    # dont les autres lieux se posent autour de lui, leurs points et leurs noms (la distance et la direction du bourg).
+    # Sans noms ni points, les réponses des deux cellules sont celles d'avant.
+    # La monnaie ne change que `/monde` au tick 4, et là que l'argent, l'or et les objets des sept cellules à mine :
+    # leur minerai attend la frappe au lieu de passer à l'atelier.
     empreintes = {
         0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
-        4: ['4b3ad2aa7d2811e700e20eff631af7568c267b1d9b5c8c4080fe2d6b0ca4494c', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        4: ['dfb2ba593ded8604019508cdd6cac3647a4439956470f23cbb3f4ce26497b1a4', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
@@ -5365,10 +5372,10 @@ def test_service_ia_sans(monkeypatch):
     }
     # Chaque lieu porte son point ; sans lui, on retrouve les réponses `avec_maitres`.
     empreintes = {
-        0: [anterieures[0][0], '5e5747a3d3399c3aac2438a863c8562154efe2b3827ccbf5d0ed2959847ce5e9', '15249a868b38fe4a6af54ad87e1c43cac85e5c84e6caee9bbc23512f226dbbfc'],
-        4: [anterieures[4][0], 'a9c7e94f53a1d6cc067e3f8b336b23a2195746c81aa5eed30b6e77e91c3d6028', '8eaa4dd4e1d85ea6139f2cee4542786ea84f8a11fdf913e0796819eedbfd193e'],
+        0: [anterieures[0][0], '5ae30cefb805fee071a40c0e89bce2d4047dc68b183c5d5b8c809208191f8838', 'fb79bcd89806892e8a263baa75380a38d980d0a372c06cd8085a8385cd914895'],
+        4: [anterieures[4][0], 'ae51f1924142058724e8f7c297c338088d85f0a58f89b5607ae8694d96b3ab58', 'bd026956b2c53ab516c5a376a3d47b85524e3c9233b2a68b140ca3c8ed95eb16'],
     }
-    completes = {0: ['223a1fb18443e89b9ee0a24f482f9187d0ba49243cadab83e256786d3ac9b77c', '4497f96940f2ecab3bbbce3aba9b78828aaff68f58ee3fbd7b2535cb09199c9c'], 4: ['615266ed95cc9b789b1d8bd74ac319c70c22094015946000935123de108a09b8', '935335a9514e438722e5eb248571b53cc172372cccafc675c9d57f6a641369e3']}
+    completes = {0: ['e2497e4c0157786adb05269897bcab7b707e94ae63446eee37dbdd5b485abcf2', '9776eca51d05951c68c6306b2d732e2dc6a24cce654126808d461fdd7a82c5c6'], 4: ['6baca2a996e705304f5386aae37428e7194788849e467344920a5adcddd65713', '6c4b2fbb27112e2bebc34fb47b27c9101cc799695cfdc790810b1fab5cfd2b99']}
     from sim.service import _serialiser
     with _lancer_service_sans_part(0) as port:
         for t, attendues in empreintes.items():
@@ -5380,7 +5387,7 @@ def test_service_ia_sans(monkeypatch):
                     assert _sha(octets) == completes[t][0 if '1175' in chemin else 1]
                     for lieu in reponse['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
                     for lieu in reponse['lieux']: lieu.pop('point')  # les réponses d'avant n'ont pas de point
-                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['4b3ad2aa7d2811e700e20eff631af7568c267b1d9b5c8c4080fe2d6b0ca4494c', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
+                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', 'a56b787796bd5d47bef48bb331593785af01cbf6d42a47d44289e49b4210e46c'], 4: ['dfb2ba593ded8604019508cdd6cac3647a4439956470f23cbb3f4ce26497b1a4', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', '9bd2566b308aac758af4c91662033cf599e98cf4b13f8487a1371b5000bebd80']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
                 if chemin != '/monde':
                     document = json.loads(octets); assert document.pop('noms')
                     for lieu in document['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')

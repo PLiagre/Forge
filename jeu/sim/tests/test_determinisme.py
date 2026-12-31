@@ -482,6 +482,12 @@ def test_plan_absent_de_l_arbre_du_moteur():
     assert len(lectures("world.plans")) == 1
 
 
+def _couches_changees(etat, temoin):
+    """Les clés qui ne sont pas les mêmes des deux côtés, une clé absente d'un côté comprise."""
+    absente = object()
+    return {cle for cle in etat.keys() | temoin.keys() if etat.get(cle, absente) != temoin.get(cle, absente)}
+
+
 def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     from sim.intentions import deposer_intention
@@ -508,13 +514,13 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
         assert copie["cells"] == etats[0]["cells"]
     assert etats[0] == etats[1] and empreintes[0] == empreintes[1]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves",
-                              "metiers", "modificateurs", "monnaie", "alliances", "cites", "greniers", "pertes_kg"}
-    assert etats[-1]["maisons"]
-    for etat in etats:
-        assert etat["maisons"] == etats[-1]["maisons"]
-        assert etat["cells"] == etats[-1]["cells"]
-        assert etat["plans"] == etats[-1]["plans"]
+    # Un départ choisi ajoute au document la maison du joueur, et rien d'autre : toutes les couches se comparent.
+    temoin = etats[-1]
+    assert temoin["maisons"] and temoin["cells"] and temoin["plans"] and "maison_du_joueur" not in temoin
+    for etat in etats[:-1]:
+        assert _couches_changees(etat, temoin) == {"maison_du_joueur"}
+    for couche in temoin:
+        assert _couches_changees({**etats[0], couche: None}, temoin) == {"maison_du_joueur", couche}
     print(f"mondes_comparés={len(mondes)}, cellules_vues={len(copie['cells'])}, ticks_joués=10, contre_épreuves_rouges=2")
 
 
@@ -572,8 +578,12 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     for etat in (etats[0], etats[1], etats[3]):
         assert [rue["travail_fourni"] for rue in etat["plans"][str(route["cell"])]["rues"]] == [10 * k.TAILLE_FOYER, 7 * k.TAILLE_FOYER]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs",
-                             "guerres", "treves", "alliances", "metiers", "modificateurs", "monnaie", "cites"}
+    # Un chantier de route change sa cellule et son plan : toutes les autres couches, et les autres plans, sont ceux du témoin.
+    for etat in (etats[0], etats[1], etats[3]):
+        assert _couches_changees(etat, etats[2]) == {"cells", "plans"}
+        assert _couches_changees(etat["plans"], etats[2]["plans"]) == {str(route["cell"])}
+    for couche in etats[2]:
+        assert _couches_changees({**etats[0], couche: None}, etats[2]) == {"cells", "plans", couche}
     stock, pertes = 1_000_000, 0
     for jours in [k.TAILLE_FOYER] * 3 + [2 * k.TAILLE_FOYER] * 7:
         perte = stock * (k.PERTE_GRENIER_PAR_AN * k.TICK_DURATION_DAYS / k.CALENDAR_DAYS_PER_YEAR)
@@ -582,8 +592,6 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     for etat in etats:
         assert etat['greniers'] == {payeur: {'nourriture': stock}} and etat['pertes_kg'] == pertes
     assert etats[2]["maisons"]
-    for etat in etats:
-        assert etat["maisons"] == etats[2]["maisons"]
     assert all(plan == {"rues": [], "parcelles": [], "batiments": []}
                for plan in etats[2]["plans"].values())
     assert len(etats[0]["plans"][str(route["cell"])]["rues"]) == 2
@@ -795,9 +803,22 @@ def _sans_droits(monkeypatch):
     monkeypatch.setattr(regles, "droits", dict.fromkeys(regles.droits, 0.0))
 
 
+# Ce que des maisons sont seules à porter, hors du registre, des personnes et des guerres : leurs alliances, leurs trésors,
+# leurs ordres, leurs vassaux et ce que leurs gens leur demandent. Toute autre couche du document se compare : une couche
+# qui suivrait les maisons sans être nommée ici ferait diverger les deux mondes.
+_COUCHES_DES_MAISONS = ("alliances", "monnaie", "ordres", "requetes", "vassalite")
+
+
 def _point_registre_bit_pres(monde, alea, retour):
+    from sim import ordres
     document = _sans_personnes_ni_guerres(monde)
     document.pop("maisons")
+    for couche in _COUCHES_DES_MAISONS:
+        document.pop(couche, None)
+    # Les péages que lèvent les maîtres décident du chemin et du prix de chaque courant.
+    document["negoce"] = {champ: v for champ, v in document["negoce"].items() if champ != "passages"}
+    # L'humeur d'un ordre pose ses taux sur les fiefs de sa maison.
+    document["modificateurs"] = [m for m in document["modificateurs"] if m["source"].split(":")[0] != ordres.SOURCE]
     for cellule in document["cells"].values():
         for lieu in cellule["lieux"]:
             lieu.pop("maitre")
@@ -822,17 +843,23 @@ def _comparer_registre_bit_pres(points, reference):
 def test_registre_bit_pres(monkeypatch, graine_monde, graine_tick):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     _sans_droits(monkeypatch)
+    # Les requêtes restent sans réponse : celle d'un prince pose des taux sur ses terres, et sans registre il n'y en a pas.
+    monkeypatch.setattr("sim.requetes.avancer", lambda monde: None)
     import math
-    from sim import world as etat_monde, maitres
+    from sim import maitres, noms, world as etat_monde
     from sim.model import lire_stock_marchandise, ecrire_stock_marchandise
     from sim.tests.test_maisons import _octets_registre
     from sim.registre_maisons import charger_registre_maisons
     carte = World.lire_carte()
     normal = World.charger(graine_monde, copy.deepcopy(carte))
+    bourgs = noms.bourgs_historiques(normal, noms.attribution_livree(normal))
     with monkeypatch.context() as contexte:
         contexte.setattr(etat_monde, "charger_registre_maisons", lambda carte: ())
-        contexte.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
+        contexte.setattr(etat_monde, 'construire_personnages', lambda monde, places, sources: ((), {}))
+        contexte.setattr("sim.famille.installer", lambda monde: None)
         contexte.setattr(maitres, "attribuer_maitres", lambda monde: ({}, ()))
+        # Une terre dont le bourg est le siège d'une maison n'a pas d'autre nom : le témoin prend ceux du monde livré.
+        contexte.setattr(noms, "bourgs_historiques", lambda monde, attribution, chefs=None: bourgs)
         # Sans registre, aucune maison ne mène les guerres de 1400.
         contexte.setattr("sim.raisons.poser_la_table_de_1400", lambda monde: None)
         temoin = World.charger(graine_monde, copy.deepcopy(carte))
@@ -1061,13 +1088,21 @@ def test_noms_purete_et_tick(monkeypatch):
 # `modificateurs`) ; aux points 1 et 3, avec eux, le grain et les reports de mortalité de ses lieux, le bois de ses
 # scieurs (`cites`), les droits au grenier de son maître et ce qui s'y perd. Les autres cellules, le registre, le
 # bassin, les tirages et les retours sont égaux.
+# Les villes posées à leur vrai point changent, à chaque point et pour les deux graines, le registre (273 maisons
+# plausibles neuves, 277 retirées, le suzerain de 52) et le maître de 1 053 lieux de 104 cellules ; sans les maîtres,
+# les cellules, le bassin, les tirages et les retours sont égaux.
+# Les alliances de 1400 et l'argent des pays ajoutent au document, à chaque point, six couches (`alliances`, `monnaie`,
+# `negoce`, `marche`, `dettes`, `foncier`). La monnaie change aussi, au point 3, les stocks des sept cellules à mine et
+# de leurs 148 lieux : leur minerai attend la frappe au lieu de passer à l'atelier. Tout le reste est égal.
+# Le prix du grain, qui vient avec le marché, est arrondi dans le document (`_octets_du_document`) : les mêmes empreintes
+# valent sous Windows et sous Linux.
 _PART_BASE = {
-    (0, 0): ('89f6b3ae450e026c886e7872cbcf5439c2c42e0154725182707bcc09aa2a5856', '8422e1389b5720c4987914ba0972662b7fd35549f70302ae9b28323ebc9f47e4'),
-    (0, 1): ('e28375ebd4c668af5c5e9d3540637b854d7a1e5fea689a9b61515d838dc094c4', '32bb204e9dbe07717beff92dbc67cde0ed4ff63c51672028a0b562bbc2c7ac7a'),
-    (0, 3): ('db4b519fb9d68fa83766d7efc54664da6805a1b948211dcc44ef77fd02f8feda', 'b93b802a4d39253605eb63d27c98579dab75cd84b360e4c347e665c12c4fc1bf'),
-    (42, 0): ('7aa7416b9ccb5c943fbd8d8b2f3bb6ad163e5f91d7a58f422a9e7f6af9fb848f', 'ae386da35f486e4da1258132f3d88067bab0c5bcff5298e37c39f3d439292cba'),
-    (42, 1): ('a53cb4ea3bbd0e7cdf3d6d5bab828eb8efe30aec125f30082a8765b238e5a8fe', '6c48fbc7c2bcbe367870db4374bfc31a506bd7a07c17bb637a2e4a024071e142'),
-    (42, 3): ('ec346e36219587eb6d97505fe58c2e1cef981ab2fff018020d80cb12ec6c2542', '425c5e5fc39870134b75a0dc5e6c3c6833a78278b7c21a703a093fea78c182a2'),
+    (0, 0): ('1c0597fd5bcf53366737ddb3809cd593eed1df3792a8a5737bf0a320d0ca8fc2', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
+    (0, 1): ('fe7f7ebe11ae3d08debd7dbd84a150aa95bb199d85737ee3d5f67dc68f6a724f', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
+    (0, 3): ('768232d225fcf3748ada8d8f179350ced053ee96ee881b0aeea9d607cb272b7e', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
+    (42, 0): ('b13561cbc29dd808140c6d940186eb16dfacf9fd48dc7bd7a8beb505c07a1ad9', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
+    (42, 1): ('7cdb0fdc7070444117af84f6493564c986199b4c4445d886d95914ae560bf834', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
+    (42, 3): ('ae24cc88db6c26d9e4ebefd056ae06a9b25959d968030606dbb503fc7e495368', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1076,7 +1111,7 @@ def test_part_bit_pres(monkeypatch):
     def empreintes(monde, rng, retours):
         assert monde.cells and all(c.lieux for c in monde.cells.values())
         return tuple(hashlib.sha256(b).hexdigest() for b in (
-            json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(),
+            _octets_du_document(monde),
             pickle.dumps(([dataclasses.asdict(c) for c in monde.cells.values()], monde.stocks_mer, rng.getstate(), retours))))
     mesures = {}
     for seed in (0, 42):
@@ -1094,7 +1129,7 @@ def test_part_bit_pres(monkeypatch):
     with pytest.raises(AssertionError): verifier(mesures | {(42, 3): empreintes(monde, rng, retours)})
 
 
-# Monde avec prélèvement : JSON public et état physique sans aucun arrondi.
+# Monde avec prélèvement : JSON public, le prix du grain seul arrondi, et état physique sans aucun arrondi.
 # Avec la soudure de 1400 et l'appel des villes affamées : tous les points. Les frontières de 1400
 # changent les maîtres des lieux, donc les greniers où va le prélèvement et les convois qui l'y portent ;
 # celles de l'Empire, du Nord et de l'Est en changent d'autres, et les suzerains des seigneurs plausibles.
@@ -1129,13 +1164,22 @@ def test_part_bit_pres(monkeypatch):
 # part coutumière, deux groupes de convois, et aux points 3 et 20 le grenier de trois de ses seigneurs et le cumul
 # mangé ; au point 20, le report de départ d'un lieu voisin pour la graine 0, et l'état de ses quartiers.
 # Les autres cellules, le registre, le bassin, les tirages et les retours sont égaux.
+# Les villes posées à leur vrai point changent, à chaque point, le registre et les maîtres comme pour `_PART_BASE`, et
+# avec eux tous les groupes de convois, les greniers (273 neufs, 277 retirés, et le contenu de 206 au point 3, de 310 au
+# point 20) et les cumuls mangé et perdu. Le bourg posé au point de son chef-lieu change ensuite les distances, et par
+# elles les convois (11 groupes sur 13 au point 1, 11 sur 17 au point 3, 11 sur 34 au point 20), le contenu de 379
+# greniers au point 3 et de 543 au point 20, et les cumuls. Hors de leurs maîtres, les cellules sont égales, comme le
+# bassin, les tirages et les retours.
+# Les alliances et l'argent des pays y changent les couches de `_PART_BASE`, et les mines aux points 3 et 20.
+# Au point 20, deux vassaux refusent leurs devoirs depuis le jour 15 (`vassalite`), et la noblesse de quatre princes
+# leur est fidèle (`ordres`, avec quatre taux de levée sur leurs fiefs dans `modificateurs`) ; tout le reste est égal.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('24b0eb6b312b3adcc5287d0abda37f4caa70bd6e6689c6025fd91d184e504efa', 'e0f6653530b328ca1ce34682b06fc6e4f9c1f311aabb6d177d11dce86270088b'),
-    (0, 3): ('46ca59e40682f417bc43a861269b25a6ebffcb6942d6e92f276c42b5c9ffd54f', '853749b8c6cf1c37bbcc7bbc38e5487ece61ac0ecd2c7e9bb24337f27f58e803'),
-    (0, 20): ('44e6147c22cd0149859350abdc9c04ff348a80a063a9c11972e9de49827e4640', '50086de2a045f7e6811ad20ab782b7938d78503470d61b9f47d25b45c54cd935'),
-    (42, 1): ('255fcf53be551c8358a2b4b8641b08692f391f8062c2ed5f4be7f868c2c7aa81', '87495b6bc299b635cca37085f29bebce3e5e9665b36cb806c628a4ee71b1a126'),
-    (42, 3): ('9a379289945b5d752a5f7ccf4864abb39d2d420baed68be781bf43f069295a3d', 'd67554cfd51debac7a233df6b44c71720ffe423056fbacff807b7d30a317b565'),
-    (42, 20): ('7211c274b5dcaa241374b7f50c8105a4c679b6b174df8b8d39a4c205a7f11300', '0f304a98151801f01d06287141aa08a25194fe0e3c3e9d30dffcf7062d9abf2a'),
+    (0, 1): ('000ab84c3898900691043b51b68872ed236875a41b6f68fd02f283807b267df0', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
+    (0, 3): ('57309bd9265d8034a4066f8ae63d030dd25147f3f7ccfad87e1929c86c78b8d6', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
+    (0, 20): ('e75ba697dd2b34a104a147e3ee1d39968de88807d5eacb8825339b8d51757e6f', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
+    (42, 1): ('8640a90eb07b646820b6d01ad7a62ed2de80aea9da48c3e5bcabb5177d6d1457', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
+    (42, 3): ('b0fa7cea09f3a4af336e91b10b400761747ff1ee5ab18ad56b7b5d2e3a8b1ca5', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
+    (42, 20): ('44724e61a35aa5b043846a1cd7cff1d6447530888f407e42786e95528e958c8b', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
 }
 
 
@@ -1147,8 +1191,7 @@ def _empreintes_prelevement(monde, rng, retours):
     physique = ([dataclasses.asdict(cell) for cell in monde.cells.values()],
                 monde.stocks_mer, rng.getstate(), retours, greniers, convois,
                 monde.mange_convois_kg, monde.pertes_kg)
-    return tuple(hashlib.sha256(octets).hexdigest() for octets in (
-        json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(), pickle.dumps(physique)))
+    return tuple(hashlib.sha256(octets).hexdigest() for octets in (_octets_du_document(monde), pickle.dumps(physique)))
 
 
 def _verifier_prelevement(observe):
@@ -1195,7 +1238,7 @@ def test_prelevement_bit_pres(monkeypatch):
     print(f'points figés={len(mesures)}, points comparés sans prélèvement={len(communs)}')
 
 
-# Monde avec dû : capturé une fois, JSON public et état physique sans arrondi.
+# Monde avec dû : capturé une fois, JSON public, le prix du grain seul arrondi, et état physique sans arrondi.
 # Avec la soudure de 1400 et l'appel des villes affamées. Les frontières de 1400 changent les maîtres
 # et leurs suzerains, donc les dus des vassaux et les greniers des suzerains, à l'Ouest puis dans
 # l'Empire, au Nord et à l'Est. Ceux des Balkans, de l'Orient et du Maghreb changent, aux points 3 et 20,
@@ -1217,11 +1260,17 @@ def test_prelevement_bit_pres(monkeypatch):
 # dus de leurs vassaux, les greniers (huit d'avant au point 20) et les convois ; sans les maîtres, les cellules sont égales.
 # Les quartiers de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points ; les convois y
 # comptent aussi le dû de ses seigneurs (quatre groupes au point 3, vingt et un au point 20).
+# Les villes posées à leur vrai point y changent les mêmes couches qu'au monde avec prélèvement, et les dus des vassaux :
+# tous les groupes de convois, et le contenu de 214 greniers au point 3, de 348 au point 20. Le bourg posé au point de son
+# chef-lieu y change ensuite 46 groupes sur 72 et 379 greniers au point 3, 88 sur 111 et 572 greniers au point 20.
+# Les alliances, l'argent des pays et l'humeur des ordres y changent les mêmes couches qu'au monde avec prélèvement. Les
+# deux vassaux qui refusent leurs devoirs y retiennent en plus leur dû : au point 20, deux greniers, dix groupes de
+# convois et les cumuls mangé et perdu.
 _DU_BASE = {
-    (0, 3): ('1d6759311e60160211cc9e1be1b402e8035ce208c9a98c6d957af9a9520235d5', '338593f635d801cea8ddb38912595babd69c3d660445b0ba03c6769952ab1065'),
-    (0, 20): ('3bfb10776e387f0ece80a084fe8632ff9b4479db22a74e7938cf489fa4b135e5', 'd9fced62472e8bd043650e4c2a0566b3a43a86fae710ee24045514f7c19acf34'),
-    (42, 3): ('cba69df52972e2634540892ffe0e971072b21a4437f653cc37c56fc1312f4df6', '7c2b51ab3485adac3f1e656bee6a18275ee0264ead085b0e40aa2bab839a7798'),
-    (42, 20): ('9308a0072fd43e318d122d3e14a9c1bb38a0a09d1d989263a3f0c3a865f56434', 'f15cd721eb2947b77f8cd2694cebadba3d2ebf3ecd0f302cb2c6b88384c3c9a3'),
+    (0, 3): ('2714b1aa5aa372a3b0cb527bfc4cffe01ad19125ea56c28ed4a6ea5177c00dd6', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
+    (0, 20): ('c69f173b3f75270dab3bc51c81755925e3dccf1ce629574b3a461cd46f2ad5fc', '1839cc85cdf4d81f6d51cdd025d4b25db6479274932409e420706ec9ca961825'),
+    (42, 3): ('dd64eae697a42546c40ad7ddb0e174c0a9bbca57f80dbcc7ead17595c6d112c8', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
+    (42, 20): ('847b62b8e2dc5b41e95422a3762224c99607b7de94185aaf0ebb9680ceddb029', 'd7c60f755f4d37d9362fe35565de73a1b0848e54ed2a51aaffa00875d2849b75'),
 }
 
 
@@ -1274,6 +1323,16 @@ def _sans_personnes_ni_guerres(monde):
     else:
         assert guerres == treves == []
     return document
+
+
+def _octets_du_document(monde):
+    """Ce document en octets, pour une empreinte. Le prix du grain y est arrondi : il sort d'une puissance, dont Windows et
+    Linux ne donnent pas toujours le même dernier bit."""
+    document = _sans_personnes_ni_guerres(monde)
+    marche = document['marche']
+    assert marche['prix']
+    document['marche'] = marche | {'prix': {cid: round(florins, 9) for cid, florins in marche['prix'].items()}}
+    return json.dumps(document, sort_keys=True).encode()
 
 
 @pytest.mark.parametrize('graine', (0, 42))
