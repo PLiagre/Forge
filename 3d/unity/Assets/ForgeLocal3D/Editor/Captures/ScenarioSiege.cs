@@ -40,7 +40,7 @@ namespace ForgeLocal3D.Captures
     // La carte et la ville lisent le port du jeu ; le champ s'ouvre sur n'importe lequel.
     static class ScenarioSiege
     {
-        const int ASSAILLANTS = 2450, GARNISON = 2200, A_SON_TOUR = 3200, SON_MUR_TIENT = 16, UN_MUR_DE_MOINS = 20; const long CHAMBERY = 10433; const float AU_MEME_ENDROIT = 1, A_LA_BRECHE = 300;
+        const int ASSAILLANTS = 2450, GARNISON = 2300, A_SON_TOUR = 3200, SON_MUR_TIENT = 16, UN_MUR_DE_MOINS = 20; const long CHAMBERY = 10433; const float AU_MEME_ENDROIT = 1, A_LA_BRECHE = 300;
         static int battu = -1, garde = -1, reserve = -1; static float2 breche; static long brulees;
         static EssaiDeBataille Essai(int jours) => new EssaiDeBataille { Hommes = ASSAILLANTS, Jours = jours, Role = CampDeBataille.DEFENSEUR, Garnison = GARNISON };
         static MainSurLaPlace Murs => champ.Main.Murs; static OuvrageVise Battu => OuvrageVise.Pan(battu);
@@ -112,7 +112,8 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Rue(Camera camera)
         {
             for (var e = Defendre(); e.MoveNext();) yield return null; for (var e = Presto(() => champ.Armees.Film.Temps >= A_LA_BRECHE, "le combat s'arrête"); e.MoveNext();) yield return null; for (var e = TenirLaBreche(); e.MoveNext();) yield return null;
-            var vues = champ.Armees.Scene.Vues; int entre = -1; for (var e = Presto(() => (entre = Array.FindIndex(Enumerable.Range(0, vues.Count).ToArray(), i => !champ.Main.ALui(i) && vues[i].lieu == LieuDeTroupe.Dedans && vues[i].attitude == Attitude.Melee)) >= 0, "l'ennemi n'entre pas"); e.MoveNext();) yield return null;
+            var cite = ScenarioChambery.Cite(); var facades = cite.Maisons.Keys.Select(r => (cite.Site.Lots[r].A + cite.Site.Lots[r].B) / 2).ToArray(); bool DansUneRue(float2 p) => facades.Count(f => math.distance(f, p) < 25) >= 8;
+            var vues = champ.Armees.Scene.Vues; int entre = -1; for (var e = Presto(() => (entre = Array.FindIndex(Enumerable.Range(0, vues.Count).ToArray(), i => !champ.Main.ALui(i) && vues[i].lieu == LieuDeTroupe.Dedans && vues[i].attitude == Attitude.Melee && DansUneRue(vues[i].centre))) >= 0, "l'ennemi ne se bat dans aucune rue"); e.MoveNext();) yield return null;
             for (var e = Jouer(15); e.MoveNext();) yield return null; float2 la = champ.Armees.Hommes.Milieu(entre); Debug.Log("CAPTURE siege : on se bat dans la ville à " + champ.Armees.Film.Temps + " s, en " + la); champ.Main.Lacher(); champ.Oeil.Montrer(la, 45, true); for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
         }
 
