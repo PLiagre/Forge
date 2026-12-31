@@ -76,7 +76,7 @@ class _Prince:
     def mener(self, sorte, cible, objet=None) -> tuple | None:
         """Le geste, si le dépôt l'accepte, que ses moyens le portent jusqu'au bout et que le risque lui convient."""
         lu = _intrigue.devis(self.lecture, self.maison, sorte, cible)
-        mois = lu.jours * _constantes.FENETRE_FLUX_TICKS ** -1 / _constantes.TICK_DURATION_DAYS
+        mois = _ticks(lu.jours) / _constantes.FENETRE_FLUX_TICKS
         if lu.risque > self.regles.ia["risque_au_plus"] or lu.florins * mois > self.florins:
             return None
         if _intrigue.refus(self.lecture, self.maison, sorte, cible, objet, self.sceau, self.florins) is not None:

@@ -162,7 +162,8 @@ class Decouverte(_NoBadSpatialField):
 @dataclass
 class Intrigues:
     """`affaires` : maison → son `Affaire` ; `hommes` : maison → {pays: son `Homme`} ; `decouvertes` : les `Decouverte` ;
-    `dernieres` : maison → le tick où elle a commencé la dernière, hors les hommes qu'elle place ; `faits` : comment elles ont fini, pour les nouvelles."""
+    `dernieres` : maison → le tick où elle a commencé la dernière, hors les hommes qu'elle place ; `faits` : comment elles ont
+    fini, pour les nouvelles."""
 
     affaires: dict = field(default_factory=dict)
     hommes: dict = field(default_factory=dict)
@@ -687,10 +688,10 @@ def _oublier(etat, tick) -> None:
 def avancer(monde) -> None:
     """Un jour d'intrigues : chacune vit son mois à la date où elle a commencé, un agent retourné finit par se taire, une
     découverte restée sans réponse est dénoncée ; au premier jour du mois, les droits suivent leur terre."""
-    etat, tick, fenetre = intrigues_de(monde), monde.ticks_ecoules, _constantes.FENETRE_FLUX_TICKS
+    etat = intrigues_de(monde)
     if etat is None:
         return
-    jour = _Jour(monde)
+    jour, tick, fenetre = _Jour(monde), monde.ticks_ecoules, _constantes.FENETRE_FLUX_TICKS
     for maison in sorted(m for m, a in etat.affaires.items() if a.debut < tick and (tick - a.debut) % fenetre == 0):
         _un_mois_d_intrigue(jour, maison)
     for maison, cible, homme in [(m, pays, h) for m, siens in sorted(etat.hommes.items()) for pays, h in sorted(siens.items())]:

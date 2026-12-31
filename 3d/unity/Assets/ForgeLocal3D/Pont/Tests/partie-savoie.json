@@ -159,6 +159,20 @@
      },
      {
       "cell_id": 10433,
+      "cle": "intrigue:grande-72:53",
+      "depuis": 53,
+      "dit": "Un agent du marquisat de Saluces est démasqué chez vous : 33 jours pour décider",
+      "lieu": "Un agent démasqué",
+      "mesure": "33 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "intrigue:grande-72:53",
+       "sujet": null
+      }
+     },
+     {
+      "cell_id": 10433,
       "cle": "requete:charte:55",
       "depuis": 55,
       "dit": "Une charte de franchises : 35 jours pour décider",
@@ -174,7 +188,7 @@
     ],
     "gravite": "attention",
     "nom": "Décision attendue",
-    "nombre": 2,
+    "nombre": 3,
     "sorte": "evenement"
    },
    {
@@ -439,6 +453,21 @@
     "tick": 55
    },
    {
+    "cell_id": 10447,
+    "chez_vous": true,
+    "cle": "agent:grande-12:grande-72:53",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 54
+    },
+    "dit": "Un agent du marquisat de Saluces est démasqué chez vous",
+    "gravite": "attention",
+    "nom": "Agent surpris",
+    "rang": 0,
+    "sorte": "agent",
+    "tick": 53
+   },
+   {
     "cell_id": 10433,
     "chez_vous": true,
     "cle": "acheve:0",
@@ -467,6 +496,21 @@
     "rang": 0,
     "sorte": "fievre",
     "tick": 40
+   },
+   {
+    "cell_id": 10446,
+    "chez_vous": true,
+    "cle": "agent:grande-12:grande-73:droit:25",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 26
+    },
+    "dit": "Votre intrigue contre le marquisat de Montferrat est découverte",
+    "gravite": "attention",
+    "nom": "Agent surpris",
+    "rang": 0,
+    "sorte": "agent",
+    "tick": 25
    }
   ],
   "tick": 60
@@ -1644,6 +1688,215 @@
     ],
     "sinon": "Laisser faire",
     "titre": "La famine dure"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "son Renom −10",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Renom du marquisat de Saluces",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Ses voisins l'estiment",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Vous gardez",
+          "ton": "bon",
+          "valeur": "votre raison de guerre"
+         }
+        ],
+        "phrase": null,
+        "titre": "Le dénoncer"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/renom",
+       "intention": "{\"type\":\"repondre_a_une_intrigue\",\"maison\":\"grande-12\",\"coupable\":\"grande-72\",\"reponse\":\"denoncer\"}",
+       "libelle": "Le dénoncer",
+       "nom": "Le dénoncer",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+1 562",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Votre trésor",
+          "ton": "bon",
+          "valeur": "+1 562 florins"
+         },
+         {
+          "libelle": "Votre raison de guerre",
+          "ton": "mauvais",
+          "valeur": "s'éteint"
+         }
+        ],
+        "phrase": null,
+        "titre": "Exiger réparation"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/tresor",
+       "intention": "{\"type\":\"repondre_a_une_intrigue\",\"maison\":\"grande-12\",\"coupable\":\"grande-72\",\"reponse\":\"reparation\"}",
+       "libelle": "Exiger réparation",
+       "nom": "Exiger réparation",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "10 points de Sceau"
+         },
+         {
+          "libelle": "Un homme à sa cour",
+          "ton": "bon",
+          "valeur": "5 ans"
+         },
+         {
+          "libelle": "Votre raison de guerre",
+          "ton": "mauvais",
+          "valeur": "s'éteint"
+         }
+        ],
+        "phrase": "Le marquisat de Saluces croira ce que vous lui ferez écrire.",
+        "titre": "Retourner l'agent"
+       },
+       "engage": false,
+       "icone": "Intrigue/homme",
+       "intention": "{\"type\":\"repondre_a_une_intrigue\",\"maison\":\"grande-12\",\"coupable\":\"grande-72\",\"reponse\":\"retourner\"}",
+       "libelle": "Retourner l'agent",
+       "nom": "Retourner l'agent",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "intrigue:grande-72:53",
+    "dit": "Un agent du marquisat de Saluces portait des florins à Gruyère.",
+    "ecu": null,
+    "icone": "Intrigue/demasque",
+    "jours": 33,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Marquisat de Saluces"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−100",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "328",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "coupable",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-72"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vos hommes et vos alliés"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "9 273 hommes",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "nous",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Vos hommes et vos alliés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Une raison de l'attaquer"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "5 ans",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Une raison de l'attaquer",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": "Le dénoncer",
+    "titre": "Un agent démasqué"
    },
    {
     "choix": [
@@ -3675,7 +3928,7 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Terre disputée, Chivasso",
+         "libelle": "Intrigue découverte",
          "ton": "attention",
          "valeur": null
         },
@@ -3687,7 +3940,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−28"
+         "valeur": "−63"
         },
         {
          "libelle": "Trêve",
@@ -4053,7 +4306,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 793"
+         "valeur": "−1 881"
         },
         {
          "libelle": "Prochains comptes",
@@ -4072,7 +4325,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 793",
+        "texte": "−1 881",
         "ton": "mauvais"
        }
       ],
@@ -10074,6 +10327,1923 @@
   "tick": 60,
   "titre": "Votre maison"
  },
+ "page_intrigue": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Intrigue/homme",
+  "maison": "grande-12",
+  "page": "intrigue",
+  "sections": [
+   {
+    "droite": "aboutit le · florins par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Contre",
+         "ton": "normal",
+         "valeur": "Comté de Genève"
+        },
+        {
+         "libelle": "Pour",
+         "ton": "normal",
+         "valeur": "Bourg-en-Bresse"
+        },
+        {
+         "libelle": "Commencée le",
+         "ton": "normal",
+         "valeur": "31 janvier 1400"
+        },
+        {
+         "libelle": "Aboutit le",
+         "ton": "normal",
+         "valeur": "20 février 1402"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−66"
+        },
+        {
+         "libelle": "Découverte d'ici là",
+         "ton": "normal",
+         "valeur": "24 %"
+        }
+       ],
+       "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+       "titre": "Un droit sur une terre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "20 février 1402",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−66",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "affaire",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": "Le Sceau et les florins déjà dépensés sont perdus.",
+         "titre": "Renoncer"
+        },
+        "engage": true,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"cesser_une_intrigue\",\"maison\":\"grande-12\"}",
+        "libelle": null,
+        "nom": "Renoncer à votre intrigue",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Intrigue/droit",
+      "nom": "Bourg-en-Bresse",
+      "part": 0.04,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Découverte chaque mois",
+         "ton": "normal",
+         "valeur": "1 %"
+        },
+        {
+         "libelle": "D'ici la fin",
+         "ton": "normal",
+         "valeur": "24 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "d'être découverte",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "24 %",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "contre",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-71"
+      }
+     }
+    ],
+    "titre": "Votre intrigue",
+    "vide": null
+   },
+   {
+    "droite": "surpris dans l'année · par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "En place depuis le",
+         "ton": "normal",
+         "valeur": "11 janvier 1400"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Surpris dans l'année",
+         "ton": "normal",
+         "valeur": "2 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Votre homme à Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "2 %",
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "homme:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Le rappeler"
+        },
+        "engage": false,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"rappeler_un_homme\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+        "libelle": null,
+        "nom": "Homme rappelé de Milan",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-10"
+      }
+     }
+    ],
+    "titre": "Vos hommes",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Contre",
+         "ton": "normal",
+         "valeur": "Marquisat de Saluces"
+        },
+        {
+         "libelle": "Vaut",
+         "ton": "normal",
+         "valeur": "sans terme"
+        }
+       ],
+       "phrase": "Le marquis Thomas de Saluces a refusé son hommage au jeune comte de Savoie ; pris les armes à la main et rançonné, il se dit toujours l'homme du dauphin de France.",
+       "titre": "Revendication"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Revendication",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "sans terme",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "droit:0",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-72"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Contre",
+         "ton": "normal",
+         "valeur": "Marquisat de Saluces"
+        },
+        {
+         "libelle": "Vaut",
+         "ton": "normal",
+         "valeur": "jusqu'en 1405"
+        }
+       ],
+       "phrase": "Un agent de l'un des deux pays a été surpris à la cour de l'autre.",
+       "titre": "Intrigue découverte"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Intrigue découverte",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "jusqu'en 1405",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "droit:1",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-72"
+      }
+     }
+    ],
+    "titre": "Vos raisons de guerre",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Contre",
+         "ton": "normal",
+         "valeur": "Savoie"
+        },
+        {
+         "libelle": "Vaut",
+         "ton": "normal",
+         "valeur": "jusqu'en 1405"
+        }
+       ],
+       "phrase": "Un agent de l'un des deux pays a été surpris à la cour de l'autre.",
+       "titre": "Intrigue découverte"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Intrigue découverte",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "jusqu'en 1405",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "droit:contre:0",
+      "ecu": "puissance-103",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-73"
+      }
+     }
+    ],
+    "titre": "Qui vous a surpris",
+    "vide": null
+   },
+   {
+    "droite": "vous estime · garde",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "0 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": "Intrigue/homme",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-10"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−72"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "0 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−72",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:institution-16",
+      "ecu": "puissance-16",
+      "gestes": [],
+      "icone": null,
+      "nom": "Gênes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "institution-16"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−47"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "6 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "France"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−47",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "6",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-3",
+      "ecu": "puissance-3",
+      "gestes": [],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-3"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−100"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "7 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Saluces"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−100",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "7",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-72",
+      "ecu": "puissance-102",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Saluces",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-72"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−63"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "0 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Marquisat de Montferrat"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−63",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-73",
+      "ecu": "puissance-103",
+      "gestes": [],
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-73"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "10 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Orléans"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "10",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-32",
+      "ecu": "puissance-43",
+      "gestes": [],
+      "icone": null,
+      "nom": "Orléans",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-32"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−57"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "3 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Anjou"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "3",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-33",
+      "ecu": "puissance-44",
+      "gestes": [],
+      "icone": null,
+      "nom": "Anjou",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-33"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−27"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "2 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−27",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "2",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-71",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-71"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "0 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Évêché de Sion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−25",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:institution-101",
+      "ecu": "puissance-101",
+      "gestes": [],
+      "icone": null,
+      "nom": "Évêché de Sion",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "institution-101"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−17"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "5 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Confédération des cantons suisses"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−17",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "5",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:institution-12",
+      "ecu": "puissance-12",
+      "gestes": [],
+      "icone": null,
+      "nom": "Confédération des cantons suisses",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "institution-12"
+      }
+     }
+    ],
+    "titre": "Où intriguer",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Vos intrigues"
+ },
+ "page_intriguer": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": "puissance-14",
+  "icone": "Intrigue/homme",
+  "maison": "grande-12",
+  "page": "intriguer",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Amédée VIII de Savoie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "la mènerait",
+        "ton": "sourd"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "4",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "meneur",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée VIII de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-grande-12"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Jean Galéas Visconti"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "garde sa cour",
+        "ton": "sourd"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "0",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "garde",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Jean Galéas Visconti",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-grande-10"
+      }
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": "surpris dans l'année · par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "En place depuis le",
+         "ton": "normal",
+         "valeur": "11 janvier 1400"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Surpris dans l'année",
+         "ton": "normal",
+         "valeur": "2 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Votre homme à Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "2 %",
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "homme",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [],
+         "phrase": null,
+         "titre": "Le rappeler"
+        },
+        "engage": false,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"rappeler_un_homme\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
+        "libelle": null,
+        "nom": "Homme rappelé de Milan",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Intrigue/homme",
+      "nom": "Votre homme",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Son trésor"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "92 835 florins",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "tresor",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Son trésor",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Il n'intrigue contre personne"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "secret",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/homme",
+      "nom": "Il n'intrigue contre personne",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Prêt à attaquer"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "personne",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "proies",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/menace",
+      "nom": "Prêt à attaquer",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vassaux mécontents"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "3 sur 24",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "grondent",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/rupture",
+      "nom": "Vassaux mécontents",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "À sa cour",
+    "vide": null
+   },
+   {
+    "droite": "19 mois · 67 par mois · 11 %",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "30 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−67"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "19 mois"
+         },
+         {
+          "libelle": "Une raison de guerre",
+          "ton": "bon",
+          "valeur": "25 ans"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "11 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+        "titre": "Un droit sur Gênes"
+       },
+       "engage": true,
+       "icone": "Intrigue/droit",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"droit\",\"cible\":\"grande-10\",\"sujet\":10456}",
+       "libelle": null,
+       "nom": "Un droit sur Gênes",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "30 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−67"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "19 mois"
+        },
+        {
+         "libelle": "Une raison de guerre",
+         "ton": "bon",
+         "valeur": "25 ans"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "11 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+       "titre": "Un droit sur Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "356 478 habitants",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre:10456",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/droit",
+      "nom": "Gênes",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "30 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−67"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "19 mois"
+         },
+         {
+          "libelle": "Une raison de guerre",
+          "ton": "bon",
+          "valeur": "25 ans"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "11 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+        "titre": "Un droit sur Côme"
+       },
+       "engage": true,
+       "icone": "Intrigue/droit",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"droit\",\"cible\":\"grande-10\",\"sujet\":10454}",
+       "libelle": null,
+       "nom": "Un droit sur Côme",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "30 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−67"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "19 mois"
+        },
+        {
+         "libelle": "Une raison de guerre",
+         "ton": "bon",
+         "valeur": "25 ans"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "11 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+       "titre": "Un droit sur Côme"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "68 022 habitants",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre:10454",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/droit",
+      "nom": "Côme",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "30 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−67"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "19 mois"
+         },
+         {
+          "libelle": "Une raison de guerre",
+          "ton": "bon",
+          "valeur": "25 ans"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "11 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+        "titre": "Un droit sur Aoste"
+       },
+       "engage": true,
+       "icone": "Intrigue/droit",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"droit\",\"cible\":\"grande-10\",\"sujet\":10444}",
+       "libelle": null,
+       "nom": "Un droit sur Aoste",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "30 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−67"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "19 mois"
+        },
+        {
+         "libelle": "Une raison de guerre",
+         "ton": "bon",
+         "valeur": "25 ans"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "11 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
+       "titre": "Un droit sur Aoste"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "37 743 habitants",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre:10444",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/droit",
+      "nom": "Aoste",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Un droit sur une terre",
+    "vide": null
+   },
+   {
+    "droite": "9 mois · 134 par mois · 8 %",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "25 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−134"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "9 mois"
+         },
+         {
+          "libelle": "Son humeur envers son suzerain",
+          "ton": "mauvais",
+          "valeur": "−30"
+         },
+         {
+          "libelle": "Vous estime",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Ses devoirs",
+          "ton": "bon",
+          "valeur": "il les refuserait"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "8 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+        "titre": "Appui au seigneur de la campagne de Gênes, à 74 km au nord"
+       },
+       "engage": true,
+       "icone": "Intrigue/mecontent",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"mecontent\",\"cible\":\"grande-10\",\"sujet\":\"plausible-10456-7\"}",
+       "libelle": null,
+       "nom": "Appui au seigneur de la campagne de Gênes, à 74 km au nord",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "25 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−134"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "9 mois"
+        },
+        {
+         "libelle": "Son humeur envers son suzerain",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ses devoirs",
+         "ton": "bon",
+         "valeur": "il les refuserait"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "8 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+       "titre": "Appui au seigneur de la campagne de Gênes, à 74 km au nord"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−19",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "refuserait",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal:plausible-10456-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/mecontent",
+      "nom": "Seigneur de la campagne de Gênes, à 74 km au nord",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "25 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−134"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "9 mois"
+         },
+         {
+          "libelle": "Son humeur envers son suzerain",
+          "ton": "mauvais",
+          "valeur": "−30"
+         },
+         {
+          "libelle": "Vous estime",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Ses devoirs",
+          "ton": "bon",
+          "valeur": "il les refuserait"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "8 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+        "titre": "Appui au seigneur de la campagne de Sondrio, à 65 km au nord-est"
+       },
+       "engage": true,
+       "icone": "Intrigue/mecontent",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"mecontent\",\"cible\":\"grande-10\",\"sujet\":\"plausible-10255-6\"}",
+       "libelle": null,
+       "nom": "Appui au seigneur de la campagne de Sondrio, à 65 km au nord-est",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "25 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−134"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "9 mois"
+        },
+        {
+         "libelle": "Son humeur envers son suzerain",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ses devoirs",
+         "ton": "bon",
+         "valeur": "il les refuserait"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "8 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+       "titre": "Appui au seigneur de la campagne de Sondrio, à 65 km au nord-est"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−15",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "refuserait",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal:plausible-10255-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/mecontent",
+      "nom": "Seigneur de la campagne de Sondrio, à 65 km au nord-est",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "25 points de Sceau"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−134"
+         },
+         {
+          "libelle": "Dure",
+          "ton": "normal",
+          "valeur": "9 mois"
+         },
+         {
+          "libelle": "Son humeur envers son suzerain",
+          "ton": "mauvais",
+          "valeur": "−30"
+         },
+         {
+          "libelle": "Vous estime",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Ses devoirs",
+          "ton": "bon",
+          "valeur": "il les refuserait"
+         },
+         {
+          "libelle": "Découvert avant la fin",
+          "ton": "normal",
+          "valeur": "8 %"
+         },
+         {
+          "libelle": "Alors, son opinion de vous",
+          "ton": "mauvais",
+          "valeur": "−35"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−8"
+         },
+         {
+          "libelle": "Une raison de vous attaquer",
+          "ton": "mauvais",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+        "titre": "Appui au seigneur de la campagne de Sondrio, à 87 km au nord"
+       },
+       "engage": true,
+       "icone": "Intrigue/mecontent",
+       "intention": "{\"type\":\"mener_une_intrigue\",\"maison\":\"grande-12\",\"sorte\":\"mecontent\",\"cible\":\"grande-10\",\"sujet\":\"plausible-10255-9\"}",
+       "libelle": null,
+       "nom": "Appui au seigneur de la campagne de Sondrio, à 87 km au nord",
+       "refus": "vous menez déjà une intrigue",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "25 points de Sceau"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−134"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "9 mois"
+        },
+        {
+         "libelle": "Son humeur envers son suzerain",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ses devoirs",
+         "ton": "bon",
+         "valeur": "il les refuserait"
+        },
+        {
+         "libelle": "Découvert avant la fin",
+         "ton": "normal",
+         "valeur": "8 %"
+        },
+        {
+         "libelle": "Alors, son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Une raison de vous attaquer",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos florins l'aident à tenir tête à son suzerain.",
+       "titre": "Appui au seigneur de la campagne de Sondrio, à 87 km au nord"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−15",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "refuserait",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal:plausible-10255-9",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/mecontent",
+      "nom": "Seigneur de la campagne de Sondrio, à 87 km au nord",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Soutenir un vassal",
+    "vide": null
+   }
+  ],
+  "sujet": "grande-10",
+  "tick": 60,
+  "titre": "Intriguer contre Milan"
+ },
  "page_lois": {
   "date": {
    "annee": 1400,
@@ -14668,6 +16838,24 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
+       "titre": "Intriguer"
+      },
+      "engage": false,
+      "icone": "Intrigue/homme",
+      "intention": null,
+      "libelle": "Intriguer",
+      "nom": "Intriguer",
+      "refus": null,
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-10"
+      }
+     },
+     {
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
        "titre": "Voir ses terres"
       },
       "engage": false,
@@ -15870,9 +18058,14 @@
          "valeur": "−15"
         },
         {
+         "libelle": "Intrigue découverte",
+         "ton": "mauvais",
+         "valeur": "−35"
+        },
+        {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−28"
+         "valeur": "−63"
         }
        ],
        "phrase": null,
@@ -15886,7 +18079,7 @@
        },
        {
         "icone": null,
-        "texte": "−28",
+        "texte": "−63",
         "ton": "mauvais"
        },
        {
@@ -19586,7 +21779,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 793"
+         "valeur": "−1 881"
         },
         {
          "libelle": "Prochains comptes",
@@ -19600,7 +21793,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 793 par mois",
+        "texte": "florins, −1 881 par mois",
         "ton": "mauvais"
        }
       ],
@@ -19964,7 +22157,48 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 793 florins"
+         "valeur": "−88 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Intrigues"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−88",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "intrigues",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Intrigue/homme",
+      "nom": "Intrigues",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−1 881 florins"
         }
        ],
        "phrase": null,
@@ -19978,7 +22212,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 793",
+        "texte": "−1 881",
         "ton": "mauvais"
        }
       ],

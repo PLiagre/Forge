@@ -18,15 +18,16 @@ from sim.diplomatie_servie import (I_ALLIANCE, I_DEFI, I_HOMMES, I_MENACE, I_NON
 from sim.famille_pages import competences, place_dans_sa_maison, sa_page, visage
 from sim.pages import (ATTENTION, BON, MAUVAIS, NORMAL, SOURD, TITRE, UNE_PAGE, UNE_TERRE, PageInconnue, bulle, case, compte, decision,
                        dire_date, dire_signe, geste, ligne, rangee, section, signe, vers)
-from sim.phrases import a, de, le, sujet
+from sim.phrases import a, accorde, de, le, sujet
 
 INTRIGUE, INTRIGUER = "intrigue", "intriguer"
-I_AGENT, I_FLORINS, I_SCEAU, I_GARDE = "Intrigue/homme", "BarreDuPays/tresor", "BarreDuPays/sceau", "Cabinet/oeil"
-_POUR_CENT, _JOURS_DU_MOIS = 100, _constantes.FENETRE_FLUX_TICKS * _constantes.TICK_DURATION_DAYS
+I_AGENT, I_MASQUE, I_FLORINS, I_SCEAU, I_GARDE = "Intrigue/homme", "Intrigue/demasque", "BarreDuPays/tresor", "BarreDuPays/sceau", "Cabinet/oeil"
+_POUR_CENT, _MOIS_DE_L_ANNEE, _JOURS_DU_MOIS = 100, 12, _constantes.FENETRE_FLUX_TICKS * _constantes.TICK_DURATION_DAYS
 # Au plus tant de noms par liste : une page tient dans le volet.
 _PAYS_AU_PLUS, _TERRES_AU_PLUS, _VASSAUX_AU_PLUS, _AUTRES_AU_PLUS, _NOMS_AU_PLUS = 10, 4, 3, 2, 3
 # Au-delà de cette chance d'être découvert, l'écran le dit en alerte ; au-delà de l'autre, en danger.
 _RISQUE_A_VOIR, _RISQUE_FORT = 0.25, 0.5
+_DROITE_D_UN_HOMME = "surpris dans l'année · par mois"
 
 
 def la_page_d_intrigue(maison) -> dict:
@@ -48,14 +49,45 @@ def _personne(c, identifiant):
     return None if famille is None else famille.personnes.get(identifiant)
 
 
-def _objet(c, sorte, cell_id, sujet_) -> str | None:
+def _objet(releve, sorte, cell_id, sujet_) -> str | None:
     """Ce que vise l'intrigue dans ce pays : une terre, un allié, un vassal, un homme du sang ; None pour un homme à placer."""
     if sorte == _intrigue.DROIT:
-        return c.releve.lieu(cell_id)
+        return releve.lieu(cell_id)
     if sorte == _intrigue.PRETENDANT:
-        personne = _personne(c, sujet_)
+        personne = _personne(releve, sujet_)
         return None if personne is None else personne.nom
-    return None if sujet_ is None else c.nom(sujet_)
+    return None if sujet_ is None else releve.nom(sujet_)
+
+
+# --- Ce qu'on en apprend (`sim/alertes.py`) ---------------------------------------------------------------
+
+def dire_la_fin(releve, fait) -> str:
+    """Comment une intrigue du pays a fini, dite à celui qui la menait."""
+    eux, sorte, issue = releve.nom(fait["cible"]), fait["sorte"], fait["issue"]
+    if sorte == _intrigue.HOMME:
+        cour = f"la cour {de(eux)}"
+        return {_intrigue.REUSSIE: f"Votre homme est en place à {cour}", _intrigue.DECOUVERTE: f"Votre homme est surpris à {cour}",
+                _intrigue.IMPAYE: f"Votre homme quitte {cour}, faute de gages"}.get(issue, f"Votre homme quitte {cour}")
+    if issue != _intrigue.REUSSIE:
+        return f"Votre intrigue contre {le(eux)} " + ("est découverte" if issue == _intrigue.DECOUVERTE else "n'a plus d'objet")
+    vise = _objet(releve, sorte, fait.get("cell_id"), fait.get("sujet")) or ""
+    return {_intrigue.DROIT: f"Vos juristes ont trouvé un droit sur {vise}", _intrigue.BROUILLE: f"{sujet(eux)} et {le(vise)} se brouillent",
+            _intrigue.MECONTENT: f"{sujet(vise)} {accorde(vise, 'prend', 'prennent')} vos florins et {accorde(vise, 'tourne', 'tournent')} le dos {a(eux)}",
+            _intrigue.PRETENDANT: f"{vise} réclame la place du prince {de(eux)}"}[sorte]
+
+
+def dire_le_droit(releve, fait) -> str:
+    """« Milan retrouve un droit sur Nice » : une revendication est publique, qui qu'elle vise."""
+    qui, terre = releve.nom(fait["maison"]), releve.lieu(fait["cell_id"])
+    return f"{sujet(qui)} {accorde(qui, 'retrouve', 'retrouvent')} un droit sur {terre}"
+
+
+def dire_le_masque(releve, trouvee, a_vous) -> str:
+    """Une intrigue découverte, dite à sa victime, puis à tous quand elle l'a dénoncée."""
+    victime, coupable = releve.nom(trouvee.victime), releve.nom(trouvee.coupable)
+    if a_vous:
+        return f"Un agent {de(coupable)} est démasqué chez vous"
+    return f"{sujet(victime)} {accorde(victime, 'dénonce', 'dénoncent')} une intrigue {de(coupable)}"
 
 
 # --- L'intrigue en cours, les hommes et les droits ------------------------------------------------------
@@ -71,7 +103,7 @@ def _la_sienne(c) -> dict:
     sorte, eux = _intrigue.charger_regles().sortes[affaire.sorte], c.nom(affaire.cible)
     faits, tout = c.tick - affaire.debut, affaire.fin - affaire.debut
     reste = _intrigue.risque_en(affaire.risque, math.ceil((affaire.fin - c.tick) / _constantes.FENETRE_FLUX_TICKS))
-    vise = _objet(c, affaire.sorte, affaire.cell_id, affaire.sujet)
+    vise = _objet(c.releve, affaire.sorte, affaire.cell_id, affaire.sujet)
     lignes = [ligne("Contre", eux), *([] if vise is None else [ligne("Pour", vise)]), ligne("Commencée le", dire_date(affaire.debut)),
               ligne("Aboutit le", dire_date(affaire.fin)), compte("Florins par mois", -affaire.florins), ligne("Découverte d'ici là", *_risque(reste))]
     renoncer = _offert(c, "Renoncer à votre intrigue", I_NON, {"type": _gestes.CESSER_UNE_INTRIGUE, "maison": c.maison}, engage=True,
@@ -89,8 +121,9 @@ def _un_homme_en_place(c, eux, homme) -> dict:
     if homme.fin is not None:
         cases, lignes = [case("agent retourné", BON)], [ligne("Vous sert jusqu'au", dire_date(homme.fin))]
     else:
-        cases, lignes = [case(*_risque(homme.risque)), signe(-homme.florins)], [
-            compte("Florins par mois", -homme.florins), ligne("Surpris chaque mois", *_risque(homme.risque))]
+        dans_l_annee = _risque(_intrigue.risque_en(homme.risque, _MOIS_DE_L_ANNEE))
+        cases, lignes = [case(*dans_l_annee), signe(-homme.florins)], [
+            compte("Florins par mois", -homme.florins), ligne("Surpris dans l'année", *dans_l_annee)]
     rappeler = _offert(c, f"Homme rappelé {de(c.nom(eux))}", I_NON, {"type": _gestes.RAPPELER_UN_HOMME, "maison": c.maison, "cible": eux},
                        infobulle=bulle("Le rappeler"))
     return c.pays(f"homme:{eux}", eux, *cases, gestes=[rappeler], mene=la_page_d_intrigue(eux),
@@ -99,7 +132,7 @@ def _un_homme_en_place(c, eux, homme) -> dict:
 
 def _ses_hommes(c) -> dict:
     siens = _intrigue.hommes_de(c.monde, c.maison)
-    return section("Vos hommes", [_un_homme_en_place(c, eux, homme) for eux, homme in sorted(siens.items())], droite="surpris · florins par mois")
+    return section("Vos hommes", [_un_homme_en_place(c, eux, homme) for eux, homme in sorted(siens.items())], droite=_DROITE_D_UN_HOMME)
 
 
 def _fin_du_droit(revendication) -> str:
@@ -226,7 +259,7 @@ def _l_homme(c, eux) -> dict:
     if homme is not None:
         en_place = _un_homme_en_place(c, eux, homme)
         ici = rangee("homme", "Votre homme", *en_place["cases"], icone=I_AGENT, gestes=en_place["gestes"], infobulle=en_place["bulle"])
-        return section("À sa cour", [ici, *_ce_qu_il_voit(c, eux)], droite="surpris · florins par mois" if homme.fin is None else None)
+        return section("À sa cour", [ici, *_ce_qu_il_voit(c, eux)], droite=_DROITE_D_UN_HOMME if homme.fin is None else None)
     menee, regles = _Intrigue(c, _intrigue.HOMME, eux), _intrigue.charger_regles().regles
     gain = (1 - regles["homme_risque"]) * _POUR_CENT
     return section("À sa cour", [_offrir("homme", "Placer un homme", menee.geste(
@@ -310,7 +343,7 @@ PAGES = {INTRIGUE: page_de_l_intrigue, INTRIGUER: page_contre_un_pays}
 
 def _ce_qu_il_faisait(c, trouvee) -> str:
     """« Un clerc de Milan falsifiait une charte sur Nice. »"""
-    lui, vise = de(c.nom(trouvee.coupable)), _objet(c, trouvee.sorte, trouvee.cell_id, trouvee.sujet)
+    lui, vise = de(c.nom(trouvee.coupable)), _objet(c.releve, trouvee.sorte, trouvee.cell_id, trouvee.sujet)
     return {_intrigue.DROIT: f"Un clerc {lui} falsifiait une charte sur {vise}.",
             _intrigue.BROUILLE: f"Un agent {lui} vous brouillait avec {le(vise or '')}.",
             _intrigue.MECONTENT: f"Un agent {lui} portait des florins {a(vise or '')}.",
@@ -346,4 +379,4 @@ def intrigue_a_trancher(c):
         _repondre(c, trouvee, _intrigue.RETOURNER, "Retourner l'agent", I_AGENT, ligne("Coûte", f"{nombre(regles['retourne_sceau'])} points de Sceau"),
                   ligne("Un homme à sa cour", dire_annees(regles["retourne_annees"]), BON), ligne("Votre raison de guerre", "s'éteint", MAUVAIS),
                   cases=[signe(-regles["retourne_sceau"], I_SCEAU)], phrase=f"{sujet(lui)} croira ce que vous lui ferez écrire.")],
-        icone=I_AGENT, sinon="Le dénoncer")
+        icone=I_MASQUE, sinon="Le dénoncer")

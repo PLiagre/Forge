@@ -4,7 +4,8 @@ Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke,
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
 déjà : une guerre, une place prise, une bataille, une paix, un hommage, la révolte d'un vassal, une promesse jurée ou
 rompue, un cadeau, une terre vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une
-mission accomplie ; dans les familles, une naissance, une mort, un mariage, une succession. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
+mission accomplie, une intrigue ; dans les familles, une naissance, une mort, un mariage, une succession. Un cas que la
+maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
 vassaux : la guerre, la famine et la peste s'y signalent partout, le grain, les chantiers et les siens chez elle seule.
@@ -22,6 +23,7 @@ from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vi
 from sim import heritage as _heritage
 from sim import succession as _succession
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, gages as _gages, guerre as _guerre
+from sim import intrigue as _intrigue, intrigue_servie
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim import requetes as _requetes, vassalite as _vassalite
@@ -49,15 +51,18 @@ DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_per
 REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
 SANS_HERITIER, MARIAGE, MALADIE, CONSEIL = "sans_heritier", "mariage", "maladie", "conseil"
 DEUIL, NAISSANCE = "deuil", "naissance"
+AGENT, INTRIGUE = "agent", "intrigue"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MARIAGE,
-          MALADIE, SANS_HERITIER, MENACE, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
-          CONSEIL, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
+          MALADIE, SANS_HERITIER, MENACE, AGENT, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
+          CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
 _ROUTE = "route"
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE)
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE, INTRIGUE)
 # Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
 _A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
+# Comment finit une intrigue que son prince a lui-même arrêtée : il le sait déjà.
+_FINS_VOULUES = (_intrigue.ABANDONNEE, _intrigue.RAPPELE)
 # Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
 _NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE,
                            _heritage.APANAGE: TERRE, _heritage.HERITAGE: TERRE, _heritage.RETOUR: TERRE,
@@ -452,6 +457,36 @@ def _requete(r):
                               vers=vers(UNE_DECISION, cle(requete)))
 
 
+def _intrigues(r):
+    """L'agent surpris chez soi, tant qu'on n'a rien décidé ; comment ses propres intrigues finissent ; celle que le trésor ne porte
+    plus ; le droit qui s'éteint à la fin de l'année."""
+    etat = _intrigue.intrigues_de(r.monde)
+    if etat is None:
+        return
+    page = vers(UNE_PAGE, intrigue_servie.INTRIGUE)
+    trouvee = _intrigue.decouverte_a_trancher(r.monde, r.maison)
+    if trouvee is not None and trouvee.coupable in r.par_id:
+        jours, cle = max(0, _intrigue.jours_pour_repondre(r.monde, trouvee)), intrigue_servie.cle(trouvee)
+        yield EVENEMENT, _cas(cle, f"{intrigue_servie.dire_le_masque(r, trouvee, True)} : {_delai(jours)} pour décider", "Un agent démasqué", _delai(jours),
+                              *r.siege(r.maison), trouvee.tick, jours, vers=vers(UNE_DECISION, cle))
+    for fait in etat.faits:
+        if fait["maison"] == r.maison and fait["issue"] not in _FINS_VOULUES and r.recent(INTRIGUE, fait["tick"]):
+            jours, nom = r.il_y_a(fait["tick"]), r.nom(fait["cible"])
+            sorte = AGENT if fait["issue"] == _intrigue.DECOUVERTE else INTRIGUE
+            yield sorte, _cas(f"{sorte}:{fait['cible']}:{fait['sorte']}:{fait['tick']}", intrigue_servie.dire_la_fin(r, fait), nom, _il_y_a(jours),
+                              *r.siege(fait["cible"]), fait["tick"], jours, vers=intrigue_servie.la_page_d_intrigue(fait["cible"]))
+    affaire = etat.affaires.get(r.maison)
+    if affaire is not None and _monnaie.tresor_de(r.monde, r.maison) < affaire.florins:
+        dit = f"Votre intrigue contre {le(r.nom(affaire.cible))} attend {_monnaie.dire_florins(affaire.florins)}"
+        yield INTRIGUE, _cas(f"{INTRIGUE}:impayee", dit, r.nom(affaire.cible), "sans florins", *r.siege(affaire.cible), affaire.debut, -1, vers=page)
+    annee = _constantes.date_de_tick(r.tick)["annee"]
+    for droit in _intrigue.droits_de(r.monde, r.maison):
+        if annee >= droit.raison.depuis + _intrigue.charger_regles().sortes[_intrigue.DROIT].annees:
+            ou = r.lieu(droit.raison.cell_id)
+            yield INTRIGUE, _cas(f"{INTRIGUE}:droit:{droit.raison.cell_id}", f"Votre droit sur {ou} s'éteint à la fin de l'année", ou, "dernière année",
+                                 droit.raison.cell_id, 0, vers=page)
+
+
 def _grenier_et_vivres(r):
     """Le grenier qui ne paiera pas les chantiers ouverts, et les armées au bout de leurs vivres."""
     kg = _batiments.grain_du_grenier_kg(r.monde, r.maison)
@@ -619,7 +654,7 @@ def _deuils_et_naissances(r):
                           vers=vers(UNE_PAGE, "famille") if sorte == DEUIL else vers(UNE_PAGE, "personne", fait["personne"]))
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete,
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete, _intrigues,
              _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves, _mariages_demandes, _maladies, _sans_heritier, _charges_vides,
              _deuils_et_naissances)
@@ -682,6 +717,7 @@ def _faits(r):
     yield from _faits_d_argent(r)
     yield from _faits_des_vassaux(r)
     yield from _faits_des_familles(r)
+    yield from _faits_des_intrigues(r)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)
@@ -747,6 +783,25 @@ def _faits_des_vassaux(r):
         if fait["issue"] != _vassalite.RENTRE and fait["vassal"] in r.par_id:
             yield _Fait(fait["tick"], HOMMAGE, f"{HOMMAGE}:{fait['vassal']}:{fait['tick']}", _dire_le_depart(r, fait), *r.siege(fait["vassal"]),
                         any(r.est_des_miens(m) for m in (fait["suzerain"], fait["nouveau"]) if m is not None))
+
+
+def _faits_des_intrigues(r):
+    """Les siennes, le droit qu'un pays retrouve sur une terre, l'agent pris chez soi et ceux que les autres dénoncent ; ce que les
+    princes se font en secret ne se dit pas."""
+    etat = _intrigue.intrigues_de(r.monde)
+    for fait in () if etat is None else etat.faits:
+        maison, tick, sorte = fait["maison"], fait["tick"], AGENT if fait["issue"] == _intrigue.DECOUVERTE else INTRIGUE
+        cle = f"{sorte}:{maison}:{fait['cible']}:{fait['sorte']}:{tick}"
+        if maison == r.maison:
+            if fait["issue"] not in _FINS_VOULUES:
+                yield _Fait(tick, sorte, cle, intrigue_servie.dire_la_fin(r, fait), *r.siege(fait["cible"]), True)
+        elif fait["sorte"] == _intrigue.DROIT and fait["issue"] == _intrigue.REUSSIE:
+            yield _Fait(tick, sorte, cle, intrigue_servie.dire_le_droit(r, fait), fait["cell_id"], 0, r.est_des_miens(fait["cible"]))
+    for trouvee in () if etat is None else etat.decouvertes:
+        a_vous = trouvee.victime == r.maison
+        if a_vous or (trouvee.reponse == _intrigue.DENONCER and trouvee.coupable != r.maison):
+            yield _Fait(trouvee.tick if a_vous else trouvee.repondue, AGENT, f"{AGENT}:{trouvee.victime}:{trouvee.coupable}:{trouvee.tick}",
+                        intrigue_servie.dire_le_masque(r, trouvee, a_vous), *r.siege(trouvee.coupable), a_vous)
 
 
 def _a_ete_chef(r, maison, personne) -> bool:

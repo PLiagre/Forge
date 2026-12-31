@@ -91,7 +91,8 @@ def _toutes(monde, lus, maison=SAVOIE):
     lecture = D.Lecture(monde)
     famille, ailleurs = monde.famille, F.chef_de(monde, MILAN if maison != MILAN else FRANCE)
     mort = next(p.id for p in sorted(famille.personnes.values(), key=lambda p: p.id) if p.mort is not None)
-    sujets = {"pays": [m for m in lecture.pays if m != lecture.tete(maison)], "vassal": lecture.vassaux(maison),
+    autres = [m for m in lecture.pays if m != lecture.tete(maison)]
+    sujets = {"pays": autres, "intriguer": autres, "vassal": lecture.vassaux(maison),
               "personne": [*(p.id for p in F.vivants(monde, maison)), ailleurs.id, mort]}
     assert set(sujets) == PG.PAGES_D_UN_SUJET
     for nom in PG.noms_des_pages():

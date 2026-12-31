@@ -27,6 +27,7 @@
   "maladie",
   "sans_heritier",
   "menace",
+  "agent",
   "ordre",
   "refus",
   "dette",
@@ -43,6 +44,7 @@
   "hommage",
   "deuil",
   "conseil",
+  "intrigue",
   "mission",
   "alliance",
   "cadeau",
@@ -365,6 +367,28 @@
    {
     "cas": [
      {
+      "cell_id": 10466,
+      "cle": "agent:grande-10:homme:60",
+      "depuis": 60,
+      "dit": "Votre homme est surpris à la cour de Milan",
+      "lieu": "Milan",
+      "mesure": "aujourd'hui",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-10"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Agent surpris",
+    "nombre": 1,
+    "sorte": "agent"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10447,
       "cle": "refus:plausible-10447-2:57",
       "depuis": 57,
@@ -589,6 +613,28 @@
    {
     "cas": [
      {
+      "cell_id": 10466,
+      "cle": "intrigue:grande-10:homme:58",
+      "depuis": 58,
+      "dit": "Votre homme est en place à la cour de Milan",
+      "lieu": "Milan",
+      "mesure": "il y a 2 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-10"
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Intrigue",
+    "nombre": 1,
+    "sorte": "intrigue"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "naissance:personne-nouvelle-nee",
       "depuis": 60,
@@ -645,6 +691,21 @@
     "nom": "Famine",
     "rang": 0,
     "sorte": "famine",
+    "tick": 60
+   },
+   {
+    "cell_id": 10466,
+    "chez_vous": true,
+    "cle": "agent:grande-12:grande-10:homme:60",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 61
+    },
+    "dit": "Votre homme est surpris à la cour de Milan",
+    "gravite": "attention",
+    "nom": "Agent surpris",
+    "rang": 0,
+    "sorte": "agent",
     "tick": 60
    },
    {
@@ -720,6 +781,21 @@
     "nom": "Guerre déclarée",
     "rang": 0,
     "sorte": "guerre",
+    "tick": 58
+   },
+   {
+    "cell_id": 10466,
+    "chez_vous": true,
+    "cle": "intrigue:grande-12:grande-10:homme:58",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 59
+    },
+    "dit": "Votre homme est en place à la cour de Milan",
+    "gravite": "information",
+    "nom": "Intrigue",
+    "rang": 0,
+    "sorte": "intrigue",
     "tick": 58
    },
    {

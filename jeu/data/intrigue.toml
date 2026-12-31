@@ -105,7 +105,7 @@ un_homme = true
 [ia]
 # Les années qu'un prince laisse passer entre deux intrigues : selon son caractère, sinon l'ordinaire. Certains n'en
 # mènent jamais.
-annees_entre = 6
+annees_entre = 4
 caracteres = { ambitieux = 2, cassant = 3 }
 jamais = ["loyal", "craintif"]
 # Le Sceau qu'elle garde pour le reste. Les pièces, elle les prend au-delà de sa réserve (data/monnaie.toml).
