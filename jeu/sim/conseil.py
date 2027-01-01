@@ -160,6 +160,7 @@ def nommer(monde, maison, place, choisi) -> None:
     famille = _famille.famille_de(monde)
     if reprise_dans_jours(monde, maison, place):
         return
+    avant = {p: individu.id for p, individu in titulaires(monde, maison).items()}
     if choisi is not None:
         if not peut_sieger(monde, maison, famille.personnes.get(choisi)):
             return
@@ -168,6 +169,21 @@ def nommer(monde, maison, place, choisi) -> None:
     if choisi is not None:
         places[place] = {"personne": choisi, "depuis": monde.ticks_ecoules}
     famille.conseils[maison] = places
+    _s_en_souvenir(monde, maison, avant, place, choisi)
+
+
+def _s_en_souvenir(monde, maison, avant, place, choisi) -> None:
+    """Qui entre au conseil sait gré à qui gouverne de sa charge ; qui la perd par ce geste lui en veut. Changer de place
+    au même conseil ne donne ni l'un ni l'autre."""
+    from sim import cour
+
+    gouvernant = _famille.gouvernant(monde, maison)
+    if gouvernant is None:
+        return
+    if choisi is not None and choisi not in avant.values():
+        cour.retenir(monde, choisi, gouvernant.id, cour.TITRE_DONNE)
+    if avant.get(place) not in (None, choisi):
+        cour.retenir(monde, avant[place], gouvernant.id, cour.CHARGE_REPRISE)
 
 
 def quitter(famille, identifiant) -> None:

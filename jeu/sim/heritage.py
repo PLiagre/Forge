@@ -251,10 +251,12 @@ def _les_siens(monde, individu) -> list:
 
 def _donner(monde, maison, identifiant, terre):
     """Le cadet et les siens prennent la tête de la petite maison de `terre`, ou la terre rejoint l'apanage qu'il tient."""
-    from sim import guerre
+    from sim import cour, guerre
 
     famille, tick = monde.famille, monde.ticks_ecoules
     recue = terre.maison
+    # Qui gouverne au moment du geste est celui qui donne.
+    donneur = _famille.gouvernant(monde, maison)
     if _apanage_de(monde, maison, identifiant) == recue:
         ligne = famille.apanages[recue]
         famille.apanages[recue] = {**ligne, "autres": [*ligne["autres"], [terre.cell_id, list(terre.rangs)]]}
@@ -271,6 +273,7 @@ def _donner(monde, maison, identifiant, terre):
                                    "nom": tronc["nom"], "culture": tronc["culture"], "terre": seigneurie, "depuis": tick}
         famille.suivies = tuple(sorted({*famille.suivies, recue}))
     guerre.transmettre(monde, terre.cell_id, maison, recue, terre.rangs)
+    cour.retenir(monde, identifiant, donneur.id, cour.TERRE_DONNEE)
     _noter(monde, APANAGE, maison, identifiant, cell_id=terre.cell_id, terre=famille.apanages[recue]["terre"], chez=recue)
 
 
@@ -651,6 +654,8 @@ def trancher(monde, maison, action, florins=0):
         fiche = _vie.index_du_registre(monde)[maison]
         _monnaie.payer(monde, maison, florins or prix_du_silence(monde, maison), _monnaie.SUCCESSION, fiche.cell_id)
         _famille.ecrire(famille, replace(individu, traits=tuple(t for t in individu.traits if t != _AMBITIEUX)))
+        from sim import cour
+        cour.retenir(monde, individu.id, _famille.gouvernant(monde, maison).id, cour.SILENCE_PAYE)
     else:
         _exiler(monde, maison, individu)
     famille.contestations.pop(maison, None)

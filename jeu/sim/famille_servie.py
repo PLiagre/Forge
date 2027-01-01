@@ -6,6 +6,7 @@ son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
 """
 import sim.constants as _constantes
 from sim import conseil as _conseil
+from sim import cour as _cour
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import foncier as _foncier
@@ -54,6 +55,8 @@ def dire_le_fait(famille, fait) -> str:
         epoux, epouse = (personnes[i].nom if i in personnes else nom for i, nom in zip(fait["couple"], fait["noms"]))
         dot = "" if fait["dot"] is None else f" Dot : {dire_la_dot(fait['dot'])}."
         return f"{epoux} épouse {epouse}.{dot}"
+    if fait["sorte"] in _cour.LIENS:
+        return _dire_le_lien(personnes, fait)
     qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
     sorte = fait["sorte"]
     if sorte == _vie.NAISSANCE:
@@ -83,6 +86,18 @@ def dire_le_fait(famille, fait) -> str:
         loi = _famille.regles_de_la_famille()["lois"][fait["loi"]]["nom"]
         return f"{qui.nom} change la loi de succession de sa maison : {loi.lower()}."
     return f"{qui.nom} succède à {autre.nom}."
+
+
+def _dire_le_lien(personnes, fait) -> str:
+    """La naissance d'une amitié, d'un amour ou d'une rivalité. Un petit seigneur sorti du monde garde son nom."""
+    lus = [personnes.get(fait[qui]) for qui in ("personne", "autre")]
+    noms = " et ".join(nom if p is None else p.nom for p, nom in zip(lus, fait["noms"]))
+    if fait["sorte"] == _cour.AMOUR:
+        return f"{noms} s'aiment."
+    if fait["sorte"] == _cour.RIVALITE:
+        return f"{noms} ne se pardonnent plus rien."
+    amies = all(p is not None and p.sexe == _famille.FEMME for p in lus)
+    return f"{noms} deviennent {'amies' if amies else 'amis'}."
 
 
 def _seigneurie(fait) -> str:

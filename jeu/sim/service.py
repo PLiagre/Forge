@@ -54,6 +54,7 @@ from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import SourcesDesPays, noms_des_pays_tenus, pays_tenus, sources_des_pays
 from sim.villes_3d import charger_villes_3d
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.gestes_de_la_famille import CHAMPS as GESTES_DE_LA_MAISONNEE
 from sim.mariage import GRAIN, SORTES_DE_DOT
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_FERMER_UNE_PROVINCE, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
@@ -2029,7 +2030,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de donner une consigne")
                         if intention.get("maison") != joueur:
                             raise IntentionRefusee("maison interdite : seule la maison du joueur donne des consignes à ses villes")
-                    if intention.get("type") in tuple(GESTES_DE_LA_MAISONNEE):
+                    if intention.get("type") in (*GESTES_DE_LA_MAISONNEE, *GESTES_DE_LA_COUR):
                         joueur = self.server.world.maison_du_joueur
                         if joueur is None:
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de mener sa maison")

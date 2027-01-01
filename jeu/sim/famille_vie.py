@@ -206,7 +206,10 @@ def _concevoir(monde, femme, regles):
         return
     chance = (naissances["par_mois"][_tranche(naissances["jusqu_a"], age)]
               * _fecondite(femme, regles) * _fecondite(mari, regles))
-    if _tirage(monde, "conception", femme.id, tick) < chance:
+    from sim import cour
+    hasard = _tirage(monde, "conception", femme.id, tick)
+    # Ce que les époux pensent l'un de l'autre ne se lit que si la conception en dépend.
+    if hasard < chance * cour.facteur_des_epoux_au_plus() and hasard < chance * cour.facteur_des_epoux(monde, femme, mari):
         terme = tick + naissances["jours"] // _constantes.TICK_DURATION_DAYS
         _famille.ecrire(famille, replace(femme, terme=terme, pere_attendu=mari.id))
 
@@ -296,6 +299,10 @@ def _accoucher(monde, mere, regles):
         DU_JEU, tuple(_traits_du_corps(monde, identifiant, parents, regles)),
         _talents_neufs(monde, identifiant, parents, regles)))
     _noter(famille, tick, NAISSANCE, maison, identifiant, mere.id)
+    if pere is not None and pere.mort is None:
+        from sim import cour
+        for un, autre in ((mere, pere), (pere, mere)):
+            cour.retenir(monde, un.id, autre.id, cour.NAISSANCE)
 
 
 # ---------- L'éducation ----------
@@ -570,6 +577,13 @@ def avancer(monde):
                 elif tick >= individu.terme:
                     _accoucher(monde, individu, regles)
             _elever(monde, identifiant, regles)
+    # Puis la cour de chaque maison suivie du jour ; la parenté n'y est lue qu'une fois.
+    du_jour = [fiche.id for fiche in fiches_du_jour(monde) if fiche.id in famille.suivies]
+    if du_jour:
+        from sim import cour
+        index = _famille.index_des_enfants(famille)
+        for rang, maison in enumerate(du_jour):
+            cour.un_mois(monde, maison, index, oublier=not rang)
 
 
 def _vit(famille, identifiant) -> bool:

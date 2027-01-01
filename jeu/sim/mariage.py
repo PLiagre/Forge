@@ -124,7 +124,7 @@ class Examen:
         return self._lecture
 
     @functools.cached_property
-    def _index(self) -> dict:
+    def index_des_enfants(self) -> dict:
         return _famille.index_des_enfants(self.famille)
 
     def foi(self, maison) -> str | None:
@@ -138,7 +138,8 @@ class Examen:
     def heritiers(self, maison) -> list:
         """`succession.ordre` de la maison."""
         if maison not in self._heritiers:
-            self._heritiers[maison] = _succession.ordre(self.monde, maison, _vie.regles_des_jauges(), self._index)
+            self._heritiers[maison] = _succession.ordre(self.monde, maison, _vie.regles_des_jauges(),
+                                                          self.index_des_enfants)
         return self._heritiers[maison]
 
     def heritier(self, maison) -> str | None:
@@ -582,10 +583,25 @@ def _partir(monde, partant) -> None:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
 
 
-def conclure(examen, sujet, conjoint, dot) -> None:
+def _s_en_souvenir(monde, sujet, conjoint, gouvernants, petit) -> None:
+    """Les époux gardent leurs noces ; qui a été marié par un autre le retient envers lui. `petit` : `conjoint` vient d'un
+    petit parti, que `sujet` n'épouse pas sans déchoir."""
+    from sim import cour
+
+    for un, autre in ((sujet, conjoint), (conjoint, sujet)):
+        cour.retenir(monde, un.id, autre.id, cour.NOCES)
+    for individu, gouvernant in zip((sujet,) if petit else (sujet, conjoint), gouvernants):
+        # Qui gouverne et se marie ne retient rien de soi (`cour.retenir`).
+        if gouvernant is not None:
+            cour.retenir(monde, individu.id, gouvernant.id, cour.MESALLIANCE if petit else cour.MARIAGE_ARRANGE)
+
+
+def conclure(examen, sujet, conjoint, dot, petit=False) -> None:
     """La dot part, les époux se marient, l'un rejoint la maison de l'autre, et les demandes qui les retenaient tombent."""
     monde, famille = examen.monde, examen.famille
     epouse, epoux = _couple(sujet, conjoint)
+    # Lus avant que l'un des deux change de maison.
+    gouvernants = [_famille.gouvernant(monde, p.maison) for p in (sujet, conjoint)]
     _payer(examen, dot, epouse.maison, epoux.maison)
     vient, hote = (epoux, epouse) if examen.est_chef(epouse) else (epouse, epoux)
     _partir(monde, vient)
@@ -594,6 +610,7 @@ def conclure(examen, sujet, conjoint, dot) -> None:
     _famille.ecrire(famille, replace(vient, maison=hote.maison, tuteur=None,
                                      conjoints=tuple(sorted((*vient.conjoints, hote.id)))))
     _famille.ecrire(famille, replace(hote, conjoints=tuple(sorted((*hote.conjoints, vient.id)))))
+    _s_en_souvenir(monde, sujet, conjoint, gouvernants, petit)
     for un, autre in ((sujet, conjoint), (conjoint, sujet)):
         _chroniquer(monde, un.maison, un.id, autre.id, dot, epoux, epouse)
     maries = {sujet.id, conjoint.id}
@@ -611,7 +628,7 @@ def proposer(monde, maison, personne, parti, dot) -> None:
             return
         ne = replace(conjoint, id=_petit(examen, examen.par_id[conjoint.maison], conjoint.sexe)[1])
         _famille.ecrire(famille, ne)
-        conclure(examen, sujet, ne, None)
+        conclure(examen, sujet, ne, None, petit=True)
         return
     autre = famille.personnes.get(parti)
     if sujet is None:

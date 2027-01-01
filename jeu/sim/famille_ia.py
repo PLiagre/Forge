@@ -4,13 +4,16 @@ Chaque jour, elle répond aux demandes en mariage faites à ses maisons, et met 
 quand un fils lui succéderait. Au jour du mois de chaque maison suivie, elle
 répond à la succession contestée de cette maison, puis fait un seul geste : quitter le partage quand son Droit le permet, à
 défaut donner une charge vide au conseil, à défaut marier l'un des siens, à défaut confier un enfant à un meilleur maître
-que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur.
+que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur. En plus de ce geste, elle en fait au plus un
+envers sa cour (`sim.cour_ia`).
 """
 import math
 from dataclasses import replace
 
 import sim.constants as _constantes
 from sim import conseil as _conseil
+from sim import cour as _cour
+from sim import cour_ia as _cour_ia
 from sim import evenements as _evenements
 from sim import famille as _famille
 from sim import famille_vie as _vie
@@ -135,9 +138,17 @@ def _loi(monde, maison, prises) -> tuple | None:
 
 # ---------- Le conseil ----------
 
+def _attendent_une_charge(monde, maison) -> set:
+    """Ceux à qui la maison a promis une charge."""
+    cour = _cour.cour_de(monde)
+    return set() if cour is None else {i for i, p in cour.promesses.items()
+                                       if p["maison"] == maison and p["quoi"] == _cour.UNE_CHARGE}
+
+
 def _nomination(monde, maison, remplacer) -> tuple | None:
     """`(intention, raison)` de la première charge vide qu'un candidat mérite, ou, avec `remplacer`, de la première dont le
-    titulaire a un bien meilleur que lui ; None sinon. Elle ne regarde que ceux dont son trésor paie les gages d'avance."""
+    titulaire a un bien meilleur que lui ; None sinon. Elle ne regarde que ceux dont son trésor paie les gages d'avance.
+    Une charge vide va d'abord à qui elle a été promise, s'il la mérite."""
     from sim.intentions import pieces_libres
 
     regles, jauges = _famille.regles_de_la_famille(), _vie.regles_des_jauges()
@@ -150,11 +161,20 @@ def _nomination(monde, maison, remplacer) -> tuple | None:
         if disponibles is None:
             disponibles, recettes = _conseil.libres(monde, maison), _gages.recettes_du_mois(monde, maison)
             libres, d_avance = pieces_libres(monde, maison), _gages.charger_regles().ia.mois_d_avance
-        candidats = [p for p in _conseil.candidats(monde, maison, place, jauges, disponibles)
-                     if d_avance * _gages.gages(monde, p, place, recettes) <= libres]
+        domaine = jauges.points[fiche["reserve"]]["domaine"]
+
+        def payables(lus) -> list:
+            return [p for p in lus if d_avance * _gages.gages(monde, p, place, recettes) <= libres]
+
+        promis = []
+        if not remplacer:
+            attendent = _attendent_une_charge(monde, maison)
+            promis = payables(p for p in _conseil.candidats(monde, maison, place, jauges,
+                                                            [p for p in disponibles if p.id in attendent])
+                              if _famille.competences(p, monde.ticks_ecoules, jauges)[domaine] >= seuils["ia_au_moins"])
+        candidats = promis or payables(_conseil.candidats(monde, maison, place, jauges, disponibles))
         if not candidats:
             continue
-        domaine = jauges.points[fiche["reserve"]]["domaine"]
         vaut = _famille.competences(candidats[0], monde.ticks_ecoules, jauges)[domaine]
         avant = None if tenant is None else _famille.competences(tenant, monde.ticks_ecoules, jauges)[domaine]
         if vaut >= (seuils["ia_au_moins"] if avant is None else avant + seuils["ia_ecart_pour_remplacer"]):
@@ -344,12 +364,21 @@ def _a_la_tete(monde, maison) -> tuple | None:
             {"regle": REGLE_DU_CHEF_A_L_ARMEE, "guerre": vaut, "age": age, "heritier": heritiers[0][1]})
 
 
+def _pieces_du_geste(examen, trouve) -> float:
+    """Les pièces que le geste du mois prendra : la dot d'une fille que l'on propose."""
+    if trouve is None or trouve[0]["type"] != _gestes.PROPOSER_UN_MARIAGE or trouve[0]["dot"] is None:
+        return 0
+    if examen.famille.personnes[trouve[0]["personne"]].sexe != _famille.FEMME:
+        return 0
+    return trouve[0]["dot"].get(_mariage.FLORINS, 0)
+
+
 def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) -> list:
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
     répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue ; `propositions` : ce que l'IA a déjà décidé ce jour,
     dont les points et les pièces ne sont plus libres."""
-    from sim.intentions import pieces_prises, points_pris
+    from sim.intentions import pieces_libres, pieces_prises, points_pris
 
     famille = _famille.famille_de(monde)
     armees = getattr(monde, "armees", ())
@@ -361,10 +390,13 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
         examen = _mariage.Examen(monde, lecture, pieces_prises(monde, propositions, lecture))
         trouves = _reponses(examen, joueur)
         du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
+        silences = {}  # maison → les florins que sa réponse à la succession prendra
         for maison in du_jour:
             reponse = reponse_a_la_succession(monde, maison, examen.prises.get(maison, 0))
             if reponse is not None:
                 trouves.append((maison, *reponse))
+                if reponse[1]["regle"] == REGLE_DU_SILENCE:
+                    silences[maison] = reponse[1]["prix"]
         if pleine:
             pris, points = _mariage.attendus(monde), points_pris(monde, propositions)
             for maison in du_jour:
@@ -373,6 +405,12 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
                           or _nomination(monde, maison, True))
                 if trouve is not None:
                     trouves.append((maison, *trouve))
+                # En plus de son geste du mois, un geste envers sa cour, des pièces que l'autre ne prend pas.
+                libres = (pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0)
+                          - _pieces_du_geste(examen, trouve))
+                envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants)
+                if envers_la_cour is not None:
+                    trouves.append((maison, *envers_la_cour))
     # Chaque jour, hors du geste du mois ; sans armée, rien n'est lu.
     for maison in sorted({a.maison for a in armees} & set(famille.suivies) - {joueur}):
         trouve = _a_la_tete(monde, maison)

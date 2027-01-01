@@ -198,6 +198,8 @@ class World:
                      comme `vassalite`.
         intrigues  : celle que chaque pays mène en secret, les hommes qu'il a dans d'autres cours, et celles qu'on a
                      découvertes (`sim.intrigue.Intrigues`) ; comme `vassalite`.
+        cour       : les souvenirs des gens d'une cour, leurs amitiés, leurs amours et leurs rivalités, les promesses et
+                     les dons du prince (`sim.cour.Cour`) ; None à la main ; dans to_dict sous `cour` s'il n'est pas vide.
         empire     : les titres des princes, l'empereur et son élection (`sim.empire.Empire`), et
         eglise     : le pape que chaque pays reconnaît, les excommuniés et le concile (`sim.papes.Eglise`) ; comme `vassalite`.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
@@ -328,6 +330,7 @@ class World:
         self.lois = None
         self.requetes = None
         self.intrigues = None
+        self.cour = None
         self.empire = None
         self.eglise = None
         self.pertes_kg = 0.0
@@ -544,7 +547,7 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, requetes, vassalite
+        from sim import cour, dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, requetes, vassalite
 
         negoce.installer(monde)
         marche.installer(monde)
@@ -555,6 +558,7 @@ class World:
         lois.installer(monde)
         requetes.installer(monde)
         intrigue.installer(monde)
+        cour.installer(monde)
         empire.installer(monde)
         papes.installer(monde)
         # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
@@ -616,7 +620,8 @@ class World:
             if etat is not None:
                 document[nom] = etat.en_document()
         for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois), ("requetes", self.requetes),
-                          ("intrigues", self.intrigues), ("empire", self.empire), ("eglise", self.eglise)):
+                          ("intrigues", self.intrigues), ("cour", self.cour), ("empire", self.empire),
+                          ("eglise", self.eglise)):
             if etat is not None and (lu := etat.en_document()):
                 document[nom] = lu
         if self.missions:

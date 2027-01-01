@@ -1,0 +1,232 @@
+# La cour : ce que les gens d'une maison pensent les uns des autres (sim/cour.py, MODELE.md « La cour »).
+#
+# Ce que l'un pense de l'autre est une somme de causes nommées. Les unes sont un état du monde et durent autant que lui ;
+# les autres sont des souvenirs datés, qui s'usent jour après jour. Rien ici ne décide un geste : une amitié, un amour ou
+# une rivalité naissent de ces sommes. Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles,
+# jamais sourcées.
+
+[regles]
+# Une opinion va de moins tant à plus tant.
+borne = 100
+# Entre époux, tant d'années d'écart ne comptent pas ; chaque année de plus pèse `ecart_d_age`, jusqu'à tant.
+ecart_libre = 12
+ecart_au_plus = 20
+# Les premiers dans l'ordre des héritiers, jusqu'à ce rang, attendent une charge ou une terre.
+rangs_qui_attendent = 4
+
+# Les causes lues sur le monde. `noms` : accordés à celui dont on pense quelque chose.
+[etats.enfant]
+noms = { h = "Son fils", f = "Sa fille" }
+points = 25
+
+[etats.parent]
+noms = { h = "Son père", f = "Sa mère" }
+points = 20
+
+[etats.fratrie]
+noms = { h = "Son frère", f = "Sa sœur" }
+points = 10
+
+[etats.conjoint]
+noms = { h = "Son époux", f = "Son épouse" }
+points = 10
+
+# Par année au-delà de l'écart libre.
+[etats.ecart_d_age]
+noms = { h = "Trop d'années entre eux", f = "Trop d'années entre eux" }
+points = -1
+
+# Par trait de caractère que les deux ont, puis par trait de l'un que l'autre a à l'envers.
+[etats.semblable]
+noms = { h = "Ils se ressemblent", f = "Ils se ressemblent" }
+points = 8
+
+[etats.contraire]
+noms = { h = "Tout les oppose", f = "Tout les oppose" }
+points = -12
+
+# Envers qui gouverne : qui tient une charge ; un homme du sang, haut dans l'ordre des héritiers, qui n'a ni charge ni terre.
+[etats.charge]
+noms = { h = "Il lui a confié une charge", f = "Elle lui a confié une charge" }
+points = 15
+
+[etats.sans_charge]
+noms = { h = "Il ne lui a rien confié", f = "Elle ne lui a rien confié" }
+points = -12
+
+# Un ambitieux, envers le chef et chacun de ceux qui passent avant lui.
+[etats.place]
+noms = { h = "Il lui barre la place", f = "Elle lui barre la place" }
+points = -15
+
+# Par point de Droit sous le neutre, envers le chef, chez ceux de son sang.
+[etats.droit]
+noms = { h = "Son droit est mince", f = "Son droit est mince" }
+points = -0.4
+
+# Ce que le caractère de quelqu'un vaut aux yeux de tous ; la cause porte le nom du trait.
+[caracteres]
+eloquent = 8
+loyal = 6
+vaillant = 5
+lettre = 3
+brouillon = -3
+craintif = -4
+ambitieux = -6
+cassant = -10
+
+# Les souvenirs : des points, qui s'effacent en tant d'années ; le même, répété, s'ajoute à ce qui en reste jusqu'à `borne`.
+[souvenirs.titre_donne]
+nom = "Une charge donnée"
+points = 25
+annees = 8
+borne = 40
+
+[souvenirs.charge_reprise]
+nom = "Une charge reprise"
+points = -35
+annees = 10
+borne = 60
+
+[souvenirs.terre_donnee]
+nom = "Une terre donnée"
+points = 35
+annees = 15
+borne = 50
+
+[souvenirs.mariage_arrange]
+nom = "Un beau mariage"
+points = 12
+annees = 8
+borne = 20
+
+[souvenirs.mesalliance]
+nom = "Un mariage au-dessous de son rang"
+points = -18
+annees = 10
+borne = 30
+
+[souvenirs.noces]
+nom = "Leurs noces"
+points = 15
+annees = 6
+borne = 15
+
+[souvenirs.naissance]
+nom = "Un enfant ensemble"
+points = 12
+annees = 6
+borne = 30
+
+[souvenirs.silence_paye]
+nom = "Son silence acheté"
+points = 15
+annees = 6
+borne = 25
+
+[souvenirs.don]
+nom = "Un don"
+points = 20
+annees = 4
+borne = 40
+
+[souvenirs.promesse]
+nom = "Une promesse"
+points = 15
+annees = 2
+borne = 15
+
+[souvenirs.promesse_tenue]
+nom = "Une promesse tenue"
+points = 20
+annees = 8
+borne = 40
+
+[souvenirs.promesse_rompue]
+nom = "Une promesse oubliée"
+points = -40
+annees = 10
+borne = 60
+
+[souvenirs.entente]
+nom = "De bons moments"
+points = 15
+annees = 6
+borne = 50
+
+[souvenirs.querelle]
+nom = "Une querelle"
+points = -20
+annees = 6
+borne = 60
+
+[souvenirs.infidelite]
+nom = "Une trahison au lit"
+points = -40
+annees = 12
+borne = 60
+
+# Ce qui se passe entre deux personnes d'une cour : chaque mois, une maison a cette chance d'en voir une. Que l'on s'entende
+# ou se querelle tient à ce qu'on pense déjà l'un de l'autre et au caractère : `par_point` d'opinion moyenne, puis par trait.
+[rencontres]
+par_mois = 0.35
+entente = 0.55
+par_point = 0.006
+au_moins = 0.1
+au_plus = 0.9
+
+[rencontres.traits]
+eloquent = 0.1
+loyal = 0.05
+ambitieux = -0.05
+cassant = -0.15
+
+# Ce qu'on en raconte ; une scène, prise au hasard, donne son nom au souvenir.
+[rencontres.scenes]
+entente = ["Une chasse ensemble", "Une nuit de garde partagée", "Un secret bien gardé", "Une table où l'on rit", "Un deuil porté ensemble", "Un pèlerinage à deux"]
+querelle = ["Un mot de trop à table", "Une partie de dés qui tourne mal", "Un héritage dont on discute", "Un faucon mort par négligence", "Une préséance à la messe", "Un page giflé devant tous"]
+
+# Une amitié ou un amour naît quand chacun pense de l'autre au moins `seuil`, et finit quand l'un tombe sous `fin` ; une
+# rivalité, quand chacun en pense au plus `seuil`, et finit quand l'un remonte au-dessus de `fin`.
+[liens.amitie]
+noms = { h = "Son ami", f = "Son amie" }
+seuil = 45
+fin = 20
+
+[liens.amour]
+noms = { h = "Son amour", f = "Son amour" }
+seuil = 50
+fin = 15
+
+[liens.rivalite]
+noms = { h = "Son rival", f = "Sa rivale" }
+seuil = -35
+fin = -10
+
+# Deux époux qui s'aiment ont plus d'enfants ; quand l'un pense de l'autre au plus `evite`, ils en ont moins.
+[epoux]
+evite = -20
+fecondite_aime = 1.3
+fecondite_evite = 0.4
+
+# Un don à l'un des siens : cette part d'un mois de recettes, au moins tant de florins, une fois par personne en tant de jours.
+[don]
+mois_de_recettes = 0.1
+florins_au_moins = 20
+jours_entre = 360
+
+# Une promesse : une charge au conseil, ou un mariage. Elle s'oublie au bout de tant de jours, et ne se pardonne pas vite.
+[promesse]
+jours = 720
+
+[promesse.quoi]
+charge = "Une charge au conseil"
+mariage = "Un mariage"
+
+# Ce que l'IA juge, comme le ferait le joueur : au plus un geste par maison et par mois. Un chef qui a l'un de ces traits
+# néglige sa cour ; les autres ménagent qui pense d'eux au plus `amer`, l'ambitieux et l'héritier d'abord. Elle donne quand
+# son trésor libre vaut tant de dons, sinon elle promet.
+[ia]
+neglige = ["cassant", "ambitieux"]
+amer = -10
+dons_au_tresor = 5
