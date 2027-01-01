@@ -397,6 +397,8 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
         recettes = _gages.recettes_d_un_jour(monde)
         du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
         silences = {}  # maison → les florins que ses réponses à un événement prendront
+        # Déposés après les mariages : un don du jour n'ôte pas au trésor la dot qu'une autre maison vient de lui demander.
+        envers_les_cours = []
         for maison in du_jour:
             reponse = reponse_a_la_succession(monde, maison, examen.prises.get(maison, 0))
             if reponse is not None:
@@ -407,7 +409,7 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
                 monde, maison, pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0),
                 recettes)
             if affaire is not None:
-                trouves.append((maison, *affaire))
+                envers_les_cours.append((maison, *affaire))
                 if affaire[1]["regle"] == _cour_ia.REGLE_DU_COEUR:
                     prix = _complot.prix_pour_gagner(monde, maison, recettes(monde, maison))
                     silences[maison] = silences.get(maison, 0) + prix
@@ -425,7 +427,8 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
                 envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants,
                                                   points.get(maison, {}).get("sceau", 0), recettes)
                 if envers_la_cour is not None:
-                    trouves.append((maison, *envers_la_cour))
+                    envers_les_cours.append((maison, *envers_la_cour))
+        trouves += envers_les_cours
     # Chaque jour, hors du geste du mois ; sans armée, rien n'est lu.
     for maison in sorted({a.maison for a in armees} & set(famille.suivies) - {joueur}):
         trouve = _a_la_tete(monde, maison)
