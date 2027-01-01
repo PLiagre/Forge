@@ -5,6 +5,7 @@
 - Ce qui est découvert ou manqué se tranche ; écarter quelqu'un se paie, et il revient.
 - Le joueur et l'IA passent par les mêmes intentions ; la partie sauvée et la même graine rendent la même suite.
 """
+import collections
 import copy
 import json
 import math
@@ -1260,3 +1261,35 @@ def test_les_evenements_de_cour_mal_formes_sont_refuses():
         abimer(essai)
         with pytest.raises(E.EvenementInvalide, match=motif):
             E.lire_evenements(essai)
+
+
+# ---------- Ménager ou négliger ----------
+
+def _complots_en(monde, annees) -> int:
+    """Les complots que toutes les cours voient naître en tant d'années, familles et cours seules, l'IA les menant."""
+    monde.ticks_ecoules = 0
+    for maison in monde.famille.suivies:
+        monde.monnaie.comptes[maison] = {MO.EN_COURS: {}, MO.CLOS: {MO.IMPOT: MO.recettes_prevues(monde, maison)}}
+    for tick in range(1, annees * AN + 1):
+        monde.ticks_ecoules = tick
+        V.avancer(monde)
+        MO.avancer(monde)
+        if J.mois_ecoule(monde):
+            J.mettre_a_jour(monde)
+            E.au_mois(monde)
+        for geste in IAF.decider(monde, [], None, tick >= MOIS):
+            I.recevoir_intention(monde, geste["intention"])
+        engine._appliquer_intentions(monde)
+    return monde.cour.complots_nes
+
+
+@pytest.mark.longue
+def test_les_memes_cours_menagees_voient_nettement_moins_de_complots(depart, monkeypatch):
+    """Le même monde et le même hasard : tous les chefs ménagent leur cour, puis aucun."""
+    nes = {}
+    for neglige in (False, True):
+        with monkeypatch.context() as patch:
+            patch.setattr(IAF._cour_ia, "_neglige", lambda _gouvernant, toujours=neglige: toujours)
+            nes[neglige] = _complots_en(copy.deepcopy(depart), 8)
+    print(f"complots nés en huit ans : cours ménagées {nes[False]}, négligées {nes[True]}", flush=True)
+    assert nes[True] >= 10 and nes[True] > 1.5 * nes[False], nes

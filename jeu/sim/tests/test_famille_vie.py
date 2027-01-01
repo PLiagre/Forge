@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 import sim.constants as c
-from sim import cour as C, engine, famille as F, famille_ia as IAF, famille_servie as S, famille_vie as V, ia as IA
+from sim import complot as K, cour as C, engine, famille as F, famille_ia as IAF, famille_servie as S, famille_vie as V, ia as IA
 from sim import gestes_de_la_famille as G, intentions as I, jauges as J, sauvegarde as SV
 from sim.flux import JourDeFlux
 from sim.maisons_servies import avec_les_sources, document_de_maison, matiere_des_maisons
@@ -513,8 +513,8 @@ def test_a_la_majorite_le_tuteur_s_efface_et_les_talents_se_lisent(monde, sains)
     enfant = _personne(monde, "personne-enfant")
     assert enfant.tuteur is None and F.age(enfant, monde.ticks_ecoules) == majorite
     assert enfant.traits[-1] == "robuste" and "lettre" in enfant.traits
-    # La cour de la maison raconte aussi ses liens (`sim.cour`), au fil des mêmes mois.
-    assert [f["sorte"] for f in monde.famille.chronique if f["sorte"] not in C.LIENS] == [V.MAJORITE]
+    # La cour de la maison raconte aussi ses liens et ses complots (`sim.cour`, `sim.complot`), au fil des mêmes mois.
+    assert [f["sorte"] for f in monde.famille.chronique if f["sorte"] not in (*C.LIENS, *K.FAITS)] == [V.MAJORITE]
 
 
 # ---------- Confier un enfant ----------

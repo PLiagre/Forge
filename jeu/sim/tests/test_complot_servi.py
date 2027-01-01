@@ -133,7 +133,7 @@ def test_au_premier_signe_on_sait_qu_on_complote_et_rien_d_autre(monde, scene, l
         "On parle bas à votre cour", ["1 signe"], None)
     assert [(x["libelle"], x["valeur"]) for x in rumeur["bulle"]["lignes"]] == [(PG.dire_date(tick), texte)]
     alerte = _alertes(monde, lus)["complot"]
-    assert (alerte["nom"], alerte["gravite"]) == ("Un complot à votre cour", "attention")
+    assert (alerte["nom"], alerte["gravite"]) == ("À votre cour", "attention")
     cas, = alerte["cas"]
     assert cas["dit"] == f"On parle bas à votre cour : {texte[0].lower()}{texte[1:]}" and cas["lieu"] == "Votre cour"
     assert cas["vers"] == {"ou": "page", "quoi": "famille", "sujet": None} and cas["depuis"] == tick
@@ -422,7 +422,7 @@ def test_la_decision_d_un_complot_dit_qui_pourquoi_et_ce_que_chaque_reponse_fait
         assert rangees["pris"]["cases"][0]["texte"] == MO.dire_florins(monde.cour.affaires[-1].complot.florins)
     assert [json.loads(c["geste"]["intention"])["choix"] for c in decision["choix"]] == choix
     defaut = E.charger_evenements()[attente["identifiant"]]
-    assert decision["sinon"] == defaut.choix_de(defaut.par_defaut).nom
+    assert decision["sinon"] == defaut.choix_de(defaut.par_defaut).nom.replace("{personne}", monde.famille.personnes[meneur].prenom)
     assert _verifier_chaque_choix(monde, decision) == 3
 
 
@@ -521,7 +521,7 @@ def test_les_nouvelles_disent_le_complot_pris_et_qui_part_ou_revient(monde, scen
     assert sorted(n["dit"] for n in nouvelles) == sorted([
         f"Le complot de {nom} contre {monde.famille.personnes[cible].nom} a été découvert à temps", f"{nom} est arrêtée",
         f"{nom} revient à la cour", f"{nom} est éloignée de la cour", f"{vassal} est arrêté"])
-    assert all(n["chez_vous"] and n["nom"] == "Un complot à votre cour" for n in nouvelles)
+    assert all(n["chez_vous"] and n["nom"] == "À votre cour" for n in nouvelles)
     assert len({n["cle"] for n in nouvelles}) == len(nouvelles)
 
 

@@ -162,7 +162,7 @@ def test_la_page_d_une_personne_dit_ce_qu_elle_pense_de_vous(monde, lus):
     don, mariage = pense["gestes"][0], pense["gestes"][-1]
     assert don["libelle"] == "Faire un don" and don["refus"] is None and don["engage"]
     assert [(ligne["libelle"], ligne["valeur"]) for ligne in don["bulle"]["lignes"]] == [
-        ("Florins", PG.dire_signe(-G.prix_d_un_don(monde, SAVOIE))), ("Ce qu'elle pense de vous", "+20"),
+        ("Florins", PG.dire_signe(-G.prix_d_un_don(monde, SAVOIE))), ("Ce qu'elle pense de vous", "+25"),
         ("S'efface en", "4 ans")]
     assert mariage["libelle"] == "Promettre un mariage" and mariage["refus"] == "une promesse attend déjà pour Bonne de Savoie"
 

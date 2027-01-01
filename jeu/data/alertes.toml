@@ -96,7 +96,7 @@ nom = "Décision attendue"
 gravite = "attention"
 
 [sortes.complot]
-nom = "Un complot à votre cour"
+nom = "À votre cour"
 gravite = "attention"
 
 [sortes.excommunie]

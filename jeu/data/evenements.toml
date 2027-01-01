@@ -70,7 +70,7 @@ jauges = { droit = -8, concorde = -1 }
 
 # Les affaires de la cour (sim/cour.py, sim/complot.py). Elles ont leur propre place : une maison peut en avoir une en attente
 # en même temps qu'une famine ou une succession. `cour` dit ce que le choix fait des gens en cause ; « {personne} » et
-# « {autre} » sont leurs noms. Une réponse change ce qu'ils pensent et où ils vivent, jamais ce qu'ils feront.
+# « {autre} » sont leurs noms, leurs prénoms dans le nom d'un choix. Une réponse change ce qu'ils pensent et où ils vivent, jamais ce qu'ils feront.
 #
 # Un complot pris, avant le jour ou ce jour-là : on tient celui qui le menait.
 [evenements.complot]
@@ -82,21 +82,21 @@ par_defaut = "l_eloigner"
 
 [[evenements.complot.choix]]
 id = "le_gagner"
-nom = "Le gagner"
-dit = "des florins et une grâce devant tous ; il s'en souviendra, et d'autres aussi"
+nom = "Gagner {personne}"
+dit = "des florins et une grâce devant tous ; la cour s'en souviendra"
 cour = "gagner"
 jauges = { droit = -3 }
 
 [[evenements.complot.choix]]
 id = "l_eloigner"
-nom = "L'éloigner"
-dit = "il vivra loin d'ici quelques années ; il n'oubliera pas"
+nom = "Éloigner {personne}"
+dit = "quelques années loin d'ici ; cela ne s'oublie pas"
 cour = "eloigner"
 
 [[evenements.complot.choix]]
 id = "l_arreter"
-nom = "L'arrêter"
-dit = "il ne nuira plus tant qu'il est au cachot ; les siens gronderont"
+nom = "Arrêter {personne}"
+dit = "plus rien à craindre tant que dure le cachot ; les siens gronderont"
 cour = "arreter"
 jauges = { concorde = -1 }
 
@@ -110,19 +110,19 @@ par_defaut = "le_renvoyer"
 [[evenements.vol.choix]]
 id = "lui_faire_rendre"
 nom = "Lui faire rendre gorge"
-dit = "il rend une part de ce qu'il a pris et garde sa charge ; il vous en voudra"
+dit = "une part des florins revient, et la charge reste ; la rancune aussi"
 cour = "rendre"
 
 [[evenements.vol.choix]]
 id = "le_renvoyer"
-nom = "Le renvoyer"
+nom = "Renvoyer {personne}"
 dit = "sa charge est vide ce soir ; les florins sont partis"
 cour = "renvoyer"
 
 [[evenements.vol.choix]]
 id = "fermer_les_yeux"
 nom = "Fermer les yeux"
-dit = "il vous doit tout désormais ; cela se sait"
+dit = "quelqu'un vous doit tout désormais ; cela se sait"
 cour = "pardonner"
 jauges = { droit = -3 }
 

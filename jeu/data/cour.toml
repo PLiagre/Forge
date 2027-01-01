@@ -126,9 +126,9 @@ borne = 25
 
 [souvenirs.don]
 nom = "Un don"
-points = 20
+points = 25
 annees = 4
-borne = 40
+borne = 50
 
 [souvenirs.promesse]
 nom = "Une promesse"
@@ -276,5 +276,5 @@ mariage = "Un mariage"
 # son trésor libre vaut tant de dons, sinon elle promet.
 [ia]
 neglige = ["cassant", "ambitieux"]
-amer = -10
+amer = 5
 dons_au_tresor = 5

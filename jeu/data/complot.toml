@@ -7,11 +7,14 @@
 [regles]
 # Chaque mois, celui à qui rien ne manque commence avec cette chance. Une maison n'en porte qu'un à la fois, et n'en voit pas
 # naître un autre avant tant de jours après la fin du dernier.
-naissance_par_mois = 0.2
+naissance_par_mois = 0.35
 jours_entre_deux = 360
 # Sa rancune : ce qu'il pense de sa cible, au plus. Quand elle remonte au-dessus d'`apaise`, il renonce.
 rancune = -15
 apaise = -5
+# Qui pense de qui gouverne au moins cela ne trouble pas sa cour : il ne complote contre personne, n'aide personne, et
+# renonce à ce qu'il menait.
+retenue = 20
 # Un complice pense tant de plus du meneur que de la cible, et de celle-ci au plus tant ; un homme loyal ne l'est jamais.
 complice_ecart = 20
 complice_de_la_cible = 10
@@ -46,7 +49,7 @@ gardes_jours = 1825
 # réussir avant ce que le monde y ajoute ; `par_complice` : ce que chacun y ajoute ; `talent` : la compétence du meneur.
 # `occasions` : celles qui s'y prêtent, et ce que chacune ajoute à la chance. `signes` : ce qu'on en voit.
 [sortes.voler]
-nom = "Il vole le trésor"
+nom = "Un vol au trésor"
 dit = "un conseiller tient deux livres de comptes"
 icone = "Commerce/pret"
 mois = 18
@@ -66,7 +69,7 @@ a_l_armee = 0.1
 guerre = 0.05
 
 [sortes.reclamer]
-nom = "Il cherche des appuis pour prendre la place"
+nom = "Des appuis pour prendre la place"
 dit = "un homme du sang compte ceux qui le suivraient"
 icone = "Intrigue/pretendant"
 mois = 9
@@ -88,7 +91,7 @@ malade = 0.1
 guerre = 0.05
 
 [sortes.tuer]
-nom = "Il veut sa mort"
+nom = "Une mort qui se prépare"
 dit = "quelqu'un ménage l'entrée des cuisines"
 icone = "AlertesEtOrdres/attaque"
 mois = 7

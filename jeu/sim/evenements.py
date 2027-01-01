@@ -150,13 +150,16 @@ def _texte_dit(valeur, ou, cause):
     return valeur
 
 
-def dire(texte, attente, monde) -> str:
-    """Le texte d'une affaire de cour, ses gens nommés ; qui est sorti du monde garde le nom de l'attente."""
+def dire(texte, attente, monde, court=False) -> str:
+    """Le texte d'une affaire de cour, ses gens nommés ; qui est sorti du monde garde le nom de l'attente. `court` : par leur
+    prénom, tant qu'il les distingue."""
     famille = getattr(monde, "famille", None)
-    for qui in _NOMS_DANS_LE_TEXTE:
-        identifiant = attente.get(qui)
-        individu = None if famille is None else famille.personnes.get(identifiant)
-        nom = attente.get("noms", {}).get(identifiant) if individu is None else individu.nom
+    personnes = {} if famille is None else famille.personnes
+    individus = {qui: personnes.get(attente.get(qui)) for qui in _NOMS_DANS_LE_TEXTE}
+    prenoms = {qui: None if individu is None else individu.prenom for qui, individu in individus.items()}
+    court = court and len(set(prenoms.values())) == len(prenoms)
+    for qui, individu in individus.items():
+        nom = (attente.get("noms", {}).get(attente.get(qui)) if individu is None else prenoms[qui] if court else individu.nom)
         if nom is not None:
             texte = texte.replace("{" + qui + "}", nom)
     return texte
@@ -577,7 +580,7 @@ def _ajouter_la_cour(monde, maison_id, document, definition, attente):
         document[qui] = _une_personne_de_cour(monde, attente[qui], regles)
     for choix in document["choix"]:
         gagne = definition.choix_de(choix["id"]).cour == complot.GAGNER
-        choix.update(nom=dire(choix["nom"], attente, monde), dit=dire(choix["dit"], attente, monde),
+        choix.update(nom=dire(choix["nom"], attente, monde, court=True), dit=dire(choix["dit"], attente, monde),
                      florins=complot.prix_pour_gagner(monde, maison_id) if gagne else None)
 
 

@@ -56,7 +56,7 @@ _RANG_D_UN_COMPLOT = 4  # ce qui range les complots possibles : rancune, meneur,
 _LA_CHANCE, _LES_COMPLICES, _LE_TALENT = ("La chance d'une telle affaire", "Ses complices",
                                           "Son talent contre qui garde la cour")
 
-_REGLES = ("naissance_par_mois", "jours_entre_deux", "rancune", "apaise", "complice_ecart", "complice_de_la_cible",
+_REGLES = ("naissance_par_mois", "jours_entre_deux", "rancune", "apaise", "retenue", "complice_ecart", "complice_de_la_cible",
            "complices_au_plus", "rang_d_un_ambitieux", "droit_mince", "regne_jeune_annees", "comptes_mal_tenus",
            "chef_age", "mois_d_attente", "chance_au_moins", "chance_au_plus", "par_talent", "signe_par_complice",
            "signe_par_talent", "signe_au_moins", "signe_au_plus", "signes_du_soupcon", "signes_de_la_preuve", "preuve_jours",
@@ -362,15 +362,21 @@ def _rancune(lecture, meneur, cible) -> tuple:
     return envers.id, lecture.raisons(meneur.id, envers.id)
 
 
+def _se_retient(lecture, individu) -> bool:
+    """Vrai pour qui estime trop qui gouverne pour troubler sa cour, quelle que soit la cible."""
+    return lecture.opinion(individu, lecture.gouvernant.id) >= charger_regles().regles["retenue"]
+
+
 def _complices(lecture, meneur, cible) -> list:
-    """Ceux de la cour qui le suivraient contre cette cible, les plus acquis d'abord."""
+    """Ceux de la cour qui le suivraient contre cette cible, les plus acquis d'abord ; aucun qui estime qui gouverne."""
     regles, lus = charger_regles().regles, []
     for individu in lecture.gens:
         if individu.id in (meneur, cible, lecture.gouvernant.id) or _LOYAL in individu.traits:
             continue
         contre = lecture.opinion(individu.id, cible)
         ecart = lecture.opinion(individu.id, meneur) - contre
-        if ecart >= regles["complice_ecart"] and contre <= regles["complice_de_la_cible"]:
+        if (ecart >= regles["complice_ecart"] and contre <= regles["complice_de_la_cible"]
+                and not _se_retient(lecture, individu.id)):
             lus.append((-ecart, individu.id))
     return [identifiant for _ecart, identifiant in sorted(lus)[:regles["complices_au_plus"]]]
 
@@ -412,7 +418,7 @@ def _possibles(lecture):
     regles, presents = charger_regles(), _presents(lecture)
     exclus = (lecture.gouvernant.id, lecture.chef.id)
     for meneur in lecture.gens:
-        if meneur.id in exclus or _LOYAL in meneur.traits:
+        if meneur.id in exclus or _LOYAL in meneur.traits or _se_retient(lecture, meneur.id):
             continue
         for sorte in SORTES:
             for cible, ambitions in _cibles(lecture, sorte, meneur, presents):
@@ -583,7 +589,8 @@ def _avancer(lecture, complot) -> bool:
     if _defait(lecture, complot, meneur, cible):
         _finir(monde, complot, DISSOUS)
         return False
-    if lecture.total(_rancune(lecture, meneur, cible)[1]) > regles.regles["apaise"]:
+    if (lecture.total(_rancune(lecture, meneur, cible)[1]) > regles.regles["apaise"]
+            or _se_retient(lecture, meneur.id)):
         _finir(monde, complot, APAISE)
         return False
     complot = replace(complot, complices=tuple(_complices(lecture, meneur.id, cible.id)))
