@@ -352,10 +352,15 @@ def _une_revolte(monde):
     V._ecrire(monde, NICE, revolte=monde.ticks_ecoules, refuse=monde.ticks_ecoules)
 
 
+def _une_querelle(monde):
+    monde.cour.evenements[SAVOIE] = {"identifiant": "querelle", "ouvert": monde.ticks_ecoules}
+
+
 @pytest.mark.parametrize("arriver, finir", [
+    (_une_querelle, lambda m: m.cour.evenements.clear()),
     (_une_offre, lambda m: setattr(m, "demandes", [copy.replace(d, etat="refusee") for d in m.demandes])),
     (_un_agent_pris, lambda m: setattr(m.intrigues, "decouvertes", [copy.replace(d, reponse="denoncer", repondue=d.tick) for d in m.intrigues.decouvertes])),
-    (_une_revolte, lambda m: V._ecrire(m, NICE, revolte=None))], ids=["offre", "agent", "revolte"])
+    (_une_revolte, lambda m: V._ecrire(m, NICE, revolte=None))], ids=["querelle", "offre", "agent", "revolte"])
 def test_le_pays_qui_a_autre_chose_a_trancher_attend_le_mois_suivant(monde, arriver, finir):
     monde.ticks_ecoules = 180
     temoin = copy.deepcopy(monde)

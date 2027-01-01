@@ -7703,7 +7703,7 @@ chacune y a été vue.
 quarantième jour, puis une au plus tous les soixante-quinze jours : quatre par an. Une urgence passe devant ; sinon vient celle
 qu'il a le moins vue, et rien ne se tire au sort. Le pays qui a déjà autre chose à trancher attend le mois suivant
 (`deja_occupes`) : une famine, la demande d'un autre pays, un vassal révolté depuis moins de soixante jours, un agent pris chez
-lui. En guerre, seules viennent les urgences. Une requête `catholique` ne vient qu'aux pays de la chrétienté latine. Chacune
+lui, une affaire de sa cour. En guerre, seules viennent les urgences. Une requête `catholique` ne vient qu'aux pays de la chrétienté latine. Chacune
 naît d'un état du monde :
 
 | cause | requêtes |
