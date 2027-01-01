@@ -449,15 +449,22 @@ class AccomplirMission:
         missions.accomplir(monde, self.maison, self.mission)
 
 
+def refus_d_une_mission(lecture, maison, mission) -> str | None:
+    """Pourquoi la maison ne prend pas cette mission, ou None : ses buts ne sont pas atteints, ou elle l'a déjà prise ce
+    jour. Le dépôt et l'écran le jugent à l'identique."""
+    from sim import missions
+    raison = missions.verifier(lecture, maison, mission)
+    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
+                              for i in lecture.monde.intentions_en_attente):
+        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    return raison
+
+
 def _accomplir_mission(monde, intention):
     """Une mission dont les buts sont atteints, refusée avec sa raison sinon ; un seul dépôt par mission."""
-    from sim import missions
     from sim.diplomatie import Lecture
     maison, mission = intention["maison"], intention["mission"]
-    raison = missions.verifier(Lecture(monde), maison, mission)
-    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
-                              for i in monde.intentions_en_attente):
-        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    raison = refus_d_une_mission(Lecture(monde), maison, mission)
     if raison is not None:
         raise IntentionRefusee(raison)
     prise = AccomplirMission(maison, mission)

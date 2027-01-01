@@ -11,6 +11,7 @@ from sim import jauges as _jauges
 from sim import missions as _missions
 from sim import modificateurs as _modificateurs
 from sim.guerre import ecrire_nombre
+from sim.intentions import refus_d_une_mission
 from sim.pages import (ARBRE, ATTENTION, BON, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, UN_VOLET, UNE_PAGE, UNE_TERRE,
                        VOLET_DU_GOUVERNEMENT, bulle, case, dire_signe, geste, ligne, place_dans_l_arbre, pour_cent, rangee, section, vers)
 from sim.phrases import de, enumerer
@@ -114,7 +115,7 @@ def _rangee_de_la_mission(c, mission) -> dict:
     lignes += [ligne("Récompense", None, TITRE), *_lignes_de_la_recompense(c, mission)]
     # Prête, un clic la prend ; ouverte, il mène là où elle se joue ; fermée, il dit laquelle vient d'abord.
     prendre = geste(f"Prendre « {mission.nom} »", I_PRENDRE, {"type": "accomplir_mission", "maison": c.maison, "mission": mission.id},
-                    refus=_missions.verifier(c.lecture, c.maison, mission.id),
+                    refus=refus_d_une_mission(c.lecture, c.maison, mission.id),
                     infobulle=bulle(mission.nom, *lignes, phrase=mission.dit)) if etat in (_missions.PRETE, _missions.FERMEE) else None
     return rangee(mission.id, mission.nom, *((case("À prendre", ATTENTION),) if etat == _missions.PRETE else ()), icone=mission.icone,
                   ton=_TONS[etat], part=None if etat == _missions.ACCOMPLIE else _part([m for _b, m in mesures]),

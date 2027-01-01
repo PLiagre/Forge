@@ -2571,7 +2571,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 `sim/famille_vie.py`, chiffres dans les tables `vie`, `maux`, `naissances`, `education` et `inconnus` de `data/famille.toml`. **Niveau 2** tout entier : aucune mort de l'histoire n'est programmée.
 
-**Quand.** `famille_vie.avancer` est appelé chaque jour par `jauges.avant_le_tick`, avant le mois des jauges, donc hors du tick : le tick nu ne lit ni le registre ni les personnes. Il joue les maisons dont c'est le jour du mois (`crc32(maison) % 30 == tick % 30`, le jour de leur part), et dans chacune ses vivants par identifiant ; un nouveau-né ou un nouveau chef commencent le mois suivant. Une fois tous les vivants du jour passés, la cour de chaque maison suivie du jour vit son mois (« La cour »). `Famille.jour` garde le dernier tick joué : un jour rejoué (l'IA qui échoue après lui) ne compte pas deux fois. `python3 -m sim` le joue avant de rejouer les gestes du jour (`--gestes`), que l'IA avait choisis en le voyant. Rien au tick 0, rien dans un monde sans famille. Tout le hasard vient de `famille.tirage(graine_de_la_famille, mot, personne, tick)`, jamais du générateur du monde : une naissance ne change pas la récolte.
+**Quand.** `famille_vie.avancer` est appelé chaque jour par `jauges.avant_le_tick`, avant le mois des jauges, donc hors du tick : le tick nu ne lit ni le registre ni les personnes. Il joue les maisons dont c'est le jour du mois (`crc32(maison) % 30 == tick % 30`, le jour de leur part), et dans chacune ses vivants par identifiant ; un nouveau-né ou un nouveau chef commencent le mois suivant. Une fois tous les vivants du jour passés, la cour de chaque maison suivie du jour vit son mois (« La cour »). `Famille.jour` garde le dernier tick joué : un jour rejoué (l'IA qui échoue après lui) ne compte pas deux fois. `python3 -m sim` rejoue les gestes du jour (`--gestes`) après lui et après le mois, comme l'IA les avait choisis. Rien au tick 0, rien dans un monde sans famille. Tout le hasard vient de `famille.tirage(graine_de_la_famille, mot, personne, tick)`, jamais du générateur du monde : une naissance ne change pas la récolte.
 
 **Les maux.** Chaque mal a un nom, une phrase, un `poids` (0 : il ne vient que de sa cause), les âges qu'il prend, la part des malades qui guérit ou meurt en un mois et la part des compétences qu'il ôte. En un mois, un seul tirage partage un malade entre mort, guérison et rechute. Un bien portant tombe malade avec la chance `meurent_par_an(âge) / 12 × Π mortalite des traits / (Σ poids × mort / (mort + guerison) / Σ poids)`, sur les maux de son âge, bornée à 1 ; le mal se tire par poids. La mortalité obtenue suit la table à moins de 15 % jusqu'à 70 ans ; au-delà elle reste en dessous, parce qu'un malade ne retombe pas malade.
 
@@ -3511,7 +3511,8 @@ après les intentions du joueur déjà reçues et avant le tick.
 
 `python3 -m sim --gestes FICHIER` lit une liste JSON d'entrées
 `{"tick": t, "intention": {…}}` : les intentions du tick `t` se déposent dans
-l'ordre du fichier juste avant ce tick, qui les applique. Les ticks doivent
+l'ordre du fichier juste avant ce tick, qui les applique, après la vie des familles
+et le mois des jauges, comme ceux de l'IA. Les ticks doivent
 être entiers, sans booléen, non négatifs, croissants ou égaux, et inférieurs
 à `--ticks`. Sinon, ou si le fichier est illisible, n'est pas une liste,
 manque un champ, ou contient une intention refusée, la commande rend 2 avec
@@ -5356,9 +5357,8 @@ monde qui la fait durer ou cesser.
   du tick : un événement ouvert au tick 30 est servi avec le tick publié 31. Si
   l'IA échoue, `jouer_un_tick` défait aussi `World.evenements`, en plus des jauges
   et des modificateurs.
-- **Ce que l'événement ne fait pas.** La fenêtre de l'événement dans Unity, les autres causes, le fil des nouvelles, et le
-  rejeu `--gestes`, qui dépose avant le mois : une réponse du jour d'ouverture y
-  serait refusée (aucun événement en attente). La photographie ne porte pas
+- **Ce que l'événement ne fait pas.** La fenêtre de l'événement dans Unity, les autres causes et le fil des
+  nouvelles. La photographie ne porte pas
   `evenements` : seuls le service et `to_dict()` les servent.
 
 **Niveau 2**, plausible, jamais sourcé : chaque valeur des données (le moulin

@@ -150,8 +150,8 @@ def test_les_competences_des_chefs_de_1400(depart, regles):
 # --- Les jauges : le mois, les causes, les modificateurs --------------------------
 
 def test_le_premier_mois_ne_change_rien_avant_son_terme(depart):
-    """Avant le premier mois, ni jauge écrite ni modificateur posé : le monde est celui d'avant, sa famille mise à part, qui
-    vit chaque jour hors du tick (`test_famille_vie.py`)."""
+    """Avant le premier mois, ni jauge écrite ni modificateur posé : le monde est celui d'avant, sa famille et sa cour mises
+    à part, qui vivent chaque jour hors du tick (`test_famille_vie.py`, `test_cour.py`)."""
     monde, temoin = copy.deepcopy(depart), copy.deepcopy(depart)
     with pytest.MonkeyPatch.context() as ctx:
         ctx.setattr(J, "mettre_a_jour", lambda *a, **k: pytest.fail("jauges avant le mois"))
@@ -161,7 +161,7 @@ def test_le_premier_mois_ne_change_rien_avant_son_terme(depart):
     rng = random.Random(0)
     for numero in range(c.FENETRE_FLUX_TICKS):
         engine.tick(monde, rng, numero)
-    sans_les_personnes = [{cle: valeur for cle, valeur in m.to_dict().items() if cle not in ("famille", "chefs")} for m in (monde, temoin)]
+    sans_les_personnes = [{cle: valeur for cle, valeur in m.to_dict().items() if cle not in ("famille", "chefs", "cour")} for m in (monde, temoin)]
     assert monde.jauges == {} and sans_les_personnes[0] == sans_les_personnes[1]
     # Le mois venu, la boucle le joue ; le tick nu, jamais.
     assert J.mois_ecoule(temoin)

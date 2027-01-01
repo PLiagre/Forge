@@ -4382,10 +4382,10 @@ from sim.tests.amorcage_d_avant import PREAMBULE as _AMORCAGE_DU_PROGRAMME, amor
 GESTES_DE_PAIX = ('proposer_paix', 'accepter_paix', 'refuser_paix')
 GESTES_ENTRE_PAYS = ('envoyer_un_cadeau', 'proposer_alliance', 'garantir', 'rompre_alliance', 'appeler_aux_armes', 'se_retirer', 'repondre_a_une_demande')
 GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
-# Leurs raisons se jugent dans `test_famille_vie`, `test_mariage`, `test_conseil`, `test_succession` et `test_chef_a_l_armee` ;
-# ils ne comptent pas parmi les maisons actives.
+# Leurs raisons se jugent dans `test_famille_vie`, `test_mariage`, `test_conseil`, `test_succession`, `test_chef_a_l_armee`
+# et `test_cour` ; ils ne comptent pas parmi les maisons actives.
 GESTES_DE_FAMILLE = ('confier_l_education', 'nommer_au_conseil', 'proposer_un_mariage', 'repondre_a_un_mariage', 'changer_la_loi',
-                     'mener_l_armee')
+                     'mener_l_armee', 'faire_un_don', 'promettre')
 GESTES_D_ECONOMIE = ('fixer_peage', 'tenir_une_foire', 'regler_le_grain', 'emprunter', 'rembourser', 'affaiblir_la_monnaie', 'acheter_une_terre',
                      'vendre_une_terre', 'reprendre_une_terre')
 # Ses vassaux, ses ordres, ses lois, les requêtes et les missions : leurs raisons se jugent dans `test_vassalite`, `test_ordres`,
@@ -5455,6 +5455,7 @@ def test_service_ia_raison():
                            'nommer_au_conseil': ('une_charge_vide', 'un_bien_meilleur_conseiller'),
                            'changer_la_loi': ('un_partage_qu_elle_peut_finir',),
                            'mener_l_armee': ('un_bon_chef_et_un_fils_derriere_lui',),
+                           'faire_un_don': ('un_don_a_qui_gronde',), 'promettre': ('une_promesse_a_qui_gronde',),
                            'repondre_evenement': ('assez_de_terres_pour_en_donner', 'de_quoi_payer_son_silence', 'ni_terre_ni_florins')}
 
         def verifier(document):

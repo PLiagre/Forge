@@ -21,6 +21,7 @@ from sim.flux import JourDeFlux
 from sim.gestes_d_economie import CHAMPS as GESTES_D_ECONOMIE
 from sim.gestes_d_empire import CHAMPS as GESTES_D_EMPIRE
 from sim.gestes_d_etat import CHAMPS as GESTES_D_ETAT
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.gestes_de_la_famille import CHAMPS as GESTES_DE_FAMILLE
 from sim.intentions import TYPES_DE_DIPLOMATIE, DonnerUneConsigne, IntentionRefusee, recevoir_intention
 from sim.model import lire_habitants_par_metier
@@ -385,7 +386,7 @@ def test_les_syndics_batissent_par_le_geste_du_maitre(joue):
     assert geste["syndics"] == CHAMBERY and geste["tick"] == joue.ticks_ecoules and "refus" not in geste
     # Les autres pays traitent, comptent, gouvernent, élèvent les leurs et briguent l'Empire le même jour : leurs gestes passent aussi
     # par le dépôt.
-    des_pays = {*TYPES_DE_DIPLOMATIE, *GESTES_D_ECONOMIE, *GESTES_D_ETAT, *GESTES_D_EMPIRE, *GESTES_DE_FAMILLE}
+    des_pays = {*TYPES_DE_DIPLOMATIE, *GESTES_D_ECONOMIE, *GESTES_D_ETAT, *GESTES_D_EMPIRE, *GESTES_DE_FAMILLE, *GESTES_DE_LA_COUR}
     assert all(g["intention"]["type"] in des_pays and g["intention"]["maison"] != SAVOIE for g in releve if g is not geste)
     for depose in releve:
         recevoir_intention(maitre, dict(depose["intention"]))
