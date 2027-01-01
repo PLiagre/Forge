@@ -14,9 +14,10 @@ from types import SimpleNamespace
 import pytest
 
 import sim.constants as c
-from sim import cour as C, engine, famille as F, famille_ia as IAF, famille_servie as S, famille_vie as V, ia as IA
+from sim import complot as K, cour as C, engine, famille as F, famille_ia as IAF, famille_servie as S, famille_vie as V, ia as IA
 from sim import gestes_de_la_famille as G, intentions as I, jauges as J, sauvegarde as SV
 from sim.flux import JourDeFlux
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.maisons_servies import avec_les_sources, document_de_maison, matiere_des_maisons
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import sources_des_pays
@@ -513,8 +514,8 @@ def test_a_la_majorite_le_tuteur_s_efface_et_les_talents_se_lisent(monde, sains)
     enfant = _personne(monde, "personne-enfant")
     assert enfant.tuteur is None and F.age(enfant, monde.ticks_ecoules) == majorite
     assert enfant.traits[-1] == "robuste" and "lettre" in enfant.traits
-    # La cour de la maison raconte aussi ses liens (`sim.cour`), au fil des mêmes mois.
-    assert [f["sorte"] for f in monde.famille.chronique if f["sorte"] not in C.LIENS] == [V.MAJORITE]
+    # La cour de la maison raconte aussi ses liens et ses complots (`sim.cour`, `sim.complot`), au fil des mêmes mois.
+    assert [f["sorte"] for f in monde.famille.chronique if f["sorte"] not in (*C.LIENS, *K.FAITS)] == [V.MAJORITE]
 
 
 # ---------- Confier un enfant ----------
@@ -614,8 +615,9 @@ def test_l_ia_confie_l_enfant_par_le_meme_chemin(maisonnee):
     _conseil_complet(monde)
     jour = zlib.crc32(SAVOIE.encode("utf-8")) % c.FENETRE_FLUX_TICKS
     monde.ticks_ecoules = c.FENETRE_FLUX_TICKS + jour
-    gestes = [g for g in IAF.decider(monde, [], None, True) if g["intention"]["maison"] == SAVOIE]
-    geste, = gestes
+    # Ses gestes envers sa cour viennent en plus (`test_cour.py`).
+    geste, = [g for g in IAF.decider(monde, [], None, True)
+              if g["intention"]["maison"] == SAVOIE and g["intention"]["type"] not in GESTES_DE_LA_COUR]
     assert geste["maison"] == {"sorte": "grande maison", "id": SAVOIE}
     assert geste["intention"] == _intention("personne-enfant", "personne-maitre")
     assert geste["raison"]["regle"] == IAF.REGLE_DU_MEILLEUR_MAITRE and geste["raison"]["tuteur"] > geste["raison"]["parent"]
@@ -637,7 +639,8 @@ def test_l_ia_confie_l_enfant_par_le_meme_chemin(maisonnee):
     _changer(monde, AMEDEE, talents=(10.0, 10.0, 10.0))
     monde.intentions_en_attente = []
     _changer(monde, "personne-enfant", tuteur=None)
-    assert not [g for g in IAF.decider(monde, [], None, True) if g["intention"]["maison"] == SAVOIE]
+    assert not [g for g in IAF.decider(monde, [], None, True)
+                if g["intention"]["maison"] == SAVOIE and g["intention"]["type"] not in GESTES_DE_LA_COUR]
 
 
 def test_le_service_ne_laisse_confier_que_les_enfants_du_joueur(maisonnee):

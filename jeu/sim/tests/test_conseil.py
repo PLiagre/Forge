@@ -15,6 +15,7 @@ import sim.constants as c
 from sim import conseil as CS, engine, famille as F, famille_ia as IAF, famille_servie as S, ia as IA, intentions as I
 from sim import gestes_de_la_famille as G, jauges as J, mariage as M
 from sim.flux import JourDeFlux
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_famille_vie import AMEDEE, FRANCE, MARIE, SANS_CHEF, SAVOIE, _changer, _mois, _ne, _personne
 from sim.tests.test_monde import requete_service
@@ -311,7 +312,9 @@ def test_lire_le_conseil_ne_change_rien(monde, regles):
 def _gestes_de(monde, maison=SAVOIE, joueur=None):
     jour = next(t for t in range(c.FENETRE_FLUX_TICKS, 2 * c.FENETRE_FLUX_TICKS) if IA._jour_de_la_part(maison, t))
     monde.ticks_ecoules += (jour - monde.ticks_ecoules) % c.FENETRE_FLUX_TICKS
-    return [g for g in IAF.decider(monde, [], joueur, True) if g["intention"]["maison"] == maison]
+    # Ses gestes envers sa cour viennent en plus (`test_cour.py`).
+    return [g for g in IAF.decider(monde, [], joueur, True)
+            if g["intention"]["maison"] == maison and g["intention"]["type"] not in GESTES_DE_LA_COUR]
 
 
 def test_l_ia_donne_la_charge_vide_avant_de_marier_par_le_meme_chemin(monde):

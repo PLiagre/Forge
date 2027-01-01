@@ -1,7 +1,146 @@
 {
+ "affaires": [
+  {
+   "chance": 0.25,
+   "cible": "personne-grande-12",
+   "complices": [],
+   "date": {
+    "annee": 1407,
+    "jour_de_l_annee": 2
+   },
+   "debut": {
+    "annee": 1406,
+    "jour_de_l_annee": 347
+   },
+   "dit": "quelqu'un ménage l'entrée des cuisines",
+   "florins": 0.0,
+   "identifiant": 1,
+   "issue": "echoue",
+   "issue_nom": "a échoué le jour venu",
+   "meneur": "personne-bonne-savoie",
+   "motifs": {
+    "ambitions": [
+     {
+      "cle": "haine",
+      "nom": "Sa haine"
+     }
+    ],
+    "complices": [],
+    "occasions": [
+     {
+      "cle": "malade",
+      "nom": "La maladie de sa cible"
+     }
+    ],
+    "rancune": {
+     "envers": "personne-grande-12",
+     "raisons": [
+      {
+       "cause": "fratrie",
+       "nom": "Son frère",
+       "points": 10
+      },
+      {
+       "cause": "droit",
+       "nom": "Son droit est mince",
+       "points": -1.6
+      },
+      {
+       "cause": "lettre",
+       "nom": "Lettré",
+       "points": 3
+      },
+      {
+       "cause": "charge_reprise",
+       "nom": "Une charge reprise",
+       "points": -35.0
+      },
+      {
+       "cause": "injustice",
+       "nom": "Un des leurs frappé sans preuve",
+       "points": -12.0
+      },
+      {
+       "cause": "promesse",
+       "nom": "Une promesse",
+       "points": 15.0
+      },
+      {
+       "cause": "titre_donne",
+       "nom": "Une charge donnée",
+       "points": 21.866438356164384
+      }
+     ],
+     "total": 1.2664383561643837
+    }
+   },
+   "nom": "Une mort qui se prépare",
+   "noms": {
+    "personne-bonne-savoie": "Bonne de Savoie",
+    "personne-grande-12": "Amédée VIII de Savoie"
+   },
+   "raisons": [
+    {
+     "nom": "La chance d'une telle affaire",
+     "points": 0.15
+    },
+    {
+     "nom": "Ses complices",
+     "points": 0.1
+    }
+   ],
+   "reponse": null,
+   "signes": [
+    {
+     "date": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "texte": "Un chien mort sous la table"
+    }
+   ],
+   "sorte": "tuer"
+  }
+ ],
+ "complot": {
+  "cible": null,
+  "etat": "signe",
+  "meneur": null,
+  "signes": [
+   {
+    "date": {
+     "annee": 1407,
+     "jour_de_l_annee": 2
+    },
+    "texte": "Une page arrachée au livre des comptes"
+   }
+  ],
+  "sorte": null,
+  "sorte_nom": null
+ },
  "date": {
   "annee": 1407,
   "jour_de_l_annee": 2
+ },
+ "ecartes": [
+  {
+   "comment": "eloigner",
+   "comment_nom": "Éloigner de la cour",
+   "depuis": {
+    "annee": 1407,
+    "jour_de_l_annee": 2
+   },
+   "jours": 1800,
+   "nom": "Humbert de Savoie",
+   "personne": "personne-cousin"
+  }
+ ],
+ "enquete": {
+  "facteur": 2.5,
+  "jours": 180,
+  "refus": "pas assez de points de Sceau : 15 points demandés, 0 point disponible",
+  "reste": 0,
+  "sceau": 15
  },
  "gestes": [
   {
@@ -9,6 +148,22 @@
     "florins": 220,
     "refus": null
    },
+   "ecarter": [
+    {
+     "comment": "eloigner",
+     "droit": 0,
+     "nom": "Éloigner de la cour",
+     "preuve": true,
+     "refus": null
+    },
+    {
+     "comment": "arreter",
+     "droit": 0,
+     "nom": "Arrêter",
+     "preuve": true,
+     "refus": null
+    }
+   ],
    "personne": "personne-bonne-savoie",
    "promesses": [
     {
@@ -28,6 +183,22 @@
     "florins": 220,
     "refus": null
    },
+   "ecarter": [
+    {
+     "comment": "eloigner",
+     "droit": -4,
+     "nom": "Éloigner de la cour",
+     "preuve": false,
+     "refus": null
+    },
+    {
+     "comment": "arreter",
+     "droit": -10,
+     "nom": "Arrêter",
+     "preuve": false,
+     "refus": null
+    }
+   ],
    "personne": "personne-marie-bourgogne",
    "promesses": [
     {
@@ -47,6 +218,22 @@
     "florins": 220,
     "refus": null
    },
+   "ecarter": [
+    {
+     "comment": "eloigner",
+     "droit": -4,
+     "nom": "Éloigner de la cour",
+     "preuve": false,
+     "refus": "Rodolphe IV de Gruyère est le chef d'un de vos vassaux : on ne l'arrête pas ainsi"
+    },
+    {
+     "comment": "arreter",
+     "droit": -10,
+     "nom": "Arrêter",
+     "preuve": false,
+     "refus": "Rodolphe IV de Gruyère est le chef d'un de vos vassaux : on ne l'arrête pas ainsi"
+    }
+   ],
    "personne": "personne-vassal-3",
    "promesses": [
     {
@@ -139,6 +326,13 @@
      "points": 10
     },
     {
+     "cause": "droit",
+     "depuis": null,
+     "fin": null,
+     "nom": "Son droit est mince",
+     "points": -1.6
+    },
+    {
      "cause": "lettre",
      "depuis": null,
      "fin": null,
@@ -157,6 +351,19 @@
      },
      "nom": "Une charge reprise",
      "points": -35.0
+    },
+    {
+     "cause": "injustice",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1413,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Un des leurs frappé sans preuve",
+     "points": -12.0
     },
     {
      "cause": "promesse",
@@ -185,7 +392,7 @@
      "points": 21.866438356164384
     }
    ],
-   "total": 14.866438356164384,
+   "total": 1.2664383561643837,
    "vers": "personne-grande-12"
   },
   {
@@ -260,9 +467,22 @@
      "fin": null,
      "nom": "Ambitieuse",
      "points": -6
+    },
+    {
+     "cause": "trahison",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1422,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Un complot contre les siens",
+     "points": -50.0
     }
    ],
-   "total": 4.0,
+   "total": -46.0,
    "vers": "personne-bonne-savoie"
   },
   {
@@ -405,9 +625,22 @@
      },
      "nom": "Une chasse ensemble",
      "points": 45.0
+    },
+    {
+     "cause": "injustice",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1413,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Un des leurs frappé sans preuve",
+     "points": -12.0
     }
    ],
-   "total": 66.0,
+   "total": 54.0,
    "vers": "personne-grande-12"
   },
   {
@@ -484,6 +717,19 @@
      "points": 3
     },
     {
+     "cause": "injustice",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1413,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Un des leurs frappé sans preuve",
+     "points": -12.0
+    },
+    {
      "cause": "titre_donne",
      "depuis": {
       "annee": 1406,
@@ -497,7 +743,7 @@
      "points": 21.866438356164384
     }
    ],
-   "total": 47.86643835616438,
+   "total": 35.86643835616438,
    "vers": "personne-grande-12"
   },
   {

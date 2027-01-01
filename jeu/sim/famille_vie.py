@@ -195,13 +195,14 @@ def _fecondite(individu, regles) -> float:
 def _concevoir(monde, femme, regles):
     """Une épouse dont le mari vit dans la maison peut attendre un enfant."""
     famille, tick, naissances = _famille.famille_de(monde), monde.ticks_ecoules, regles["naissances"]
-    age = _famille.age(femme, tick)
-    if not naissances["des"] <= age < naissances["jusqu_a"][-1]:
+    age, ecartes = _famille.age(femme, tick), _famille.ecartes(monde)
+    if not naissances["des"] <= age < naissances["jusqu_a"][-1] or femme.id in ecartes:
         return
     epoux = (famille.personnes[i] for i in femme.conjoints)
-    # Un mari à la tête de son armée n'est pas près d'elle.
+    # Un mari à la tête de son armée, ou écarté de la cour, n'est pas près d'elle.
     mari = next((m for m in epoux if m.sexe == _famille.HOMME and m.mort is None and m.maison == femme.maison
-                 and m.id not in famille.meneurs.values() and _famille.age(m, tick) >= naissances["age_du_pere"]), None)
+                 and m.id not in famille.meneurs.values() and m.id not in ecartes
+                 and _famille.age(m, tick) >= naissances["age_du_pere"]), None)
     if mari is None:
         return
     chance = (naissances["par_mois"][_tranche(naissances["jusqu_a"], age)]
@@ -369,6 +370,7 @@ def mourir(monde, identifiant, cause):
     _noter(famille, tick, MORT, maison, identifiant, cause=cause)
     lien = monde.chefs.get(maison)
     if lien is None or lien.get("personnage") != identifiant:
+        _liberer(monde)
         return
     succeder(monde, maison)
     # Un petit seigneur ne laisse pas de trace, sauf s'il élevait l'enfant d'un autre ou si une demande en mariage le
@@ -377,6 +379,12 @@ def mourir(monde, identifiant, cause):
             and not any(identifiant in (d.personne, d.parti) for d in famille.demandes)):
         del famille.personnes[identifiant]
         famille.regnes[maison] = {**famille.regnes[maison], "avant": None}
+
+
+def _liberer(monde):
+    """Les écartés que plus rien ne retient (`sim.complot`)."""
+    from sim import complot
+    complot.liberer(monde)
 
 
 def _romain(nombre) -> str:
@@ -495,6 +503,8 @@ def succeder(monde, maison):
     monde.chefs = {**monde.chefs, maison: {"personnage": nouveau.id, "lacune": None}}
     famille.regnes[maison] = {"depuis": monde.ticks_ecoules, "titre": titre, "avant": defunt.id}
     _noter(famille, monde.ticks_ecoules, SUCCESSION, maison, nouveau.id, defunt.id, titre=titre)
+    # Qui devient chef est libre, et les prisonniers de qui ne gouverne plus aussi.
+    _liberer(monde)
     # Le nouveau chef, et le régent d'un chef mineur, quittent le conseil.
     _conseil.verifier_les_sieges(monde, maison)
     if suite is not None:
@@ -555,6 +565,8 @@ def avancer(monde):
     if famille.demandes:
         from sim import mariage
         mariage.avancer(monde)
+    if _famille.ecartes(monde):
+        _liberer(monde)
     for fiche in fiches_du_jour(monde):
         if famille.conseils.get(fiche.id):
             _conseil.verifier_les_sieges(monde, fiche.id)
@@ -581,9 +593,12 @@ def avancer(monde):
     du_jour = [fiche.id for fiche in fiches_du_jour(monde) if fiche.id in famille.suivies]
     if du_jour:
         from sim import cour
-        index = _famille.index_des_enfants(famille)
-        for rang, maison in enumerate(du_jour):
-            cour.un_mois(monde, maison, index, oublier=not rang)
+        change = True
+        for maison in du_jour:
+            # Une mort de la main d'un des siens change ce qui est à oublier et la parenté des maisons qui suivent.
+            if change:
+                index = _famille.index_des_enfants(famille)
+            change = cour.un_mois(monde, maison, index, oublier=change)
 
 
 def _vit(famille, identifiant) -> bool:

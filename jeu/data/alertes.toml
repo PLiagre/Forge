@@ -95,6 +95,10 @@ gravite = "danger"
 nom = "Décision attendue"
 gravite = "attention"
 
+[sortes.complot]
+nom = "À votre cour"
+gravite = "attention"
+
 [sortes.excommunie]
 nom = "Excommunication"
 gravite = "attention"

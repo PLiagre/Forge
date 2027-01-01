@@ -12,7 +12,7 @@ borne = 100
 ecart_libre = 12
 ecart_au_plus = 20
 # Les premiers dans l'ordre des héritiers, jusqu'à ce rang, attendent une charge ou une terre.
-rangs_qui_attendent = 4
+rangs_qui_attendent = 5
 
 # Les causes lues sur le monde. `noms` : accordés à celui dont on pense quelque chose.
 [etats.enfant]
@@ -52,7 +52,7 @@ points = 15
 
 [etats.sans_charge]
 noms = { h = "Il ne lui a rien confié", f = "Elle ne lui a rien confié" }
-points = -12
+points = -18
 
 # Un ambitieux, envers le chef et chacun de ceux qui passent avant lui.
 [etats.place]
@@ -126,9 +126,9 @@ borne = 25
 
 [souvenirs.don]
 nom = "Un don"
-points = 20
+points = 25
 annees = 4
-borne = 40
+borne = 50
 
 [souvenirs.promesse]
 nom = "Une promesse"
@@ -165,6 +165,54 @@ nom = "Une trahison au lit"
 points = -40
 annees = 12
 borne = 60
+
+[souvenirs.grace]
+nom = "Une grâce accordée"
+points = 35
+annees = 8
+borne = 45
+
+[souvenirs.trahison]
+nom = "Un complot contre les siens"
+points = -50
+annees = 15
+borne = 70
+
+[souvenirs.eloignement]
+nom = "L'exil loin de la cour"
+points = -25
+annees = 8
+borne = 40
+
+[souvenirs.arrestation]
+nom = "La prison"
+points = -50
+annees = 15
+borne = 70
+
+[souvenirs.proche_frappe]
+nom = "Un proche qu'on a frappé"
+points = -15
+annees = 8
+borne = 40
+
+[souvenirs.injustice]
+nom = "Un des leurs frappé sans preuve"
+points = -12
+annees = 6
+borne = 36
+
+[souvenirs.raison_donnee]
+nom = "On lui a donné raison"
+points = 15
+annees = 6
+borne = 25
+
+[souvenirs.raison_refusee]
+nom = "On lui a donné tort"
+points = -20
+annees = 8
+borne = 40
 
 # Ce qui se passe entre deux personnes d'une cour : chaque mois, une maison a cette chance d'en voir une. Que l'on s'entende
 # ou se querelle tient à ce qu'on pense déjà l'un de l'autre et au caractère : `par_point` d'opinion moyenne, puis par trait.
@@ -228,5 +276,5 @@ mariage = "Un mariage"
 # son trésor libre vaut tant de dons, sinon elle promet.
 [ia]
 neglige = ["cassant", "ambitieux"]
-amer = -10
+amer = 5
 dons_au_tresor = 5

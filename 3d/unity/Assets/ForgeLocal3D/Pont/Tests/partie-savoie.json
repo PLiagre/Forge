@@ -12459,7 +12459,7 @@
         {
          "libelle": "Il ne lui a rien confié",
          "ton": "mauvais",
-         "valeur": "−12"
+         "valeur": "−18"
         },
         {
          "libelle": "Lettré",
@@ -12473,7 +12473,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−9",
+        "texte": "−15",
         "ton": "mauvais"
        }
       ],
@@ -12499,7 +12499,7 @@
         {
          "libelle": "Il ne lui a rien confié",
          "ton": "mauvais",
-         "valeur": "−12"
+         "valeur": "−18"
         },
         {
          "libelle": "Lettré",
@@ -12513,7 +12513,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−9",
+        "texte": "−15",
         "ton": "mauvais"
        }
       ],
@@ -12539,7 +12539,7 @@
         {
          "libelle": "Il ne lui a rien confié",
          "ton": "mauvais",
-         "valeur": "−12"
+         "valeur": "−18"
         },
         {
          "libelle": "Lettré",
@@ -12553,7 +12553,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−9",
+        "texte": "−15",
         "ton": "mauvais"
        }
       ],
@@ -12627,6 +12627,45 @@
     "vide": null
    },
    {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "15 points de Sceau"
+        },
+        {
+         "libelle": "Dure",
+         "ton": "normal",
+         "valeur": "180 jours"
+        },
+        {
+         "libelle": "Signes d'un complot",
+         "ton": "bon",
+         "valeur": "2,5 fois plus fréquents"
+        }
+       ],
+       "phrase": "Des yeux et des oreilles à votre cour, s'il s'y trame quelque chose.",
+       "titre": "Faire enquêter"
+      },
+      "engage": true,
+      "icone": "Cabinet/loupe",
+      "intention": "{\"type\":\"enqueter\",\"maison\":\"grande-12\"}",
+      "libelle": "Faire enquêter",
+      "nom": "Faire enquêter à votre cour",
+      "refus": null,
+      "vers": null
+     }
+    ],
+    "rangees": [],
+    "titre": "Ce qui se trame",
+    "vide": "Rien ne s'y dit."
+   },
+   {
     "droite": "Aînesse des mâles",
     "forme": "liste",
     "gestes": [],
@@ -12658,7 +12697,7 @@
         {
          "libelle": "Ce qu'il pense de vous",
          "ton": "mauvais",
-         "valeur": "−9"
+         "valeur": "−15"
         }
        ],
        "phrase": null,
@@ -12718,7 +12757,7 @@
         {
          "libelle": "Ce qu'il pense de vous",
          "ton": "mauvais",
-         "valeur": "−9"
+         "valeur": "−15"
         }
        ],
        "phrase": null,
@@ -12778,7 +12817,7 @@
         {
          "libelle": "Ce qu'il pense de vous",
          "ton": "mauvais",
-         "valeur": "−9"
+         "valeur": "−15"
         }
        ],
        "phrase": null,

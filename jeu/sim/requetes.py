@@ -514,7 +514,7 @@ def _la_prochaine(lecture, maison, vues) -> Requete | None:
 
 def deja_occupes(lecture) -> set:
     """Les pays qui ont déjà à trancher : une famine, ce qu'un autre pays leur demande, un vassal qui vient de se révolter, un
-    agent pris chez eux."""
+    agent pris chez eux, une affaire de leur cour."""
     from sim import vassalite
     from sim.diplomatie import EN_ATTENTE
     monde, delai = lecture.monde, _ticks(vassalite.charger_regles().revolte["jours_avant_l_offre"])
@@ -524,6 +524,8 @@ def deja_occupes(lecture) -> set:
                     if lien.revolte is not None and lecture.tick - lien.revolte < delai}
     if monde.intrigues is not None:
         occupes |= {d.victime for d in monde.intrigues.decouvertes if d.reponse is None}
+    if monde.cour is not None:
+        occupes |= {*monde.cour.evenements}
     return occupes
 
 

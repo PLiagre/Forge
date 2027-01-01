@@ -11,6 +11,7 @@ import math
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import complot as _complot
 from sim import conseil as _conseil
 from sim import cour as _cour
 from sim import cour_ia as _cour_ia
@@ -146,10 +147,11 @@ def _attendent(monde, maison, quoi) -> list:
     return [i for _depuis, i in sorted(siennes)]
 
 
-def _nomination(monde, maison, remplacer) -> tuple | None:
+def _nomination(monde, maison, remplacer, recettes_de=_gages.recettes_du_mois) -> tuple | None:
     """`(intention, raison)` de la première charge vide qu'un candidat mérite, ou, avec `remplacer`, de la première dont le
     titulaire a un bien meilleur que lui ; None sinon. Elle ne regarde que ceux dont son trésor paie les gages d'avance.
-    Une charge vide va d'abord à qui elle a été promise, s'il la mérite."""
+    Une charge vide va d'abord à qui elle a été promise, s'il la mérite. `recettes_de` : ce qui lit les recettes d'un mois
+    de la maison."""
     from sim.intentions import pieces_libres
 
     regles, jauges = _famille.regles_de_la_famille(), _vie.regles_des_jauges()
@@ -160,7 +162,7 @@ def _nomination(monde, maison, remplacer) -> tuple | None:
         if (tenant is not None) != remplacer or _conseil.reprise_dans_jours(monde, maison, place):
             continue
         if disponibles is None:
-            disponibles, recettes = _conseil.libres(monde, maison), _gages.recettes_du_mois(monde, maison)
+            disponibles, recettes = _conseil.libres(monde, maison), recettes_de(monde, maison)
             libres, d_avance = pieces_libres(monde, maison), _gages.charger_regles().ia.mois_d_avance
         domaine = jauges.points[fiche["reserve"]]["domaine"]
 
@@ -392,28 +394,41 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
     if pleine or famille.demandes:
         examen = _mariage.Examen(monde, lecture, pieces_prises(monde, propositions, lecture))
         trouves = _reponses(examen, joueur)
+        recettes = _gages.recettes_d_un_jour(monde)
         du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
-        silences = {}  # maison → les florins que sa réponse à la succession prendra
+        silences = {}  # maison → les florins que ses réponses à un événement prendront
+        # Déposés après les mariages : un don du jour n'ôte pas au trésor la dot qu'une autre maison vient de lui demander.
+        envers_les_cours = []
         for maison in du_jour:
             reponse = reponse_a_la_succession(monde, maison, examen.prises.get(maison, 0))
             if reponse is not None:
                 trouves.append((maison, *reponse))
                 if reponse[1]["regle"] == REGLE_DU_SILENCE:
                     silences[maison] = reponse[1]["prix"]
+            affaire = _cour_ia.reponse_a_l_affaire(
+                monde, maison, pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0),
+                recettes)
+            if affaire is not None:
+                envers_les_cours.append((maison, *affaire))
+                if affaire[1]["regle"] == _cour_ia.REGLE_DU_COEUR:
+                    prix = _complot.prix_pour_gagner(monde, maison, recettes(monde, maison))
+                    silences[maison] = silences.get(maison, 0) + prix
         if pleine:
             pris, points = _mariage.attendus(monde), points_pris(monde, propositions)
             for maison in du_jour:
-                trouve = (_loi(monde, maison, points.get(maison, {})) or _nomination(monde, maison, False)
+                trouve = (_loi(monde, maison, points.get(maison, {})) or _nomination(monde, maison, False, recettes)
                           or _mariage_de(examen, maison, joueur, pris) or _proposition(monde, maison)
-                          or _nomination(monde, maison, True))
+                          or _nomination(monde, maison, True, recettes))
                 if trouve is not None:
                     trouves.append((maison, *trouve))
                 # En plus de son geste du mois, un geste envers sa cour, des pièces que l'autre ne prend pas.
                 libres = (pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0)
                           - _pieces_du_geste(examen, trouve))
-                envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants)
+                envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants,
+                                                  points.get(maison, {}).get("sceau", 0), recettes)
                 if envers_la_cour is not None:
-                    trouves.append((maison, *envers_la_cour))
+                    envers_les_cours.append((maison, *envers_la_cour))
+        trouves += envers_les_cours
     # Chaque jour, hors du geste du mois ; sans armée, rien n'est lu.
     for maison in sorted({a.maison for a in armees} & set(famille.suivies) - {joueur}):
         trouve = _a_la_tete(monde, maison)

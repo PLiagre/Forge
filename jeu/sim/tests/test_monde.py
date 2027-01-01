@@ -4385,7 +4385,7 @@ GESTES_D_ARGENT = ('fixer_impot', 'tenir_la_cour')
 # Leurs raisons se jugent dans `test_famille_vie`, `test_mariage`, `test_conseil`, `test_succession`, `test_chef_a_l_armee`
 # et `test_cour` ; ils ne comptent pas parmi les maisons actives.
 GESTES_DE_FAMILLE = ('confier_l_education', 'nommer_au_conseil', 'proposer_un_mariage', 'repondre_a_un_mariage', 'changer_la_loi',
-                     'mener_l_armee', 'faire_un_don', 'promettre')
+                     'mener_l_armee', 'faire_un_don', 'promettre', 'ecarter_un_des_siens', 'rappeler_un_des_siens', 'enqueter')
 GESTES_D_ECONOMIE = ('fixer_peage', 'tenir_une_foire', 'regler_le_grain', 'emprunter', 'rembourser', 'affaiblir_la_monnaie', 'acheter_une_terre',
                      'vendre_une_terre', 'reprendre_une_terre')
 # Ses vassaux, ses ordres, ses lois, les requêtes et les missions : leurs raisons se jugent dans `test_vassalite`, `test_ordres`,
@@ -5456,7 +5456,10 @@ def test_service_ia_raison():
                            'changer_la_loi': ('un_partage_qu_elle_peut_finir',),
                            'mener_l_armee': ('un_bon_chef_et_un_fils_derriere_lui',),
                            'faire_un_don': ('un_don_a_qui_gronde',), 'promettre': ('une_promesse_a_qui_gronde',),
-                           'repondre_evenement': ('assez_de_terres_pour_en_donner', 'de_quoi_payer_son_silence', 'ni_terre_ni_florins')}
+                           'enqueter': ('un_signe_a_eclaircir',), 'rappeler_un_des_siens': ('il_a_assez_paye',),
+                           'repondre_evenement': ('assez_de_terres_pour_en_donner', 'de_quoi_payer_son_silence', 'ni_terre_ni_florins',
+                                                  'un_coeur_a_gagner', 'une_main_de_fer', 'loin_de_la_cour', 'il_rendra', 'il_part',
+                                                  'elle_ferme_les_yeux', 'le_plus_cher_des_deux', 'ni_l_un_ni_l_autre')}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

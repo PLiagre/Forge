@@ -14,6 +14,11 @@ par défaut s'applique. Aucun choix n'écrit un stock, ne tue ni ne finit la
 famine : il pose des modificateurs, déplace une jauge, verse une part du
 grenier aux lieux de la maison ou dit ce qu'on fait d'un prétendant
 (`sim.heritage`), qui ne tue ni ne crée rien.
+
+Les affaires de la cour (un complot pris, un vol, deux rivaux ; `sim.complot`) ont leur propre
+place, `World.cour.evenements` : une maison peut en avoir une en même temps qu'une famine ou une
+succession. Leur choix dit ce qu'on fait des gens en cause. Les identifiants des choix sont
+uniques à travers tous les événements : la réponse d'une maison nomme son événement par son choix.
 """
 import dataclasses
 import math
@@ -30,11 +35,18 @@ SOURCE_DES_CHOIX = "evenement"  # « evenement:<modificateur>:<maison> » : la p
 _CHEMIN = Path(__file__).parents[1] / "data" / "evenements.toml"
 CAUSE_FAMINE = "famine"
 CAUSE_SUCCESSION = "succession"
-CAUSES = (CAUSE_FAMINE, CAUSE_SUCCESSION)  # les seules que le code sait lire ; la révolte viendra avec son lot
+CAUSE_COMPLOT, CAUSE_VOL, CAUSE_QUERELLE = "complot", "vol", "querelle"
+CAUSES_DE_LA_COUR = (CAUSE_COMPLOT, CAUSE_VOL, CAUSE_QUERELLE)
+# Les seules que le code sait lire ; la révolte viendra avec son lot.
+CAUSES = (CAUSE_FAMINE, CAUSE_SUCCESSION, *CAUSES_DE_LA_COUR)
+# Ce qu'un choix d'une affaire de cour fait des gens en cause (`sim.complot`), par cause.
+CHOIX_DE_LA_COUR = {CAUSE_COMPLOT: ("gagner", "eloigner", "arreter"), CAUSE_VOL: ("rendre", "renvoyer", "pardonner"),
+                    CAUSE_QUERELLE: ("raison", "raison_a_l_autre", "laisser")}
+_NOMS_DANS_LE_TEXTE = ("personne", "autre")  # « {personne} » et « {autre} », dans les textes d'une affaire de cour
 PRETENDANT_CHOIX = ("terre", "silence", "exil")  # ce qu'un choix d'une succession fait du prétendant (`sim.heritage`)
 CHOIX_MIN, CHOIX_MAX = 2, 3
 _CHAMPS_EVENEMENT = frozenset({"nom", "dit", "cause", "delai_jours", "par_defaut", "choix"})
-_CHAMPS_CHOIX = frozenset({"id", "nom", "dit", "grenier", "modificateurs", "jauges", "pretendant"})
+_CHAMPS_CHOIX = frozenset({"id", "nom", "dit", "grenier", "modificateurs", "jauges", "pretendant", "cour"})
 
 
 class EvenementInvalide(ValueError):
@@ -50,6 +62,7 @@ class Choix:
     jauges: dict
     modificateurs: tuple
     pretendant: str | None = None
+    cour: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -127,6 +140,31 @@ def _nombre(valeur, ou):
     return valeur
 
 
+def _texte_dit(valeur, ou, cause):
+    """Un texte qui, pour une affaire de cour seulement, peut nommer « {personne} » et « {autre} »."""
+    reste = _texte(valeur, ou)
+    for nom in _NOMS_DANS_LE_TEXTE if cause in CAUSES_DE_LA_COUR else ():
+        reste = reste.replace("{" + nom + "}", "")
+    if "{" in reste or "}" in reste:
+        raise EvenementInvalide(f"{ou} : seule une affaire de cour nomme « {{personne}} » ou « {{autre}} »")
+    return valeur
+
+
+def dire(texte, attente, monde, court=False) -> str:
+    """Le texte d'une affaire de cour, ses gens nommés ; qui est sorti du monde garde le nom de l'attente. `court` : par leur
+    prénom, tant qu'il les distingue."""
+    famille = getattr(monde, "famille", None)
+    personnes = {} if famille is None else famille.personnes
+    individus = {qui: personnes.get(attente.get(qui)) for qui in _NOMS_DANS_LE_TEXTE}
+    prenoms = {qui: None if individu is None else individu.prenom for qui, individu in individus.items()}
+    court = court and len(set(prenoms.values())) == len(prenoms)
+    for qui, individu in individus.items():
+        nom = (attente.get("noms", {}).get(attente.get(qui)) if individu is None else prenoms[qui] if court else individu.nom)
+        if nom is not None:
+            texte = texte.replace("{" + qui + "}", nom)
+    return texte
+
+
 def _lire_choix(ou, brute, donnees, regles, cause) -> Choix:
     if not isinstance(brute, dict):
         raise EvenementInvalide(f"{ou} : table attendue")
@@ -134,7 +172,7 @@ def _lire_choix(ou, brute, donnees, regles, cause) -> Choix:
         raise EvenementInvalide(
             f"{ou} : champ inconnu {champ!r} ; un choix ne peut ni écrire un stock, ni tuer, ni finir une famine")
     identifiant = _texte(brute.get("id"), f"{ou}.id")
-    nom, dit = _texte(brute.get("nom"), f"{ou}.nom"), _texte(brute.get("dit"), f"{ou}.dit")
+    nom, dit = _texte_dit(brute.get("nom"), f"{ou}.nom", cause), _texte_dit(brute.get("dit"), f"{ou}.dit", cause)
     modificateurs = brute.get("modificateurs", [])
     if not isinstance(modificateurs, list):
         raise EvenementInvalide(f"{ou}.modificateurs : liste attendue")
@@ -165,10 +203,15 @@ def _lire_choix(ou, brute, donnees, regles, cause) -> Choix:
         raise EvenementInvalide(f"{ou}.pretendant : {', '.join(PRETENDANT_CHOIX)} attendu, reçu {pretendant!r}")
     if cause != CAUSE_SUCCESSION and pretendant is not None:
         raise EvenementInvalide(f"{ou}.pretendant : seul un choix d'une succession dit ce qu'on fait d'un prétendant")
-    if not modificateurs and not ecarts and pretendant is None:
+    cour = brute.get("cour")
+    if cause in CAUSES_DE_LA_COUR and cour not in CHOIX_DE_LA_COUR[cause]:
+        raise EvenementInvalide(f"{ou}.cour : {', '.join(CHOIX_DE_LA_COUR[cause])} attendu, reçu {cour!r}")
+    if cause not in CAUSES_DE_LA_COUR and cour is not None:
+        raise EvenementInvalide(f"{ou}.cour : seul un choix d'une affaire de cour dit ce qu'on fait des gens")
+    if not modificateurs and not ecarts and pretendant is None and cour is None:
         raise EvenementInvalide(f"{ou} : ni modificateur ni jauge ; un choix pose des modificateurs ou dépense une jauge")
     return Choix(identifiant, nom, dit, None if grenier is None else float(grenier), dict(ecarts), tuple(modificateurs),
-                 pretendant)
+                 pretendant, cour)
 
 
 def lire_evenements(document, modificateurs=None, regles=None) -> dict:
@@ -178,15 +221,15 @@ def lire_evenements(document, modificateurs=None, regles=None) -> dict:
         raise EvenementInvalide("evenements : table d'événements attendue")
     donnees = modificateurs or _modificateurs.charger_donnees()
     regles = jauges.charger_regles() if regles is None else regles
-    lus, causes = {}, {}
+    lus, causes, des_choix = {}, {}, {}
     for identifiant, brute in sorted(document["evenements"].items()):
         ou = f"evenements.{identifiant}"
         if not isinstance(brute, dict):
             raise EvenementInvalide(f"{ou} : table attendue")
         for champ in sorted(set(brute) - _CHAMPS_EVENEMENT):
             raise EvenementInvalide(f"{ou} : champ inconnu {champ!r}")
-        nom, dit = _texte(brute.get("nom"), f"{ou}.nom"), _texte(brute.get("dit"), f"{ou}.dit")
         cause = brute.get("cause")
+        nom, dit = _texte_dit(brute.get("nom"), f"{ou}.nom", cause), _texte_dit(brute.get("dit"), f"{ou}.dit", cause)
         if cause not in CAUSES:
             raise EvenementInvalide(f"{ou}.cause : {cause!r} inconnue ({', '.join(CAUSES)})")
         if cause in causes:
@@ -210,6 +253,11 @@ def lire_evenements(document, modificateurs=None, regles=None) -> dict:
         if par_defaut not in [c.identifiant for c in choix]:
             raise EvenementInvalide(
                 f"{ou}.par_defaut : un des choix attendu ({', '.join(c.identifiant for c in choix)}), reçu {par_defaut!r}")
+        for numero, lu in enumerate(choix):
+            if lu.identifiant in des_choix:
+                raise EvenementInvalide(f"{ou}.choix[{numero}].id : {lu.identifiant!r} est déjà un choix de "
+                                        f"{des_choix[lu.identifiant]}")
+            des_choix[lu.identifiant] = identifiant
         lus[identifiant] = Evenement(identifiant, nom, dit, cause, delai, par_defaut, tuple(choix))
     return lus
 
@@ -264,13 +312,44 @@ def lieux_contestes(monde, donnees=None) -> dict:
 _LECTEURS_DE_CAUSE = {CAUSE_SUCCESSION: lieux_contestes, CAUSE_FAMINE: lieux_en_cause}
 
 
+def attentes(monde, maison) -> list:
+    """Ce qui attend la réponse de la maison : sa famine ou sa succession, et son affaire de cour."""
+    cour = getattr(monde, "cour", None)
+    lues = (monde.evenements.get(maison), None if cour is None else cour.evenements.get(maison))
+    return [attente for attente in lues if attente is not None]
+
+
 def choix_attendu(monde, maison, choix, definitions=None) -> Choix | None:
-    """Le choix `choix` de l'événement en attente de la maison, ou None."""
-    attente = monde.evenements.get(maison)
-    if attente is None:
+    """Le choix `choix` d'un des événements en attente de la maison, ou None."""
+    lues = attentes(monde, maison)
+    if not lues:
         return None
     definitions = charger_evenements() if definitions is None else definitions
-    return definitions[attente["identifiant"]].choix_de(choix)
+    return next((retenu for attente in lues
+                 if (retenu := definitions[attente["identifiant"]].choix_de(choix)) is not None), None)
+
+
+def _appliquer_a_la_cour(monde, maison, definition, choix, regles, florins):
+    """Joue le choix d'une affaire de cour : ôte l'événement, déplace les jauges, puis fait des gens ce qu'il dit. Une affaire
+    close depuis le dépôt, ou dont les gens ne sont plus là, ne change rien ; gagner quelqu'un que le trésor ne paie plus
+    vaut le choix par défaut."""
+    from sim import complot, jauges, monnaie
+
+    attente = monde.cour.evenements.get(maison)
+    if attente is None or attente["identifiant"] != definition.identifiant:
+        return
+    del monde.cour.evenements[maison]
+    if not complot.tient(monde, maison, definition.cause, attente):
+        return
+    retenu = definition.choix_de(choix)
+    if retenu.cour == complot.GAGNER:
+        florins = florins or complot.prix_pour_gagner(monde, maison)
+        libres = monnaie.tresor_de(monde, maison)
+        if complot.refus_du_choix(monde, maison, attente, retenu.cour, libres) is not None or libres < florins:
+            retenu = definition.choix_de(definition.par_defaut)
+    if retenu.jauges:
+        jauges.deplacer_les_jauges(monde, maison, retenu.jauges, regles)
+    complot.trancher(monde, maison, attente, retenu.cour, florins)
 
 
 def _est_le_pretendant(monde, maison, attente) -> bool:
@@ -296,6 +375,10 @@ def appliquer_choix(monde, maison, choix, kg, regles=None, donnees=None, definit
     regles = jauges.charger_regles() if regles is None else regles
     donnees = _modificateurs.charger_donnees() if donnees is None else donnees
     definitions = charger_evenements(modificateurs=donnees, regles=regles) if definitions is None else definitions
+    de_la_cour = next((d for d in definitions.values() if d.cause in CAUSES_DE_LA_COUR and d.choix_de(choix)), None)
+    if de_la_cour is not None:
+        _appliquer_a_la_cour(monde, maison, de_la_cour, choix, regles, florins)
+        return
     attente = monde.evenements.pop(maison, None)
     if attente is None:
         raise EvenementInvalide(f"aucun événement en attente : {maison}")
@@ -334,12 +417,20 @@ def au_mois(monde, regles=None):
        succession avant la famine. Hors de la carte, une succession se tranche aussitôt par son
        choix par défaut.
     Toutes les maisons du registre, celles que personne ne joue comprises. Un monde sans
-    événement, sans famine et sans succession contestée ne lit aucun fichier.
+    événement, sans famine, sans succession contestée et sans affaire de cour ne lit aucun fichier.
+    Puis de même les affaires de la cour, à leur place (`_au_mois_de_la_cour`).
     """
     table = getattr(monde, "evenements", None)
+    if table is None:
+        return
     famille = getattr(monde, "famille", None)
-    if table is None or not (table or (famille is not None and famille.contestations)
-                             or any(p.identifiant == IDENTIFIANT_FAMINE for p in monde.modificateurs)):
+    du_monde = bool(table or (famille is not None and famille.contestations)
+                    or any(p.identifiant == IDENTIFIANT_FAMINE for p in monde.modificateurs))
+    de_la_cour = set()
+    if getattr(monde, "cour", None) is not None:
+        from sim import complot
+        de_la_cour = complot.maisons_a_juger(monde)
+    if not (du_monde or de_la_cour):
         return
     from sim import jauges
     from sim.intentions import RepondreEvenement, IntentionRefusee, kilos_du_grenier
@@ -348,9 +439,12 @@ def au_mois(monde, regles=None):
     definitions = charger_evenements(modificateurs=donnees, regles=regles)
     par_cause = {e.cause: e for e in definitions.values()}
     ouvertes = [(par_cause[cause], lire(monde, donnees)) for cause, lire in _LECTEURS_DE_CAUSE.items() if cause in par_cause]
-    attendent = {i.maison for i in monde.intentions_en_attente if isinstance(i, RepondreEvenement)}
+    # Une réponse à une affaire de cour ne retient pas la famine ou la succession de la même maison, ni l'inverse.
+    reponses = [(i.maison, i.choix) for i in monde.intentions_en_attente if isinstance(i, RepondreEvenement)]
+    attendent = {maison for maison, choix in reponses
+                 if maison in table and definitions[table[maison]["identifiant"]].choix_de(choix)}
     t = monde.ticks_ecoules
-    for maison in sorted(m.id for m in monde.maisons):
+    for maison in sorted(m.id for m in monde.maisons) if du_monde else ():
         courant = table.get(maison)
         if courant is not None:
             definition = definitions[courant["identifiant"]]
@@ -377,6 +471,39 @@ def au_mois(monde, regles=None):
                 if not lieux:
                     appliquer_choix(monde, maison, evenement.par_defaut, 0, regles, donnees, definitions)
             break
+    _au_mois_de_la_cour(monde, sorted(de_la_cour), reponses, regles, donnees, definitions)
+
+
+def _au_mois_de_la_cour(monde, maisons, reponses, regles, donnees, definitions):
+    """Les affaires de la cour, maison par maison : fermer celle dont les gens ne sont plus là, ou par défaut au bout de son
+    délai, puis ouvrir la suivante (`complot.affaire_a_trancher`). Hors de la carte, elle se tranche aussitôt par le défaut."""
+    from sim import complot
+
+    par_cause, t = {e.cause: e for e in definitions.values()}, monde.ticks_ecoules
+    fiches = {m.id: m for m in monde.maisons}
+    for maison in maisons:
+        cour = monde.cour
+        attente = cour.evenements.get(maison)
+        if attente is not None:
+            definition = definitions[attente["identifiant"]]
+            repondu = any(m == maison and definition.choix_de(c) for m, c in reponses)
+            if not complot.tient(monde, maison, definition.cause, attente):
+                del cour.evenements[maison]
+            elif t - attente["ouvert"] >= _jours_en_ticks(definition.delai_jours) and not repondu:
+                appliquer_choix(monde, maison, definition.par_defaut, 0, regles, donnees, definitions)
+        if maison in cour.evenements:
+            continue
+        trouve = complot.affaire_a_trancher(monde, maison)
+        if trouve is None or trouve[0] not in par_cause:
+            continue
+        cause, lue = trouve
+        evenement, fiche = par_cause[cause], fiches[maison]
+        lieux = [[fiche.cell_id, fiche.rang]] if fiche.cell_id in monde.cells else []
+        cour.evenements[maison] = {"identifiant": evenement.identifiant, "ouvert": t, "lieux": lieux, **lue}
+        derniers = cour.derniers_evenements.get(maison, {})
+        cour.derniers_evenements = {**cour.derniers_evenements, maison: {**derniers, evenement.identifiant: t}}
+        if not lieux:
+            appliquer_choix(monde, maison, evenement.par_defaut, 0, regles, donnees, definitions)
 
 
 def _prix_du_choix(choix, refus, kg, donnees) -> dict:
@@ -429,26 +556,62 @@ def _ajouter_la_succession(monde, maison_id, document, definition, noms):
                 choix["hote"] = {"id": hote, "nom": heritage.nom_du_pays(monde, hote)}
 
 
+def _une_personne_de_cour(monde, identifiant, regles_des_jauges) -> dict | None:
+    """Qui est en cause dans une affaire de cour ; None pour qui est sorti du monde."""
+    from sim import famille as _famille
+
+    individu = _famille.famille_de(monde).personnes.get(identifiant)
+    if individu is None:
+        return None
+    traits = _famille.regles_de_la_famille()["traits"]
+    return {"id": individu.id, "nom": individu.nom, "age": _famille.age(individu, monde.ticks_ecoules),
+            "competences": _famille.competences(individu, monde.ticks_ecoules, regles_des_jauges),
+            "traits": [{"id": t, "nom": traits[t]["noms"][individu.sexe]} for t in individu.traits]}
+
+
+def _ajouter_la_cour(monde, maison_id, document, definition, attente):
+    """Les textes avec les noms, qui est en cause, et ce que coûte de le gagner."""
+    from sim import complot, famille_vie
+
+    regles = famille_vie.regles_des_jauges()
+    for champ in ("nom", "dit"):
+        document[champ] = dire(document[champ], attente, monde)
+    for qui in _NOMS_DANS_LE_TEXTE:
+        document[qui] = _une_personne_de_cour(monde, attente[qui], regles)
+    for choix in document["choix"]:
+        gagne = definition.choix_de(choix["id"]).cour == complot.GAGNER
+        choix.update(nom=dire(choix["nom"], attente, monde, court=True), dit=dire(choix["dit"], attente, monde),
+                     florins=complot.prix_pour_gagner(monde, maison_id) if gagne else None)
+
+
 def document_de_l_evenement(monde, maison_id, noms=None) -> dict:
-    """Pour `GET /evenement` : l'événement en attente de la maison, ses choix, leurs prix, leurs effets et leurs refus.
-    `noms` : les noms servis des lieux, à qui les lit déjà ; seule une succession s'en sert."""
+    """Pour `GET /evenement` : ce qui attend la réponse de la maison, choix par choix, avec leurs prix, leurs effets et leurs
+    refus. `evenements` : tout ce qui attend, celui du monde d'abord, puis l'affaire de cour ; `evenement` : le premier, ou
+    None. `noms` : les noms servis des lieux, à qui les lit déjà ; seule une succession s'en sert."""
     from sim.intentions import verifier_reponse
-    document = {"maison": maison_id, "tick": monde.ticks_ecoules, "date": monde.date_simulation, "evenement": None}
-    attente = monde.evenements.get(maison_id)
-    if attente is None:
+    document = {"maison": maison_id, "tick": monde.ticks_ecoules, "date": monde.date_simulation, "evenement": None,
+                "evenements": []}
+    lues = attentes(monde, maison_id)
+    if not lues:
         return document
     donnees = _modificateurs.charger_donnees()
-    definition = charger_evenements(modificateurs=donnees)[attente["identifiant"]]
+    definitions = charger_evenements(modificateurs=donnees)
     fenetre = _constantes.FENETRE_FLUX_TICKS
-    echeance = attente["ouvert"] + _jours_en_ticks(definition.delai_jours)
-    document["evenement"] = {
-        "identifiant": definition.identifiant, "nom": definition.nom, "dit": definition.dit,
-        "ouvert": attente["ouvert"], "ouvert_date": _constantes.date_de_tick(attente["ouvert"]),
-        "ferme_au_tick": -(-echeance // fenetre) * fenetre,  # le premier mois qui suit le délai
-        "par_defaut": definition.par_defaut, "lieux": [list(lieu) for lieu in attente["lieux"]],
-        "choix": [_prix_du_choix(c, *verifier_reponse(monde, maison_id, c.identifiant), donnees)
-                  for c in definition.choix],
-    }
-    if definition.cause == CAUSE_SUCCESSION:
-        _ajouter_la_succession(monde, maison_id, document["evenement"], definition, noms)
+    for attente in lues:
+        definition = definitions[attente["identifiant"]]
+        echeance = attente["ouvert"] + _jours_en_ticks(definition.delai_jours)
+        servi = {
+            "identifiant": definition.identifiant, "nom": definition.nom, "dit": definition.dit,
+            "ouvert": attente["ouvert"], "ouvert_date": _constantes.date_de_tick(attente["ouvert"]),
+            "ferme_au_tick": -(-echeance // fenetre) * fenetre,  # le premier mois qui suit le délai
+            "par_defaut": definition.par_defaut, "lieux": [list(lieu) for lieu in attente["lieux"]],
+            "choix": [_prix_du_choix(c, *verifier_reponse(monde, maison_id, c.identifiant), donnees)
+                      for c in definition.choix],
+        }
+        if definition.cause == CAUSE_SUCCESSION:
+            _ajouter_la_succession(monde, maison_id, servi, definition, noms)
+        elif definition.cause in CAUSES_DE_LA_COUR:
+            _ajouter_la_cour(monde, maison_id, servi, definition, attente)
+        document["evenements"].append(servi)
+    document["evenement"] = document["evenements"][0]
     return document

@@ -38,10 +38,13 @@ ETATS = (ENFANT, PARENT, FRATRIE, CONJOINT, ECART, SEMBLABLE, CONTRAIRE, CHARGE,
 TITRE_DONNE, CHARGE_REPRISE, TERRE_DONNEE = "titre_donne", "charge_reprise", "terre_donnee"
 MARIAGE_ARRANGE, MESALLIANCE, NOCES, NAISSANCE = "mariage_arrange", "mesalliance", "noces", "naissance"
 SILENCE_PAYE, DON, PROMESSE = "silence_paye", "don", "promesse"
+GRACE, TRAHISON, ELOIGNEMENT, ARRESTATION = "grace", "trahison", "eloignement", "arrestation"
+PROCHE_FRAPPE, INJUSTICE, RAISON_DONNEE, RAISON_REFUSEE = "proche_frappe", "injustice", "raison_donnee", "raison_refusee"
 PROMESSE_TENUE, PROMESSE_ROMPUE = "promesse_tenue", "promesse_rompue"
 ENTENTE, QUERELLE, INFIDELITE = "entente", "querelle", "infidelite"
 SOUVENIRS = (TITRE_DONNE, CHARGE_REPRISE, TERRE_DONNEE, MARIAGE_ARRANGE, MESALLIANCE, NOCES, NAISSANCE, SILENCE_PAYE, DON,
-             PROMESSE, PROMESSE_TENUE, PROMESSE_ROMPUE, ENTENTE, QUERELLE, INFIDELITE)
+             PROMESSE, PROMESSE_TENUE, PROMESSE_ROMPUE, ENTENTE, QUERELLE, INFIDELITE, GRACE, TRAHISON, ELOIGNEMENT,
+             ARRESTATION, PROCHE_FRAPPE, INJUSTICE, RAISON_DONNEE, RAISON_REFUSEE)
 AMITIE, AMOUR, RIVALITE = "amitie", "amour", "rivalite"
 LIENS = (AMITIE, AMOUR, RIVALITE)
 # Ce qu'un prince peut promettre.
@@ -211,12 +214,24 @@ class Souvenir(_NoBadSpatialField):
 @dataclass
 class Cour:
     """`souvenirs` : de → vers → ses `Souvenir`, par cause ; `liens` : (a, b) triés → {sorte, depuis} ; `promesses` :
-    personne → {de, maison, quoi, depuis} ; `dons` : personne → le tick du dernier."""
+    personne → {de, maison, quoi, depuis} ; `dons` : personne → le tick du dernier.
+
+    Ce que `sim.complot` y garde : `complots` : maison → son `Complot` ; `affaires` : les `Affaire` des complots finis ;
+    `ecartes` : personne → {comment, maison, depuis, par} ; `enquetes` : maison → le tick où elle finit ; `evenements` :
+    maison → l'affaire de cour qui attend sa réponse ; `derniers_evenements` : maison → {identifiant: tick} ;
+    `complots_nes` : leur nombre, pour leur identifiant."""
 
     souvenirs: dict = field(default_factory=dict)
     liens: dict = field(default_factory=dict)
     promesses: dict = field(default_factory=dict)
     dons: dict = field(default_factory=dict)
+    complots: dict = field(default_factory=dict)
+    affaires: list = field(default_factory=list)
+    ecartes: dict = field(default_factory=dict)
+    enquetes: dict = field(default_factory=dict)
+    evenements: dict = field(default_factory=dict)
+    derniers_evenements: dict = field(default_factory=dict)
+    complots_nes: int = 0
 
     def en_document(self) -> dict:
         document = {
@@ -224,7 +239,14 @@ class Cour:
                           for de, siens in sorted(self.souvenirs.items())},
             "liens": [{"un": un, "autre": autre, **lien} for (un, autre), lien in sorted(self.liens.items())],
             "promesses": {personne: dict(promesse) for personne, promesse in sorted(self.promesses.items())},
-            "dons": dict(sorted(self.dons.items()))}
+            "dons": dict(sorted(self.dons.items())),
+            "complots": {maison: complot.en_document() for maison, complot in sorted(self.complots.items())},
+            "affaires": [affaire.en_document() for affaire in self.affaires],
+            "ecartes": {personne: dict(entree) for personne, entree in sorted(self.ecartes.items())},
+            "enquetes": dict(sorted(self.enquetes.items())),
+            "evenements": {maison: dict(attente) for maison, attente in sorted(self.evenements.items())},
+            "derniers_evenements": {m: dict(sorted(lus.items())) for m, lus in sorted(self.derniers_evenements.items())},
+            "complots_nes": self.complots_nes}
         return {cle: valeur for cle, valeur in document.items() if valeur}
 
 
@@ -292,17 +314,22 @@ class Lecture:
     @functools.cached_property
     def gens(self) -> list:
         """Ceux de la cour, par identifiant."""
-        siens = (p for p in _famille.vivants(self.monde, self.maison) if self._majeur(p))
+        ecartes = _famille.ecartes(self.monde)
+        siens = (p for p in _famille.vivants(self.monde, self.maison) if self._majeur(p) and p.id not in ecartes)
         lus = {p.id: p for p in (*siens, *self.conseil.values())}
         return [lus[i] for i in sorted(lus)]
 
     @functools.cached_property
-    def ordre(self) -> list:
-        """Les identifiants des héritiers, du premier au dernier."""
+    def heritiers(self) -> list:
+        """`(identifiant, titre)` des héritiers, du premier au dernier (`succession.ordre`)."""
         if self.chef is None:
             return []
         from sim.famille_vie import regles_des_jauges
-        return [i for i, _titre in _succession.ordre(self.monde, self.maison, regles_des_jauges(), self.index)]
+        return _succession.ordre(self.monde, self.maison, regles_des_jauges(), self.index)
+
+    @functools.cached_property
+    def ordre(self) -> list:
+        return [identifiant for identifiant, _titre in self.heritiers]
 
     @functools.cached_property
     def droit_qui_manque(self) -> float:
@@ -349,9 +376,10 @@ class Lecture:
                 and _famille.du_sang(self.famille, self.maison, self.chef, qui)):
             yield DROIT, self.droit_qui_manque
 
-    def raisons(self, de, vers) -> list:
+    def raisons(self, de, vers, rang=True) -> list:
         """`[{cause, nom, points, depuis, fin}]` de ce que `de` pense de `vers`, sans ce qui ne pèse rien. `depuis` et `fin` :
-        les ticks d'un souvenir, None pour ce qui se lit sur le monde."""
+        les ticks d'un souvenir, None pour ce qui se lit sur le monde. `rang` : faux pour taire ce qui tient aux charges, aux
+        héritiers et au Droit, quand on juge quelqu'un qui n'est pas encore le chef."""
         qui, envers = self.famille.personnes.get(de), self.famille.personnes.get(vers)
         if qui is None or envers is None or de == vers or qui.mort is not None or envers.mort is not None:
             return []
@@ -362,7 +390,7 @@ class Lecture:
                 lues.append({"cause": cause, "nom": nom, "points": points, "depuis": depuis, "fin": fin})
 
         for cause, combien in (*self._de_la_parente(qui, envers), *self._du_caractere(qui, envers),
-                               *self._du_rang(qui, envers)):
+                               *(self._du_rang(qui, envers) if rang else ())):
             etat = self.regles.etats[cause]
             lue(cause, etat["noms"][envers.sexe], etat["points"] * combien)
         traits = _famille.regles_de_la_famille()["traits"]
@@ -380,8 +408,8 @@ class Lecture:
         borne = self.regles.regles["borne"]
         return min(borne, max(-borne, math.fsum(r["points"] for r in raisons)))
 
-    def opinion(self, de, vers) -> float:
-        return self.total(self.raisons(de, vers))
+    def opinion(self, de, vers, rang=True) -> float:
+        return self.total(self.raisons(de, vers, rang))
 
 
 # --- Les souvenirs ----------------------------------------------------------------------
@@ -389,6 +417,22 @@ class Lecture:
 def _vivant(famille, identifiant) -> bool:
     individu = famille.personnes.get(identifiant)
     return individu is not None and individu.mort is None
+
+
+def _une_fois_repose(cour, de, vers, cause, tick) -> tuple:
+    """`(ce qui reste de ce souvenir, ce qu'il vaudrait reposé ce jour-là)`, dans sa borne."""
+    regle = charger_regles().souvenirs[cause]
+    reste = sum(_ce_qui_reste(s, tick) for s in cour.souvenirs.get(de, {}).get(vers, ()) if s.cause == cause)
+    return reste, min(regle["borne"], max(-regle["borne"], reste + regle["points"]))
+
+
+def apport(monde, de, vers, cause) -> float:
+    """Ce que `retenir` ajouterait aujourd'hui à ce que `de` pense de `vers`, sans rien écrire."""
+    cour, famille = cour_de(monde), _famille.famille_de(monde)
+    if cour is None or de == vers or not (_vivant(famille, de) and _vivant(famille, vers)):
+        return 0
+    reste, points = _une_fois_repose(cour, de, vers, cause, monde.ticks_ecoules)
+    return points - reste
 
 
 def retenir(monde, de, vers, cause, scene=None) -> None:
@@ -402,8 +446,7 @@ def retenir(monde, de, vers, cause, scene=None) -> None:
         return
     regle, tick = charger_regles().souvenirs[cause], monde.ticks_ecoules
     lus = cour.souvenirs.get(de, {}).get(vers, ())
-    reste = sum(_ce_qui_reste(s, tick) for s in lus if s.cause == cause)
-    points = min(regle["borne"], max(-regle["borne"], reste + regle["points"]))
+    _reste, points = _une_fois_repose(cour, de, vers, cause, tick)
     neuf = Souvenir(cause, points, tick, tick + _ticks_des_annees(regle["annees"]), scene)
     cour.souvenirs.setdefault(de, {})[vers] = tuple(
         sorted((*(s for s in lus if s.cause != cause), neuf), key=lambda s: s.cause))
@@ -421,21 +464,36 @@ def _effacer(cour, de, vers, cause) -> None:
 
 
 def _oublier(monde, cour) -> None:
-    """Les souvenirs finis, et ce qui touche un mort ou un absent, sortent du monde ; les promesses d'une maison que rien
-    ne suit plus aussi."""
-    famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
-    souvenirs = {}
-    for de, siens in cour.souvenirs.items():
-        if not _vivant(famille, de):
+    """Ce qui est à un mort ou à un absent sort du monde ; les promesses d'une maison que rien ne suit plus aussi. Les
+    souvenirs d'un vivant s'oublient au mois de sa maison (`_oublier_les_souvenirs`)."""
+    famille = _famille.famille_de(monde)
+    for de in [de for de in cour.souvenirs if not _vivant(famille, de)]:
+        del cour.souvenirs[de]
+    cour.liens = {paire: lien for paire, lien in cour.liens.items()
+                  if all(_vivant(famille, i) for i in paire) and _une_cour_les_reunit(monde, famille, paire)}
+    cour.promesses = {i: p for i, p in cour.promesses.items() if _vivant(famille, i) and p["maison"] in famille.suivies}
+    cour.dons = {i: tick_du_don for i, tick_du_don in cour.dons.items() if _vivant(famille, i)}
+    from sim import complot
+    complot.oublier(monde, cour)
+
+
+def _une_cour_les_reunit(monde, famille, paire) -> bool:
+    """Faux pour deux personnes sans cour commune dont aucune ne vit dans une maison suivie : nul mois ne le verrait."""
+    un, autre = (famille.personnes[i] for i in paire)
+    return un.maison in famille.suivies or autre.maison in famille.suivies or not cours_de(monde, un).isdisjoint(cours_de(monde, autre))
+
+
+def _oublier_les_souvenirs(lecture, cour) -> None:
+    """Les souvenirs finis des gens de la maison et de sa cour, et ceux qu'ils ont d'un mort, sortent du monde."""
+    famille, tick = lecture.famille, lecture.monde.ticks_ecoules
+    for de in sorted({*famille.membres.get(lecture.maison, ()), *(p.id for p in lecture.gens)}):
+        siens = cour.souvenirs.pop(de, None)
+        if siens is None:
             continue
         gardes = {vers: tuple(s for s in lus if s.fin > tick) for vers, lus in siens.items() if _vivant(famille, vers)}
         gardes = {vers: lus for vers, lus in gardes.items() if lus}
         if gardes:
-            souvenirs[de] = gardes
-    cour.souvenirs = souvenirs
-    cour.liens = {paire: lien for paire, lien in cour.liens.items() if all(_vivant(famille, i) for i in paire)}
-    cour.promesses = {i: p for i, p in cour.promesses.items() if _vivant(famille, i) and p["maison"] in famille.suivies}
-    cour.dons = {i: tick_du_don for i, tick_du_don in cour.dons.items() if _vivant(famille, i)}
+            cour.souvenirs[de] = gardes
 
 
 # --- Le mois ----------------------------------------------------------------------------
@@ -454,7 +512,11 @@ def _juger_les_promesses(monde, cour, maison) -> None:
         promesse = cour.promesses[personne]
         de = promesse["de"]
         tombee = gouvernant is None or gouvernant.id != de
-        tenue = personne in siegent if promesse["quoi"] == UNE_CHARGE else bool(famille.personnes[personne].conjoints)
+        individu = famille.personnes.get(personne)
+        if individu is None:
+            del cour.promesses[personne]
+            continue
+        tenue = personne in siegent if promesse["quoi"] == UNE_CHARGE else bool(individu.conjoints)
         if not (tombee or tenue or tick - promesse["depuis"] >= delai):
             continue
         del cour.promesses[personne]
@@ -488,7 +550,7 @@ def _une_rencontre(lecture) -> None:
     retenir(monde, autre.id, un.id, cause, scene)
 
 
-def _cours_de(monde, individu) -> set:
+def cours_de(monde, individu) -> set:
     """Les maisons à la cour desquelles il vit : la sienne, et celle de son suzerain s'il y tient une charge."""
     from sim.famille_vie import index_du_registre
 
@@ -501,20 +563,22 @@ def _cours_de(monde, individu) -> set:
 
 
 def _defaire_les_liens(lecture, cour) -> set:
-    """Finit les liens que leurs opinions ne portent plus, entre gens de cette cour, et ceux de gens qu'aucune cour ne
-    réunit ; rend leurs paires."""
+    """Finit les liens que leurs opinions ne portent plus, entre gens de cette cour, et ceux des siens avec quelqu'un
+    qu'aucune cour ne réunit plus à eux ; rend leurs paires."""
     monde, liens = lecture.monde, lecture.regles.liens
     ici = {p.id for p in lecture.gens}
+    siens = ici.union(lecture.famille.membres.get(lecture.maison, ()))
     finis = set()
-    for paire, lien in sorted(cour.liens.items()):
+    for paire, lien in sorted(lu for lu in cour.liens.items() if not siens.isdisjoint(lu[0])):
         un, autre = paire
         if un in ici and autre in ici:
             avis = (lecture.opinion(un, autre), lecture.opinion(autre, un))
             fin = liens[lien["sorte"]]["fin"]
             fini = max(avis) > fin if lien["sorte"] == RIVALITE else min(avis) < fin
         else:
-            personnes = lecture.famille.personnes
-            fini = _cours_de(monde, personnes[un]).isdisjoint(_cours_de(monde, personnes[autre]))
+            # Un petit seigneur peut sortir du monde entre l'oubli du jour et le mois de cette maison.
+            deux = [lecture.famille.personnes.get(i) for i in paire]
+            fini = None in deux or cours_de(monde, deux[0]).isdisjoint(cours_de(monde, deux[1]))
         if fini:
             finis.add(paire)
     cour.liens = {paire: lien for paire, lien in cour.liens.items() if paire not in finis}
@@ -561,18 +625,23 @@ def _nouer_les_liens(lecture, cour, finis) -> None:
                 retenir(monde, epoux, autre.id, INFIDELITE)
 
 
-def un_mois(monde, maison, index=None, oublier=True) -> None:
-    """Le mois de la cour d'une maison suivie : l'oubli, les promesses, une rencontre, les liens. `oublier` : faux pour les
-    maisons suivantes du même jour, l'oubli valant pour le monde entier."""
+def un_mois(monde, maison, index=None, oublier=True) -> bool:
+    """Le mois de la cour d'une maison suivie : l'oubli, les promesses, une rencontre, les liens, les complots. `oublier` :
+    faux pour les maisons suivantes du même jour, l'oubli valant pour le monde entier. Vrai quand les personnes du monde ont
+    changé."""
+    from sim import complot
+
     cour = cour_de(monde)
     if cour is None:
-        return
+        return False
     if oublier:
         _oublier(monde, cour)
     _juger_les_promesses(monde, cour, maison)
     lecture = Lecture(monde, maison, index)
+    _oublier_les_souvenirs(lecture, cour)
     _une_rencontre(lecture)
     _nouer_les_liens(lecture, cour, _defaire_les_liens(lecture, cour))
+    return complot.un_mois(lecture)
 
 
 # --- Les époux --------------------------------------------------------------------------

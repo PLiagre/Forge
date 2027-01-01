@@ -174,13 +174,13 @@ def test_les_caracteres_se_ressemblent_s_opposent_et_se_jugent(seuls):
 
 
 def test_qui_gouverne_doit_des_charges_a_ses_heritiers(cour):
-    fils = [_homme(cour, f"fils{rang}", 30 - rang, SAVOIE, pere=AMEDEE) for rang in range(5)]
+    fils = [_homme(cour, f"fils{rang}", 30 - rang, SAVOIE, pere=AMEDEE) for rang in range(6)]
     mineur = _homme(cour, "enfant", 8, SAVOIE, pere=AMEDEE)
-    for identifiant in fils[:4]:
-        assert _lu(cour, identifiant, AMEDEE)[C.SANS_CHARGE] == -12
+    for identifiant in fils[:5]:
+        assert _lu(cour, identifiant, AMEDEE)[C.SANS_CHARGE] == -18
     assert _nom(cour, fils[0], AMEDEE, C.SANS_CHARGE) == "Il ne lui a rien confié"
-    # Le cinquième n'attend rien, ni une fille, ni un enfant, ni l'héritier envers un autre que qui gouverne.
-    assert C.SANS_CHARGE not in _lu(cour, fils[4], AMEDEE)
+    # Le sixième n'attend rien, ni une fille, ni un enfant, ni l'héritier envers un autre que qui gouverne.
+    assert C.SANS_CHARGE not in _lu(cour, fils[5], AMEDEE)
     assert C.SANS_CHARGE not in _lu(cour, mineur, AMEDEE)
     assert C.SANS_CHARGE not in _lu(cour, fils[0], MARIE)
     cour.famille.conseils[SAVOIE] = {TRESORIER: {"personne": fils[0], "depuis": 0}}
@@ -227,9 +227,9 @@ def test_un_souvenir_s_use_jour_apres_jour(seuls):
     C.retenir(seuls, un, autre, C.DON)
     duree = 4 * AN
     seuls.ticks_ecoules += 1
-    assert _lu(seuls, un, autre, SANS_CHEF)[C.DON] == pytest.approx(20 * (duree - 1) / duree)
+    assert _lu(seuls, un, autre, SANS_CHEF)[C.DON] == pytest.approx(25 * (duree - 1) / duree)
     seuls.ticks_ecoules += duree - 2
-    assert _lu(seuls, un, autre, SANS_CHEF)[C.DON] == pytest.approx(20 / duree)
+    assert _lu(seuls, un, autre, SANS_CHEF)[C.DON] == pytest.approx(25 / duree)
     seuls.ticks_ecoules += 1
     assert _lu(seuls, un, autre, SANS_CHEF) == {}
     C.un_mois(seuls, SANS_CHEF)
@@ -242,12 +242,12 @@ def test_le_meme_souvenir_s_ajoute_a_ce_qui_reste_jusqu_a_la_borne(seuls):
     seuls.ticks_ecoules += 2 * AN
     C.retenir(seuls, un, autre, C.DON)
     souvenir, = seuls.cour.souvenirs[un][autre]
-    assert (souvenir.points, souvenir.debut, souvenir.fin) == (pytest.approx(30), 30 + 2 * AN, 30 + 6 * AN)
+    assert (souvenir.points, souvenir.debut, souvenir.fin) == (pytest.approx(37.5), 30 + 2 * AN, 30 + 6 * AN)
     C.retenir(seuls, un, autre, C.DON)
-    assert seuls.cour.souvenirs[un][autre][0].points == 40
+    assert seuls.cour.souvenirs[un][autre][0].points == 50
     for _ in range(3):
         C.retenir(seuls, un, autre, C.CHARGE_REPRISE)
-    assert {s.cause: s.points for s in seuls.cour.souvenirs[un][autre]} == {C.CHARGE_REPRISE: -60, C.DON: 40}
+    assert {s.cause: s.points for s in seuls.cour.souvenirs[un][autre]} == {C.CHARGE_REPRISE: -60, C.DON: 50}
 
 
 def test_l_opinion_reste_dans_la_borne(seuls, regler):
@@ -618,7 +618,7 @@ def test_un_don_deplace_ses_florins_du_tresor_a_la_bourse_du_siege(cour):
     assert cour.monnaie.bourses[siege.cell_id][siege.rang] == pytest.approx(bourse + prix)
     assert MO.total(cour.monnaie) == pytest.approx(pieces)
     assert cour.monnaie.comptes[SAVOIE][MO.EN_COURS][MO.DONS] == -prix
-    assert _lu(cour, un, AMEDEE)[C.DON] == 20 and cour.cour.dons == {un: cour.ticks_ecoules}
+    assert _lu(cour, un, AMEDEE)[C.DON] == 25 and cour.cour.dons == {un: cour.ticks_ecoules}
 
 
 def test_un_don_coute_au_moins_tant(cour, regler):

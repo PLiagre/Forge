@@ -412,6 +412,9 @@ loyal = 0.3
 conseiller = 0.3
 apanage = 0.3
 au_plus = 0.8
+# Ce qu'il pense du nouveau chef multiplie sa chance par 1 − opinion / 100, entre ces bornes.
+opinion_au_moins = 0.3
+opinion_au_plus = 2.0
 
 # Ce que vaut un prétendant : l'acheter coûte tant de mois de recettes ordinaires, et au moins tant de florins. Chassé, il
 # trouve un prince qui l'accueille et soutient son droit tant d'années, tant qu'il vit ; l'héritage d'une femme, de même.
@@ -462,3 +465,4 @@ affaiblit = 0.5
 # Ce qui tue sans être un mal.
 [causes]
 bataille = { h = "Tué à la bataille", f = "Tuée à la bataille" }
+poison = { h = "Empoisonné", f = "Empoisonnée" }

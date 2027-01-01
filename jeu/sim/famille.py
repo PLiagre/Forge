@@ -72,7 +72,8 @@ _NOMBRES_D_UNE_SUCCESSION = ("part_du_droit_ancien", "mineur", "femme", "droit_p
                              "part_d_une_terre", "parts_des_femmes_au_plus")
 _TABLES_D_UNE_SUCCESSION = ("droit", "contestation", "pretendant", "changer_la_loi")
 _TITRES_DU_DROIT = ("fils", "petit_enfant", "frere", "neveu", "parent", "lointain", "elu")
-_CONTESTATION = ("base", "par_point", "mineur", "aptitude", "ambitieux", "loyal", "conseiller", "apanage", "au_plus")
+_CONTESTATION = ("base", "par_point", "mineur", "aptitude", "ambitieux", "loyal", "conseiller", "apanage", "au_plus",
+                 "opinion_au_moins", "opinion_au_plus")
 _PRETENDANT = ("mois_de_recettes", "florins_au_moins", "annees", "ia_terres", "ia_tresor")
 _CHANGER_LA_LOI = ("plume", "droit", "annees_de_regne", "ia_droit")
 # La table `a_l_armee` : ce qu'on risque selon l'issue, les traits qui le changent et les seuils de l'IA.
@@ -80,8 +81,9 @@ _RISQUES_A_L_ARMEE = ("meurt_vainqueur", "meurt_vaincu", "blesse_vainqueur", "bl
 _TRAITS_A_L_ARMEE = ("vaillant", "craintif")
 _CHAMPS_A_L_ARMEE = ("presence", *_RISQUES_A_L_ARMEE, "assaut", *_TRAITS_A_L_ARMEE, "mal_de_la_blessure", "ia_guerre",
                      "ia_age")
-CAUSE_BATAILLE = "bataille"  # la seule cause de mort qui n'est pas un mal
-_CAUSES = (CAUSE_BATAILLE,)
+CAUSE_BATAILLE, CAUSE_POISON = "bataille", "poison"  # les causes de mort qui ne sont pas des maux
+_CAUSES = (CAUSE_BATAILLE, CAUSE_POISON)
+ARRETER = "arreter"  # ce que fait d'un écarté qui l'a mis au cachot (`sim.complot`)
 _EFFETS_DES_TRAITS = ("mortalite", "fecondite")  # les facteurs qu'un trait peut porter
 _CHAMPS_D_UN_MAL = {"nom", "dit", "poids", "ages", "guerison", "mort", "affaiblit"}
 _CHAMPS_DES_DONNEES = {"date", "fidelite", "maisons", "femmes", "batards", "sans_famille", "liens", "unions",
@@ -361,6 +363,7 @@ def _lire_la_succession(document):
         _exiger(contestation[champ] >= 0, f"succession.contestation.{champ}")
     for champ in ("base", "au_plus"):
         _exiger(_part(contestation[champ]), f"succession.contestation.{champ}")
+    _exiger(contestation["opinion_au_moins"] <= contestation["opinion_au_plus"], "succession.contestation.opinion_au_plus")
     for trait in ("ambitieux", "loyal"):
         _exiger(trait in traits, f"succession.contestation.{trait}")
     pretendant = succession["pretendant"]
@@ -930,6 +933,15 @@ def famille_de(monde):
     return getattr(monde, "famille", None)
 
 
+def ecartes(monde) -> dict:
+    """identifiant → qui a été éloigné ou mis au cachot (`sim.complot`) ; vide dans un monde sans cour."""
+    return getattr(getattr(monde, "cour", None), "ecartes", {})
+
+
+def prisonnier(monde, identifiant) -> bool:
+    return ecartes(monde).get(identifiant, {}).get("comment") == ARRETER
+
+
 def personne(monde, identifiant):
     famille = famille_de(monde)
     return None if famille is None else famille.personnes.get(identifiant)
@@ -1010,8 +1022,9 @@ def qui_gouverne(monde, maison, chef, sans=()):
     tick, majorite = monde.ticks_ecoules, regles_de_la_famille()["ages"]["majorite"]
     if age(chef, tick) >= majorite:
         return chef
+    ecartes_ = ecartes(monde)
     majeurs = [p for p in vivants(monde, maison)
-               if p.id != chef.id and p.id not in sans and age(p, tick) >= majorite]
+               if p.id != chef.id and p.id not in sans and p.id not in ecartes_ and age(p, tick) >= majorite]
     mere = next((p for p in majeurs if p.id == chef.mere), None)
     if mere is not None:
         return mere

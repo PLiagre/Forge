@@ -66,3 +66,89 @@ nom = "Le chasser"
 dit = "il part demander des armes à un autre prince"
 pretendant = "exil"
 jauges = { droit = -8, concorde = -1 }
+
+
+# Les affaires de la cour (sim/cour.py, sim/complot.py). Elles ont leur propre place : une maison peut en avoir une en attente
+# en même temps qu'une famine ou une succession. `cour` dit ce que le choix fait des gens en cause ; « {personne} » et
+# « {autre} » sont leurs noms, leurs prénoms dans le nom d'un choix. Une réponse change ce qu'ils pensent et où ils vivent, jamais ce qu'ils feront.
+#
+# Un complot pris, avant le jour ou ce jour-là : on tient celui qui le menait.
+[evenements.complot]
+nom = "Un complot à votre cour"
+dit = "{personne} complotait contre {autre}, et vous en avez la preuve"
+cause = "complot"
+delai_jours = 30
+par_defaut = "l_eloigner"
+
+[[evenements.complot.choix]]
+id = "le_gagner"
+nom = "Gagner {personne}"
+dit = "des florins et une grâce devant tous ; la cour s'en souviendra"
+cour = "gagner"
+jauges = { droit = -3 }
+
+[[evenements.complot.choix]]
+id = "l_eloigner"
+nom = "Éloigner {personne}"
+dit = "quelques années loin d'ici ; cela ne s'oublie pas"
+cour = "eloigner"
+
+[[evenements.complot.choix]]
+id = "l_arreter"
+nom = "Arrêter {personne}"
+dit = "plus rien à craindre tant que dure le cachot ; les siens gronderont"
+cour = "arreter"
+jauges = { concorde = -1 }
+
+[evenements.vol]
+nom = "On vous vole"
+dit = "{personne} puisait dans votre trésor"
+cause = "vol"
+delai_jours = 30
+par_defaut = "le_renvoyer"
+
+[[evenements.vol.choix]]
+id = "lui_faire_rendre"
+nom = "Lui faire rendre gorge"
+dit = "une part des florins revient, et la charge reste ; la rancune aussi"
+cour = "rendre"
+
+[[evenements.vol.choix]]
+id = "le_renvoyer"
+nom = "Renvoyer {personne}"
+dit = "sa charge est vide ce soir ; les florins sont partis"
+cour = "renvoyer"
+
+[[evenements.vol.choix]]
+id = "fermer_les_yeux"
+nom = "Fermer les yeux"
+dit = "quelqu'un vous doit tout désormais ; cela se sait"
+cour = "pardonner"
+jauges = { droit = -3 }
+
+# Deux des vôtres sont devenus rivaux.
+[evenements.querelle]
+nom = "Deux des vôtres se déchirent"
+dit = "{personne} et {autre} ne se parlent plus, et chacun vous demande raison"
+cause = "querelle"
+delai_jours = 30
+par_defaut = "les_laisser"
+
+[[evenements.querelle.choix]]
+id = "raison_au_premier"
+nom = "Donner raison à {personne}"
+dit = "{autre} ne vous le pardonnera pas de sitôt"
+cour = "raison"
+
+[[evenements.querelle.choix]]
+id = "raison_au_second"
+nom = "Donner raison à {autre}"
+dit = "{personne} ne vous le pardonnera pas de sitôt"
+cour = "raison_a_l_autre"
+
+[[evenements.querelle.choix]]
+id = "les_laisser"
+nom = "Les laisser faire"
+dit = "la cour prend parti sans vous"
+cour = "laisser"
+jauges = { concorde = -1 }
