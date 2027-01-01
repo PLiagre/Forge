@@ -867,3 +867,52 @@ def test_des_regles_mal_formees_sont_refusees(chemin, valeur, motif):
     del sans[chemin[0]]
     with pytest.raises(C.CourInvalide, match="cour"):
         C.lire_regles(sans)
+
+
+# ---------- Tenir parole, et ce qui survit à un petit seigneur ----------
+
+def test_l_ia_marie_d_abord_a_qui_elle_l_a_promis(cour):
+    _riche(cour)
+    pere = _personne(cour, AMEDEE).pere
+    # Le frère, premier héritier, passe d'ordinaire avant les sœurs.
+    _homme(cour, "frere", 30, SAVOIE, pere=pere)
+    soeur = _femme(cour, "cadette", 20, SAVOIE, pere=pere)
+    examen = M.Examen(cour)
+    assert IAF._a_marier(examen, SAVOIE)[0].id != soeur and soeur in [p.id for p in IAF._a_marier(examen, SAVOIE)]
+    cour.cour.promesses[soeur] = {"de": AMEDEE, "maison": SAVOIE, "quoi": C.UN_MARIAGE, "depuis": 0}
+    assert IAF._a_marier(M.Examen(cour), SAVOIE)[0].id == soeur
+    # Une charge promise ne presse aucun mariage, et qui ne peut se marier ne passe pas devant.
+    cour.cour.promesses[soeur]["quoi"] = C.UNE_CHARGE
+    assert IAF._a_marier(M.Examen(cour), SAVOIE)[0].id != soeur
+    cour.cour.promesses[soeur]["quoi"] = C.UN_MARIAGE
+    _epouser(cour, soeur, _homme(cour, "gendre", 25, FRANCE))
+    assert soeur not in [p.id for p in IAF._a_marier(M.Examen(cour), SAVOIE)]
+
+
+def _petit_vassal(monde):
+    """Un seigneur de village de la Savoie, que rien ne suit et que le monde ne nomme nulle part ailleurs."""
+    libres = H._maisons_libres(monde, SAVOIE)
+    assert libres
+    return libres[0].id, F.chef_de(monde, libres[0].id).id
+
+
+def test_un_lien_ne_retient_pas_un_petit_seigneur(cour):
+    maison, seigneur = _petit_vassal(cour)
+    V._noter(cour.famille, 30, C.AMITIE, SAVOIE, seigneur, AMEDEE, noms=["Untel", "Amédée"])
+    assert maison in [m.id for m in H._maisons_libres(cour, SAVOIE)]
+    # Un autre fait le retient toujours.
+    V._noter(cour.famille, 30, V.MAJORITE, SAVOIE, seigneur)
+    assert maison not in [m.id for m in H._maisons_libres(cour, SAVOIE)]
+
+
+def test_un_conseiller_parti_puis_mort_garde_son_nom(cour, calme):
+    maison, seigneur = _petit_vassal(cour)
+    nom = _personne(cour, seigneur).nom
+    _changer(cour, seigneur, naissance=cour.ticks_ecoules - 40 * AN)
+    cour.famille.conseils[SAVOIE] = {TRESORIER: {"personne": seigneur, "depuis": 0}}
+    cour.monnaie.tresors[SAVOIE] = 0.0
+    GA.payer_les_conseils(cour, cour.monnaie, {})
+    fait = next(f for f in cour.famille.chronique if f["sorte"] == GA.DEPART)
+    V.mourir(cour, seigneur, "fievre")
+    assert seigneur not in cour.famille.personnes and F.chef_de(cour, maison).id != seigneur
+    assert S.dire_le_fait(cour.famille, fait) == f"{nom} quitte le conseil : ses gages ne sont plus payés."

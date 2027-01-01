@@ -375,9 +375,13 @@ class Lecture:
             lue(souvenir.cause, nom, _ce_qui_reste(souvenir, tick), souvenir.debut, souvenir.fin)
         return lues
 
-    def opinion(self, de, vers) -> float:
+    def total(self, raisons) -> float:
+        """La somme de ces causes, dans la borne."""
         borne = self.regles.regles["borne"]
-        return min(borne, max(-borne, math.fsum(r["points"] for r in self.raisons(de, vers))))
+        return min(borne, max(-borne, math.fsum(r["points"] for r in raisons)))
+
+    def opinion(self, de, vers) -> float:
+        return self.total(self.raisons(de, vers))
 
 
 # --- Les souvenirs ----------------------------------------------------------------------

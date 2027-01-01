@@ -138,11 +138,12 @@ def _loi(monde, maison, prises) -> tuple | None:
 
 # ---------- Le conseil ----------
 
-def _attendent_une_charge(monde, maison) -> set:
-    """Ceux à qui la maison a promis une charge."""
+def _attendent(monde, maison, quoi) -> list:
+    """Ceux à qui la maison a promis cela, de la plus vieille promesse à la plus neuve."""
     cour = _cour.cour_de(monde)
-    return set() if cour is None else {i for i, p in cour.promesses.items()
-                                       if p["maison"] == maison and p["quoi"] == _cour.UNE_CHARGE}
+    siennes = () if cour is None else ((p["depuis"], i) for i, p in cour.promesses.items()
+                                       if p["maison"] == maison and p["quoi"] == quoi)
+    return [i for _depuis, i in sorted(siennes)]
 
 
 def _nomination(monde, maison, remplacer) -> tuple | None:
@@ -168,7 +169,7 @@ def _nomination(monde, maison, remplacer) -> tuple | None:
 
         promis = []
         if not remplacer:
-            attendent = _attendent_une_charge(monde, maison)
+            attendent = _attendent(monde, maison, _cour.UNE_CHARGE)
             promis = payables(p for p in _conseil.candidats(monde, maison, place, jauges,
                                                             [p for p in disponibles if p.id in attendent])
                               if _famille.competences(p, monde.ticks_ecoules, jauges)[domaine] >= seuils["ia_au_moins"])
@@ -210,12 +211,14 @@ def _reponses(examen, joueur) -> list:
 
 
 def _a_marier(examen, maison) -> list:
-    """Les siens qu'elle veut marier, le plus pressé d'abord : le chef, son premier héritier majeur, ses filles et ses
-    sœurs, puis les hommes du haut de l'ordre des héritiers."""
+    """Les siens qu'elle veut marier, le plus pressé d'abord : ceux à qui elle a promis un mariage, le chef, son premier
+    héritier majeur, ses filles et ses sœurs, puis les hommes du haut de l'ordre des héritiers."""
     monde, tick, regles = examen.monde, examen.tick, examen.regles
     mariage, majorite = regles["mariage"], regles["ages"]["majorite"]
     chef, membres = _famille.chef_de(monde, maison), _famille.vivants(monde, maison)
-    voulus = [chef] if _en_age_de_fonder(examen, chef) else []
+    siens = {p.id: p for p in membres}
+    voulus = [siens[i] for i in _attendent(monde, maison, _cour.UN_MARIAGE) if i in siens]
+    voulus += [chef] if _en_age_de_fonder(examen, chef) else []
     heritiers = [examen.famille.personnes[i] for i, _titre in examen.heritiers(maison)]
     voulus += [p for p in heritiers[:1] if _famille.age(p, tick) >= majorite]
     voulus += sorted((p for p in membres if p.sexe == _famille.FEMME and p.id != chef.id

@@ -46,8 +46,9 @@ def _siege(monde, maison) -> tuple | None:
     return lieu if lieu is not None and lieu[0] in monde.cells else None
 
 
-def _lire_la_personne(monde, maison, identifiant) -> tuple:
-    """`(refus, la personne de la cour, qui gouverne)` : les deux dernières None avec un refus."""
+def _lire_la_personne(monde, maison, identifiant, lecture) -> tuple:
+    """`(refus, la personne de la cour, qui gouverne)` : les deux dernières None avec un refus. `lecture` : la cour de la
+    maison, à qui l'a déjà lue."""
     from sim.famille_vie import index_du_registre
 
     famille = _famille.famille_de(monde)
@@ -57,7 +58,7 @@ def _lire_la_personne(monde, maison, identifiant) -> tuple:
         return f"maison inconnue ou mal formée : {maison!r}", None, None
     if _famille.chef_de(monde, maison) is None:
         return f"maison sans chef : {maison}", None, None
-    lecture = _cour.Lecture(monde, maison)
+    lecture = _cour.Lecture(monde, maison) if lecture is None else lecture
     individu = next((p for p in lecture.gens if p.id == identifiant), None)
     if individu is None:
         connu = famille.personnes.get(identifiant) if isinstance(identifiant, str) else None
@@ -69,10 +70,10 @@ def _lire_la_personne(monde, maison, identifiant) -> tuple:
     return None, individu, lecture.gouvernant
 
 
-def refus_du_don(monde, maison, identifiant, libres=None, prix=None, en_attente=True) -> str | None:
+def refus_du_don(monde, maison, identifiant, libres=None, prix=None, en_attente=True, lecture=None) -> str | None:
     """Pourquoi la maison ne fait pas un don à cette personne, ou None. `libres` et `prix` : les pièces qu'elle peut dépenser
     et ce que le don coûte, lus ici quand ils ne sont pas donnés ; `en_attente` : juger aussi ce qui est déjà déposé."""
-    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant)
+    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant, lecture)
     if refus is not None:
         return refus
     if individu.id == gouvernant.id:
@@ -95,21 +96,10 @@ def refus_du_don(monde, maison, identifiant, libres=None, prix=None, en_attente=
     return None if libres >= prix else _monnaie.refus_faute_de_pieces(prix, libres)
 
 
-def refus_de_promettre(monde, maison, identifiant, quoi, en_attente=True) -> str | None:
-    """Pourquoi la maison ne promet pas cela à cette personne, ou None."""
-    promesses = _cour.charger_regles().promesse["quoi"]
-    if not isinstance(quoi, str) or quoi not in promesses:
-        return f"promesse inconnue : {', '.join(promesses)} attendu, reçu {quoi!r}"
-    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant)
-    if refus is not None:
-        return refus
+def interdite_par_nature(monde, maison, individu, quoi) -> str | None:
+    """Pourquoi on ne saurait promettre cela à cette personne de la cour, quoi qu'on ait déjà promis : elle l'a déjà, ou ne
+    peut pas l'avoir. L'écran n'offre pas ces promesses-là."""
     elle = individu.sexe == _famille.FEMME
-    if individu.id == gouvernant.id:
-        return f"{individu.nom} gouverne la maison : {'elle' if elle else 'il'} n'a rien à se promettre"
-    if individu.id in _cour.cour_de(monde).promesses:
-        return f"une promesse attend déjà pour {individu.nom}"
-    if en_attente and _depose(monde, Promettre, individu.id):
-        return f"votre promesse à {individu.nom} est déjà partie"
     if quoi == _cour.UNE_CHARGE:
         if any(p.id == individu.id for p in _conseil.titulaires(monde, maison).values()):
             return f"{individu.nom} a déjà une charge"
@@ -118,7 +108,28 @@ def refus_de_promettre(monde, maison, identifiant, quoi, en_attente=True) -> str
         return None
     if individu.conjoints:
         return f"{individu.nom} est déjà marié{'e' if elle else ''}"
-    return _mariage.refus(monde, maison, individu)
+    return _mariage.refus_du_sujet(monde, maison, individu)
+
+
+def refus_de_promettre(monde, maison, identifiant, quoi, en_attente=True, lecture=None) -> str | None:
+    """Pourquoi la maison ne promet pas cela à cette personne, ou None."""
+    promesses = _cour.charger_regles().promesse["quoi"]
+    if not isinstance(quoi, str) or quoi not in promesses:
+        return f"promesse inconnue : {', '.join(promesses)} attendu, reçu {quoi!r}"
+    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant, lecture)
+    if refus is not None:
+        return refus
+    if individu.id == gouvernant.id:
+        elle = individu.sexe == _famille.FEMME
+        return f"{individu.nom} gouverne la maison : {'elle' if elle else 'il'} n'a rien à se promettre"
+    if individu.id in _cour.cour_de(monde).promesses:
+        return f"une promesse attend déjà pour {individu.nom}"
+    if en_attente and _depose(monde, Promettre, individu.id):
+        return f"votre promesse à {individu.nom} est déjà partie"
+    nature = interdite_par_nature(monde, maison, individu, quoi)
+    if nature is None and quoi == _cour.UN_MARIAGE:
+        return _mariage.refus_d_age(individu, monde.ticks_ecoules)
+    return nature
 
 
 @dataclass(frozen=True)
@@ -153,14 +164,14 @@ class Promettre:
         _cour.retenir(monde, self.personne, de, _cour.PROMESSE)
 
 
-def verifier(monde, intention) -> tuple:
+def verifier(monde, intention, lecture=None) -> tuple:
     """`(refus, geste)` d'une intention de ce module, ses champs déjà lus."""
     maison, personne = intention["maison"], intention["personne"]
     if intention["type"] == FAIRE_UN_DON:
-        refus = refus_du_don(monde, maison, personne)
+        refus = refus_du_don(monde, maison, personne, lecture=lecture)
         return refus, None if refus is not None else FaireUnDon(maison, personne, prix_d_un_don(monde, maison))
     quoi = intention["quoi"]
-    refus = refus_de_promettre(monde, maison, personne, quoi)
+    refus = refus_de_promettre(monde, maison, personne, quoi, lecture=lecture)
     return refus, None if refus is not None else Promettre(maison, personne, quoi)
 
 

@@ -2539,7 +2539,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 ## La famille
 
-`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. Les personnes tombent malades, meurent, naissent, grandissent et sont élevées, et un chef mort a son successeur (ci-dessous). Elles se marient d'une maison à l'autre (« Le mariage »), et siègent au conseil (« Le conseil »). Le chef peut mener son armée et y laisser la vie (« Le chef à l'armée »). Une succession peut partager des terres et se contester (« Ce qu'une succession entraîne »). `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, est la graine de leur hasard.
+`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. Les personnes tombent malades, meurent, naissent, grandissent et sont élevées, et un chef mort a son successeur (ci-dessous). Elles se marient d'une maison à l'autre (« Le mariage »), siègent au conseil (« Le conseil ») et pensent quelque chose les unes des autres (« La cour »). Le chef peut mener son armée et y laisser la vie (« Le chef à l'armée »). Une succession peut partager des terres et se contester (« Ce qu'une succession entraîne »). `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, est la graine de leur hasard.
 
 **Niveau 1** : les identités, les dates et les liens sourcés (`data/personnages-1400.json`, complété sans le changer par `data/familles-1400.json`), et, dans les grandes lignes, la loi de succession de chaque maison. **Niveau 2**, plausible, jamais sourcé : les naissances que rien ne dit, les familles que les sources taisent, les talents, les traits, le nom que portent les enfants. Les chiffres sont dans `data/famille.toml`.
 
@@ -2571,7 +2571,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 `sim/famille_vie.py`, chiffres dans les tables `vie`, `maux`, `naissances`, `education` et `inconnus` de `data/famille.toml`. **Niveau 2** tout entier : aucune mort de l'histoire n'est programmée.
 
-**Quand.** `famille_vie.avancer` est appelé chaque jour par `jauges.avant_le_tick`, avant le mois des jauges, donc hors du tick : le tick nu ne lit ni le registre ni les personnes. Il joue les maisons dont c'est le jour du mois (`crc32(maison) % 30 == tick % 30`, le jour de leur part), et dans chacune ses vivants par identifiant ; un nouveau-né ou un nouveau chef commencent le mois suivant. `Famille.jour` garde le dernier tick joué : un jour rejoué (l'IA qui échoue après lui) ne compte pas deux fois. `python3 -m sim` le joue avant de rejouer les gestes du jour (`--gestes`), que l'IA avait choisis en le voyant. Rien au tick 0, rien dans un monde sans famille. Tout le hasard vient de `famille.tirage(graine_de_la_famille, mot, personne, tick)`, jamais du générateur du monde : une naissance ne change pas la récolte.
+**Quand.** `famille_vie.avancer` est appelé chaque jour par `jauges.avant_le_tick`, avant le mois des jauges, donc hors du tick : le tick nu ne lit ni le registre ni les personnes. Il joue les maisons dont c'est le jour du mois (`crc32(maison) % 30 == tick % 30`, le jour de leur part), et dans chacune ses vivants par identifiant ; un nouveau-né ou un nouveau chef commencent le mois suivant. Une fois tous les vivants du jour passés, la cour de chaque maison suivie du jour vit son mois (« La cour »). `Famille.jour` garde le dernier tick joué : un jour rejoué (l'IA qui échoue après lui) ne compte pas deux fois. `python3 -m sim` le joue avant de rejouer les gestes du jour (`--gestes`), que l'IA avait choisis en le voyant. Rien au tick 0, rien dans un monde sans famille. Tout le hasard vient de `famille.tirage(graine_de_la_famille, mot, personne, tick)`, jamais du générateur du monde : une naissance ne change pas la récolte.
 
 **Les maux.** Chaque mal a un nom, une phrase, un `poids` (0 : il ne vient que de sa cause), les âges qu'il prend, la part des malades qui guérit ou meurt en un mois et la part des compétences qu'il ôte. En un mois, un seul tirage partage un malade entre mort, guérison et rechute. Un bien portant tombe malade avec la chance `meurent_par_an(âge) / 12 × Π mortalite des traits / (Σ poids × mort / (mort + guerison) / Σ poids)`, sur les maux de son âge, bornée à 1 ; le mal se tire par poids. La mortalité obtenue suit la table à moins de 15 % jusqu'à 70 ans ; au-delà elle reste en dessous, parce qu'un malade ne retombe pas malade.
 
@@ -2579,13 +2579,13 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **La mort** (`famille_vie.mourir(monde, personne, cause)`, pour un mal ou toute autre cause) pose `mort` et `cause`, retire les conjoints des deux côtés (seuls les vivants en ont), les places du conseil, les élèves et la tête d'une armée ; un chef mort a aussitôt son successeur. `cause` est la clé d'un mal, ou de la table `causes` (`bataille`), dont le nom servi s'accorde avec le mort (« Tué à la bataille »).
 
-**Les naissances** (maisons suivies). Une femme mariée dont un époux d'au moins 14 ans vit dans la maison, de 16 à 45 ans et sans `terme`, conçoit, sauf s'il mène une armée, avec la chance de son âge (`naissances.par_mois`) × la `fecondite` des traits des deux ; `terme = tick + 270`, `pere_attendu` garde le père. Au premier jour de sa maison à partir du terme elle accouche, même veuve (enfant posthume), et prend la fièvre des couches avec `part_des_couches`. L'enfant est mort-né avec `mort_nes` ; sinon fille ou fils à parts égales. Son prénom est, une fois sur trois, celui d'un parent ou d'un aïeul du même sexe, sinon un de la culture de la maison, jamais celui d'un frère ou d'une sœur en vie ; son nom suit la règle des enfants de 1400, `nee` est la maison de son père. Chaque talent tient pour moitié de la moyenne des parents, pour moitié d'un tirage entre les bornes des jauges ; chaque trait à `part` se tire à sa part, plus `trait_par_parent` par parent qui l'a, jamais avec son contraire. Aucun trait de compétence avant la majorité.
+**Les naissances** (maisons suivies). Une femme mariée dont un époux d'au moins 14 ans vit dans la maison, de 16 à 45 ans et sans `terme`, conçoit, sauf s'il mène une armée, avec la chance de son âge (`naissances.par_mois`) × la `fecondite` des traits des deux × ce qu'ils pensent l'un de l'autre (« La cour ») ; `terme = tick + 270`, `pere_attendu` garde le père. Au premier jour de sa maison à partir du terme elle accouche, même veuve (enfant posthume), et prend la fièvre des couches avec `part_des_couches`. L'enfant est mort-né avec `mort_nes` ; sinon fille ou fils à parts égales. Son prénom est, une fois sur trois, celui d'un parent ou d'un aïeul du même sexe, sinon un de la culture de la maison, jamais celui d'un frère ou d'une sœur en vie ; son nom suit la règle des enfants de 1400, `nee` est la maison de son père. Chaque talent tient pour moitié de la moyenne des parents, pour moitié d'un tirage entre les bornes des jauges ; chaque trait à `part` se tire à sa part, plus `trait_par_parent` par parent qui l'a, jamais avec son contraire. Aucun trait de compétence avant la majorité.
 
 **L'éducation.** De 6 ans à la majorité, chaque mois, chaque talent se rapproche de la compétence de qui élève l'enfant, de `par_mois` de l'écart : son `tuteur` s'il vit, sinon son père, sinon sa mère, s'ils vivent dans sa maison, sinon personne et le talent ne bouge pas. À la majorité, le tuteur s'efface et les traits de compétence se relisent des talents.
 
 **La succession.** `famille_vie.succeder` prend le premier de `succession.ordre`, lu avant d'effacer le mort. À défaut : une institution élit un homme de 40 à 60 ans, nommé « <prénom>, <titre> » d'après la table `institutions` de `familles-1400.json` (titre `elu`) ; une maison des sources, ou prise par le joueur, reçoit un parent éloigné de 20 à 45 ans, de son sang et de son nom (`lointain`) ; une maison en apanage que le joueur n'a pas rend sa terre (« Le partage ») ; un petit seigneur a un fils de 18 à 35 ans (`fils`), au prénom de l'aire de sa terre (`World.aires_des_terres`, lue de la carte au chargement) et au même « , seigneur de … », sans père inscrit ni chronique : le mort sort de `Famille.personnes`, sauf si sa maison est suivie, s'il était tuteur ou qu'une demande en mariage le nomme encore. Le fils d'un petit parti, né « …, fils du seigneur de … », prend « , seigneur de … » en succédant. L'enfant posthume d'une veuve remariée naît chez elle, du sang et du nom de la maison de son père. Dans les autres maisons, un chef qui porte un prénom que sa maison a numéroté prend le numéro suivant (« Amédée IX de Savoie ») ; sans numéro connu, ou s'il en a déjà un, son nom ne change pas. `World.chefs[maison]` est remplacé, `Famille.regnes[maison] = {depuis, titre, avant}` le note. La Concorde ne change pas ; dans une maison suivie, le Droit et parfois les terres changent (ci-dessous). `succeder` peut être appelé hors du tick ou pendant lui : les gestes déjà déposés restent valides, et ceux que la succession rend impossibles ne font rien.
 
-**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`), `majorite`, `mariage` (autre : le conjoint ; avec `dot`, `couple` : les deux époux, et `noms` : leurs noms aux noces), `apanage` et `retour` (avec `cell_id` et `terre`, « de … »), `heritage` (autre : le mort ; noté dans la maison qui donne et dans celle qui reçoit), `blessure` (le chef blessé à la bataille), `contestation`, `pretendant` (l'exil ; avec `hote`, le nom du pays) et `loi` (avec `loi`).
+**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`), `majorite`, `mariage` (autre : le conjoint ; avec `dot`, `couple` : les deux époux, et `noms` : leurs noms aux noces), `apanage` et `retour` (avec `cell_id` et `terre`, « de … »), `heritage` (autre : le mort ; noté dans la maison qui donne et dans celle qui reçoit), `blessure` (le chef blessé à la bataille), `contestation`, `pretendant` (l'exil ; avec `hote`, le nom du pays), `loi` (avec `loi`), `depart` (un conseiller que nul ne paie ; avec `place` et `nom`) et `amitie`, `amour`, `rivalite` (les liens d'une cour ; autre : le second, avec `noms`). Qui est sorti du monde garde dans `depart`, `mariage` et les liens le nom que le fait a retenu.
 
 ### Ce qu'une succession entraîne
 
@@ -2595,7 +2595,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Les terres qu'une maison détache** (VISION.md : le lieu est l'unité de la terre), pour un apanage, un héritage, un prétendant ou une dot (`foncier.detachables`, `foncier.retenue`, `heritage._lots`) : hors de la cellule de son siège, tout ce qu'elle tient dans la cellule, d'un seul tenant ; dans celle de son siège, ses villages, un lieu à la fois. Le lieu de son siège et le bourg de sa cellule (rang 0) ne s'en détachent jamais. Une cellule assiégée ou où la maison a un gage, reçu ou donné, ne donne rien. En 1400, presque toute maison suivie n'a à détacher que des villages de la cellule de son siège (la Savoie : un seul). Un village qui part ne change le maître ni de la ville, ni de ses métiers, de ses consignes et des bâtiments de la province, qui suivent le bourg.
 
-**Le partage** (loi `partage`). Les fils du mort, majeurs, vivant dans la maison, autres que le nouveau chef, au plus `freres_au_plus` (2), par âge, reçoivent chacun une terre en apanage. Il y faut une petite maison à prendre : une vassale directe `plausible` au registre, que rien ne suit, que le joueur n'a pas, où ne vit que son seigneur et que le monde ne nomme pas ailleurs (parent, époux, tuteur, conseiller, demande, chronique) ; pour une terre, celle qui siège dans sa cellule, à défaut dans une voisine, à défaut n'importe laquelle, la plus petite par identifiant. Dans la cellule du siège, un cadet reçoit des villages, du moins peuplé au plus peuplé, tant qu'ils tiennent dans `part_d_une_terre` (0,34) des habitants que la maison tient elle-même, divisée par le nombre de cadets servis, au moins un. Parmi cet ensemble et les terres des autres cellules, il reçoit la plus peuplée qui ne dépasse pas `part_d_une_terre` de ces habitants, à défaut la plus petite.
+**Le partage** (loi `partage`). Les fils du mort, majeurs, vivant dans la maison, autres que le nouveau chef, au plus `freres_au_plus` (2), par âge, reçoivent chacun une terre en apanage. Il y faut une petite maison à prendre : une vassale directe `plausible` au registre, que rien ne suit, que le joueur n'a pas, où ne vit que son seigneur et que le monde ne nomme pas ailleurs (parent, époux, tuteur, conseiller, demande, chronique, les liens d'une cour exceptés) ; pour une terre, celle qui siège dans sa cellule, à défaut dans une voisine, à défaut n'importe laquelle, la plus petite par identifiant. Dans la cellule du siège, un cadet reçoit des villages, du moins peuplé au plus peuplé, tant qu'ils tiennent dans `part_d_une_terre` (0,34) des habitants que la maison tient elle-même, divisée par le nombre de cadets servis, au moins un. Parmi cet ensemble et les terres des autres cellules, il reçoit la plus peuplée qui ne dépasse pas `part_d_une_terre` de ces habitants, à défaut la plus petite.
 
 `apanager(monde, maison, personne, cell_id)` (dans la cellule du siège, un village) : le cadet, ses épouses et ses enfants non mariés prennent la tête de la petite maison ; l'ancien seigneur sort du monde sans mort ni chronique ; le lot passe par `guerre.transmettre`. La maison devient suivie et `Famille.apanages[maison] = {tronc, cell_id, rangs, autres, nom, culture, terre, depuis}` la note ; elle porte le nom et la culture du tronc (`famille.fiche_de_famille`). Un prétendant qui tient déjà un apanage reçoit la terre chez lui (`autres`). Une maison suivie, petite, n'est plus proposée comme petit parti.
 
@@ -2643,7 +2643,7 @@ Chiffres dans les tables `a_l_armee`, `maux.blessure` et `causes` de `data/famil
 
 **Qui siège.** Un majeur vivant des siens (« Qui gouverne »), ni le chef ni le régent, ou le chef majeur d'un vassal direct du registre. Une personne ne tient qu'une charge. Qui meurt, quitte la maison par mariage, devient son chef ou son régent, ou dont la maison n'est plus vassale directe ne compte plus : les lectures l'ignorent aussitôt, et sa charge s'efface à sa mort, à ses noces, à la succession, sinon au jour du mois de la maison.
 
-**Le geste.** `nommer_au_conseil` `{maison, place, personne}` ; `personne: null` reprend la charge. Redonné pour la même charge avant le tick, il remplace celui qui attend ; il s'applique au tick, sans effet si la personne ne peut plus siéger. Qui reçoit une charge quitte celle qu'elle tenait ; un seul geste change de titulaire. Une charge donnée se garde `jours_avant_de_reprendre` (360) jours : avant, elle ne se reprend ni ne se redonne ; vidée par un départ, elle se redonne aussitôt. Refus en clair : maison inconnue ou sans chef, charge inconnue, charge déjà vide, charge donnée depuis trop peu (avec les jours restants), personne inconnue, morte, mineure, chef ou régent de la maison, hors de portée, siégeant déjà, un premier mois de gages que le trésor libre ne paie pas. HTTP ne l'accepte que pour `maison_du_joueur`.
+**Le geste.** `nommer_au_conseil` `{maison, place, personne}` ; `personne: null` reprend la charge. Redonné pour la même charge avant le tick, il remplace celui qui attend ; il s'applique au tick, sans effet si la personne ne peut plus siéger. Qui reçoit une charge quitte celle qu'elle tenait ; un seul geste change de titulaire. La donner ou la reprendre laisse un souvenir (« La cour »). Une charge donnée se garde `jours_avant_de_reprendre` (360) jours : avant, elle ne se reprend ni ne se redonne ; vidée par un départ, elle se redonne aussitôt. Refus en clair : maison inconnue ou sans chef, charge inconnue, charge déjà vide, charge donnée depuis trop peu (avec les jours restants), personne inconnue, morte, mineure, chef ou régent de la maison, hors de portée, siégeant déjà, un premier mois de gages que le trésor libre ne paie pas. HTTP ne l'accepte que pour `maison_du_joueur`.
 
 **Ce qu'il coûte** (`sim/gages.py`, `data/conseil.toml`). Chaque mois (« La monnaie et le trésor »), le trésor paie chaque conseiller là où le prince tient sa cour, sur la ligne `conseil`, « Gages du conseil » :
 
@@ -2656,6 +2656,84 @@ Un mois ordinaire (`monnaie.recettes_prevues`), et non le dernier mois fini : il
 **Ce que le pays en pense.** Ses qualités et ses défauts comptent dans la loyauté des ordres (« Les trois ordres »), sous la raison `conseil:<charge>` : lettré, clergé +5 ; bâtard, clergé −5 ; éloquent, villes +5 ; brouillon, villes −5 ; vaillant, noblesse +5 ; craintif, noblesse −5 ; cassant, noblesse et villes −5. Le vassal dont le chef siège au conseil de son suzerain l'estime de 15 points de plus (« Les vassaux », raison `conseil`).
 
 **Les alertes et les nouvelles de la famille** (« Les alertes et les nouvelles ») : `sans_heritier`, le chef sans héritier (hors les institutions), avec qui régnerait à défaut ; `maladie`, le chef ou son premier héritier malade ; `mariage`, une demande qui attend la réponse de la maison ; `conseil`, une charge vide quand quelqu'un peut la prendre, et pourquoi le dernier est parti ; `deuil` et `naissance`, les morts et les naissances de la maison pendant dix jours, la mort du chef avec son successeur. Une succession contestée se signale comme un événement (`evenement`).
+
+### La cour
+
+`sim/cour.py`, gestes dans `sim/gestes_de_la_cour.py`, chiffres dans `data/cour.toml`. **Niveau 2** tout entier : plausible, jamais sourcé.
+
+**Qui en est.** Les majeurs vivants d'une maison et ceux qui tiennent une charge à son conseil, chefs de vassaux compris. `World.cour` (`to_dict()["cour"]` quand il n'est pas vide) garde `souvenirs` (de → vers → `{cause, points, debut, fin, scene}`), `liens` (`(un, autre)` → `{sorte, depuis}`), `promesses` (personne → `{de, maison, quoi, depuis}`) et `dons` (personne → le jour du dernier).
+
+**L'opinion** de l'un sur l'autre est la somme de causes nommées, bornée à ±100. `cour.Lecture` la lit sans rien écrire. Les unes se lisent sur le monde et durent autant que leur état :
+
+| cause | quand | points |
+|---|---|---|
+| `enfant`, `parent` | son fils ou sa fille, son père ou sa mère (par `pere` et `mere`, jamais plus loin) | +25, +20 |
+| `fratrie` | même père ou même mère | +10 |
+| `conjoint` | son époux ou son épouse | +10 |
+| `ecart_d_age` | entre époux, par année d'écart au-delà de 12, 20 au plus | −1 |
+| `semblable`, `contraire` | par trait de `[caracteres]` que les deux ont ; par paire opposée (`contraire` de `famille.toml`, ou la qualité et le défaut d'un domaine), comptée une fois | +8, −12 |
+| `charge` | envers qui gouverne, quand il tient une charge à son conseil | +15 |
+| `sans_charge` | envers qui gouverne, un homme majeur parmi les 4 premiers héritiers qui n'a pas de charge | −12 |
+| `place` | un ambitieux qui est dans l'ordre de succession, envers le chef et chacun de ceux qui passent avant lui | −15 |
+| `droit` | envers le chef, chez ceux de son sang, par point de Droit sous le neutre | −0,4 |
+| un trait de l'autre | éloquent +8, loyal +6, vaillant +5, lettré +3, brouillon −3, craintif −4, ambitieux −6, cassant −10 | |
+
+Les autres sont des **souvenirs**, datés. Leurs points s'usent à parts égales : `points × (fin − jour) / (fin − debut)`. Le même, répété, s'ajoute à ce qui en reste, sans dépasser sa borne en valeur absolue, et repart pour toute sa durée. On ne retient rien d'un mort, d'un inconnu ni de soi.
+
+| souvenir | points | années | borne | qui le garde, et quand |
+|---|---|---|---|---|
+| `titre_donne` | +25 | 8 | 40 | qui reçoit une charge qu'il n'avait pas à ce conseil, envers qui gouverne |
+| `charge_reprise` | −35 | 10 | 60 | qui la perd par ce geste, reprise ou donnée à un autre, envers qui gouverne |
+| `terre_donnee` | +35 | 15 | 50 | qui reçoit un apanage, envers qui gouverne à ce moment |
+| `mariage_arrange` | +12 | 8 | 20 | qui est marié par un autre, envers qui gouverne sa maison |
+| `mesalliance` | −18 | 10 | 30 | de même, quand on lui donne un petit parti |
+| `noces` | +15 | 6 | 15 | les deux époux, l'un de l'autre |
+| `naissance` | +12 | 6 | 30 | les deux parents d'un enfant vivant, si le père vit |
+| `silence_paye` | +15 | 6 | 25 | le prétendant dont on achète le silence, envers qui gouverne |
+| `don` | +20 | 4 | 40 | qui reçoit un don, envers qui gouverne |
+| `promesse` | +15 | 2 | 15 | qui attend, envers qui a promis ; ôté quand la promesse se juge |
+| `promesse_tenue` | +20 | 8 | 40 | de même, la promesse tenue |
+| `promesse_rompue` | −40 | 10 | 60 | de même, la promesse oubliée |
+| `entente` | +15 | 6 | 50 | les deux, après une bonne rencontre ; la scène le nomme |
+| `querelle` | −20 | 6 | 60 | les deux, après une mauvaise ; la scène le nomme |
+| `infidelite` | −40 | 12 | 60 | l'époux trompé, envers les deux amants |
+
+**Le mois** d'une maison suivie (`cour.un_mois`, appelé par `famille_vie.avancer`, donc hors du tick), dans l'ordre :
+
+1. **L'oubli**, une fois par jour pour le monde entier : les souvenirs finis ou dont l'un est mort, les liens, les promesses et les dons des morts, les promesses d'une maison que rien ne suit plus.
+2. **Les promesses** de la maison : tenue dès que la personne a une charge à son conseil, ou un conjoint ; oubliée au bout de 720 jours ; elle tombe sans rien quand qui l'a faite meurt ou ne gouverne plus.
+3. **Une rencontre**, avec la chance `par_mois` (0,35) quand la cour a deux personnes au moins : une paire tirée au hasard s'entend avec la chance
+
+```
+0,55 + 0,006 × moyenne des deux opinions + traits des deux      bornée à [0,1 ; 0,9]
+traits : éloquent +0,10 · loyal +0,05 · ambitieux −0,05 · cassant −0,15
+```
+
+   et garde `entente` ou `querelle`, dans les deux sens, avec la même scène.
+4. **Les liens.** D'abord ceux qui finissent, puis ceux qui naissent ; une paire n'a qu'un lien, et celle qui perd le sien attend le mois suivant.
+
+| lien | naît quand chacun pense de l'autre | finit quand | entre qui |
+|---|---|---|---|
+| `amour` | au moins +50 | l'un tombe sous +15 | un homme et une femme, époux ou sans proche parenté (ni aïeul, ni parent ou grand-parent commun) |
+| `amitie` | au moins +45 | l'un tombe sous +20 | les autres |
+| `rivalite` | au plus −35 | l'un remonte au-dessus de −10 | tous |
+
+Un lien finit aussi quand aucune cour ne réunit plus les deux : ni la même maison, ni une charge chez l'autre. Un amour hors mariage donne `infidelite` à l'époux de chacun. La naissance d'un lien s'écrit dans la chronique.
+
+**Les époux.** La chance d'un enfant (« La vie, mois par mois ») est multipliée par 1,3 quand l'amour les unit, par 0,4 quand l'un pense de l'autre −20 ou moins. Les opinions ne se lisent que si le tirage en dépend.
+
+**Le don et la promesse** sont des intentions, appliquées au tick suivant et sans effet si elles ne tiennent plus ; HTTP ne les accepte que de `maison_du_joueur`. Les siens les prennent pour eux seuls : ils ne comptent pas comme agir pour son pays.
+
+- `faire_un_don` `{maison, personne}` : 0,1 mois de recettes ordinaires (`gages.recettes_du_mois`), 20 florins au moins, arrondi au-dessus, compté au dépôt, engagé jusqu'au tick, payé à la bourse du siège sur la ligne `dons`. Une fois par personne en 360 jours. Refus : maison inconnue ou sans chef, personne qui n'est pas de la cour ou n'est plus de ce monde, qui gouverne, don reçu depuis trop peu (avec les jours restants), don déjà parti, siège hors de la carte, trésor insuffisant.
+- `promettre` `{maison, personne, quoi}` : `charge` ou `mariage`. Refus : promesse inconnue, maison inconnue ou sans chef, personne qui n'est pas de la cour, qui gouverne, une promesse qui attend ou déjà partie ; pour une charge, qui en a une ou ne peut pas siéger ; pour un mariage, qui est marié, n'est pas de la maison ou n'a pas l'âge. Ce qui ne se promet pas par nature (déjà une charge, déjà marié, ne peut pas l'avoir) ne s'offre pas à l'écran (`interdite_par_nature`).
+
+**L'IA** (`sim/cour_ia.py`), au jour du mois d'une maison suivie, hors celle du joueur, fait au plus un geste envers sa cour, en plus de son geste du mois et des pièces qu'il ne prend pas. Un chef cassant ou ambitieux n'en fait aucun. Elle ménage qui pense de qui gouverne −10 ou moins, l'ambitieux d'abord, puis le mieux placé pour hériter, puis le plus amer : un don si ses pièces libres en valent 5, sinon la promesse d'une charge vide, sinon d'un mariage (`un_don_a_qui_gronde`, `une_promesse_a_qui_gronde`). Et elle tient parole autant qu'elle peut : une charge vide va d'abord à qui elle est promise, s'il vaut `ia_au_moins` et qu'elle paie ses gages ; qui a la promesse d'un mariage est le premier qu'elle marie.
+
+**Servi.** `GET /famille/cour?maison=M` (`sim/cour_servie.py`), sous le verrou du tick : `{maison, nom, tick, date, gouvernant, personnes: [{id, nom, sexe, age, maison, charge}], regards: [{de, vers, total, raisons: [{cause, nom, points, depuis, fin}]}], liens: [{sorte, nom, personnes: [a, b], depuis}], promesses: [{personne, quoi, quoi_nom, jours}], gestes: [{personne, don: {florins, refus}, promesses: [{quoi, nom, refus}]}]}`. Un regard par couple ordonné de la cour ; `points` ne sont pas arrondis et `total` est leur somme dans la borne ; `depuis` et `fin` sont des dates, nulles pour un état du monde. Le `nom` d'un lien dit ce que `b` est à `a`. `jours` : ce qui reste pour tenir. Maison absente ou vide, 400 ; inconnue, 404. Les pages `personne`, `famille` et `conseil` montrent la même lecture (« Les pages servies et les décisions »).
+
+**Coût**, sur le VPS : le jour de la famille passe d'environ 0,6 à 1,5 ms au départ ; après cinq ans, sans l'IA, 3,3 ms contre 1,1 sans la cour. La route et la page `famille` de la Savoie se lisent en moins de 30 ms.
+
+**Ce qui n'est pas simulé.** Les enfants n'ont pas d'opinion : ils ne sont d'aucune cour avant leur majorité. Aucun bâtard ne naît d'un amour. Aucun complot ne naît encore d'une rivalité ni d'une rancune.
 
 ### Le mariage
 
@@ -2685,7 +2763,7 @@ Un mois ordinaire (`monnaie.recettes_prevues`), et non le dernier mois fini : il
 
 **Ce qui se sert en plus.** `/famille` porte `demandes`, celles qui attendent, reçues ou envoyées : `{identifiant, recue, de, de_nom, a, a_nom, personne, parti, dot: null | {… , donnee_par, dit}, date, jours}`. `GET /famille/devis?maison=M&personne=P&parti=Q[&florins=n|&grain_kg=n|&cell=c]` pèse exactement la proposition composée : `{maison, personne, parti, tick, date, refus, donnee_par, dot, accepterait, total, raisons, terres: [{cell_id, nom}], florins_au_plus, grain_kg_au_plus}` ; `terres` : celles que la maison de l'épouse pourrait donner. La décision `mariage:<id>` (`sim/famille_pages.py`) montre qui demande qui, l'époux proposé, qui part, la dot et l'opinion, et annonce ce que le oui change ; sans réponse, rien ne se fait.
 
-**L'IA** (`sim/famille_ia.py`). Dès le lendemain, avant même la fenêtre des flux pleine, chaque maison de l'IA répond aux demandes qu'on lui fait, par `peser`. Au jour du mois d'une maison suivie, elle répond d'abord à sa succession contestée : une terre si elle peut détacher au moins `ia_terres` (3) lieux et que le choix n'est pas refusé, sinon le silence si son trésor libre vaut `ia_tresor` (2) fois le prix, sinon l'exil. Elle fait ensuite un seul geste : quitter le partage pour la loi des mâles quand son Droit atteint `ia_droit` (55), que sa Plume paie la loi une fois ôté ce que son pays dépense le même jour, et que deux fils majeurs du chef se partageraient ses terres ; à défaut le conseil et le mariage. Sans demande à elle en attente, elle marie l'un des siens, le premier qui trouve : le chef sans conjoint (un homme de moins de 65 ans, une femme en âge d'avoir des enfants), son premier héritier majeur, ses filles et sœurs de 14 ans et plus, puis les hommes des `heritiers_a_marier` (3) premiers rangs. Parmi les partis, triés par l'âge et le rang, elle n'en pèse que `partis_peses_au_plus` (8), avec la dot de coutume de la maison de l'épouse, et propose à celui qui accepterait et pèse le plus vu de chez elle. Elle donne des florins ; quand elle est la maison de l'épouse, n'en a pas à donner, que l'autre refuse sans dot et qu'elle peut détacher au moins `ia_terres` lieux, elle offre la terre la moins peuplée qui obtient le oui. Sans aucun, passé `age_du_petit_parti` (22 ans) et avant la limite d'âge du chef, un petit parti. Devant le joueur, jamais deux demandes en attente, ni deux déposées en moins de `jours_entre_demandes` (360). Une charge vide au conseil passe avant le mariage ; sans mariage à proposer, elle confie un enfant (« Confier un enfant »), et à défaut remplace un conseiller (« Les décisions et les gestes de l'IA »). Mesure, familles seules, graine 0, vingt ans : 152 mariages dont 40 petits partis, les vivants des maisons suivies passent de 333 à 476.
+**L'IA** (`sim/famille_ia.py`). Dès le lendemain, avant même la fenêtre des flux pleine, chaque maison de l'IA répond aux demandes qu'on lui fait, par `peser`. Au jour du mois d'une maison suivie, elle répond d'abord à sa succession contestée : une terre si elle peut détacher au moins `ia_terres` (3) lieux et que le choix n'est pas refusé, sinon le silence si son trésor libre vaut `ia_tresor` (2) fois le prix, sinon l'exil. Elle fait ensuite un seul geste : quitter le partage pour la loi des mâles quand son Droit atteint `ia_droit` (55), que sa Plume paie la loi une fois ôté ce que son pays dépense le même jour, et que deux fils majeurs du chef se partageraient ses terres ; à défaut le conseil et le mariage. Sans demande à elle en attente, elle marie l'un des siens, le premier qui trouve : ceux à qui elle a promis un mariage (« La cour »), de la plus vieille promesse à la plus neuve, le chef sans conjoint (un homme de moins de 65 ans, une femme en âge d'avoir des enfants), son premier héritier majeur, ses filles et sœurs de 14 ans et plus, puis les hommes des `heritiers_a_marier` (3) premiers rangs. Parmi les partis, triés par l'âge et le rang, elle n'en pèse que `partis_peses_au_plus` (8), avec la dot de coutume de la maison de l'épouse, et propose à celui qui accepterait et pèse le plus vu de chez elle. Elle donne des florins ; quand elle est la maison de l'épouse, n'en a pas à donner, que l'autre refuse sans dot et qu'elle peut détacher au moins `ia_terres` lieux, elle offre la terre la moins peuplée qui obtient le oui. Sans aucun, passé `age_du_petit_parti` (22 ans) et avant la limite d'âge du chef, un petit parti. Devant le joueur, jamais deux demandes en attente, ni deux déposées en moins de `jours_entre_demandes` (360). Une charge vide au conseil passe avant le mariage ; sans mariage à proposer, elle confie un enfant (« Confier un enfant »), et à défaut remplace un conseiller (« Les décisions et les gestes de l'IA »). Mesure, familles seules, graine 0, vingt ans : 152 mariages dont 40 petits partis, les vivants des maisons suivies passent de 333 à 476.
 
 **Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause, cause_nom}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, dit, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
 
@@ -3003,7 +3081,7 @@ n'est pas ordinaire : il ne se partage pas.
 « Cadeaux ») et voyage jusqu'au siège de qui le reçoit (`convois.jours_entre_sieges`). Il
 n'est pas ordinaire non plus.
 
-**Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »).
+**Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »). **Les dons** d'un prince aux gens de sa cour (« La cour ») vont de son trésor à la bourse de son siège, sur la ligne `dons`, « Dons aux siens ».
 
 **Ce qu'un prince paie ou reçoit en répondant à ses gens** (« Les requêtes ») passe de son trésor à une bourse ou à un
 autre trésor, ou l'inverse, sur la ligne `requetes`.
@@ -3216,7 +3294,7 @@ Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maîtr
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
 
-Les gestes de la maisonnée, `confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi` `{maison, loi}` et `mener_l_armee` `{maison, armee, mene}` (« La famille »), ne s'acceptent en HTTP que pour `maison_du_joueur`, après un départ appliqué. Les florins et le grain d'une dot, les florins promis à un prétendant et la Plume d'une loi qui change comptent parmi ce que le tick a déjà engagé.
+Les gestes de la maisonnée, `confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi` `{maison, loi}`, `mener_l_armee` `{maison, armee, mene}`, `faire_un_don` et `promettre` (« La famille »), ne s'acceptent en HTTP que pour `maison_du_joueur`, après un départ appliqué. Les florins et le grain d'une dot, les florins promis à un prétendant, ceux d'un don et la Plume d'une loi qui change comptent parmi ce que le tick a déjà engagé.
 
 Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
 gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
@@ -4385,7 +4463,7 @@ Ce qu'un geste décidé prendra à sa maison n'est plus libre pour les suivants 
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
-déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi`, `mener_l_armee` : les siens, pas le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
+déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi`, `mener_l_armee`, `faire_un_don`, `promettre` : les siens, pas le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
 (les gestes sont notés avant le tick, avec le tick écoulé). Avant trente jours, −1, même à zéro tick. À 30 ticks, la fenêtre égale l'ancienne (ticks 0 à 29).
 Niveau 1 : maisons et capitales inchangées. Niveau 2 : faim du mois, budget mensuel, géométrie, coût en grain et bras retirés aux champs sans compensation.
 Niveau 3 : efficacité alimentaire, richesse, autres gestes et personnes. La route ne lit pas les départs ; la part, elle, les compte. Tick économique inchangé ; sans option, aucune décision ni sortie IA, y compris dans le service.
@@ -4416,7 +4494,9 @@ domaine, s'il y vaut au moins `ia_au_moins` (1) et qu'elle a de quoi payer douze
 (4) remplacer le premier conseiller qu'un candidat dépasse d'au moins
 `ia_ecart_pour_remplacer` (3) points, quand la charge peut changer et qu'elle paie douze mois de même (raison
 `un_bien_meilleur_conseiller`). Les raisons du conseil portent `competence` (celle
-du candidat) et `avant` (celle du titulaire, nulle pour une charge vide). Niveau 2.
+du candidat) et `avant` (celle du titulaire, nulle pour une charge vide). Une charge vide va d'abord à qui elle est
+promise, et un mariage promis passe avant les autres ; en plus de ce geste, elle en fait au plus un envers sa cour
+(« La cour »). Niveau 2.
 
 Chaque jour, sans attendre le mois ni une fenêtre de flux pleine, une maison
 qui tient des lieux secourt ceux qui ont faim depuis strictement plus de
@@ -5795,9 +5875,12 @@ monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, 
 prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
 terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
 `lois` (par domaine, ce qu'elle change, son prix, son refus), `conseil` (par charge, qui la tient et qui pourrait la tenir :
-ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui), `famille` (qui gouverne, qui lui succéderait, les autres,
-ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et ce qu'il
-sait faire ; un des siens, qui l'élève et qui il pourrait épouser, trois au plus de ceux qui diraient non), `intrigue` (la vôtre, ce qu'il en reste et ce qu'elle risque, vos hommes, vos droits et ceux
+ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui et, s'il est de la cour, ce qu'il pense de vous),
+`famille` (qui gouverne ; à votre cour, les six au plus qui pensent le plus de mal de qui gouverne ; qui lui succéderait, les
+autres, ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et
+ce qu'il sait faire ; quelqu'un de la cour, ce qu'il pense de vous cause par cause avec le don et les promesses, puis ses
+liens et, passé ±10, les deux qu'il aime le mieux et les deux qu'il aime le moins ; un des siens, qui l'élève et qui il
+pourrait épouser, trois au plus de ceux qui diraient non), `intrigue` (la vôtre, ce qu'il en reste et ce qu'elle risque, vos hommes, vos droits et ceux
 qu'on a contre vous, où l'on peut intriguer), `intriguer` (`sujet`, un pays : qui mènerait et qui garde sa cour, ce que votre homme y
 voit, chaque intrigue avec ses mois, son prix et son risque), `empire` (votre titre et le suivant, condition par condition, avec ce
 qu'en pense qui l'accorde ; le trône, ses candidats et les voix de chacun ce jour-là), `eglise` (votre pape et les autres, qui les

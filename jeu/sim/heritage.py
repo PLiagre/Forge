@@ -140,14 +140,17 @@ def lieux_detachables(monde, maison) -> int:
 
 
 def _personnes_retenues(monde) -> set:
-    """Les personnes que le monde nomme encore ailleurs : parents, époux, tuteurs, conseillers, partis, chroniqués."""
+    """Les personnes que le monde nomme encore ailleurs : parents, époux, tuteurs, conseillers, partis, chroniqués. Les liens
+    d'une cour ne retiennent personne : leur fait garde les noms."""
+    from sim.cour import LIENS
+
     famille = monde.famille
     retenues = set()
     for p in famille.personnes.values():
         retenues.update((p.pere, p.mere, p.tuteur, p.pere_attendu, *p.conjoints))
     retenues.update(t["personne"] for places in famille.conseils.values() for t in places.values())
     retenues.update(i for d in famille.demandes for i in (d.personne, d.parti))
-    retenues.update(f[champ] for f in famille.chronique for champ in ("personne", "autre"))
+    retenues.update(f[champ] for f in famille.chronique if f["sorte"] not in LIENS for champ in ("personne", "autre"))
     retenues.update(famille.meneurs.values())
     return retenues
 

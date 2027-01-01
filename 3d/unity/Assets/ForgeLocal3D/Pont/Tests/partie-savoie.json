@@ -7132,6 +7132,11 @@
          "libelle": "Éloquent",
          "ton": "bon",
          "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Ce qu'il pense de vous",
+         "ton": "bon",
+         "valeur": "+51"
         }
        ],
        "phrase": null,
@@ -12443,6 +12448,185 @@
     "vide": null
    },
    {
+    "droite": "ce qu'on pense de vous",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Il ne lui a rien confié",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pierre de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−9",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "cour:personne-parent-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pierre de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Il ne lui a rien confié",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Humbert de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−9",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "cour:personne-parent-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Humbert de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-1"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Il ne lui a rien confié",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Aymon de Savoie"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−9",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "cour:personne-parent-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Aymon de Savoie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-parent-0"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Une charge donnée",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Il lui a confié une charge",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ils se ressemblent",
+         "ton": "bon",
+         "valeur": "+8"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "+3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Rodolphe IV de Gruyère"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+51",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "cour:personne-vassal-3",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Rodolphe IV de Gruyère",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "personne",
+       "sujet": "personne-vassal-3"
+      }
+     }
+    ],
+    "titre": "À votre cour",
+    "vide": null
+   },
+   {
     "droite": "Aînesse des mâles",
     "forme": "liste",
     "gestes": [],
@@ -12470,6 +12654,11 @@
          "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
+        },
+        {
+         "libelle": "Ce qu'il pense de vous",
+         "ton": "mauvais",
+         "valeur": "−9"
         }
        ],
        "phrase": null,
@@ -12525,6 +12714,11 @@
          "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
+        },
+        {
+         "libelle": "Ce qu'il pense de vous",
+         "ton": "mauvais",
+         "valeur": "−9"
         }
        ],
        "phrase": null,
@@ -12580,6 +12774,11 @@
          "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
+        },
+        {
+         "libelle": "Ce qu'il pense de vous",
+         "ton": "mauvais",
+         "valeur": "−9"
         }
        ],
        "phrase": null,

@@ -81,7 +81,7 @@ def dire_le_fait(famille, fait) -> str:
     if sorte == _heritage.PRETENDANT:
         return f"{qui.nom} part demander des armes : {fait['hote']}."
     if sorte == _gages.DEPART:
-        return f"{qui.nom} quitte le conseil : ses gages ne sont plus payés."
+        return f"{fait['nom'] if qui is None else qui.nom} quitte le conseil : ses gages ne sont plus payés."
     if sorte == _heritage.LOI:
         loi = _famille.regles_de_la_famille()["lois"][fait["loi"]]["nom"]
         return f"{qui.nom} change la loi de succession de sa maison : {loi.lower()}."

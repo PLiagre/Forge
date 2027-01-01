@@ -125,7 +125,8 @@ def payer_les_conseils(monde, etat, engagees) -> None:
                 monnaie.payer(monde, maison, du, monnaie.GAGES, *lieu)
             else:
                 _conseil.quitter(famille, individu.id)
-                famille_vie._noter(famille, monde.ticks_ecoules, DEPART, maison, individu.id, place=place)
+                # Le nom reste au fait : un petit seigneur mort sort du monde.
+                famille_vie._noter(famille, monde.ticks_ecoules, DEPART, maison, individu.id, place=place, nom=individu.nom)
 
 
 # --- Ce qu'on en pense -------------------------------------------------------------------
