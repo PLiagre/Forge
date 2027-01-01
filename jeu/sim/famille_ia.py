@@ -11,6 +11,7 @@ import math
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import complot as _complot
 from sim import conseil as _conseil
 from sim import cour as _cour
 from sim import cour_ia as _cour_ia
@@ -393,13 +394,19 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
         examen = _mariage.Examen(monde, lecture, pieces_prises(monde, propositions, lecture))
         trouves = _reponses(examen, joueur)
         du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
-        silences = {}  # maison → les florins que sa réponse à la succession prendra
+        silences = {}  # maison → les florins que ses réponses à un événement prendront
         for maison in du_jour:
             reponse = reponse_a_la_succession(monde, maison, examen.prises.get(maison, 0))
             if reponse is not None:
                 trouves.append((maison, *reponse))
                 if reponse[1]["regle"] == REGLE_DU_SILENCE:
                     silences[maison] = reponse[1]["prix"]
+            affaire = _cour_ia.reponse_a_l_affaire(
+                monde, maison, pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0))
+            if affaire is not None:
+                trouves.append((maison, *affaire))
+                if affaire[1]["regle"] == _cour_ia.REGLE_DU_COEUR:
+                    silences[maison] = silences.get(maison, 0) + _complot.prix_pour_gagner(monde, maison)
         if pleine:
             pris, points = _mariage.attendus(monde), points_pris(monde, propositions)
             for maison in du_jour:
@@ -411,7 +418,8 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None, propositions=()) 
                 # En plus de son geste du mois, un geste envers sa cour, des pièces que l'autre ne prend pas.
                 libres = (pieces_libres(monde, maison) - examen.prises.get(maison, 0) - silences.get(maison, 0)
                           - _pieces_du_geste(examen, trouve))
-                envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants)
+                envers_la_cour = _cour_ia.decider(monde, maison, libres, examen.index_des_enfants,
+                                                  points.get(maison, {}).get("sceau", 0))
                 if envers_la_cour is not None:
                     trouves.append((maison, *envers_la_cour))
     # Chaque jour, hors du geste du mois ; sans armée, rien n'est lu.

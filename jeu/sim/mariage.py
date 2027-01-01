@@ -41,6 +41,8 @@ def refus_du_sujet(monde, maison, individu) -> str | None:
         return f"{individu.nom} n'est pas de la maison"
     if individu.mort is not None:
         return f"{individu.nom} n'est plus de ce monde"
+    if _famille.prisonnier(monde, individu.id):
+        return f"{individu.nom} est au cachot : {'elle' if individu.sexe == _famille.FEMME else 'il'} ne se marie pas"
     if individu.conjoints:
         regles = _famille.regles_de_la_famille()["mariage"]
         plusieurs = (individu.sexe == _famille.HOMME and len(individu.conjoints) < regles["epouses_au_plus"]
@@ -112,7 +114,8 @@ class Examen:
         for maison in self.famille.suivies:
             la_sienne = self.foi(maison)
             for p in _famille.vivants(self.monde, maison):
-                if not p.conjoints and _famille.age(p, self.tick) >= _age_requis(p.sexe):
+                if (not p.conjoints and _famille.age(p, self.tick) >= _age_requis(p.sexe)
+                        and not _famille.prisonnier(self.monde, p.id)):
                     lus.setdefault((p.sexe, la_sienne), []).append(p)
         return lus
 

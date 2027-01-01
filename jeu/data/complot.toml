@@ -1,0 +1,167 @@
+# Les complots d'une cour (sim/complot.py, MODELE.md « Les complots »).
+#
+# Un complot demande quatre choses que le monde porte : une ambition, une rancune (sim/cour.py), des complices et une
+# occasion. Il laisse des signes, qui le trahissent ; il échoue ou réussit par ce que le monde porte ce jour-là. Ce fichier
+# se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[regles]
+# Chaque mois, celui à qui rien ne manque commence avec cette chance. Une maison n'en porte qu'un à la fois, et n'en voit pas
+# naître un autre avant tant de jours après la fin du dernier.
+naissance_par_mois = 0.06
+jours_entre_deux = 360
+# Sa rancune : ce qu'il pense de sa cible, au plus. Quand elle remonte au-dessus d'`apaise`, il renonce.
+rancune = -25
+apaise = -10
+# Un complice pense tant de plus du meneur que de la cible, et de celle-ci au plus tant ; un homme loyal ne l'est jamais.
+complice_ecart = 25
+complice_de_la_cible = 5
+complices_au_plus = 4
+# Les premiers héritiers, jusqu'à ce rang, ont de l'ambition même sans en avoir le caractère.
+rang_d_un_ambitieux = 2
+# Un Droit de tant de points sous son neutre, un règne de moins de tant d'années, un chef qui a au plus tant en gestion.
+droit_mince = 10
+regne_jeune_annees = 3
+comptes_mal_tenus = 3
+# Sans occasion au terme, il attend encore tant de mois, puis renonce.
+mois_d_attente = 12
+# La chance de réussir reste entre ces bornes ; un point de talent, du meneur contre qui garde la cour, y ajoute tant.
+chance_au_moins = 0.05
+chance_au_plus = 0.9
+par_talent = 0.03
+# Un signe vient plus souvent avec chaque complice, et avec le talent de qui garde la cour ; pas au-delà de ces facteurs.
+signe_par_complice = 0.15
+signe_par_talent = 0.08
+signe_au_moins = 0.4
+signe_au_plus = 2.5
+# Au premier signe, on sait qu'on complote ; au deuxième, on sait qui ; au troisième, on en a la preuve.
+signes_du_soupcon = 2
+signes_de_la_preuve = 3
+# Une preuve vaut tant de jours, et le monde garde tant de jours un complot fini.
+preuve_jours = 720
+gardes_jours = 1825
+
+# Les sortes. `mois` : ce qu'il faut pour l'apprêter ; `signe` : la chance d'un signe chaque mois ; `chance` : celle de
+# réussir avant ce que le monde y ajoute ; `par_complice` : ce que chacun y ajoute ; `talent` : la compétence du meneur.
+# `occasions` : celles qui s'y prêtent, et ce que chacune ajoute à la chance. `signes` : ce qu'on en voit.
+[sortes.voler]
+nom = "Il vole le trésor"
+dit = "un conseiller tient deux livres de comptes"
+icone = "Commerce/pret"
+mois = 18
+signe = 0.10
+chance = 0.9
+par_complice = 0
+complices_au_moins = 0
+talent = "gestion"
+# Chaque mois, cette part d'un mois de recettes quitte le trésor pour les bourses de la ville.
+des_recettes = 0.04
+signes = ["Une page arrachée au livre des comptes", "Un marchand qui paie sans reçu", "Un clerc renvoyé du jour au lendemain", "Une maison neuve que ses gages ne paient pas"]
+
+[sortes.voler.occasions]
+comptes_mal_tenus = 0.1
+mineur = 0.1
+a_l_armee = 0.1
+guerre = 0.05
+
+[sortes.reclamer]
+nom = "Il cherche des appuis pour prendre la place"
+dit = "un homme du sang compte ceux qui le suivraient"
+icone = "Intrigue/pretendant"
+mois = 9
+signe = 0.18
+chance = 0.25
+par_complice = 0.12
+complices_au_moins = 1
+talent = "diplomatie"
+signes = ["Des lettres brûlées dans l'âtre", "Des écuyers qu'on n'a jamais vus", "Un souper dont nul ne parle", "Un généalogiste payé en secret"]
+
+[sortes.reclamer.occasions]
+mineur = 0.25
+droit_mince = 0.15
+regne_jeune = 0.1
+a_l_armee = 0.1
+malade = 0.1
+guerre = 0.05
+
+[sortes.tuer]
+nom = "Il veut sa mort"
+dit = "quelqu'un ménage l'entrée des cuisines"
+icone = "AlertesEtOrdres/attaque"
+mois = 7
+signe = 0.2
+chance = 0.15
+par_complice = 0.1
+complices_au_moins = 1
+talent = "guerre"
+signes = ["Un chien mort sous la table", "Un cuisinier qui change de maître", "Une dague sous un oreiller", "Une coupe que l'on refuse"]
+
+[sortes.tuer.occasions]
+malade = 0.25
+a_l_armee = 0.15
+mineur = 0.1
+droit_mince = 0.05
+guerre = 0.05
+
+[occasions]
+mineur = "Un enfant gouverne"
+malade = "La maladie de sa cible"
+a_l_armee = "Le chef est à l'armée"
+guerre = "Le pays est en guerre"
+droit_mince = "Le Droit du chef est mince"
+regne_jeune = "Le règne est jeune"
+comptes_mal_tenus = "Nul ne regarde les comptes"
+
+[ambitions]
+ambitieux = "Son ambition"
+heritier = "La place qui lui reviendrait"
+charge = "Une charge qui ouvre le coffre"
+haine = "Sa haine"
+
+# Comment il a fini.
+[issues]
+reussi = "a réussi"
+echoue = "a échoué le jour venu"
+decouvert = "a été découvert à temps"
+apaise = "s'est éteint avec la rancune"
+sans_occasion = "n'a jamais trouvé son jour"
+dissous = "s'est défait"
+
+# Ce que le chef fait de quelqu'un, avec une preuve ou sans. `droit` : ce qu'il y perd ; sans preuve, toute la cour s'en
+# souvient aussi. Un éloigné revient de lui-même au bout de tant de jours ; un prisonnier, quand on le libère ou que meurt
+# celui qui l'a fait arrêter.
+[ecarter]
+eloigner = "Éloigner de la cour"
+arreter = "Arrêter"
+eloigne_jours = 1800
+droit_sans_preuve = { eloigner = -4, arreter = -10 }
+droit_avec_preuve = { eloigner = 0, arreter = 0 }
+
+# Faire enquêter : des points de Sceau, et des signes tant de fois plus fréquents pendant tant de jours.
+[enquete]
+sceau = 15
+jours = 180
+facteur = 2.5
+
+# Ce que coûte de gagner celui qu'on a pris : tant de mois de recettes, au moins tant de florins. Ce qu'un voleur rend de ce
+# qu'il a pris, si la ville le porte encore.
+[reponses]
+gagner_mois_de_recettes = 0.5
+gagner_florins_au_moins = 60
+part_rendue = 0.6
+
+# Une maison ne se voit demander de trancher une affaire de cour qu'une fois en tant de jours, et une querelle plus rarement.
+[evenements]
+jours_entre = 360
+querelle_jours_entre = 1440
+
+# Ce que l'IA juge, comme le ferait le joueur : selon le caractère de qui gouverne.
+[ia]
+# Devant une preuve : celui qui gagne, celui qui arrête ; les autres éloignent.
+gagne = ["loyal", "eloquent"]
+arrete = ["cassant", "ambitieux", "vaillant"]
+# Devant un vol : celui qui ferme les yeux, celui qui renvoie ; les autres font rendre.
+ferme_les_yeux = ["craintif", "brouillon"]
+renvoie = ["cassant", "ambitieux"]
+# Le Sceau qu'elle garde quand elle enquête, et le bout duquel un chef qui ne néglige pas sa cour rappelle un éloigné.
+sceau_garde = 20
+rappel_jours = 1080

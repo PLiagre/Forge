@@ -313,8 +313,11 @@ def refus_d_une_depense(monde, maison, geste, regles=None) -> str | None:
         if isinstance(i, DepenserJauge) and i.maison == maison:
             engages.append(i.geste)
         elif isinstance(i, RepondreEvenement) and i.maison == maison:
-            # La réponse déposée a déjà son effet sur les jauges, à son rang dans l'ordre du dépôt.
-            effets.append((len(engages), dict(_evenements.choix_attendu(monde, maison, i.choix).jauges)))
+            # La réponse déposée a déjà son effet sur les jauges, à son rang dans l'ordre du dépôt ; celle d'une affaire de
+            # cour close entre-temps n'en aura aucun.
+            retenu = _evenements.choix_attendu(monde, maison, i.choix)
+            if retenu is not None:
+                effets.append((len(engages), dict(retenu.jauges)))
     ameliorations = [i.cell_id for i in monde.intentions_en_attente
                      if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
     return jauges.verifier_geste(monde, maison, geste, jauges.charger_regles() if regles is None else regles, engages,
@@ -355,16 +358,26 @@ def verifier_reponse(monde, maison, choix):
     from sim import jauges
     if not isinstance(maison, str) or not any(m.id == maison for m in monde.maisons):
         return f"maison inconnue ou mal formée : {maison!r}", 0
-    attente = monde.evenements.get(maison)
-    if attente is None:
+    lues = _evenements.attentes(monde, maison)
+    if not lues:
         return f"aucun événement en attente : {maison}", 0
-    definition = _evenements.charger_evenements()[attente["identifiant"]]
-    retenu = definition.choix_de(choix) if isinstance(choix, str) else None
+    definitions = _evenements.charger_evenements()
+    # Les identifiants des choix sont uniques : le choix dit à quel événement il répond.
+    attente, definition, retenu = next(
+        ((a, d, r) for a in lues for d in (definitions[a["identifiant"]],) if isinstance(choix, str)
+         and (r := d.choix_de(choix)) is not None), (None, None, None))
     if retenu is None:
-        ids = ", ".join(sorted(c.identifiant for c in definition.choix))
+        ids = ", ".join(sorted(c.identifiant for a in lues for c in definitions[a["identifiant"]].choix))
         return f"choix inconnu : {choix!r} ({ids})", 0
-    if any(isinstance(i, RepondreEvenement) and i.maison == maison for i in monde.intentions_en_attente):
+    if any(isinstance(i, RepondreEvenement) and i.maison == maison and definition.choix_de(i.choix)
+           for i in monde.intentions_en_attente):
         return f"réponse déjà déposée : {maison}", 0
+    if retenu.cour is not None:
+        from sim import complot
+
+        refus = complot.refus_du_choix(monde, maison, attente, retenu.cour, pieces_libres(monde, maison))
+        if refus is not None:
+            return refus, 0
     if retenu.pretendant is not None:
         from sim import heritage
 
@@ -404,6 +417,11 @@ def _repondre_evenement(monde, intention):
 
         if retenu.pretendant == heritage.SILENCE:
             florins = heritage.prix_du_silence(monde, maison)
+    if retenu.cour is not None:
+        from sim import complot
+
+        if retenu.cour == complot.GAGNER:
+            florins = complot.prix_pour_gagner(monde, maison)
     reponse = RepondreEvenement(maison, choix, kg, florins)
     monde.intentions_en_attente.append(reponse)
     return reponse
@@ -878,7 +896,8 @@ def points_des_gestes(monde, maison) -> dict:
     couts = diplomatie.charger_regles().gestes
     lus = {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
-    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, *_intrigues.QUI_COUTENT, *_honneurs.QUI_COUTENT, _maisonnee.ChangerLaLoi,
+    for geste in gestes_de_diplomatie(monde, maison, (*_etat.QUI_COUTENT, *_intrigues.QUI_COUTENT, *_honneurs.QUI_COUTENT, *_cour.QUI_COUTENT,
+                                                        _maisonnee.ChangerLaLoi,
                                                         _requetes.RepondreAUneRequete)):
         for reserve, points in geste.points().items():
             lus[reserve] = lus.get(reserve, 0) + points
@@ -911,6 +930,8 @@ def points_d_une_intention(monde, intention) -> dict:
         return _intrigues.points_demandes(intention)
     if sorte in _honneurs.CHAMPS:
         return _honneurs.points_demandes(intention)
+    if sorte in _cour.CHAMPS:
+        return _cour.points_demandes(intention)
     if sorte == _etat.DONNER_UNE_LOI:
         return _etat.points_demandes(monde, intention)
     if sorte == _requetes.REPONDRE:

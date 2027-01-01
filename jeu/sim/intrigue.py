@@ -243,13 +243,14 @@ class Devis:
     garde: int
 
 
-def qui_mene(monde, maison) -> tuple:
+def qui_mene(monde, maison, sans=()) -> tuple:
     """`(la personne, son talent)` : le meilleur diplomate de qui gouverne et de son chancelier ; `(None, l'ordinaire)` pour
-    un pays dont le monde ne connaît personne."""
+    un pays dont le monde ne connaît personne. `sans` : ceux dont on ne veut pas."""
     from sim import conseil
     from sim.famille_vie import regles_des_jauges
     regles_jauges, tick = regles_des_jauges(), monde.ticks_ecoules
-    lus = [p for p in (_famille.gouvernant(monde, maison), conseil.titulaires(monde, maison).get(_CHANCELIER)) if p is not None]
+    lus = [p for p in (_famille.gouvernant(monde, maison), conseil.titulaires(monde, maison).get(_CHANCELIER))
+           if p is not None and p.id not in sans]
     if not lus:
         return None, charger_regles().regles["talent_ordinaire"]
     talents = [(_famille.competences(p, tick, regles_jauges)[_DOMAINE], p) for p in lus]
@@ -316,7 +317,7 @@ def pretendants_a_soutenir(lecture, _maison, cible) -> list:
     ordre = succession.ordre(monde, cible, famille_vie.regles_des_jauges()) if regles else []
     lus = ((famille.personnes[i], titre) for i, titre in ordre)
     return [p.id for p, titre in lus if titre not in _DIRECTS and p.sexe == _famille.HOMME and _LOYAL not in p.traits
-            and _famille.age(p, monde.ticks_ecoules) >= majorite]
+            and _famille.age(p, monde.ticks_ecoules) >= majorite and not _famille.prisonnier(monde, p.id)]
 
 
 _DIRECTS, _LOYAL = ("fils", "petit_enfant"), "loyal"

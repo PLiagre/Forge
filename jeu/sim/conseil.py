@@ -23,7 +23,7 @@ def peut_sieger(monde, maison, individu) -> bool:
     directs."""
     from sim.famille_vie import index_du_registre
 
-    if individu is None or individu.mort is not None:
+    if individu is None or individu.mort is not None or individu.id in _famille.ecartes(monde):
         return False
     chef, majorite = _famille.chef_de(monde, maison), _famille.regles_de_la_famille()["ages"]["majorite"]
     if chef is None or _famille.age(individu, monde.ticks_ecoules) < majorite:
@@ -138,6 +138,9 @@ def refus(monde, maison, place, choisi) -> str | None:
         return f"personne inconnue : {choisi!r}"
     if individu.mort is not None:
         return f"{individu.nom} n'est plus de ce monde"
+    if individu.id in _famille.ecartes(monde):
+        ou = "est au cachot" if _famille.prisonnier(monde, individu.id) else "vit loin de la cour"
+        return f"{individu.nom} {ou} : qui est écarté ne siège pas"
     if individu.id == _famille.chef_de(monde, maison).id:
         return f"{individu.nom} est le chef de la maison : il ne siège pas à son conseil"
     if _famille.age(individu, monde.ticks_ecoules) < regles["ages"]["majorite"]:

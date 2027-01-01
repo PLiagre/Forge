@@ -166,6 +166,54 @@ points = -40
 annees = 12
 borne = 60
 
+[souvenirs.grace]
+nom = "Une grâce accordée"
+points = 35
+annees = 8
+borne = 45
+
+[souvenirs.trahison]
+nom = "Un complot contre les siens"
+points = -50
+annees = 15
+borne = 70
+
+[souvenirs.eloignement]
+nom = "L'exil loin de la cour"
+points = -25
+annees = 8
+borne = 40
+
+[souvenirs.arrestation]
+nom = "La prison"
+points = -50
+annees = 15
+borne = 70
+
+[souvenirs.proche_frappe]
+nom = "Un proche qu'on a frappé"
+points = -15
+annees = 8
+borne = 40
+
+[souvenirs.injustice]
+nom = "Un des leurs frappé sans preuve"
+points = -12
+annees = 6
+borne = 36
+
+[souvenirs.raison_donnee]
+nom = "On lui a donné raison"
+points = 15
+annees = 6
+borne = 25
+
+[souvenirs.raison_refusee]
+nom = "On lui a donné tort"
+points = -20
+annees = 8
+borne = 40
+
 # Ce qui se passe entre deux personnes d'une cour : chaque mois, une maison a cette chance d'en voir une. Que l'on s'entende
 # ou se querelle tient à ce qu'on pense déjà l'un de l'autre et au caractère : `par_point` d'opinion moyenne, puis par trait.
 [rencontres]

@@ -5,6 +5,7 @@ Aucune mort à venir n'est servie. Une mort d'avant 1400 dont les données ne di
 son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
 """
 import sim.constants as _constantes
+from sim import complot as _complot
 from sim import conseil as _conseil
 from sim import cour as _cour
 from sim import famille as _famille
@@ -57,6 +58,8 @@ def dire_le_fait(famille, fait) -> str:
         return f"{epoux} épouse {epouse}.{dot}"
     if fait["sorte"] in _cour.LIENS:
         return _dire_le_lien(personnes, fait)
+    if fait["sorte"] in _complot.FAITS:
+        return _dire_le_fait_de_cour(personnes, fait)
     qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
     sorte = fait["sorte"]
     if sorte == _vie.NAISSANCE:
@@ -98,6 +101,22 @@ def _dire_le_lien(personnes, fait) -> str:
         return f"{noms} ne se pardonnent plus rien."
     amies = all(p is not None and p.sexe == _famille.FEMME for p in lus)
     return f"{noms} deviennent {'amies' if amies else 'amis'}."
+
+
+def _dire_le_fait_de_cour(personnes, fait) -> str:
+    """Un complot qu'on a pris ou qui a manqué, quelqu'un qu'on écarte ou qui revient. Qui est sorti du monde garde son nom."""
+    lus = [personnes.get(fait[qui]) for qui in ("personne", "autre")]
+    noms = [nom if p is None else p.nom for p, nom in zip(lus, fait["noms"])]
+    if fait["sorte"] == _complot.COMPLOT:
+        meneur, cible = noms
+        return f"Le complot de {meneur} contre {cible} {_complot.charger_regles().issues[fait['issue']]}."
+    nom, = noms
+    e = "e" if lus[0] is not None and lus[0].sexe == _famille.FEMME else ""
+    if fait["sorte"] == _complot.ELOIGNEMENT:
+        return f"{nom} est éloigné{e} de la cour."
+    if fait["sorte"] == _complot.ARRESTATION:
+        return f"{nom} est arrêté{e}."
+    return f"{nom} revient à la cour."
 
 
 def _seigneurie(fait) -> str:

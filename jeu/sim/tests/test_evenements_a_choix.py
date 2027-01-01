@@ -110,7 +110,13 @@ def _document():
 
 def test_donnees_les_evenements_viennent_des_donnees():
     lus = E.charger_evenements()
-    assert list(lus) == ["famine", "succession"]
+    assert list(lus) == ["complot", "famine", "querelle", "succession", "vol"]
+    # Les affaires de la cour : leurs choix disent ce qu'on fait des gens, et nul autre ne le dit.
+    assert {i: (e.cause, e.delai_jours, e.par_defaut, [c.cour for c in e.choix]) for i, e in lus.items() if e.cause in E.CAUSES_DE_LA_COUR} == {
+        "complot": ("complot", 30, "l_eloigner", ["gagner", "eloigner", "arreter"]),
+        "vol": ("vol", 30, "le_renvoyer", ["rendre", "renvoyer", "pardonner"]),
+        "querelle": ("querelle", 30, "les_laisser", ["raison", "raison_a_l_autre", "laisser"])}
+    assert all(c.cour is None for i in ("famine", "succession") for c in lus[i].choix)
     succession = lus["succession"]
     assert (succession.cause, succession.delai_jours, succession.par_defaut) == ("succession", 30, "le_chasser")
     assert [choix.pretendant for choix in succession.choix] == ["terre", "silence", "exil"]
@@ -187,7 +193,9 @@ def _cas_donnees():
         (un_seul, "choix : de 2 à 3 choix attendus, reçu 1", None),
         (doublon, "choix[1].id : 'ouvrir_les_greniers' déjà pris par un autre choix", None),
         (evenement("par_defaut", "fuir"), "par_defaut : un des choix attendu", None),
-        (evenement("cause", "peste"), "cause : 'peste' inconnue (famine, succession)", None),
+        (evenement("cause", "peste"), "cause : 'peste' inconnue (famine, succession, complot, vol, querelle)", None),
+        (champ("cour", "gagner"), "cour : seul un choix d'une affaire de cour dit ce qu'on fait des gens", None),
+        (champ("dit", "{personne} a faim"), "seule une affaire de cour nomme", None),
         (evenement("delai_jours", 0), "delai_jours : entier ≥ 1 attendu, reçu 0", None),
         (evenement("delai_jours", 1.5), "delai_jours : entier ≥ 1 attendu, reçu 1.5", None),
         (evenement("delai_jours", True), "delai_jours : entier ≥ 1 attendu, reçu True", None),

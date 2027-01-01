@@ -141,7 +141,8 @@ def lieux_detachables(monde, maison) -> int:
 
 def _personnes_retenues(monde) -> set:
     """Les personnes que le monde nomme encore ailleurs : parents, époux, tuteurs, conseillers, partis, chroniqués. Les liens
-    d'une cour ne retiennent personne : leur fait garde les noms."""
+    d'une cour et les complots ne retiennent personne : leur fait garde les noms."""
+    from sim.complot import FAITS
     from sim.cour import LIENS
 
     famille = monde.famille
@@ -150,7 +151,7 @@ def _personnes_retenues(monde) -> set:
         retenues.update((p.pere, p.mere, p.tuteur, p.pere_attendu, *p.conjoints))
     retenues.update(t["personne"] for places in famille.conseils.values() for t in places.values())
     retenues.update(i for d in famille.demandes for i in (d.personne, d.parti))
-    retenues.update(f[champ] for f in famille.chronique if f["sorte"] not in LIENS for champ in ("personne", "autre"))
+    retenues.update(f[champ] for f in famille.chronique if f["sorte"] not in (*LIENS, *FAITS) for champ in ("personne", "autre"))
     retenues.update(famille.meneurs.values())
     return retenues
 
@@ -416,7 +417,10 @@ def _les_parts(monde, maison, defunt, nouveau, heritiers, prises) -> tuple:
 
 def _contestants(monde, maison, defunt, nouveau, titre, droit, apanages) -> list:
     """`[(personne, chance)]` des majeurs mâles du sang qui pourraient réclamer la place, dans l'ordre où ils la tirent ;
-    `apanages` : ceux qui viennent de recevoir une terre."""
+    `apanages` : ceux qui viennent de recevoir une terre. Ce que chacun pense du nouveau chef compte, sans ce qui tient aux
+    charges, aux héritiers et au Droit : il n'est pas encore le chef quand le plan se lit."""
+    from sim import cour
+
     if nouveau is None or titre == _vie.LOINTAIN:
         return []
     famille, chiffres = monde.famille, regles()["contestation"]
@@ -430,16 +434,20 @@ def _contestants(monde, maison, defunt, nouveau, titre, droit, apanages) -> list
     # Qui tient la régence ne siège pas.
     if mineur:
         conseil.discard(_famille.qui_gouverne(monde, maison, chef, (defunt.id,)).id)
-    lus = []
+    lus, lecture = [], cour.Lecture(monde, maison)
+    borne = lecture.regles.regles["borne"]
     for identifiant, _titre in _succession.ordre(monde, maison, _vie.regles_des_jauges(), chef=chef, sans=(defunt.id,)):
         individu = famille.personnes[identifiant]
-        if individu.sexe != _famille.HOMME or not _majeur(monde, individu):
+        if (individu.sexe != _famille.HOMME or not _majeur(monde, individu)
+                or _famille.prisonnier(monde, identifiant)):
             continue
         chance = socle
         for trait in (_AMBITIEUX, _LOYAL):
             chance *= chiffres[trait] if trait in individu.traits else 1
         chance *= chiffres["conseiller"] if identifiant in conseil else 1
         chance *= chiffres["apanage"] if identifiant in apanages else 1
+        avis = 1 - lecture.opinion(identifiant, nouveau, rang=False) / borne
+        chance *= min(chiffres["opinion_au_plus"], max(chiffres["opinion_au_moins"], avis))
         lus.append((identifiant, min(chiffres["au_plus"], chance)))
     return lus
 
@@ -551,7 +559,8 @@ def contestation_de(monde, maison):
     if lue is None:
         return None
     individu = famille.personnes.get(lue["pretendant"])
-    if individu is None or individu.mort is not None or individu.id == monde.chefs[maison]["personnage"]:
+    if (individu is None or individu.mort is not None or individu.id == monde.chefs[maison]["personnage"]
+            or _famille.prisonnier(monde, individu.id)):
         return None
     apanage = famille.apanages.get(individu.maison)
     du_lignage = individu.maison == maison or (apanage is not None and apanage["tronc"] == maison)

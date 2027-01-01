@@ -124,7 +124,8 @@ def _chances(monkeypatch, **valeurs):
 
 def _contester(monde, monkeypatch, maison=SAVOIE, droit=50):
     """Le chef meurt, un fils hérite et son frère conteste à coup sûr : `(héritier, prétendant)`."""
-    _chances(monkeypatch, base=1.0, au_plus=1.0, ambitieux=1.0, loyal=1.0)
+    # Ce qu'un frère pense de l'aîné ne le retient pas ici.
+    _chances(monkeypatch, base=1.0, au_plus=1.0, ambitieux=1.0, loyal=1.0, opinion_au_moins=1.0)
     chef = F.chef_de(monde, maison)
     for p in F.vivants(monde, maison):
         if p.id != chef.id:
@@ -398,10 +399,12 @@ def test_la_chance_de_contester(monde):
         lus = dict(H._contestants(monde, SAVOIE, chef, aine.id, "fils", droit, set()))
         return lus[cadet.id]
 
-    assert chance(()) == pytest.approx(0.10) and chance((), 30) == pytest.approx(0.10 + 0.012 * 20)
-    assert chance(("ambitieux",)) == pytest.approx(0.20) and chance(("loyal",)) == pytest.approx(0.03)
+    # Deux frères : le cadet pense +10 de l'aîné, et sa chance vaut 1 − 10 / 100 de ce qu'elle serait.
+    frere = 0.9
+    assert chance(()) == pytest.approx(0.10 * frere) and chance((), 30) == pytest.approx((0.10 + 0.012 * 20) * frere)
+    assert chance(("ambitieux",)) == pytest.approx(0.20 * frere) and chance(("loyal",)) == pytest.approx(0.03 * frere)
     monde.famille.conseils[SAVOIE] = {"chancelier": {"personne": cadet.id, "depuis": 0}}
-    assert chance(()) == pytest.approx(0.03)
+    assert chance(()) == pytest.approx(0.03 * frere)
     assert H._contestants(monde, SAVOIE, chef, aine.id, V.LOINTAIN, 0, set()) == []
 
 

@@ -16,7 +16,7 @@ import pytest
 from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, empire as E, engine, famille as F, guerre as G, intrigue as N,
                  jauges as J, mariage as MA, monnaie as MO, pages as PG, paix as P, papes as PP, province_servie as PS, tresor_servi as TS, vassalite as V)
 from sim.famille_servie import _pesee as peser_un_parti
-from sim.gestes_de_la_cour import CHAMPS as CHAMPS_DE_LA_COUR
+from sim.gestes_de_la_cour import FAIRE_UN_DON, PROMETTRE
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
 from sim.gestes_d_empire import CHAMPS as CHAMPS_D_EMPIRE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
@@ -287,7 +287,7 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
                         "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS_D_ECONOMIE,
-                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, *CHAMPS_D_EMPIRE, *CHAMPS_DE_LA_COUR, "nommer_au_conseil", "confier_l_education",
+                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, *CHAMPS_D_EMPIRE, FAIRE_UN_DON, PROMETTRE, "nommer_au_conseil", "confier_l_education",
                         "proposer_un_mariage", "changer_la_loi"} and refuses
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}

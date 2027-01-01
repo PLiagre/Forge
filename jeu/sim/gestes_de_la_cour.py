@@ -1,4 +1,5 @@
-"""Les gestes d'un prince envers les gens de sa cour : faire un don, promettre une charge ou un mariage.
+"""Les gestes d'un prince envers les gens de sa cour : faire un don, promettre une charge ou un mariage, écarter quelqu'un ou le
+rappeler, faire enquêter.
 
 `verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Chaque geste s'applique au
 tick suivant ; celui qui ne tient plus ce jour-là ne change rien. Les florins d'un don sont comptés au dépôt et engagés
@@ -10,6 +11,7 @@ import math
 from dataclasses import dataclass
 
 import sim.constants as _constantes
+from sim import complot as _complot
 from sim import conseil as _conseil
 from sim import cour as _cour
 from sim import famille as _famille
@@ -18,11 +20,16 @@ from sim import mariage as _mariage
 from sim import monnaie as _monnaie
 
 FAIRE_UN_DON, PROMETTRE = "faire_un_don", "promettre"
+ECARTER, RAPPELER, ENQUETER = "ecarter_un_des_siens", "rappeler_un_des_siens", "enqueter"
 
 CHAMPS = {
     FAIRE_UN_DON: ("type", "maison", "personne"),
     # `quoi` : une promesse de `data/cour.toml`, `promesse.quoi`.
     PROMETTRE: ("type", "maison", "personne", "quoi"),
+    # `comment` : une de `complot.COMMENT`.
+    ECARTER: ("type", "maison", "personne", "comment"),
+    RAPPELER: ("type", "maison", "personne"),
+    ENQUETER: ("type", "maison"),
 }
 
 
@@ -34,16 +41,6 @@ def prix_d_un_don(monde, maison) -> int:
 
 def _depose(monde, classe, personne) -> bool:
     return any(isinstance(g, classe) and g.personne == personne for g in monde.intentions_en_attente)
-
-
-def _siege(monde, maison) -> tuple | None:
-    """`(cellule, rang)` où la maison dépense ; None quand elle n'y a aucune bourse."""
-    from sim.famille_vie import index_du_registre
-
-    if _monnaie.monnaie_de(monde) is None:
-        return None
-    lieu = _monnaie._lieu_de_depense(monde, index_du_registre(monde)[maison])
-    return lieu if lieu is not None and lieu[0] in monde.cells else None
 
 
 def _lire_la_personne(monde, maison, identifiant, lecture) -> tuple:
@@ -87,7 +84,7 @@ def refus_du_don(monde, maison, identifiant, libres=None, prix=None, en_attente=
             return f"{individu.nom} a déjà reçu un don : pas d'autre avant {jours} jour{'' if jours <= 1 else 's'}"
     if en_attente and _depose(monde, FaireUnDon, individu.id):
         return f"un don pour {individu.nom} est déjà parti"
-    if _siege(monde, maison) is None:
+    if _complot.siege_de_la_maison(monde, maison) is None:
         return "votre siège est hors de la carte : aucune pièce ne peut lui être comptée"
     if libres is None:
         from sim.intentions import pieces_libres
@@ -144,7 +141,7 @@ class FaireUnDon:
         libres = _monnaie.tresor_de(monde, self.maison)
         if refus_du_don(monde, self.maison, self.personne, libres, self.florins, en_attente=False) is not None:
             return
-        _monnaie.payer(monde, self.maison, self.florins, _monnaie.DONS, *_siege(monde, self.maison))
+        _monnaie.payer(monde, self.maison, self.florins, _monnaie.DONS, *_complot.siege_de_la_maison(monde, self.maison))
         _cour.retenir(monde, self.personne, _famille.gouvernant(monde, self.maison).id, _cour.DON)
         _cour.cour_de(monde).dons[self.personne] = monde.ticks_ecoules
 
@@ -164,10 +161,145 @@ class Promettre:
         _cour.retenir(monde, self.personne, de, _cour.PROMESSE)
 
 
+def _refus_de_la_maison(monde, maison) -> str | None:
+    """Pourquoi ce geste ne se fait pas pour cette maison, qui que ce soit qu'il vise."""
+    from sim.famille_vie import index_du_registre
+
+    if _famille.famille_de(monde) is None or _cour.cour_de(monde) is None:
+        return "ce monde n'a pas de cour"
+    if not isinstance(maison, str) or maison not in index_du_registre(monde):
+        return f"maison inconnue ou mal formée : {maison!r}"
+    return f"maison sans chef : {maison}" if _famille.chef_de(monde, maison) is None else None
+
+
+def _ecarte_d_ici(monde, maison, identifiant):
+    """La personne que cette maison tient écartée, ou None."""
+    entree = _famille.ecartes(monde).get(identifiant) if isinstance(identifiant, str) else None
+    return None if entree is None or entree["maison"] != maison else _famille.famille_de(monde).personnes.get(identifiant)
+
+
+def refus_d_ecarter(monde, maison, identifiant, comment, en_attente=True) -> str | None:
+    """Pourquoi la maison n'éloigne pas ou n'arrête pas cette personne, ou None. Sans preuve, le Droit paie : il ne doit pas
+    être à sa borne."""
+    if comment not in _complot.COMMENT:
+        return f"sort inconnu : {', '.join(_complot.COMMENT)} attendu, reçu {comment!r}"
+    refus = _refus_de_la_maison(monde, maison)
+    if refus is not None:
+        return refus
+    ecarte = _ecarte_d_ici(monde, maison, identifiant)
+    if ecarte is not None:
+        return f"{ecarte.nom} est déjà écarté{'e' if ecarte.sexe == _famille.FEMME else ''}"
+    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant, None)
+    if refus is not None:
+        return refus
+    elle = individu.sexe == _famille.FEMME
+    if individu.id == gouvernant.id:
+        return f"{individu.nom} gouverne la maison : on ne l'écarte pas"
+    if individu.maison != maison:
+        return f"{individu.nom} est le chef d'un de vos vassaux : on ne l'arrête pas ainsi"
+    if en_attente and _depose(monde, EcarterUnDesSiens, individu.id):
+        return f"votre ordre pour {individu.nom} est déjà parti"
+    if _complot.preuve(monde, maison, individu.id) is not None:
+        return None
+    from sim import jauges
+    from sim.intentions import DepenserJauge
+
+    droit = _complot.charger_regles().ecarter["droit_sans_preuve"][comment]
+    engages = [g.geste for g in monde.intentions_en_attente if isinstance(g, DepenserJauge) and g.maison == maison]
+    return jauges.verifier_baisses(monde, maison, {"droit": droit}, jauges.charger_regles(), engages) if droit else None
+
+
+def refus_de_rappeler(monde, maison, identifiant, en_attente=True) -> str | None:
+    refus = _refus_de_la_maison(monde, maison)
+    if refus is not None:
+        return refus
+    ecarte = _ecarte_d_ici(monde, maison, identifiant)
+    if ecarte is None:
+        connu = _famille.famille_de(monde).personnes.get(identifiant) if isinstance(identifiant, str) else None
+        if connu is None:
+            return "cette personne n'est pas écartée de votre cour"
+        return f"{connu.nom} n'est pas écarté{'e' if connu.sexe == _famille.FEMME else ''} de votre cour"
+    if en_attente and _depose(monde, RappelerUnDesSiens, identifiant):
+        return f"votre ordre pour {ecarte.nom} est déjà parti"
+    return None
+
+
+def refus_d_enqueter(monde, maison, sceau=None, en_attente=True) -> str | None:
+    """Pourquoi la maison ne fait pas enquêter, ou None. `sceau` : ses points libres, lus ici quand ils manquent."""
+    refus = _refus_de_la_maison(monde, maison)
+    if refus is not None:
+        return refus
+    if _cour.cour_de(monde).enquetes.get(maison, 0) > monde.ticks_ecoules:
+        return "une enquête court déjà"
+    if en_attente and any(isinstance(g, Enqueter) and g.maison == maison for g in monde.intentions_en_attente):
+        return "votre ordre est déjà parti"
+    from sim import jauges
+
+    voulus = _complot.charger_regles().enquete["sceau"]
+    if sceau is None:
+        from sim.intentions import points_libres
+        sceau = points_libres(monde, maison)["sceau"]
+    return None if sceau >= voulus else jauges.refus_faute_de_points(jauges.charger_regles(), "sceau", voulus, sceau)
+
+
+@dataclass(frozen=True)
+class EcarterUnDesSiens:
+    maison: str
+    personne: str
+    comment: str
+
+    def appliquer(self, monde):
+        if refus_d_ecarter(monde, self.maison, self.personne, self.comment, en_attente=False) is not None:
+            return
+        avec_preuve = _complot.preuve(monde, self.maison, self.personne) is not None
+        _complot.ecarter(monde, self.maison, self.personne, self.comment, avec_preuve)
+
+
+@dataclass(frozen=True)
+class RappelerUnDesSiens:
+    maison: str
+    personne: str
+
+    def appliquer(self, monde):
+        if refus_de_rappeler(monde, self.maison, self.personne, en_attente=False) is None:
+            _complot.rappeler(monde, self.maison, self.personne)
+
+
+@dataclass(frozen=True)
+class Enqueter:
+    maison: str
+
+    def points(self) -> dict:
+        """réserve → les points qu'elle prendra."""
+        return {"sceau": _complot.charger_regles().enquete["sceau"]}
+
+    def appliquer(self, monde):
+        _complot.enqueter(monde, self.maison)
+
+
+# Les gestes qui prennent des points à une réserve, chacun disant lesquels (`points`).
+QUI_COUTENT = (Enqueter,)
+
+
+def points_demandes(intention) -> dict:
+    """réserve → les points que prendra cette intention, avant son dépôt."""
+    return {"sceau": _complot.charger_regles().enquete["sceau"]} if intention["type"] == ENQUETER else {}
+
+
 def verifier(monde, intention, lecture=None) -> tuple:
     """`(refus, geste)` d'une intention de ce module, ses champs déjà lus."""
-    maison, personne = intention["maison"], intention["personne"]
-    if intention["type"] == FAIRE_UN_DON:
+    type_, maison = intention["type"], intention["maison"]
+    if type_ == ENQUETER:
+        refus = refus_d_enqueter(monde, maison)
+        return refus, None if refus is not None else Enqueter(maison)
+    personne = intention["personne"]
+    if type_ == ECARTER:
+        refus = refus_d_ecarter(monde, maison, personne, intention["comment"])
+        return refus, None if refus is not None else EcarterUnDesSiens(maison, personne, intention["comment"])
+    if type_ == RAPPELER:
+        refus = refus_de_rappeler(monde, maison, personne)
+        return refus, None if refus is not None else RappelerUnDesSiens(maison, personne)
+    if type_ == FAIRE_UN_DON:
         refus = refus_du_don(monde, maison, personne, lecture=lecture)
         return refus, None if refus is not None else FaireUnDon(maison, personne, prix_d_un_don(monde, maison))
     quoi = intention["quoi"]
