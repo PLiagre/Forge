@@ -11,6 +11,7 @@ import sim.constants as _constantes
 from sim import complot as _complot
 from sim import cour as _cour
 from sim import famille as _famille
+from sim import gages as _gages
 from sim import gestes_de_la_cour as _gestes
 
 REGLE_DU_DON = "un_don_a_qui_gronde"
@@ -52,9 +53,9 @@ def _voulu(monde, maison, cause, attente) -> tuple:
     return ((_complot.RAISON if premier > second else _complot.RAISON_A_L_AUTRE), REGLE_DU_PLUS_CHER), a_defaut
 
 
-def reponse_a_l_affaire(monde, maison, libres) -> tuple | None:
+def reponse_a_l_affaire(monde, maison, libres, recettes=_gages.recettes_du_mois) -> tuple | None:
     """`(intention, raison)` pour l'affaire de cour qui attend la maison, ou None. `libres` : les pièces que ses autres
-    gestes du jour ne prennent pas."""
+    gestes du jour ne prennent pas ; `recettes` : ce qui lit `gages.recettes_du_mois`, gardé pour la journée à qui l'a."""
     from sim import evenements, intentions
 
     cour = _cour.cour_de(monde)
@@ -64,7 +65,7 @@ def reponse_a_l_affaire(monde, maison, libres) -> tuple | None:
     definition = evenements.charger_evenements()[attente["identifiant"]]
     choix = {c.cour: c.identifiant for c in definition.choix}
     for action, regle in _voulu(monde, maison, definition.cause, attente):
-        if action == _complot.GAGNER and libres < _complot.prix_pour_gagner(monde, maison):
+        if action == _complot.GAGNER and libres < _complot.prix_pour_gagner(monde, maison, recettes(monde, maison)):
             continue
         if action in choix and intentions.verifier_reponse(monde, maison, choix[action])[0] is None:
             return ({"type": intentions.TYPE_REPONDRE_EVENEMENT, "maison": maison, "choix": choix[action]},
@@ -110,27 +111,29 @@ def _rappel(monde, maison) -> tuple | None:
     return {"type": _gestes.RAPPELER, "maison": maison, "personne": loin[0][1]}, {"regle": REGLE_DU_RAPPEL}
 
 
-def _menagement(monde, maison, libres, lecture) -> tuple | None:
+def _menagement(monde, maison, libres, lecture, recettes) -> tuple | None:
     """Un don, sinon une promesse, à qui gronde."""
-    regles = lecture.regles.ia
-    for individu, opinion in _amers(lecture):
-        voulus = []
-        if libres >= regles["dons_au_tresor"] * _gestes.prix_d_un_don(monde, maison):
-            voulus.append(({"type": _gestes.FAIRE_UN_DON, "maison": maison, "personne": individu.id}, REGLE_DU_DON))
+    regles, amers = lecture.regles.ia, _amers(lecture)
+    if not amers:
+        return None
+    prix = _gestes.prix_d_un_don(monde, maison, recettes(monde, maison))
+    for individu, opinion in amers:
+        if (libres >= regles["dons_au_tresor"] * prix
+                and _gestes.refus_du_don(monde, maison, individu.id, prix=prix, lecture=lecture) is None):
+            return ({"type": _gestes.FAIRE_UN_DON, "maison": maison, "personne": individu.id},
+                    {"regle": REGLE_DU_DON, "opinion": opinion})
         charge_vide = any(place not in lecture.conseil for place in _famille.regles_de_la_famille()["conseil"])
         for quoi in (_cour.UNE_CHARGE, _cour.UN_MARIAGE) if charge_vide else (_cour.UN_MARIAGE,):
-            voulus.append(({"type": _gestes.PROMETTRE, "maison": maison, "personne": individu.id, "quoi": quoi},
-                           REGLE_DE_LA_PROMESSE))
-        for intention, regle in voulus:
-            if _gestes.verifier(monde, intention)[0] is None:
-                return intention, {"regle": regle, "opinion": opinion}
+            if _gestes.refus_de_promettre(monde, maison, individu.id, quoi, lecture=lecture) is None:
+                return ({"type": _gestes.PROMETTRE, "maison": maison, "personne": individu.id, "quoi": quoi},
+                        {"regle": REGLE_DE_LA_PROMESSE, "opinion": opinion})
     return None
 
 
-def decider(monde, maison, libres, index=None, sceau_pris=0) -> tuple | None:
+def decider(monde, maison, libres, index=None, sceau_pris=0, recettes=_gages.recettes_du_mois) -> tuple | None:
     """`(intention, raison)` du geste de la maison envers sa cour, ou None. `libres` et `sceau_pris` : les pièces que ses
     autres gestes du jour ne prennent pas, et le Sceau qu'ils prennent ; `index` : `famille.index_des_enfants`, à qui le lit
-    déjà."""
+    déjà ; `recettes` : comme pour `reponse_a_l_affaire`."""
     if _cour.cour_de(monde) is None or _famille.chef_de(monde, maison) is None:
         return None
     lecture = _cour.Lecture(monde, maison, index)
@@ -139,4 +142,4 @@ def decider(monde, maison, libres, index=None, sceau_pris=0) -> tuple | None:
     for trouve in (_enquete(monde, maison, sceau_pris), _rappel(monde, maison)):
         if trouve is not None and _gestes.verifier(monde, trouve[0])[0] is None:
             return trouve
-    return _menagement(monde, maison, libres, lecture)
+    return _menagement(monde, maison, libres, lecture, recettes)

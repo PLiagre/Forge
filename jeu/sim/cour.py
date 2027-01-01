@@ -449,23 +449,36 @@ def _effacer(cour, de, vers, cause) -> None:
 
 
 def _oublier(monde, cour) -> None:
-    """Les souvenirs finis, et ce qui touche un mort ou un absent, sortent du monde ; les promesses d'une maison que rien
-    ne suit plus aussi."""
-    famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
-    souvenirs = {}
-    for de, siens in cour.souvenirs.items():
-        if not _vivant(famille, de):
-            continue
-        gardes = {vers: tuple(s for s in lus if s.fin > tick) for vers, lus in siens.items() if _vivant(famille, vers)}
-        gardes = {vers: lus for vers, lus in gardes.items() if lus}
-        if gardes:
-            souvenirs[de] = gardes
-    cour.souvenirs = souvenirs
-    cour.liens = {paire: lien for paire, lien in cour.liens.items() if all(_vivant(famille, i) for i in paire)}
+    """Ce qui est à un mort ou à un absent sort du monde ; les promesses d'une maison que rien ne suit plus aussi. Les
+    souvenirs d'un vivant s'oublient au mois de sa maison (`_oublier_les_souvenirs`)."""
+    famille = _famille.famille_de(monde)
+    for de in [de for de in cour.souvenirs if not _vivant(famille, de)]:
+        del cour.souvenirs[de]
+    cour.liens = {paire: lien for paire, lien in cour.liens.items()
+                  if all(_vivant(famille, i) for i in paire) and _une_cour_les_reunit(monde, famille, paire)}
     cour.promesses = {i: p for i, p in cour.promesses.items() if _vivant(famille, i) and p["maison"] in famille.suivies}
     cour.dons = {i: tick_du_don for i, tick_du_don in cour.dons.items() if _vivant(famille, i)}
     from sim import complot
     complot.oublier(monde, cour)
+
+
+def _une_cour_les_reunit(monde, famille, paire) -> bool:
+    """Faux pour deux personnes sans cour commune dont aucune ne vit dans une maison suivie : nul mois ne le verrait."""
+    un, autre = (famille.personnes[i] for i in paire)
+    return un.maison in famille.suivies or autre.maison in famille.suivies or not cours_de(monde, un).isdisjoint(cours_de(monde, autre))
+
+
+def _oublier_les_souvenirs(lecture, cour) -> None:
+    """Les souvenirs finis des gens de la maison et de sa cour, et ceux qu'ils ont d'un mort, sortent du monde."""
+    famille, tick = lecture.famille, lecture.monde.ticks_ecoules
+    for de in sorted({*famille.membres.get(lecture.maison, ()), *(p.id for p in lecture.gens)}):
+        siens = cour.souvenirs.pop(de, None)
+        if siens is None:
+            continue
+        gardes = {vers: tuple(s for s in lus if s.fin > tick) for vers, lus in siens.items() if _vivant(famille, vers)}
+        gardes = {vers: lus for vers, lus in gardes.items() if lus}
+        if gardes:
+            cour.souvenirs[de] = gardes
 
 
 # --- Le mois ----------------------------------------------------------------------------
@@ -535,12 +548,13 @@ def cours_de(monde, individu) -> set:
 
 
 def _defaire_les_liens(lecture, cour) -> set:
-    """Finit les liens que leurs opinions ne portent plus, entre gens de cette cour, et ceux de gens qu'aucune cour ne
-    réunit ; rend leurs paires."""
+    """Finit les liens que leurs opinions ne portent plus, entre gens de cette cour, et ceux des siens avec quelqu'un
+    qu'aucune cour ne réunit plus à eux ; rend leurs paires."""
     monde, liens = lecture.monde, lecture.regles.liens
     ici = {p.id for p in lecture.gens}
+    siens = ici.union(lecture.famille.membres.get(lecture.maison, ()))
     finis = set()
-    for paire, lien in sorted(cour.liens.items()):
+    for paire, lien in sorted(lu for lu in cour.liens.items() if not siens.isdisjoint(lu[0])):
         un, autre = paire
         if un in ici and autre in ici:
             avis = (lecture.opinion(un, autre), lecture.opinion(autre, un))
@@ -609,6 +623,7 @@ def un_mois(monde, maison, index=None, oublier=True) -> bool:
         _oublier(monde, cour)
     _juger_les_promesses(monde, cour, maison)
     lecture = Lecture(monde, maison, index)
+    _oublier_les_souvenirs(lecture, cour)
     _une_rencontre(lecture)
     _nouer_les_liens(lecture, cour, _defaire_les_liens(lecture, cour))
     return complot.un_mois(lecture)

@@ -65,6 +65,20 @@ def recettes_du_mois(monde, maison) -> float:
     return 0.0 if monnaie.monnaie_de(monde) is None else monnaie.recettes_prevues(monde, maison)
 
 
+def recettes_d_un_jour(monde):
+    """`recettes_du_mois`, le monde lu une fois pour toutes les maisons, et seulement si l'on en demande une : à qui juge
+    plusieurs maisons sans rien écrire entre elles."""
+    from sim import monnaie
+
+    lire = functools.cache(lambda: monnaie.lire_les_recettes_prevues(monde))
+
+    @functools.cache
+    def recettes(maison) -> float:
+        return 0.0 if monnaie.monnaie_de(monde) is None else lire()(maison)
+
+    return lambda _monde, maison: recettes(maison)
+
+
 def talent(monde, individu, place) -> int:
     """Sa compétence dans le domaine de la charge."""
     from sim.famille_vie import regles_des_jauges

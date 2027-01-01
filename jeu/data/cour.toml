@@ -12,7 +12,7 @@ borne = 100
 ecart_libre = 12
 ecart_au_plus = 20
 # Les premiers dans l'ordre des héritiers, jusqu'à ce rang, attendent une charge ou une terre.
-rangs_qui_attendent = 4
+rangs_qui_attendent = 5
 
 # Les causes lues sur le monde. `noms` : accordés à celui dont on pense quelque chose.
 [etats.enfant]
@@ -52,7 +52,7 @@ points = 15
 
 [etats.sans_charge]
 noms = { h = "Il ne lui a rien confié", f = "Elle ne lui a rien confié" }
-points = -12
+points = -18
 
 # Un ambitieux, envers le chef et chacun de ceux qui passent avant lui.
 [etats.place]

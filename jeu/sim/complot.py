@@ -33,7 +33,8 @@ VOLER, RECLAMER, TUER = "voler", "reclamer", "tuer"
 SORTES = (VOLER, RECLAMER, TUER)
 MINEUR, MALADE, A_L_ARMEE, GUERRE = "mineur", "malade", "a_l_armee", "guerre"
 DROIT_MINCE, REGNE_JEUNE, COMPTES = "droit_mince", "regne_jeune", "comptes_mal_tenus"
-OCCASIONS = (MINEUR, MALADE, A_L_ARMEE, GUERRE, DROIT_MINCE, REGNE_JEUNE, COMPTES)
+SANS_FILS, CHEF_VIEUX = "sans_fils", "chef_vieux"
+OCCASIONS = (MINEUR, MALADE, A_L_ARMEE, GUERRE, DROIT_MINCE, REGNE_JEUNE, SANS_FILS, CHEF_VIEUX, COMPTES)
 AMBITIEUX, HERITIER, CHARGE, HAINE = "ambitieux", "heritier", "charge", "haine"
 AMBITIONS = (AMBITIEUX, HERITIER, CHARGE, HAINE)
 REUSSI, ECHOUE, DECOUVERT, APAISE, SANS_OCCASION, DISSOUS = (
@@ -57,9 +58,10 @@ _LA_CHANCE, _LES_COMPLICES, _LE_TALENT = ("La chance d'une telle affaire", "Ses 
 
 _REGLES = ("naissance_par_mois", "jours_entre_deux", "rancune", "apaise", "complice_ecart", "complice_de_la_cible",
            "complices_au_plus", "rang_d_un_ambitieux", "droit_mince", "regne_jeune_annees", "comptes_mal_tenus",
-           "mois_d_attente", "chance_au_moins", "chance_au_plus", "par_talent", "signe_par_complice", "signe_par_talent",
-           "signe_au_moins", "signe_au_plus", "signes_du_soupcon", "signes_de_la_preuve", "preuve_jours", "gardes_jours")
-_ENTIERS = ("jours_entre_deux", "complices_au_plus", "rang_d_un_ambitieux", "regne_jeune_annees", "mois_d_attente",
+           "chef_age", "mois_d_attente", "chance_au_moins", "chance_au_plus", "par_talent", "signe_par_complice",
+           "signe_par_talent", "signe_au_moins", "signe_au_plus", "signes_du_soupcon", "signes_de_la_preuve", "preuve_jours",
+           "gardes_jours")
+_ENTIERS = ("jours_entre_deux", "complices_au_plus", "rang_d_un_ambitieux", "regne_jeune_annees", "chef_age", "mois_d_attente",
             "signes_du_soupcon", "signes_de_la_preuve", "preuve_jours", "gardes_jours")
 _PARTS = ("naissance_par_mois", "chance_au_moins", "chance_au_plus")
 _SORTE = ("nom", "dit", "icone", "mois", "signe", "chance", "par_complice", "complices_au_moins", "talent", "occasions",
@@ -398,6 +400,8 @@ def _occasions(lecture, sorte, cible) -> list:
         GUERRE: lambda: _en_guerre(monde, lecture.maison),
         DROIT_MINCE: lambda: lecture.droit_qui_manque >= seuils["droit_mince"],
         REGNE_JEUNE: regne_jeune,
+        SANS_FILS: lambda: all(titre not in _TITRES_DIRECTS for _i, titre in lecture.heritiers),
+        CHEF_VIEUX: lambda: _famille.age(chef, monde.ticks_ecoules) >= seuils["chef_age"],
         COMPTES: lambda: _talent(monde, lecture.gouvernant, _GESTION) <= seuils["comptes_mal_tenus"],
     }
     return [o for o in regles.sortes[sorte].occasions if presentes[o]()]
@@ -817,13 +821,14 @@ def tient(monde, maison, cause, attente) -> bool:
     return all(attente[qui] in gens for qui in voulus)
 
 
-def prix_pour_gagner(monde, maison) -> int:
-    """Les florins qui gagnent celui qu'on a pris."""
+def prix_pour_gagner(monde, maison, recettes=None) -> int:
+    """Les florins qui gagnent celui qu'on a pris. `recettes` : `gages.recettes_du_mois`, à qui les lit déjà."""
     from sim import gages
 
     regles = charger_regles().reponses
+    recettes = gages.recettes_du_mois(monde, maison) if recettes is None else recettes
     return max(regles["gagner_florins_au_moins"],
-               math.ceil(regles["gagner_mois_de_recettes"] * gages.recettes_du_mois(monde, maison)))
+               math.ceil(regles["gagner_mois_de_recettes"] * recettes))
 
 
 def refus_du_choix(monde, maison, attente, action, libres) -> str | None:

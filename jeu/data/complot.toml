@@ -7,21 +7,23 @@
 [regles]
 # Chaque mois, celui à qui rien ne manque commence avec cette chance. Une maison n'en porte qu'un à la fois, et n'en voit pas
 # naître un autre avant tant de jours après la fin du dernier.
-naissance_par_mois = 0.06
+naissance_par_mois = 0.2
 jours_entre_deux = 360
 # Sa rancune : ce qu'il pense de sa cible, au plus. Quand elle remonte au-dessus d'`apaise`, il renonce.
-rancune = -25
-apaise = -10
+rancune = -15
+apaise = -5
 # Un complice pense tant de plus du meneur que de la cible, et de celle-ci au plus tant ; un homme loyal ne l'est jamais.
-complice_ecart = 25
-complice_de_la_cible = 5
+complice_ecart = 20
+complice_de_la_cible = 10
 complices_au_plus = 4
 # Les premiers héritiers, jusqu'à ce rang, ont de l'ambition même sans en avoir le caractère.
-rang_d_un_ambitieux = 2
+rang_d_un_ambitieux = 5
 # Un Droit de tant de points sous son neutre, un règne de moins de tant d'années, un chef qui a au plus tant en gestion.
 droit_mince = 10
 regne_jeune_annees = 3
 comptes_mal_tenus = 3
+# Un chef vieillit à partir de cet âge.
+chef_age = 50
 # Sans occasion au terme, il attend encore tant de mois, puis renonce.
 mois_d_attente = 12
 # La chance de réussir reste entre ces bornes ; un point de talent, du meneur contre qui garde la cour, y ajoute tant.
@@ -79,6 +81,8 @@ signes = ["Des lettres brûlées dans l'âtre", "Des écuyers qu'on n'a jamais v
 mineur = 0.25
 droit_mince = 0.15
 regne_jeune = 0.1
+sans_fils = 0.1
+chef_vieux = 0.05
 a_l_armee = 0.1
 malade = 0.1
 guerre = 0.05
@@ -109,6 +113,8 @@ a_l_armee = "Le chef est à l'armée"
 guerre = "Le pays est en guerre"
 droit_mince = "Le Droit du chef est mince"
 regne_jeune = "Le règne est jeune"
+sans_fils = "Le chef n'a pas de fils"
+chef_vieux = "Le chef vieillit"
 comptes_mal_tenus = "Nul ne regarde les comptes"
 
 [ambitions]

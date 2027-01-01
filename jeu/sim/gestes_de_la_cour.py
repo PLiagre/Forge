@@ -33,10 +33,12 @@ CHAMPS = {
 }
 
 
-def prix_d_un_don(monde, maison) -> int:
-    """Les florins d'un don : une part de ce qu'un mois ordinaire rapporte, au moins tant."""
+def prix_d_un_don(monde, maison, recettes=None) -> int:
+    """Les florins d'un don : une part de ce qu'un mois ordinaire rapporte, au moins tant. `recettes` :
+    `gages.recettes_du_mois`, à qui les lit déjà."""
     regles = _cour.charger_regles().don
-    return max(regles["florins_au_moins"], math.ceil(regles["mois_de_recettes"] * _gages.recettes_du_mois(monde, maison)))
+    recettes = _gages.recettes_du_mois(monde, maison) if recettes is None else recettes
+    return max(regles["florins_au_moins"], math.ceil(regles["mois_de_recettes"] * recettes))
 
 
 def _depose(monde, classe, personne) -> bool:

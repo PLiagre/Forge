@@ -2673,7 +2673,7 @@ Un mois ordinaire (`monnaie.recettes_prevues`), et non le dernier mois fini : il
 | `ecart_d_age` | entre époux, par année d'écart au-delà de 12, 20 au plus | −1 |
 | `semblable`, `contraire` | par trait de `[caracteres]` que les deux ont ; par paire opposée (`contraire` de `famille.toml`, ou la qualité et le défaut d'un domaine), comptée une fois | +8, −12 |
 | `charge` | envers qui gouverne, quand il tient une charge à son conseil | +15 |
-| `sans_charge` | envers qui gouverne, un homme majeur parmi les 4 premiers héritiers qui n'a pas de charge | −12 |
+| `sans_charge` | envers qui gouverne, un homme majeur parmi les 5 premiers héritiers qui n'a pas de charge | −18 |
 | `place` | un ambitieux qui est dans l'ordre de succession, envers le chef et chacun de ceux qui passent avant lui | −15 |
 | `droit` | envers le chef, chez ceux de son sang, par point de Droit sous le neutre | −0,4 |
 | un trait de l'autre | éloquent +8, loyal +6, vaillant +5, lettré +3, brouillon −3, craintif −4, ambitieux −6, cassant −10 | |
