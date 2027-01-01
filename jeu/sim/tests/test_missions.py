@@ -484,6 +484,9 @@ def test_la_page_l_alerte_et_la_nouvelle_disent_le_meme_etat(service_ouvert, arb
     [cas] = alertes()
     assert arbre["geneve"].nom in cas["dit"] and cas["vers"] == {"ou": "page", "quoi": "missions", "sujet": None}
     recevoir_intention(monde, json.loads(geneve["agir"]["intention"]))
+    # Prise, elle ne s'offre plus le jour même.
+    geneve = next(r for r in page()["sections"][1]["rangees"] if r["cle"] == "geneve")
+    assert "déjà prise" in geneve["agir"]["refus"]
     serveur.jouer_un_tick()
     assert alertes() == [] and page()["sections"][0]["rangees"][0]["nom"] == f"1 sur {len(arbre)}"
     geneve = next(r for r in page()["sections"][1]["rangees"] if r["cle"] == "geneve")
