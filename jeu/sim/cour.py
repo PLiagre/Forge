@@ -419,6 +419,22 @@ def _vivant(famille, identifiant) -> bool:
     return individu is not None and individu.mort is None
 
 
+def _une_fois_repose(cour, de, vers, cause, tick) -> tuple:
+    """`(ce qui reste de ce souvenir, ce qu'il vaudrait reposé ce jour-là)`, dans sa borne."""
+    regle = charger_regles().souvenirs[cause]
+    reste = sum(_ce_qui_reste(s, tick) for s in cour.souvenirs.get(de, {}).get(vers, ()) if s.cause == cause)
+    return reste, min(regle["borne"], max(-regle["borne"], reste + regle["points"]))
+
+
+def apport(monde, de, vers, cause) -> float:
+    """Ce que `retenir` ajouterait aujourd'hui à ce que `de` pense de `vers`, sans rien écrire."""
+    cour, famille = cour_de(monde), _famille.famille_de(monde)
+    if cour is None or de == vers or not (_vivant(famille, de) and _vivant(famille, vers)):
+        return 0
+    reste, points = _une_fois_repose(cour, de, vers, cause, monde.ticks_ecoules)
+    return points - reste
+
+
 def retenir(monde, de, vers, cause, scene=None) -> None:
     """`de` garde de `vers` ce souvenir : ses points s'ajoutent à ce qui reste du même, sans dépasser la borne, et il repart
     pour toute sa durée."""
@@ -430,8 +446,7 @@ def retenir(monde, de, vers, cause, scene=None) -> None:
         return
     regle, tick = charger_regles().souvenirs[cause], monde.ticks_ecoules
     lus = cour.souvenirs.get(de, {}).get(vers, ())
-    reste = sum(_ce_qui_reste(s, tick) for s in lus if s.cause == cause)
-    points = min(regle["borne"], max(-regle["borne"], reste + regle["points"]))
+    _reste, points = _une_fois_repose(cour, de, vers, cause, tick)
     neuf = Souvenir(cause, points, tick, tick + _ticks_des_annees(regle["annees"]), scene)
     cour.souvenirs.setdefault(de, {})[vers] = tuple(
         sorted((*(s for s in lus if s.cause != cause), neuf), key=lambda s: s.cause))

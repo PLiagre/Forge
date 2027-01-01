@@ -4,7 +4,7 @@ Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke,
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
 déjà : une guerre, une place prise, une bataille, une paix, un hommage, la révolte d'un vassal, une promesse jurée ou
 rompue, un cadeau, une terre vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une
-mission accomplie, une intrigue, un titre, l'élection d'un empereur, une excommunication, un concile ; dans les familles, une
+mission accomplie, un complot pris, quelqu'un qu'on écarte de sa cour ou qui y revient, une intrigue, un titre, l'élection d'un empereur, une excommunication, un concile ; dans les familles, une
 naissance, une mort, un mariage, une succession. Un cas que la maison tranche porte la clé de sa décision
 (`sim/decisions_servies.py`).
 
@@ -20,6 +20,7 @@ from typing import NamedTuple
 
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, conseil as _conseil, diplomatie as _diplomatie
+from sim import complot as _complot, complot_servi
 from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vie as _vie, mariage as _mariage
 from sim import heritage as _heritage
 from sim import succession as _succession
@@ -54,8 +55,9 @@ REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
 SANS_HERITIER, MARIAGE, MALADIE, CONSEIL = "sans_heritier", "mariage", "maladie", "conseil"
 DEUIL, NAISSANCE = "deuil", "naissance"
 AGENT, INTRIGUE = "agent", "intrigue"
+COMPLOT = "complot"
 EXCOMMUNIE, ELECTION, TITRE, EMPEREUR, CONCILE = "excommunie", "election", "titre", "empereur", "concile"
-SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MARIAGE,
+SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, COMPLOT, MARIAGE,
           MALADIE, SANS_HERITIER, MENACE, AGENT, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
           CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE, EXCOMMUNIE, ELECTION, TITRE,
           EMPEREUR, CONCILE)
@@ -79,7 +81,8 @@ _AFFAIRES_DE_L_EGLISE = (_papes.NOUVEAU_PAPE, _papes.SANS_EFFET)
 # Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
 _NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE,
                            _heritage.APANAGE: TERRE, _heritage.HERITAGE: TERRE, _heritage.RETOUR: TERRE,
-                           _heritage.PRETENDANT: TERRE}
+                           _heritage.PRETENDANT: TERRE, _complot.COMPLOT: COMPLOT, _complot.ELOIGNEMENT: COMPLOT,
+                           _complot.ARRESTATION: COMPLOT, _complot.RAPPEL: COMPLOT}
 
 
 class AlertesInvalides(ValueError):
@@ -453,13 +456,28 @@ def _places(r):
 
 
 def _evenement(r):
-    evenement = _evenements.document_de_l_evenement(r.monde, r.maison, r.noms)["evenement"]
-    if evenement is not None:
+    for evenement in _evenements.document_de_l_evenement(r.monde, r.maison, r.noms)["evenements"]:
         jours = (evenement["ferme_au_tick"] - r.tick) * _constantes.TICK_DURATION_DAYS
         lieu = evenement["lieux"][0] if evenement["lieux"] else (None, None)
         yield EVENEMENT, _cas(f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}", f"{evenement['nom']} : {_delai(jours)} pour décider",
                               evenement["nom"], _delai(jours), *lieu, evenement["ouvert"], jours,
                               vers=vers(UNE_DECISION, f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}"))
+
+
+def _complots(r):
+    """On complote à la cour de la maison : dès le premier signe, et nommé au soupçon (`complot_servi.ce_qu_on_sait`)."""
+    lu = complot_servi.ce_qu_on_sait(r.monde, r.maison).complot
+    if lu is None:
+        return
+    (premier, _texte), (tick, texte) = lu["signes"][0], lu["signes"][-1]
+    texte, qui = f"{texte[:1].lower()}{texte[1:]}", "Votre cour"
+    if lu["meneur"] is not None:
+        qui, gouvernant = lu["noms"][lu["meneur"]], _famille.gouvernant(r.monde, r.maison)
+        vise = "vous" if gouvernant is not None and gouvernant.id == lu["cible"] else lu["noms"][lu["cible"]]
+        texte = f"{qui} comploterait contre {vise} ; dernier signe : {texte}"
+    jours = r.il_y_a(tick)
+    yield COMPLOT, _cas(f"{COMPLOT}:{r.maison}:{premier}", f"On parle bas à votre cour : {texte}", qui, _il_y_a(jours),
+                        *r.siege(r.maison), premier, jours, vers=vers(UNE_PAGE, "famille"))
 
 
 def _requete(r):
@@ -733,7 +751,7 @@ def _deuils_et_naissances(r):
                           vers=vers(UNE_PAGE, "famille") if sorte == DEUIL else vers(UNE_PAGE, "personne", fait["personne"]))
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete, _intrigues,
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _complots, _requete, _intrigues,
              _l_empire, _l_eglise, _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves, _mariages_demandes, _maladies, _sans_heritier, _charges_vides,
              _deuils_et_naissances)

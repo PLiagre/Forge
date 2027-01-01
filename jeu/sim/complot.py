@@ -658,6 +658,35 @@ def _proches(lecture, individu) -> set:
     return liees | {*individu.conjoints, individu.pere, individu.mere, *enfants}
 
 
+def souvenirs_d_un_ecart(lecture, individu, comment, avec_preuve) -> list:
+    """`[(de, cause)]` de ce que la cour retiendrait contre qui gouverne si cette personne était écartée."""
+    gouvernant, proches = lecture.gouvernant.id, _proches(lecture, individu)
+    lus = [(individu.id, _cour.ARRESTATION if comment == ARRETER else _cour.ELOIGNEMENT)]
+    for identifiant in (p.id for p in lecture.gens if p.id not in (individu.id, gouvernant)):
+        if identifiant in proches:
+            lus.append((identifiant, _cour.PROCHE_FRAPPE))
+        if not avec_preuve:
+            lus.append((identifiant, _cour.INJUSTICE))
+    return lus
+
+
+def souvenirs_d_un_choix(monde, maison, attente, action) -> list:
+    """`[(de, cause)]` de ce qu'un choix d'une affaire de cour laisse envers qui gouverne."""
+    gouvernant = _famille.gouvernant(monde, maison).id
+    personne, autre = attente["personne"], attente["autre"]
+    if action in COMMENT:
+        individu = _famille.famille_de(monde).personnes[personne]
+        return souvenirs_d_un_ecart(_cour.Lecture(monde, maison), individu, action, True)
+    lus = {GAGNER: [(personne, _cour.GRACE)], PARDONNER: [(personne, _cour.GRACE)],
+           RENDRE: [(personne, _cour.RAISON_REFUSEE)], RENVOYER: [(personne, _cour.CHARGE_REPRISE)],
+           RAISON: [(personne, _cour.RAISON_DONNEE), (autre, _cour.RAISON_REFUSEE)],
+           RAISON_A_L_AUTRE: [(autre, _cour.RAISON_DONNEE), (personne, _cour.RAISON_REFUSEE)], LAISSER: []}[action]
+    # Qui il visait voit qu'on lui a fait grâce.
+    if action in (GAGNER, PARDONNER) and autre != gouvernant:
+        lus.append((autre, _cour.RAISON_REFUSEE))
+    return lus
+
+
 def ecarter(monde, maison, personne, comment, avec_preuve) -> None:
     """La personne quitte la cour : sa charge, son armée et son complot tombent ; les siens s'en souviennent, et toute la cour
     quand rien ne le justifie, au prix du Droit."""
@@ -668,9 +697,8 @@ def ecarter(monde, maison, personne, comment, avec_preuve) -> None:
     individu = famille.personnes.get(personne)
     if gouvernant is None or individu is None or individu.mort is not None:
         return
-    lecture = _cour.Lecture(monde, maison)
-    proches = _proches(lecture, individu)
-    restent = [p.id for p in lecture.gens if p.id not in (personne, gouvernant.id)]
+    # Lu avant que la charge tombe : un chef de vassal est encore de la cour.
+    souvenirs = souvenirs_d_un_ecart(_cour.Lecture(monde, maison), individu, comment, avec_preuve)
     _conseil.quitter(famille, personne)
     _famille.quitter_l_armee(famille, personne=personne)
     # Le chef d'un vassal n'est chez lui qu'à lui : il quitte le conseil, et c'est tout.
@@ -679,12 +707,8 @@ def ecarter(monde, maison, personne, comment, avec_preuve) -> None:
                                                    "depuis": monde.ticks_ecoules, "par": gouvernant.id}}
     for complot in [c for _maison, c in sorted(cour.complots.items()) if c.meneur == personne]:
         _finir(monde, complot, DISSOUS)
-    _cour.retenir(monde, personne, gouvernant.id, _cour.ARRESTATION if comment == ARRETER else _cour.ELOIGNEMENT)
-    for identifiant in restent:
-        if identifiant in proches:
-            _cour.retenir(monde, identifiant, gouvernant.id, _cour.PROCHE_FRAPPE)
-        if not avec_preuve:
-            _cour.retenir(monde, identifiant, gouvernant.id, _cour.INJUSTICE)
+    for de, cause in souvenirs:
+        _cour.retenir(monde, de, gouvernant.id, cause)
     droit = charger_regles().ecarter["droit_avec_preuve" if avec_preuve else "droit_sans_preuve"][comment]
     if droit:
         _jauges.deplacer_les_jauges(monde, maison, {_DROIT: droit}, regles_des_jauges())
@@ -847,16 +871,26 @@ def refus_du_choix(monde, maison, attente, action, libres) -> str | None:
     return None
 
 
-def _rendre(monde, maison, affaire) -> None:
-    """Le voleur rend une part de ce qu'il a pris, au plus ce que la bourse du siège porte encore."""
+def rendu_par_le_voleur(monde, maison, affaire) -> float:
+    """La part de ce qu'il a pris que le voleur rendrait, au plus ce que la bourse du siège porte encore."""
     from sim import monnaie
 
-    etat, lieu = monnaie.monnaie_de(monde), siege_de_la_maison(monde, maison)
+    lieu = siege_de_la_maison(monde, maison)
     if lieu is None or affaire is None:
-        return
+        return 0.0
     cell_id, rang = lieu
-    rendu = min(charger_regles().reponses["part_rendue"] * affaire.complot.florins, etat.bourses[cell_id][rang])
+    part = charger_regles().reponses["part_rendue"] * affaire.complot.florins
+    return min(part, monnaie.monnaie_de(monde).bourses[cell_id][rang])
+
+
+def _rendre(monde, maison, affaire) -> None:
+    """Le voleur rend ce qu'il peut : de la bourse du siège au trésor."""
+    from sim import monnaie
+
+    rendu = rendu_par_le_voleur(monde, maison, affaire)
     if rendu > 0:
+        etat = monnaie.monnaie_de(monde)
+        cell_id, rang = siege_de_la_maison(monde, maison)
         etat.bourses[cell_id][rang] -= rendu
         monnaie.encaisser(etat, maison, monnaie.VOLS, rendu)
 
@@ -867,7 +901,7 @@ def trancher(monde, maison, attente, action, florins=0) -> None:
 
     cour = _cour.cour_de(monde)
     gouvernant = _famille.gouvernant(monde, maison).id
-    personne, autre = attente["personne"], attente["autre"]
+    personne = attente["personne"]
     affaire = next((a for a in cour.affaires if a.complot.identifiant == attente["affaire"]), None)
     if action == GAGNER:
         monnaie.payer(monde, maison, florins or prix_pour_gagner(monde, maison), monnaie.DONS, *siege_de_la_maison(monde, maison))
@@ -875,19 +909,13 @@ def trancher(monde, maison, attente, action, florins=0) -> None:
         ecarter(monde, maison, personne, action, True)
     elif action == RENDRE:
         _rendre(monde, maison, affaire)
-        _cour.retenir(monde, personne, gouvernant, _cour.RAISON_REFUSEE)
     elif action == RENVOYER:
         _conseil.quitter(_famille.famille_de(monde), personne)
-        _cour.retenir(monde, personne, gouvernant, _cour.CHARGE_REPRISE)
-    elif action in (RAISON, RAISON_A_L_AUTRE):
-        ecoute, deboute = (personne, autre) if action == RAISON else (autre, personne)
-        _cour.retenir(monde, ecoute, gouvernant, _cour.RAISON_DONNEE)
-        _cour.retenir(monde, deboute, gouvernant, _cour.RAISON_REFUSEE)
+    # Écarter pose ses souvenirs lui-même.
+    if action not in COMMENT:
+        for de, cause in souvenirs_d_un_choix(monde, maison, attente, action):
+            _cour.retenir(monde, de, gouvernant, cause)
     if action in (GAGNER, PARDONNER):
-        _cour.retenir(monde, personne, gouvernant, _cour.GRACE)
         _gracier(monde, maison, personne)
-        # Qui il visait voit qu'on lui a fait grâce.
-        if autre != gouvernant:
-            _cour.retenir(monde, autre, gouvernant, _cour.RAISON_REFUSEE)
     if attente["affaire"] is not None:
         _trancher_les_affaires(monde, maison, personne, action)

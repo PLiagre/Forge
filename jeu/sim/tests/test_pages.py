@@ -16,7 +16,7 @@ import pytest
 from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, empire as E, engine, famille as F, guerre as G, intrigue as N,
                  jauges as J, mariage as MA, monnaie as MO, pages as PG, paix as P, papes as PP, province_servie as PS, tresor_servi as TS, vassalite as V)
 from sim.famille_servie import _pesee as peser_un_parti
-from sim.gestes_de_la_cour import FAIRE_UN_DON, PROMETTRE
+from sim.gestes_de_la_cour import ECARTER, ENQUETER, FAIRE_UN_DON, PROMETTRE, RAPPELER
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
 from sim.gestes_d_empire import CHAMPS as CHAMPS_D_EMPIRE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
@@ -28,6 +28,7 @@ from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.tests.test_alertes import (AOSTE, BAVIERE, BOURGOGNE, CHAMBERY, FLORENCE, FRANCE, GENES, GENEVE, JOUR, LYON, MILAN, MOUDON, SAVOIE, TERRE_DE_GENEVE,
                                     _appelee, _calme, _convoitee, _demande, _engagee, _evenement, _hommage_offert, _refusee, _revoltee, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_famille_vie import _ne
 from sim.tests.test_guerre import _MOT_INTERDIT, _illisible
 from sim.tests.test_monde import requete_service
 from sim.world import World
@@ -266,6 +267,10 @@ def _deposer(monde, intention) -> str | None:
 
 def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affaire, lus):
     """Deux raisons ne sont qu'à la page : une alliance ou un mariage que l'autre refuserait aujourd'hui ne se propose pas."""
+    # Un cousin vit loin de la cour : la page offre aussi de le rappeler.
+    affaire = copy.deepcopy(affaire)
+    cousin = _ne(affaire, "personne-cousin", 30, prenom="Humbert", nom="Humbert de Savoie").id
+    affaire.cour.ecartes = {cousin: {"comment": "eloigner", "maison": SAVOIE, "depuis": JOUR, "par": "personne-grande-12"}}
     vus, lecture = {}, D.Lecture(affaire)
     examen, refuses = MA.Examen(affaire, lecture), 0
     gestes = [g for page in _toutes(affaire, lus) for s in page["sections"] for g in _gestes(s["rangees"], s["gestes"])]
@@ -287,8 +292,8 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
                         "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS_D_ECONOMIE,
-                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, *CHAMPS_D_EMPIRE, FAIRE_UN_DON, PROMETTRE, "nommer_au_conseil", "confier_l_education",
-                        "proposer_un_mariage", "changer_la_loi"} and refuses
+                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, *CHAMPS_D_EMPIRE, FAIRE_UN_DON, PROMETTRE, ECARTER, RAPPELER, ENQUETER,
+                        "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}
 

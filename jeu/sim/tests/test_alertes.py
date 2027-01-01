@@ -16,6 +16,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
+from sim import complot as K
 from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, empire as EM, evenements as E, famille as FA, famille_vie as V,
                  foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, ordres as O, paix as P, papes as PP, peste as X, phrases as F,
                  quartiers as Q, rencontres as R, vassalite as VA)
@@ -24,6 +25,7 @@ from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
 from sim.raisons import REGLE_REVENDICATION, Raison, Revendication
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_complot import BONNE, _poser_un_complot
 from sim.tests.test_famille_vie import AMEDEE, JEANNE, MARIE, _changer, _conseil_complet, _ne
 from sim.tests.test_monde import requete_service
 from sim.tests.test_rencontres import FLORENCE, MILAN, _face_a_face
@@ -292,6 +294,11 @@ def _nee(monde):
                                     "personne": "personne-nouvelle-nee", "autre": MARIE})
 
 
+def _comploter(monde):
+    """Deux signes trahissent Bonne : on sait qu'elle en veut à Amédée."""
+    _poser_un_complot(monde, K.TUER, BONNE, AMEDEE, signes=2)
+
+
 CAUSES = [
     ("siege", _assiegee, _sans("sieges", {})),
     ("attaque", _en_marche, _sans("armees", [])),
@@ -317,6 +324,7 @@ CAUSES = [
     ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
     ("prise", lambda monde: _prise(monde, FRANCE, SAVOIE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 7)),
     ("evenement", _evenement, _sans("evenements", {})),
+    ("complot", _comploter, lambda monde: setattr(monde.cour, "complots", {})),
     ("vivres", lambda monde: _armee(monde, maison=SAVOIE, cell_id=CHAMBERY, vivres_kg=1200 * 2.5 * 3), _sans("armees", [])),
     ("grenier", _grenier_a_sec, lambda monde: monde.greniers[SAVOIE].update({NOURRITURE: 1e6})),
     ("chantier", _chantier, lambda monde: monde.cites.update({CHAMBERY: replace(monde.cites[CHAMBERY], chantiers=())})),
@@ -356,7 +364,8 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage", "excommunie", "election", "concile"))
     assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
-                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "titre", "empereur"))
+                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "titre", "empereur",
+                                                   "complot"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
@@ -749,6 +758,7 @@ def reponse_figee():
     _trone_vide(monde)
     _concile(monde)
     PP._excommunier(monde, SAVOIE, PP.COLERE)
+    _comploter(monde)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -757,7 +767,8 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
     assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture", "revolte", "refus", "hommage",
-            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "excommunie", "election", "titre", "empereur", "concile"} <= {
+            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "excommunie", "election", "titre", "empereur", "concile",
+            "complot"} <= {
         a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse

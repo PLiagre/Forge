@@ -6,6 +6,7 @@ Une vue dérivée (`sim/pages.py`) : chaque source écrit ses décisions, et l'�
 réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle se refuse comme lui. Rien n'est décidé ici.
 """
 import sim.constants as _constantes
+from sim import complot_servi as _complot_servi
 from sim import diplomatie as _diplomatie
 from sim import empire as _empire
 from sim import evenements as _evenements
@@ -85,14 +86,17 @@ def _le_pretendant(c, personne) -> list:
             *_famille_pages.ce_qu_il_vaut(individu, c.tick)]
 
 
-def _evenement(c):
-    evenement = _evenements.document_de_l_evenement(c.monde, c.maison, c._noms)["evenement"]
-    if evenement is None:
-        return
+def _evenements_a_trancher(c):
+    """Une décision par événement qui attend ; une affaire de cour nomme deux personnes, et a la sienne."""
+    for evenement in _evenements.document_de_l_evenement(c.monde, c.maison, c._noms)["evenements"]:
+        yield _complot_servi.decision_de_cour(c, evenement) if "autre" in evenement else _decision_d_un_evenement(c, evenement)
+
+
+def _decision_d_un_evenement(c, evenement) -> dict:
     defaut = next(x["nom"] for x in evenement["choix"] if x["id"] == evenement["par_defaut"])
     lieux = [rangee(f"lieu:{cid}:{rang}", c.releve.lieu(cid, rang), icone="Cabinet/bourg", mene=vers(UNE_TERRE, cid))
              for cid, rang in evenement["lieux"]]
-    yield decision(f"evenement:{evenement['identifiant']}:{evenement['ouvert']}", evenement["nom"], _phrase(evenement["dit"]),
+    return decision(f"evenement:{evenement['identifiant']}:{evenement['ouvert']}", evenement["nom"], _phrase(evenement["dit"]),
                    max(0, (evenement["ferme_au_tick"] - c.tick) * _constantes.TICK_DURATION_DAYS),
                    [*(_le_pretendant(c, evenement["personne"]) if evenement.get("personne") else []), *lieux],
                    [_choix_d_un_evenement(c, evenement, x) for x in evenement["choix"]], icone=I_EVENEMENT, sinon=defaut)
@@ -229,7 +233,7 @@ def _guerres_declarees(c):
                        ecu=c.ecus.get(guerre.agresseur), icone=I_GUERRE)
 
 
-SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, requete_a_trancher, intrigue_a_trancher,
+SOURCES = (_evenements_a_trancher, _paix_proposees, _demandes, _famille_pages.mariages_proposes, requete_a_trancher, intrigue_a_trancher,
            _vassaux_revoltes, _guerres_declarees, election_a_trancher, concile_a_trancher, excommunication_a_trancher)
 
 

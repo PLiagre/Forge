@@ -23,6 +23,7 @@
   "perte",
   "defaite",
   "evenement",
+  "complot",
   "mariage",
   "maladie",
   "sans_heritier",
@@ -258,6 +259,28 @@
     "nom": "Décision attendue",
     "nombre": 1,
     "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "complot:grande-12:50",
+      "depuis": 50,
+      "dit": "On parle bas à votre cour : Bonne de Savoie comploterait contre vous ; dernier signe : un cuisinier qui change de maître",
+      "lieu": "Bonne de Savoie",
+      "mesure": "aujourd'hui",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "famille",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Un complot à votre cour",
+    "nombre": 1,
+    "sorte": "complot"
    },
    {
     "cas": [

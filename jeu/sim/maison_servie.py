@@ -7,6 +7,8 @@ celui que le dépôt rendrait ; un parti qui dirait non le dit avant qu'on le de
 """
 import functools
 
+from sim import complot as _complot
+from sim import complot_servi as _complot_servi
 from sim import conseil as _conseil
 from sim import cour as _cour
 from sim import famille as _famille
@@ -21,12 +23,12 @@ from sim import ordres as _ordres
 from sim import succession as _succession
 from sim.constants import date_de_tick, dire_date
 from sim.diplomatie_servie import I_ALLIANCE, I_DEFI, I_NON, I_OPINION, pesee
-from sim.famille_pages import PERSONNE, ce_qu_il_vaut, competences, place_dans_sa_maison, sa_page, visage
+from sim.famille_pages import PERSONNE, ce_qu_il_pense_de_vous, ce_qu_il_vaut, competences, place_dans_sa_maison, sa_page, visage
 from sim.famille_servie import _pesee as peser_un_parti
 from sim.guerre import ecrire_nombre
 from sim.ordres_servis import dire_la_reserve
-from sim.pages import (BON, MAUVAIS, REGLAGE, SOURD, TITRE, UNE_PAGE, UNE_TERRE, PageInconnue, bulle, case, compte, dire_jours,
-                       dire_signe, geste, ligne, rangee, section, signe, ton_du_signe, vers)
+from sim.pages import (ATTENTION, BON, MAUVAIS, REGLAGE, SOURD, TITRE, UNE_DECISION, UNE_PAGE, UNE_TERRE, PageInconnue, bulle,
+                       case, compte, dire_jours, dire_signe, geste, ligne, rangee, section, signe, ton_du_signe, vers)
 from sim.phrases import de
 
 CONSEIL, FAMILLE = "conseil", "famille"
@@ -39,6 +41,11 @@ _NOMS_AU_PLUS, _PARTIS_AU_PLUS, _QUI_DIRAIENT_NON = 8, 10, 3
 _POUR_CENT, _DECIMALE = 100, 1
 _REFUSERAIT = "cette maison refuserait aujourd'hui"
 _I_DON = "Diplomatie/cadeau"
+# Écarter quelqu'un, le rappeler, faire enquêter : l'icône du geste et son libellé.
+_ECARTER = {_complot.ELOIGNER: ("Cabinet/chemins", "Éloigner"), _complot.ARRETER: ("AlertesEtOrdres/cadenas", "Arrêter")}
+_I_RAPPEL, _I_ENQUETE = "Cabinet/recevoir", "Cabinet/loupe"
+# Où est un écarté.
+_OU_IL_EST = {_complot.ELOIGNER: "loin de la cour", _complot.ARRETER: "au cachot"}
 # Ce qu'on peut promettre : l'icône du geste et son libellé, court.
 _PROMESSES = {_cour.UNE_CHARGE: ("Etat/conseil", "Promettre une charge"), _cour.UN_MARIAGE: (I_ALLIANCE, "Promettre un mariage")}
 # La famille montre au plus tant de gens de la cour, ceux qui pensent le plus de mal d'abord.
@@ -89,7 +96,7 @@ class _Maison:
         """La ligne de ce qu'il pense de qui gouverne, quand il est de la cour."""
         if individu.id not in self.de_la_cour or individu.id == self.gouvernant.id:
             return []
-        return [compte(_ce_qu_il_pense_de_vous(individu), self.cour.opinion(individu.id, self.gouvernant.id))]
+        return [compte(ce_qu_il_pense_de_vous(individu), self.cour.opinion(individu.id, self.gouvernant.id))]
 
     def age(self, individu) -> int:
         return _famille.age(individu, self.tick)
@@ -107,10 +114,6 @@ class _Maison:
 
 def dire_l_age(annees) -> str:
     return f"{annees} an{'' if annees <= 1 else 's'}"
-
-
-def _ce_qu_il_pense_de_vous(individu) -> str:
-    return f"Ce qu'{'elle' if individu.sexe == _famille.FEMME else 'il'} pense de vous"
 
 
 # --- Le conseil -----------------------------------------------------------------------------
@@ -256,6 +259,80 @@ def _a_votre_cour(m) -> dict:
     return section("À votre cour", rangees, droite="ce qu'on pense de vous")
 
 
+def _qui_vise(m, identifiant, noms) -> str:
+    return "contre vous" if identifiant == m.gouvernant.id else f"contre {noms[identifiant]}"
+
+
+def _de_qui(m, identifiant) -> dict:
+    """Le visage et la page de quelqu'un ; qui est sorti du monde n'a pas de page."""
+    individu = m.famille.personnes.get(identifiant)
+    return {"icone": "Famille/homme" if individu is None else visage(individu, m.tick),
+            "mene": None if individu is None else sa_page(individu)}
+
+
+def _la_rumeur(m, complot) -> list:
+    """Le complot qui court, dès son premier signe ; nommé au soupçon. Les signes se lisent datés au survol."""
+    if complot is None:
+        return []
+    signes = _complot_servi.signes_dates(complot["signes"])
+    combien = case(f"{len(signes)} signe{'' if len(signes) <= 1 else 's'}", ATTENTION)
+    titre = "On parle bas à votre cour"
+    if complot["meneur"] is None:
+        return [rangee("trame:complot", titre, combien, icone=_complot_servi.I_BROUILLE, infobulle=bulle(titre, *signes))]
+    nom = complot["noms"][complot["meneur"]]
+    return [rangee("trame:complot", nom, case(_qui_vise(m, complot["cible"], complot["noms"]), MAUVAIS), combien,
+                   infobulle=bulle(titre, ligne("On soupçonne", nom), *signes), **_de_qui(m, complot["meneur"]))]
+
+
+def _les_affaires_qui_attendent(m, su) -> list:
+    """Les complots pris dont la maison n'a rien fait : un clic mène à la décision, ou à la personne avant qu'elle ne se
+    pose."""
+    regles, rangees = _complot.charger_regles(), []
+    for affaire, cle in _complot_servi.a_trancher(m.monde, m.maison, su, m.de_la_cour):
+        sorte, nom = regles.sortes[affaire["sorte"]], affaire["noms"][affaire["meneur"]]
+        vise = _qui_vise(m, affaire["cible"], affaire["noms"])
+        lu = _de_qui(m, affaire["meneur"])
+        if cle is not None:
+            lu["mene"] = vers(UNE_DECISION, cle)
+        rangees.append(rangee(
+            f"trame:affaire:{affaire['identifiant']}", nom, case("à trancher" if cle is not None else "preuve faite", ATTENTION),
+            infobulle=bulle(nom, ligne(sorte.nom, regles.issues[affaire["issue"]]), ligne(f"{vise[:1].upper()}{vise[1:]}")),
+            **lu))
+    return rangees
+
+
+def _les_ecartes(m) -> list:
+    rangees = []
+    for ecarte in _complot_servi.ecartes_de(m.monde, m.maison)[:_NOMS_AU_PLUS]:
+        individu, ou = ecarte["individu"], _OU_IL_EST[ecarte["comment"]]
+        depuis = dire_date(ecarte["depuis"])
+        rangees.append(rangee(f"ecarte:{individu.id}", individu.nom, case(ou, SOURD), case(f"depuis le {depuis}", SOURD),
+                              icone=visage(individu, m.tick), mene=sa_page(individu),
+                              infobulle=bulle(individu.nom, ligne(ou.capitalize()), ligne("Depuis le", depuis))))
+    return rangees
+
+
+def _enqueter(c, m) -> dict:
+    """Toujours offert : sa présence ne dit rien de ce qui se trame."""
+    regles, sceau = _complot.charger_regles().enquete, m.jauges.points["sceau"]["nom"]
+    intention = {"type": _gestes_de_la_cour.ENQUETER, "maison": c.maison}
+    infobulle = bulle("Faire enquêter", ligne("Coûte", dire_la_reserve(regles["sceau"], sceau)),
+                      ligne("Dure", dire_jours(regles["jours"])),
+                      ligne("Signes d'un complot", f"{ecrire_nombre(regles['facteur'], _DECIMALE)} fois plus fréquents", BON),
+                      phrase="Des yeux et des oreilles à votre cour, s'il s'y trame quelque chose.")
+    return geste("Faire enquêter à votre cour", _I_ENQUETE, intention, libelle="Faire enquêter", engage=True,
+                 infobulle=infobulle, refus=_gestes_de_la_cour.verifier(c.monde, intention)[0])
+
+
+def _ce_qui_se_trame(c, m) -> list:
+    """Le complot qu'on sent, les complots pris qui attendent, les écartés et l'enquête ; rien dans un monde sans cour."""
+    if _cour.cour_de(c.monde) is None:
+        return []
+    su = _complot_servi.ce_qu_on_sait(c.monde, c.maison)
+    rangees = [*_la_rumeur(m, su.complot), *_les_affaires_qui_attendent(m, su), *_les_ecartes(m)]
+    return [section("Ce qui se trame", rangees, vide="Rien ne s'y dit.", gestes=[_enqueter(c, m)])]
+
+
 def page_de_la_famille(c) -> dict:
     """Qui gouverne, qui lui succéderait, les autres de la maison, ce que donnerait sa mort, et la loi qui en décide."""
     entete, m = {"titre": "Votre maison", "icone": I_LIGNEE}, _Maison(c)
@@ -268,7 +345,7 @@ def page_de_la_famille(c) -> dict:
     ordre = _succession.ordre(c.monde, c.maison, m.jauges)
     lus = {m.chef.id, m.gouvernant.id} | {i for i, _titre in ordre}
     autres = [p for p in _famille.vivants(c.monde, c.maison) if p.id not in lus]
-    sections = [section("Qui gouverne", en_haut), _a_votre_cour(m),
+    sections = [section("Qui gouverne", en_haut), _a_votre_cour(m), *_ce_qui_se_trame(c, m),
                 section("Qui lui succéderait", [_un_des_siens(m, m.famille.personnes[i], titres[t][m.famille.personnes[i].sexe])
                                                 for i, t in ordre[:_NOMS_AU_PLUS]], droite=m.regles["lois"][loi]["nom"],
                         vide="Aucun des siens." if loi != _succession.ELECTION else "Celui que les siens éliront."),
@@ -380,7 +457,7 @@ def _le_don(c, m, individu) -> dict:
     intention = {"type": _gestes_de_la_cour.FAIRE_UN_DON, "maison": c.maison, "personne": individu.id}
     dit = f"Un don à {individu.nom}"
     infobulle = bulle(dit, compte("Florins", -_gestes_de_la_cour.prix_d_un_don(c.monde, c.maison)),
-                      compte(_ce_qu_il_pense_de_vous(individu), regle["points"]),
+                      compte(ce_qu_il_pense_de_vous(individu), regle["points"]),
                       ligne("S'efface en", f"{regle['annees']} an{'' if regle['annees'] <= 1 else 's'}"))
     return geste(dit, _I_DON, intention, libelle="Faire un don", engage=True, infobulle=infobulle,
                  refus=_gestes_de_la_cour.verifier(c.monde, intention, m.cour)[0])
@@ -393,7 +470,7 @@ def _la_promesse(c, m, individu, quoi) -> dict:
     dit = f"Promesse à {individu.nom} : {regles.promesse['quoi'][quoi].lower()}"
     faite, tenue, oubliee = (regles.souvenirs[s]["points"]
                              for s in (_cour.PROMESSE, _cour.PROMESSE_TENUE, _cour.PROMESSE_ROMPUE))
-    infobulle = bulle(dit, compte(_ce_qu_il_pense_de_vous(individu), faite), ligne("À tenir en", dire_jours(regles.promesse["jours"])),
+    infobulle = bulle(dit, compte(ce_qu_il_pense_de_vous(individu), faite), ligne("À tenir en", dire_jours(regles.promesse["jours"])),
                       compte("Promesse tenue", tenue), compte("Promesse oubliée", oubliee))
     return geste(dit, icone, intention, libelle=libelle, engage=True, infobulle=infobulle,
                  refus=_gestes_de_la_cour.verifier(c.monde, intention, m.cour)[0])
@@ -409,8 +486,60 @@ def _ce_qu_il_pense(c, m, individu) -> dict:
                               infobulle=bulle(raison["nom"], compte("Points", raison["points"]), *dates)))
     promesses = [_la_promesse(c, m, individu, quoi) for quoi in _PROMESSES
                  if _gestes_de_la_cour.interdite_par_nature(c.monde, c.maison, individu, quoi) is None]
-    return section(_ce_qu_il_pense_de_vous(individu), rangees, droite=dire_signe(m.cour.opinion(individu.id, m.gouvernant.id)),
+    return section(ce_qu_il_pense_de_vous(individu), rangees, droite=dire_signe(m.cour.opinion(individu.id, m.gouvernant.id)),
                    gestes=[_le_don(c, m, individu), *promesses])
+
+
+def _l_ecarter(c, m, individu, comment) -> dict:
+    """Ce que ce geste coûte : le Droit, et ce qu'en penseront qui part, les siens et, sans preuve, toute la cour."""
+    regles, souvenirs = _complot.charger_regles().ecarter, _cour.charger_regles().souvenirs
+    icone, libelle = _ECARTER[comment]
+    intention = {"type": _gestes_de_la_cour.ECARTER, "maison": c.maison, "personne": individu.id, "comment": comment}
+    preuve = _complot.preuve(c.monde, c.maison, individu.id) is not None
+    droit = regles["droit_avec_preuve" if preuve else "droit_sans_preuve"][comment]
+    laisses = _complot.souvenirs_d_un_ecart(m.cour, individu, comment, preuve)
+    pensees = {}
+    for de, cause in laisses:
+        pensees[de] = pensees.get(de, 0) + _cour.apport(c.monde, de, m.gouvernant.id, cause)
+    proches = [de for de, cause in laisses if cause == _cour.PROCHE_FRAPPE]
+    autres = [de for de in pensees if de != individu.id and de not in proches]
+    elle = individu.sexe == _famille.FEMME
+    soi = "d'elle-même" if elle else "de lui-même"
+    duree = (ligne(f"Revient {soi} dans", dire_jours(regles["eloigne_jours"])) if comment == _complot.ELOIGNER
+             else ligne("Au cachot", "tant que gouverne qui l'arrête"))
+    lignes = [ligne("Preuve", "vous en avez une" if preuve else "aucune", BON if preuve else MAUVAIS),
+              compte(m.jauges.jauges[_heritage.DROIT]["nom"], droit), duree,
+              compte(ce_qu_il_pense_de_vous(individu), pensees[individu.id]),
+              *(compte(m.famille.personnes[de].nom, pensees[de]) for de in proches)]
+    if autres:
+        lignes.append(compte(f"Le reste de la cour ({len(autres)}), chacun", souvenirs[_cour.INJUSTICE]["points"]))
+    dit = f"{regles[comment]} : {individu.nom}" if comment == _complot.ELOIGNER else f"{regles[comment]} {individu.nom}"
+    return geste(dit, icone, intention, libelle=libelle, engage=True,
+                 infobulle=bulle(dit, *lignes, phrase="Sa charge, son armée et ce qui se préparait avec cette personne tombent."),
+                 refus=_gestes_de_la_cour.verifier(c.monde, intention, m.cour)[0])
+
+
+def _ce_que_vous_pouvez_en_faire(c, m, individu) -> dict:
+    return section("Ce que vous pouvez en faire", gestes=[_l_ecarter(c, m, individu, comment) for comment in _complot.COMMENT])
+
+
+def _loin_de_la_cour(c, m, individu, entree) -> dict:
+    """Où est un écarté des vôtres, depuis quand, jusqu'à quand, et le geste qui le rappelle."""
+    ecarte = next(e for e in _complot_servi.ecartes_de(c.monde, c.maison) if e["individu"].id == individu.id)
+    ou, elle = _OU_IL_EST[entree["comment"]], individu.sexe == _famille.FEMME
+    rangees = [rangee("ecarte", "Où", case(ou, MAUVAIS), icone=_ECARTER[entree["comment"]][0]),
+               rangee("depuis", "Depuis le", case(dire_date(ecarte["depuis"])), icone=_I_AGE),
+               rangee("retour", "Reviendra", case(
+                   "quand qui l'a fait arrêter ne gouvernera plus" if ecarte["jours"] is None
+                   else f"dans {dire_jours(ecarte['jours'])}", SOURD), icone=_I_RAPPEL)]
+    intention = {"type": _gestes_de_la_cour.RAPPELER, "maison": c.maison, "personne": individu.id}
+    libelle = f"{'La' if elle else 'Le'} rappeler"
+    grace = _cour.apport(c.monde, individu.id, m.gouvernant.id, _cour.GRACE)
+    infobulle = bulle(f"Rappeler {individu.nom}", compte(ce_qu_il_pense_de_vous(individu), grace),
+                      ligne("La preuve d'avant", "ne vaudra plus"))
+    retour = geste(f"Rappeler {individu.nom}", _I_RAPPEL, intention, libelle=libelle, engage=True, infobulle=infobulle,
+                   refus=_gestes_de_la_cour.verifier(c.monde, intention)[0])
+    return section(ou.capitalize(), rangees, gestes=[retour])
 
 
 def _ses_proches(c, m, individu) -> dict:
@@ -453,8 +582,13 @@ def page_d_une_personne(c) -> dict:
     if individu.id in m.de_la_cour:
         if individu.id != m.gouvernant.id:
             sections.append(_ce_qu_il_pense(c, m, individu))
+            if individu.maison == c.maison:
+                sections.append(_ce_que_vous_pouvez_en_faire(c, m, individu))
         sections.append(_ses_proches(c, m, individu))
     if individu.maison == c.maison and m.chef is not None:
+        entree = _famille.ecartes(c.monde).get(individu.id)
+        if entree is not None and entree["maison"] == c.maison:
+            sections.append(_loin_de_la_cour(c, m, individu, entree))
         if not m.majeur(individu):
             sections.append(_son_education(c, m, individu))
         noces = _le_marier(c, m, individu)

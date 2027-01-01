@@ -138,6 +138,25 @@ def _voleur(monde):
 SCENES = {K.VOLER: _voleur, K.RECLAMER: _pretendant, K.TUER: _empoisonneuse}
 
 
+def _poser_un_complot(monde, sorte, meneur, cible, signes=0, complices=(), maison=SAVOIE, identifiant=1, florins=0.0):
+    """Pose un complot en cours, ses `signes` premiers signes vus à dix jours l'un de l'autre, le dernier ce jour même."""
+    regles, lecture = K.charger_regles(), C.Lecture(monde, maison)
+    noms = {i: monde.famille.personnes[i].nom for i in (meneur, cible, *complices)}
+    raisons = [{cle: r[cle] for cle in ("cause", "nom", "points")} for r in lecture.raisons(meneur, cible)]
+    ambition = {K.VOLER: K.CHARGE, K.RECLAMER: K.HERITIER, K.TUER: K.HAINE}[sorte]
+    occasion = next(iter(regles.sortes[sorte].occasions))
+    motifs = {"ambitions": [{"cle": ambition, "nom": regles.ambitions[ambition]}],
+              "rancune": {"envers": cible, "total": lecture.total(raisons), "raisons": raisons},
+              "complices": [{"cle": i, "nom": noms[i]} for i in complices],
+              "occasions": [{"cle": occasion, "nom": regles.occasions[occasion]}], "vise_le_chef": True, "noms": noms}
+    vus = tuple((monde.ticks_ecoules - 10 * (signes - 1 - rang), texte)
+                for rang, texte in enumerate(regles.sortes[sorte].signes[:signes]))
+    complot = K.Complot(identifiant, sorte, maison, meneur, cible, tuple(complices), monde.ticks_ecoules - 20, motifs,
+                        signes=vus, florins=florins)
+    monde.cour.complots = {**monde.cour.complots, maison: complot}
+    return complot
+
+
 @pytest.fixture
 def scene(monde, regler, calme):
     """`scene(sorte)` : le décor de la sorte, et rien qui la fasse naître sans lui. Un complot naît dès qu'il le peut."""

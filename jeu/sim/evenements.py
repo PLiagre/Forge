@@ -553,26 +553,62 @@ def _ajouter_la_succession(monde, maison_id, document, definition, noms):
                 choix["hote"] = {"id": hote, "nom": heritage.nom_du_pays(monde, hote)}
 
 
+def _une_personne_de_cour(monde, identifiant, regles_des_jauges) -> dict | None:
+    """Qui est en cause dans une affaire de cour ; None pour qui est sorti du monde."""
+    from sim import famille as _famille
+
+    individu = _famille.famille_de(monde).personnes.get(identifiant)
+    if individu is None:
+        return None
+    traits = _famille.regles_de_la_famille()["traits"]
+    return {"id": individu.id, "nom": individu.nom, "age": _famille.age(individu, monde.ticks_ecoules),
+            "competences": _famille.competences(individu, monde.ticks_ecoules, regles_des_jauges),
+            "traits": [{"id": t, "nom": traits[t]["noms"][individu.sexe]} for t in individu.traits]}
+
+
+def _ajouter_la_cour(monde, maison_id, document, definition, attente):
+    """Les textes avec les noms, qui est en cause, et ce que coûte de le gagner."""
+    from sim import complot, famille_vie
+
+    regles = famille_vie.regles_des_jauges()
+    for champ in ("nom", "dit"):
+        document[champ] = dire(document[champ], attente, monde)
+    for qui in _NOMS_DANS_LE_TEXTE:
+        document[qui] = _une_personne_de_cour(monde, attente[qui], regles)
+    for choix in document["choix"]:
+        gagne = definition.choix_de(choix["id"]).cour == complot.GAGNER
+        choix.update(nom=dire(choix["nom"], attente, monde), dit=dire(choix["dit"], attente, monde),
+                     florins=complot.prix_pour_gagner(monde, maison_id) if gagne else None)
+
+
 def document_de_l_evenement(monde, maison_id, noms=None) -> dict:
-    """Pour `GET /evenement` : l'événement en attente de la maison, ses choix, leurs prix, leurs effets et leurs refus.
-    `noms` : les noms servis des lieux, à qui les lit déjà ; seule une succession s'en sert."""
+    """Pour `GET /evenement` : ce qui attend la réponse de la maison, choix par choix, avec leurs prix, leurs effets et leurs
+    refus. `evenements` : tout ce qui attend, celui du monde d'abord, puis l'affaire de cour ; `evenement` : le premier, ou
+    None. `noms` : les noms servis des lieux, à qui les lit déjà ; seule une succession s'en sert."""
     from sim.intentions import verifier_reponse
-    document = {"maison": maison_id, "tick": monde.ticks_ecoules, "date": monde.date_simulation, "evenement": None}
-    attente = monde.evenements.get(maison_id)
-    if attente is None:
+    document = {"maison": maison_id, "tick": monde.ticks_ecoules, "date": monde.date_simulation, "evenement": None,
+                "evenements": []}
+    lues = attentes(monde, maison_id)
+    if not lues:
         return document
     donnees = _modificateurs.charger_donnees()
-    definition = charger_evenements(modificateurs=donnees)[attente["identifiant"]]
+    definitions = charger_evenements(modificateurs=donnees)
     fenetre = _constantes.FENETRE_FLUX_TICKS
-    echeance = attente["ouvert"] + _jours_en_ticks(definition.delai_jours)
-    document["evenement"] = {
-        "identifiant": definition.identifiant, "nom": definition.nom, "dit": definition.dit,
-        "ouvert": attente["ouvert"], "ouvert_date": _constantes.date_de_tick(attente["ouvert"]),
-        "ferme_au_tick": -(-echeance // fenetre) * fenetre,  # le premier mois qui suit le délai
-        "par_defaut": definition.par_defaut, "lieux": [list(lieu) for lieu in attente["lieux"]],
-        "choix": [_prix_du_choix(c, *verifier_reponse(monde, maison_id, c.identifiant), donnees)
-                  for c in definition.choix],
-    }
-    if definition.cause == CAUSE_SUCCESSION:
-        _ajouter_la_succession(monde, maison_id, document["evenement"], definition, noms)
+    for attente in lues:
+        definition = definitions[attente["identifiant"]]
+        echeance = attente["ouvert"] + _jours_en_ticks(definition.delai_jours)
+        servi = {
+            "identifiant": definition.identifiant, "nom": definition.nom, "dit": definition.dit,
+            "ouvert": attente["ouvert"], "ouvert_date": _constantes.date_de_tick(attente["ouvert"]),
+            "ferme_au_tick": -(-echeance // fenetre) * fenetre,  # le premier mois qui suit le délai
+            "par_defaut": definition.par_defaut, "lieux": [list(lieu) for lieu in attente["lieux"]],
+            "choix": [_prix_du_choix(c, *verifier_reponse(monde, maison_id, c.identifiant), donnees)
+                      for c in definition.choix],
+        }
+        if definition.cause == CAUSE_SUCCESSION:
+            _ajouter_la_succession(monde, maison_id, servi, definition, noms)
+        elif definition.cause in CAUSES_DE_LA_COUR:
+            _ajouter_la_cour(monde, maison_id, servi, definition, attente)
+        document["evenements"].append(servi)
+    document["evenement"] = document["evenements"][0]
     return document

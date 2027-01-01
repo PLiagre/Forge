@@ -12,11 +12,12 @@ from pathlib import Path
 import pytest
 
 import sim.constants as c
-from sim import conseil as CS, cour as C, cour_servie as CV, engine, famille as F, famille_servie as S, famille_vie as V
+from sim import complot as K, conseil as CS, cour as C, cour_servie as CV, engine, famille as F, famille_servie as S, famille_vie as V
 from sim import gestes_de_la_cour as G, intentions as I, maison_servie as MS, monnaie as MO, pages as PG
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_complot import _poser_un_complot
 from sim.tests.test_famille_vie import _changer, _ne
 from sim.tests.test_monde import requete_service
 from sim.tests.test_pages import _controler
@@ -323,8 +324,19 @@ def test_une_maison_sans_cour_garde_ses_pages(monde, lus):
 
 # ---------- La réponse figée ----------
 
+def _tramee(monde):
+    """La même, où Bonne a manqué son coup contre Amédée, un signe trahit le comte de Gruyère, et un cousin vit loin de la
+    cour."""
+    cousin = _ne(monde, "personne-cousin", 30, prenom="Humbert", nom="Humbert de Savoie").id
+    K.ecarter(monde, SAVOIE, cousin, K.ELOIGNER, False)
+    manque = _poser_un_complot(monde, K.TUER, BONNE, AMEDEE, signes=1)
+    K._finir(monde, manque, K.ECHOUE, 0.25, (("La chance d'une telle affaire", 0.15), ("Ses complices", 0.1)))
+    _poser_un_complot(monde, K.VOLER, F.chef_de(monde, GRUYERE).id, AMEDEE, signes=1, identifiant=2)
+    return monde
+
+
 def reponse_figee():
-    monde = _garnie(World.charger(rng_seed=0))
+    monde = _tramee(_garnie(World.charger(rng_seed=0)))
     return json.loads(json.dumps(CV.document_de_la_cour(monde, SAVOIE, noms_depuis_monde(monde))))
 
 
@@ -333,6 +345,9 @@ def test_la_reponse_figee_pour_unity_est_celle_du_service():
     reponse = reponse_figee()
     souvenirs = [r for regard in reponse["regards"] for r in regard["raisons"] if r["depuis"] is not None]
     assert {r["points"] > 0 for r in souvenirs} == {True, False} and reponse["liens"] and reponse["promesses"]
+    assert reponse["complot"]["etat"] == "signe" and reponse["complot"]["meneur"] is None
+    assert [a["issue"] for a in reponse["affaires"]] == [K.ECHOUE] and reponse["affaires"][0]["motifs"]["rancune"]["raisons"]
+    assert [e["comment"] for e in reponse["ecartes"]] == [K.ELOIGNER] and reponse["enquete"]["sceau"]
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
 
 

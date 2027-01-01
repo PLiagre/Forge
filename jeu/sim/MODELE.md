@@ -2577,7 +2577,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **La peste.** Quand un foyer est actif dans la cellule du siège, chaque membre a `peste_par_mois` de chances de la prendre ; elle remplace un autre mal.
 
-**La mort** (`famille_vie.mourir(monde, personne, cause)`, pour un mal ou toute autre cause) pose `mort` et `cause`, retire les conjoints des deux côtés (seuls les vivants en ont), les places du conseil, les élèves et la tête d'une armée ; un chef mort a aussitôt son successeur. `cause` est la clé d'un mal, ou de la table `causes` (`bataille`), dont le nom servi s'accorde avec le mort (« Tué à la bataille »).
+**La mort** (`famille_vie.mourir(monde, personne, cause)`, pour un mal ou toute autre cause) pose `mort` et `cause`, retire les conjoints des deux côtés (seuls les vivants en ont), les places du conseil, les élèves et la tête d'une armée ; un chef mort a aussitôt son successeur. `cause` est la clé d'un mal, ou de la table `causes` (`bataille`, `poison`), dont le nom servi s'accorde avec le mort (« Tué à la bataille », « Empoisonnée »).
 
 **Les naissances** (maisons suivies). Une femme mariée dont un époux d'au moins 14 ans vit dans la maison, de 16 à 45 ans et sans `terme`, conçoit, sauf s'il mène une armée, avec la chance de son âge (`naissances.par_mois`) × la `fecondite` des traits des deux × ce qu'ils pensent l'un de l'autre (« La cour ») ; `terme = tick + 270`, `pere_attendu` garde le père. Au premier jour de sa maison à partir du terme elle accouche, même veuve (enfant posthume), et prend la fièvre des couches avec `part_des_couches`. L'enfant est mort-né avec `mort_nes` ; sinon fille ou fils à parts égales. Son prénom est, une fois sur trois, celui d'un parent ou d'un aïeul du même sexe, sinon un de la culture de la maison, jamais celui d'un frère ou d'une sœur en vie ; son nom suit la règle des enfants de 1400, `nee` est la maison de son père. Chaque talent tient pour moitié de la moyenne des parents, pour moitié d'un tirage entre les bornes des jauges ; chaque trait à `part` se tire à sa part, plus `trait_par_parent` par parent qui l'a, jamais avec son contraire. Aucun trait de compétence avant la majorité.
 
@@ -2585,7 +2585,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **La succession.** `famille_vie.succeder` prend le premier de `succession.ordre`, lu avant d'effacer le mort. À défaut : une institution élit un homme de 40 à 60 ans, nommé « <prénom>, <titre> » d'après la table `institutions` de `familles-1400.json` (titre `elu`) ; une maison des sources, ou prise par le joueur, reçoit un parent éloigné de 20 à 45 ans, de son sang et de son nom (`lointain`) ; une maison en apanage que le joueur n'a pas rend sa terre (« Le partage ») ; un petit seigneur a un fils de 18 à 35 ans (`fils`), au prénom de l'aire de sa terre (`World.aires_des_terres`, lue de la carte au chargement) et au même « , seigneur de … », sans père inscrit ni chronique : le mort sort de `Famille.personnes`, sauf si sa maison est suivie, s'il était tuteur ou qu'une demande en mariage le nomme encore. Le fils d'un petit parti, né « …, fils du seigneur de … », prend « , seigneur de … » en succédant. L'enfant posthume d'une veuve remariée naît chez elle, du sang et du nom de la maison de son père. Dans les autres maisons, un chef qui porte un prénom que sa maison a numéroté prend le numéro suivant (« Amédée IX de Savoie ») ; sans numéro connu, ou s'il en a déjà un, son nom ne change pas. `World.chefs[maison]` est remplacé, `Famille.regnes[maison] = {depuis, titre, avant}` le note. La Concorde ne change pas ; dans une maison suivie, le Droit et parfois les terres changent (ci-dessous). `succeder` peut être appelé hors du tick ou pendant lui : les gestes déjà déposés restent valides, et ceux que la succession rend impossibles ne font rien.
 
-**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`), `majorite`, `mariage` (autre : le conjoint ; avec `dot`, `couple` : les deux époux, et `noms` : leurs noms aux noces), `apanage` et `retour` (avec `cell_id` et `terre`, « de … »), `heritage` (autre : le mort ; noté dans la maison qui donne et dans celle qui reçoit), `blessure` (le chef blessé à la bataille), `contestation`, `pretendant` (l'exil ; avec `hote`, le nom du pays), `loi` (avec `loi`), `depart` (un conseiller que nul ne paie ; avec `place` et `nom`) et `amitie`, `amour`, `rivalite` (les liens d'une cour ; autre : le second, avec `noms`). Qui est sorti du monde garde dans `depart`, `mariage` et les liens le nom que le fait a retenu.
+**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`), `majorite`, `mariage` (autre : le conjoint ; avec `dot`, `couple` : les deux époux, et `noms` : leurs noms aux noces), `apanage` et `retour` (avec `cell_id` et `terre`, « de … »), `heritage` (autre : le mort ; noté dans la maison qui donne et dans celle qui reçoit), `blessure` (le chef blessé à la bataille), `contestation`, `pretendant` (l'exil ; avec `hote`, le nom du pays), `loi` (avec `loi`), `depart` (un conseiller que nul ne paie ; avec `place` et `nom`), `amitie`, `amour`, `rivalite` (les liens d'une cour ; autre : le second, avec `noms`), `complot` (un complot pris ; autre : la cible ; avec `complot` : sa sorte, `issue` et `noms`), `eloignement`, `arrestation` et `rappel` (avec `noms`). Qui est sorti du monde garde dans `depart`, `mariage`, les liens et les faits de la cour le nom que le fait a retenu.
 
 ### Ce qu'une succession entraîne
 
@@ -2603,7 +2603,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Les parts des femmes.** Quand le mort ne laisse ni fils ni petit-fils dans l'ordre des héritiers et qu'aucune femme n'hérite : ses filles puis ses sœurs, vivant par mariage dans une autre maison suivie, au plus `parts_des_femmes_au_plus` (2), par âge. La maison de l'époux reçoit la terre la moins peuplée (un village, dans la cellule du siège) que `mariage.refus_de_la_terre` accepte : elle touche ce que tient son pays, ou elle est à portée de marche de lui, car un héritage peut faire une enclave, ce qu'une dot ne peut pas (chronique `heritage`) ; et, si les têtes des deux pays traitent, sont différentes et sans lien d'hommage, celle de l'époux reçoit une revendication `heritage` sur l'autre, avec ou sans terre reçue.
 
-**La contestation.** Après la succession (hors institution et hors cousin éloigné), les majeurs mâles du sang qui vivent dans la maison, autres que le nouveau chef, dans l'ordre de `succession.ordre` relu pour lui, tirent chacun leur chance : (`base` 0,10 + `par_point` 0,012 × les points de Droit sous le neutre + `mineur` 0,15 si le chef est mineur + `aptitude` 0,15 sous la loi d'aptitude) × 2 pour un ambitieux, × 0,3 pour un loyal, × 0,3 pour un conseiller de la maison, × 0,3 pour qui vient de recevoir un apanage, au plus 0,8. Le premier qui l'emporte est le prétendant : `Famille.contestations[maison] = {pretendant, depuis}`, avec `appui` quand une intrigue l'y a poussé (« Les intrigues »). La contestation s'efface s'il meurt, quitte la maison et ses apanages ou devient chef, et à la succession suivante. La maison tranche par un événement à choix (« Les événements à choix »).
+**La contestation.** Après la succession (hors institution et hors cousin éloigné), les majeurs mâles du sang qui vivent dans la maison, autres que le nouveau chef, dans l'ordre de `succession.ordre` relu pour lui, tirent chacun leur chance : (`base` 0,10 + `par_point` 0,012 × les points de Droit sous le neutre + `mineur` 0,15 si le chef est mineur + `aptitude` 0,15 sous la loi d'aptitude) × 2 pour un ambitieux, × 0,3 pour un loyal, × 0,3 pour un conseiller de la maison, × 0,3 pour qui vient de recevoir un apanage, × (1 − ce qu'il pense du nouveau chef / 100, borné à [0,3 ; 2], sans ce qui tient aux charges, aux héritiers et au Droit), au plus 0,8. Un prisonnier ne conteste pas. Le premier qui l'emporte est le prétendant : `Famille.contestations[maison] = {pretendant, depuis}`, avec `appui` quand une intrigue l'y a poussé (« Les intrigues »). La contestation s'efface s'il meurt, quitte la maison et ses apanages ou devient chef, et à la succession suivante. La maison tranche par un événement à choix (« Les événements à choix »).
 
 **Les revendications** nées des siens (`pretendant`, `heritage`) sont des `Revendication` de `World.revendications`, de source `famille`, écrites aussi sous `droits_gagnes` dans `to_dict()`. `Famille.droits = [{personne, maison, cible, regle, debut, fin, texte}]` les suit : chaque jour de vie, on retire celles dont la personne est morte ou dont le terme (`annees`, 15) est passé, et elles seules.
 
@@ -2661,7 +2661,7 @@ Un mois ordinaire (`monnaie.recettes_prevues`), et non le dernier mois fini : il
 
 `sim/cour.py`, gestes dans `sim/gestes_de_la_cour.py`, chiffres dans `data/cour.toml`. **Niveau 2** tout entier : plausible, jamais sourcé.
 
-**Qui en est.** Les majeurs vivants d'une maison et ceux qui tiennent une charge à son conseil, chefs de vassaux compris. `World.cour` (`to_dict()["cour"]` quand il n'est pas vide) garde `souvenirs` (de → vers → `{cause, points, debut, fin, scene}`), `liens` (`(un, autre)` → `{sorte, depuis}`), `promesses` (personne → `{de, maison, quoi, depuis}`) et `dons` (personne → le jour du dernier).
+**Qui en est.** Les majeurs vivants d'une maison et ceux qui tiennent une charge à son conseil, chefs de vassaux compris, moins les écartés (« Les complots »). `World.cour` (`to_dict()["cour"]` quand il n'est pas vide) garde `souvenirs` (de → vers → `{cause, points, debut, fin, scene}`), `liens` (`(un, autre)` → `{sorte, depuis}`), `promesses` (personne → `{de, maison, quoi, depuis}`) et `dons` (personne → le jour du dernier) ; ce que les complots y gardent est dit plus bas.
 
 **L'opinion** de l'un sur l'autre est la somme de causes nommées, bornée à ±100. `cour.Lecture` la lit sans rien écrire. Les unes se lisent sur le monde et durent autant que leur état :
 
@@ -2697,6 +2697,14 @@ Les autres sont des **souvenirs**, datés. Leurs points s'usent à parts égales
 | `entente` | +15 | 6 | 50 | les deux, après une bonne rencontre ; la scène le nomme |
 | `querelle` | −20 | 6 | 60 | les deux, après une mauvaise ; la scène le nomme |
 | `infidelite` | −40 | 12 | 60 | l'époux trompé, envers les deux amants |
+| `grace` | +35 | 8 | 45 | qui est gagné, pardonné ou rappelé, envers qui gouverne |
+| `trahison` | −50 | 15 | 70 | qui un complot pris visait (et, pour un vol, qui gouverne), envers le meneur |
+| `eloignement` | −25 | 8 | 40 | qui est éloigné, envers qui gouverne |
+| `arrestation` | −50 | 15 | 70 | qui est arrêté, envers qui gouverne |
+| `proche_frappe` | −15 | 8 | 40 | son époux, ses parents, ses enfants, ses amis et ses amours restés à la cour, envers qui gouverne |
+| `injustice` | −12 | 6 | 36 | tous ceux qui restent à la cour quand on écarte sans preuve, envers qui gouverne |
+| `raison_donnee` | +15 | 6 | 25 | le rival à qui l'on donne raison, envers qui gouverne |
+| `raison_refusee` | −20 | 8 | 40 | l'autre rival ; qui rend ce qu'il a volé ; qui était visé par celui qu'on gagne ou pardonne |
 
 **Le mois** d'une maison suivie (`cour.un_mois`, appelé par `famille_vie.avancer`, donc hors du tick), dans l'ordre :
 
@@ -2711,6 +2719,7 @@ traits : éloquent +0,10 · loyal +0,05 · ambitieux −0,05 · cassant −0,15
 
    et garde `entente` ou `querelle`, dans les deux sens, avec la même scène.
 4. **Les liens.** D'abord ceux qui finissent, puis ceux qui naissent ; une paire n'a qu'un lien, et celle qui perd le sien attend le mois suivant.
+5. **Les complots** de la maison (« Les complots »).
 
 | lien | naît quand chacun pense de l'autre | finit quand | entre qui |
 |---|---|---|---|
@@ -2731,9 +2740,99 @@ Un lien finit aussi quand aucune cour ne réunit plus les deux : ni la même mai
 
 **Servi.** `GET /famille/cour?maison=M` (`sim/cour_servie.py`), sous le verrou du tick : `{maison, nom, tick, date, gouvernant, personnes: [{id, nom, sexe, age, maison, charge}], regards: [{de, vers, total, raisons: [{cause, nom, points, depuis, fin}]}], liens: [{sorte, nom, personnes: [a, b], depuis}], promesses: [{personne, quoi, quoi_nom, jours}], gestes: [{personne, don: {florins, refus}, promesses: [{quoi, nom, refus}]}]}`. Un regard par couple ordonné de la cour ; `points` ne sont pas arrondis et `total` est leur somme dans la borne ; `depuis` et `fin` sont des dates, nulles pour un état du monde. Le `nom` d'un lien dit ce que `b` est à `a`. `jours` : ce qui reste pour tenir. Maison absente ou vide, 400 ; inconnue, 404. Les pages `personne`, `famille` et `conseil` montrent la même lecture (« Les pages servies et les décisions »).
 
-**Coût**, sur le VPS : le jour de la famille passe d'environ 0,6 à 1,5 ms au départ ; après cinq ans, sans l'IA, 3,3 ms contre 1,1 sans la cour. La route et la page `famille` de la Savoie se lisent en moins de 30 ms.
+**Coût**, sur le VPS : le jour de la famille passe d'environ 0,6 à 1,5 ms au départ ; au bout de vingt ans, les complots compris, environ 4 à 5 ms. La route et la page `famille` de la Savoie se lisent en moins de 30 ms.
 
-**Ce qui n'est pas simulé.** Les enfants n'ont pas d'opinion : ils ne sont d'aucune cour avant leur majorité. Aucun bâtard ne naît d'un amour. Aucun complot ne naît encore d'une rivalité ni d'une rancune.
+**Ce qui n'est pas simulé.** Les enfants n'ont pas d'opinion : ils ne sont d'aucune cour avant leur majorité. Aucun bâtard ne naît d'un amour.
+
+### Les complots
+
+`sim/complot.py`, ce qui en est servi dans `sim/complot_servi.py`, gestes dans `sim/gestes_de_la_cour.py`, IA dans `sim/cour_ia.py`, chiffres dans `data/complot.toml`. **Niveau 2** tout entier : plausible, jamais sourcé. `World.cour` garde `complots` (maison → celui qui court), `affaires` (les finis, gardés 1 825 jours), `ecartes` (personne → `{comment, maison, depuis, par}`), `enquetes` (maison → le tick où elle finit), `evenements` (maison → l'affaire de cour qui attend), `derniers_evenements` et `complots_nes`. Le hasard vient de `famille.tirage(graine_de_la_famille, …)`.
+
+**Quatre conditions**, et qu'une manque suffit à empêcher un complot. Le meneur est de la cour, n'est ni le chef ni qui gouverne, et n'est pas loyal.
+
+- **Une ambition**, selon la sorte (tableau).
+- **Une rancune** : il pense de sa cible −15 ou moins. Envers un enfant, ou envers qui passe devant lui sans qu'il ait de grief contre sa personne, c'est la rancune envers le chef qui compte.
+- **Des complices** : ceux de la cour qui pensent de lui au moins 20 de plus que de la cible, et d'elle au plus +10, jamais un loyal ; quatre au plus, les plus acquis d'abord.
+- **Une occasion** du monde ce jour-là.
+
+| sorte | meneur et cible | ambition | complices | talent | mois | signe par mois | chance | occasions, et ce qu'elles ajoutent |
+|---|---|---|---|---|---|---|---|---|
+| `voler` | un conseiller, contre qui gouverne ; la maison a une bourse à son siège | sa charge, son caractère | 0 | gestion | 18 | 0,10 | 0,90 | comptes mal tenus (gestion 3 ou moins), un enfant gouverne, le chef à l'armée +0,10 ; guerre +0,05 |
+| `reclamer` | un homme majeur de la maison, dans la succession, ni fils ni petit-fils du chef, quand nul ne conteste ; contre le chef | ambitieux, ou parmi les 5 premiers héritiers | 1 au moins, +0,12 chacun | diplomatie | 9 | 0,18 | 0,25 | un enfant gouverne +0,25 ; Droit à 10 points sous son neutre +0,15 ; règne de moins de 3 ans, pas de fils, chef à l'armée, cible malade +0,10 ; chef de 50 ans, guerre +0,05 |
+| `tuer` | contre le chef, qui passe devant lui ou qu'il hait (son rival, l'époux qu'il évite) | la place que cette mort rapproche, la haine | 1 au moins, +0,10 chacun | guerre | 7 | 0,20 | 0,15 | cible malade +0,25 ; chef à l'armée +0,15 ; un enfant gouverne +0,10 ; Droit mince, guerre +0,05 |
+
+**La naissance.** Chaque mois, une maison qui n'en porte pas, et n'en a fini aucun depuis 360 jours, en voit naître un avec la chance 0,2 si l'un est possible : celui de la rancune la plus forte. Ses motifs (ambitions, rancune cause par cause, complices, occasions) sont notés à sa naissance et ne changent plus.
+
+**Le mois d'un complot**, dans l'ordre :
+
+1. Il **se défait** sans son meneur ou sa cible, sans la charge d'un voleur, quand un prétendant ne peut plus réclamer, quand le chef visé ou volé change, quand le meneur devient le chef ou gouverne.
+2. Il **s'apaise** quand la rancune remonte au-dessus de −5.
+3. Les complices se relisent.
+4. Le voleur prend 0,04 mois de recettes ordinaires, jamais sur les pièces que les gestes déposés ont engagées : du trésor à la bourse du siège, ligne `vols`, « Pièces introuvables ».
+5. **Un signe**, tiré parmi les quatre de sa sorte qu'on n'a pas encore vus, avec la chance
+
+```
+signe × borne((1 + 0,15 × complices) × (1 + 0,08 × (garde − talent)) ; 0,4 ; 2,5)     × 2,5 pendant une enquête, au plus 1
+```
+
+`garde` : la diplomatie du meilleur de qui gouverne et du chancelier, hors ceux qui complotent. `talent` : la compétence du meneur pour sa sorte.
+
+6. Au troisième signe il est **découvert**.
+7. Le terme de ses mois atteint, avec une occasion, il **agit** avec la chance
+
+```
+borne(chance de la sorte + par complice + occasions du jour + 0,03 × (talent − garde) ; 0,05 ; 0,9)
+```
+
+Sans occasion, il attend 12 mois de plus puis renonce.
+
+| issue | quand | ce qu'elle fait |
+|---|---|---|
+| `reussi` | le tirage passe | `voler` : rien de plus, les pièces sont parties ; `reclamer` : une contestation (« Ce qu'une succession entraîne ») ; `tuer` : la cible meurt, cause `poison`, « Empoisonné » |
+| `echoue` | le tirage manque | pris : `trahison`, chronique `complot`, une preuve |
+| `decouvert` | trois signes | pris, de même |
+| `apaise`, `sans_occasion`, `dissous` | ci-dessus | rien, sinon l'attente avant le suivant |
+
+**Écarter.** `ecarter_un_des_siens` `{maison, personne, comment}` : `eloigner` ou `arreter`. Une **preuve** est une affaire prise depuis moins de 720 jours, sans grâce depuis. La personne quitte le conseil et son armée, son complot se défait, elle garde `eloignement` ou `arrestation`, ses proches `proche_frappe` ; sans preuve, toute la cour garde `injustice` et le Droit perd 4 ou 10 points (rien avec une preuve). L'éloigné revient au bout de 1 800 jours, le prisonnier quand qui l'a fait arrêter ne gouverne plus ; qui meurt, quitte la maison ou en devient le chef est libre. Écarté, on n'est plus de la cour, on ne siège pas, on ne tient pas la régence, on ne conçoit pas ; au cachot, on ne se marie pas, on ne conteste pas et nul intrigant étranger ne vous soutient. Refus : sort ou maison inconnus, maison sans chef, personne qui n'est pas de la cour, qui gouverne, le chef d'un vassal, déjà écarté, ordre déjà parti, Droit à sa borne quand il n'y a pas de preuve.
+
+**Rappeler.** `rappeler_un_des_siens` `{maison, personne}` : il revient avec `grace`, et les preuves d'avant ne valent plus rien. Refus : il n'est pas écarté de votre cour, ordre déjà parti.
+
+**Enquêter.** `enqueter` `{maison}` : 15 points de Sceau, les signes 2,5 fois plus fréquents pendant 180 jours. Refus : une enquête court déjà, ordre déjà parti, points insuffisants. Le geste se fait qu'on complote ou non.
+
+Les trois gestes sont des intentions appliquées au tick suivant, sans effet si elles ne tiennent plus ; HTTP ne les accepte que de `maison_du_joueur`, et ils ne comptent pas comme agir pour son pays.
+
+**Les affaires à trancher** ont leur propre place (`World.cour.evenements`) : une maison peut en avoir une en même temps qu'une famine ou une succession (« Les événements à choix »). Au mois, s'ouvre la plus vieille affaire prise, sans réponse, dont la preuve vaut et dont le meneur est de la cour (`complot`, ou `vol`), une fois en 360 jours ; à défaut une rivalité née dans le mois entre deux personnes dont aucune ne gouverne (`querelle`), une fois en 1 440 jours. Trente jours pour répondre, puis le choix par défaut ; elle se ferme sans rien faire quand qui est en cause n'est plus de la cour. Une maison hors de la carte tranche aussitôt par le défaut. Écarter le meneur par le geste répond à son affaire.
+
+| événement | choix | effet | par défaut |
+|---|---|---|---|
+| `complot` | `le_gagner` | max(60, 0,5 mois de recettes) florins à la bourse du siège (`dons`), Droit −3, `grace` ; la preuve s'efface ; qui il visait, si ce n'est pas qui gouverne, garde `raison_refusee` | |
+| | `l_eloigner`, `l_arreter` | écarter avec preuve ; arrêter coûte 1 de Concorde | `l_eloigner` |
+| `vol` | `lui_faire_rendre` | 0,6 de ce qu'il a pris revient de la bourse du siège, au plus ce qu'elle porte ; `raison_refusee` | |
+| | `le_renvoyer` | il perd sa charge ; `charge_reprise` | `le_renvoyer` |
+| | `fermer_les_yeux` | Droit −3, `grace` ; la preuve s'efface | |
+| `querelle` | `raison_au_premier`, `raison_au_second` | `raison_donnee` à l'un, `raison_refusee` à l'autre | |
+| | `les_laisser` | Concorde −1 | `les_laisser` |
+
+Gagner sans en avoir les florins se refuse au dépôt ; s'ils manquent au tick, le choix par défaut s'applique.
+
+**L'IA**, au jour du mois d'une maison suivie, hors celle du joueur, répond à l'affaire qui attend, puis fait au plus un geste. Devant un complot : un chef loyal ou éloquent gagne (s'il peut payer), un cassant, ambitieux ou vaillant arrête, les autres éloignent. Devant un vol : un craintif ou un brouillon ferme les yeux, un cassant ou un ambitieux renvoie, les autres font rendre. Devant une querelle : raison à celui dont qui gouverne pense le plus de bien, s'il y a 5 points d'écart, sinon aucun. Un chef qui néglige sa cour (cassant, ambitieux) ne fait aucun geste ; les autres enquêtent dès qu'un signe est vu, s'il leur reste 20 points de Sceau après (`un_signe_a_eclaircir`), sinon rappellent un éloigné de 1 080 jours (`il_a_assez_paye`), sinon ménagent qui gronde (« La cour »). D'un complot elle ne voit que les signes.
+
+**Ce qui est servi**, et rien d'autre : `complot_servi.ce_qu_on_sait` est la seule lecture, et les pages, les alertes, les décisions et `/famille/cour` la suivent.
+
+| stade | ce qu'on sait |
+|---|---|
+| aucun signe | rien : aucun document ne diffère d'un monde sans complot |
+| un signe | qu'on complote : les textes des signes et leurs dates |
+| deux signes | qui, et contre qui ; pas quoi |
+| pris (`decouvert`, `echoue`) | tout : sorte, motifs, complices, chance et ses raisons, florins pris |
+| empoisonnement réussi | la sorte et la victime (la cause de la mort) ; le meneur seulement si le soupçon l'avait nommé ; aucun motif |
+| place réclamée par un complot réussi | le prétendant, qui se montre ; aucun motif |
+
+Un vol réussi, un complot apaisé, défait ou resté sans jour ne se servent jamais ; le vol réussi ne se lit qu'aux comptes. `GET /famille/cour` porte `complot` (`null`, ou `{etat: "signe"|"soupcon", signes: [{texte, date}], meneur, cible, sorte, sorte_nom}`, nuls pour ce qu'on ignore), `affaires` (les connues, les dernières d'abord : `{identifiant, sorte, nom, dit, issue, issue_nom, debut, date, meneur, cible, complices, noms, motifs: {ambitions, rancune: {envers, total, raisons}, complices, occasions}, chance, raisons: [{nom, points}], signes, florins, reponse}`), `ecartes` (`{personne, nom, comment, comment_nom, depuis, jours}` ; `jours` nul pour un prisonnier), `enquete` (`{sceau, jours, facteur, refus, reste}`) et, sous `gestes`, `ecarter: [{comment, nom, droit, preuve, refus}]`. La page `famille` a « Ce qui se trame », toujours là dans un monde qui a une cour : le complot qu'on sent, les complots pris qui attendent, les écartés et « Faire enquêter » ; « Rien ne s'y dit. » sans rien. La page `personne` de quelqu'un de la cour de la maison offre « Éloigner » et « Arrêter » avec leur prix ; celle d'un écarté dit où il est et offre de le rappeler. L'alerte `complot` dure tant qu'un complot a un signe. La décision d'une affaire de cour montre qui est en cause, contre qui, ses motifs, les signes vus, les florins pris, et par réponse les jauges, les florins et les points des souvenirs qu'elle pose.
+
+**Mesure**, familles et cours seules, vingt ans, graines 0 et 1 : 100 et 80 complots naissent dans quelque 85 maisons ; environ un quart réussissent, un tiers sont découverts, un dixième échouent le jour venu, le reste s'apaise ou se défait. Une cour dont le chef néglige les siens (cassant ou ambitieux) en voit 0,10 par an, une cour ménagée 0,02 à 0,03. Une maison a une affaire de cour à trancher tous les douze ans environ.
+
+**Ce qui n'est pas simulé.** Les complices ne sont ni pris ni punis. Aucun complot ne passe d'une maison à l'autre (« Les intrigues »). Une maison n'en porte qu'un à la fois. Les enfants ne complotent pas, et une femme ne réclame pas la place.
 
 ### Le mariage
 
@@ -3081,7 +3180,7 @@ n'est pas ordinaire : il ne se partage pas.
 « Cadeaux ») et voyage jusqu'au siège de qui le reçoit (`convois.jours_entre_sieges`). Il
 n'est pas ordinaire non plus.
 
-**Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »). **Les dons** d'un prince aux gens de sa cour (« La cour ») vont de son trésor à la bourse de son siège, sur la ligne `dons`, « Dons aux siens ».
+**Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »). **Les dons** d'un prince aux gens de sa cour (« La cour ») vont de son trésor à la bourse de son siège, sur la ligne `dons`, « Dons aux siens » ; gagner celui qu'on a pris s'y paie aussi. **Ce qu'un voleur prend** va du trésor à la bourse du siège, et ce qu'il rend en revient, sur la ligne `vols`, « Pièces introuvables » (« Les complots »).
 
 **Ce qu'un prince paie ou reçoit en répondant à ses gens** (« Les requêtes ») passe de son trésor à une bourse ou à un
 autre trésor, ou l'inverse, sur la ligne `requetes`.
@@ -3294,7 +3393,7 @@ Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maîtr
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
 
-Les gestes de la maisonnée, `confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi` `{maison, loi}`, `mener_l_armee` `{maison, armee, mene}`, `faire_un_don` et `promettre` (« La famille »), ne s'acceptent en HTTP que pour `maison_du_joueur`, après un départ appliqué. Les florins et le grain d'une dot, les florins promis à un prétendant, ceux d'un don et la Plume d'une loi qui change comptent parmi ce que le tick a déjà engagé.
+Les gestes de la maisonnée, `confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi` `{maison, loi}`, `mener_l_armee` `{maison, armee, mene}`, `faire_un_don`, `promettre`, `ecarter_un_des_siens`, `rappeler_un_des_siens` et `enqueter` (« La famille »), ne s'acceptent en HTTP que pour `maison_du_joueur`, après un départ appliqué. Les florins et le grain d'une dot, les florins promis à un prétendant, ceux d'un don et la Plume d'une loi qui change comptent parmi ce que le tick a déjà engagé.
 
 Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
 gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
@@ -4464,7 +4563,7 @@ Ce qu'un geste décidé prendra à sa maison n'est plus libre pour les suivants 
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
-déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi`, `mener_l_armee`, `faire_un_don`, `promettre` : les siens, pas le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
+déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, `nommer_au_conseil`, `proposer_un_mariage`, `repondre_a_un_mariage`, `changer_la_loi`, `mener_l_armee`, `faire_un_don`, `promettre`, `ecarter_un_des_siens`, `rappeler_un_des_siens`, `enqueter` : les siens, pas le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
 (les gestes sont notés avant le tick, avec le tick écoulé). Avant trente jours, −1, même à zéro tick. À 30 ticks, la fenêtre égale l'ancienne (ticks 0 à 29).
 Niveau 1 : maisons et capitales inchangées. Niveau 2 : faim du mois, budget mensuel, géométrie, coût en grain et bras retirés aux champs sans compensation.
 Niveau 3 : efficacité alimentaire, richesse, autres gestes et personnes. La route ne lit pas les départs ; la part, elle, les compte. Tick économique inchangé ; sans option, aucune décision ni sortie IA, y compris dans le service.
@@ -5211,8 +5310,12 @@ chaque choix a son prix et ses effets, qui passent par des modificateurs, une
 jauge ou le grain du grenier. Aucune réponse ne met fin à la famine : c'est le
 monde qui la fait durer ou cesser.
 
-- **Les données.** Deux événements, un par cause que le code sait lire (la
-  révolte n'est pas simulée). `[evenements.famine]` : `nom`, `dit`, `cause =
+- **Les données.** Cinq événements, un par cause que le code sait lire (la
+  révolte n'est pas simulée) : la famine et la succession, qui viennent du monde,
+  et `complot`, `vol`, `querelle`, les affaires de la cour (« Les complots »). Un
+  choix d'une affaire de cour dit par `cour` ce qu'il fait des gens en cause, et
+  ses textes nomment `{personne}` et `{autre}`. Les `id` des choix sont uniques à
+  travers les cinq : la réponse d'une maison nomme son événement par son choix. `[evenements.famine]` : `nom`, `dit`, `cause =
   "famine"`, `delai_jours = 30`, `par_defaut =
   "laisser_faire"`, et trois `[[choix]]` dans l'ordre : `ouvrir_les_greniers`
   (`grenier = 0.25`, Concorde +1), `lever_une_taxe_de_disette` (le modificateur
@@ -5221,7 +5324,7 @@ monde qui la fait durer ou cesser.
   inconnue (ou déjà celle d'un autre événement) ; moins de deux ou plus de trois
   choix ; deux choix de même `id` ; un `par_defaut` qui n'est pas l'un des choix ;
   un `delai_jours` qui n'est pas un entier ≥ 1 ; un choix qui ne pose ni
-  modificateur ni jauge ni `pretendant` ; un choix d'une succession sans
+  modificateur ni jauge ni `pretendant` ni `cour` ; un choix d'une succession sans
   `pretendant` valide, ou un `pretendant` sous une autre cause ; un modificateur absent de `modificateurs.toml`, d'une
   grandeur que le moteur ne lit pas, ou qui ne se pose pas sur un pays ; une jauge
   absente de `jauges.toml`, un écart nul ou non fini ; une part du grenier hors de
@@ -5267,7 +5370,9 @@ monde qui la fait durer ou cesser.
   événement, et un monde sans événement ni famine ne lit aucun fichier.
 - **L'événement.** `World.evenements` : identifiant de maison → `{"identifiant":
   "famine", "ouvert": t, "lieux": [[cell_id, rang], …]}`, `lieux` triés. Une
-  maison a au plus un événement en attente. `to_dict()` ne porte la clé
+  maison a au plus un événement du monde en attente, et au plus une affaire de
+  cour à côté (`World.cour.evenements`) : la réponse à l'une ne retient ni
+  l'autre ni son choix par défaut. `to_dict()` ne porte la clé
   `evenements` que si la table n'est pas vide, triée par maison. Chaque mois,
   `au_mois` fait deux choses, dans cet ordre, maison par maison triée, pour
   **toutes** les maisons du registre (celles de l'IA, celle du joueur, celles que
@@ -5342,8 +5447,12 @@ monde qui la fait durer ou cesser.
   du délai, comme le joueur qui ne répond pas. Les réponses de l'IA arrivent dans
   `/ia` avec leur raison.
 - **Le service.** `GET /evenement?maison=<id>`, lu sous le verrou du tick, au tick
-  publié : `{"maison", "tick", "date", "evenement"}`, `evenement` valant `null`
-  sans événement en attente. Sinon : `identifiant`, `nom`, `dit`, `ouvert`,
+  publié : `{"maison", "tick", "date", "evenement", "evenements"}`.
+  `evenements` est tout ce qui attend, celui du monde d'abord, puis l'affaire de
+  cour ; `evenement` en est le premier, ou `null`. Une affaire de cour nomme ses
+  gens dans ses textes, porte `personne` et `autre` (`{id, nom, age, competences,
+  traits}`, nul pour qui est sorti du monde) et, par choix, `florins` quand
+  gagner en coûte. Chaque événement porte : `identifiant`, `nom`, `dit`, `ouvert`,
   `ouvert_date`, `ferme_au_tick` (le premier mois qui suit le délai), `par_defaut`,
   `lieux`, et `choix` dans l'ordre des données : `id`, `nom`, `dit`, son prix
   (`grenier_kg`, les kilos que le dépôt prendrait à ce tick, ou `null`), ses
@@ -5786,7 +5895,7 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
-| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `excommunie` (son prince l'est, ou son clergé est sur le point de s'en plaindre au pape), `election` (le trône de l'Empire est à prendre, pour qui y a une voix ou pourrait s'y présenter), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `attention` | `evenement`, `complot` (on complote à la cour : dès le premier signe, et nommé au soupçon ; elle mène à la page `famille`), `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `excommunie` (son prince l'est, ou son clergé est sur le point de s'en plaindre au pape), `election` (le trône de l'Empire est à prendre, pour qui y a une voix ou pourrait s'y présenter), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
 | `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre), `titre` (tout y est pour le demander, et celui qui l'accorde dirait oui), `empereur` (un empereur élu ou déposé), `concile` (il attend sa réponse, ou il a voté), `intrigue` (la sienne a abouti, ou s'est arrêtée) |
 | `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
@@ -5812,6 +5921,9 @@ comté de Genève » dans une phrase) : ces mots sont la liste `communs`.
 une place prise, une bataille, une paix, un hommage, une mission accomplie, où que ce soit ; un feu, une
 fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
 ou un de ses vassaux y est mêlé. Elles tiennent un an.
+
+**Les nouvelles de la cour** (`complot`) : un complot pris, une arrestation, un éloignement, un retour, chez la maison et ses
+vassaux suivis.
 
 **Les nouvelles des intrigues** (`intrigue`, `agent`) : la fin des siennes, l'agent surpris chez elle ou des siens surpris
 ailleurs, le droit qu'un pays retrouve sur une terre et les agents que les autres dénoncent. Le reste ne se dit pas.
@@ -5876,9 +5988,9 @@ prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison,
 terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
 `lois` (par domaine, ce qu'elle change, son prix, son refus), `conseil` (par charge, qui la tient et qui pourrait la tenir :
 ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui et, s'il est de la cour, ce qu'il pense de vous),
-`famille` (qui gouverne ; à votre cour, les six au plus qui pensent le plus de mal de qui gouverne ; qui lui succéderait, les
-autres, ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et
-ce qu'il sait faire ; quelqu'un de la cour, ce qu'il pense de vous cause par cause avec le don et les promesses, puis ses
+`famille` (qui gouverne ; à votre cour, les six au plus qui pensent le plus de mal de qui gouverne ; ce qui se trame (« Les
+complots ») ; qui lui succéderait, les autres, ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et
+ce qu'il sait faire ; quelqu'un de la cour, ce qu'il pense de vous cause par cause avec le don et les promesses, ce qu'on peut en faire (l'éloigner, l'arrêter), puis ses
 liens et, passé ±10, les deux qu'il aime le mieux et les deux qu'il aime le moins ; un des siens, qui l'élève et qui il
 pourrait épouser, trois au plus de ceux qui diraient non), `intrigue` (la vôtre, ce qu'il en reste et ce qu'elle risque, vos hommes, vos droits et ceux
 qu'on a contre vous, où l'on peut intriguer), `intriguer` (`sujet`, un pays : qui mènerait et qui garde sa cour, ce que votre homme y
@@ -5905,7 +6017,7 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une requête (« Les requêtes »), une paix proposée, une alliance proposée, un appel aux armes, un marché de
-terre, un mariage proposé (« La famille »), un agent démasqué (« Les intrigues »), un titre qu'on lui demande, l'élection de l'empereur,
+terre, un mariage proposé (« La famille »), une affaire de cour (« Les complots »), un agent démasqué (« Les intrigues »), un titre qu'on lui demande, l'élection de l'empereur,
 un concile, son excommunication (« L'Empire et l'Église »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
 vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),

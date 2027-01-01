@@ -42,6 +42,10 @@ def sa_page(individu) -> dict:
     return vers(UNE_PAGE, PERSONNE, individu.id)
 
 
+def ce_qu_il_pense_de_vous(individu) -> str:
+    return f"Ce qu'{'elle' if individu.sexe == _famille.FEMME else 'il'} pense de vous"
+
+
 def competences(individu, tick) -> dict:
     """réserve → `(le nom de la compétence qui la remplit, sa valeur)`, dans l'ordre des charges du conseil : celui du bandeau."""
     jauges, regles = _vie.regles_des_jauges(), _famille.regles_de_la_famille()

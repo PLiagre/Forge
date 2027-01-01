@@ -180,7 +180,7 @@ def _ecarte_d_ici(monde, maison, identifiant):
     return None if entree is None or entree["maison"] != maison else _famille.famille_de(monde).personnes.get(identifiant)
 
 
-def refus_d_ecarter(monde, maison, identifiant, comment, en_attente=True) -> str | None:
+def refus_d_ecarter(monde, maison, identifiant, comment, en_attente=True, lecture=None) -> str | None:
     """Pourquoi la maison n'éloigne pas ou n'arrête pas cette personne, ou None. Sans preuve, le Droit paie : il ne doit pas
     être à sa borne."""
     if comment not in _complot.COMMENT:
@@ -191,10 +191,9 @@ def refus_d_ecarter(monde, maison, identifiant, comment, en_attente=True) -> str
     ecarte = _ecarte_d_ici(monde, maison, identifiant)
     if ecarte is not None:
         return f"{ecarte.nom} est déjà écarté{'e' if ecarte.sexe == _famille.FEMME else ''}"
-    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant, None)
+    refus, individu, gouvernant = _lire_la_personne(monde, maison, identifiant, lecture)
     if refus is not None:
         return refus
-    elle = individu.sexe == _famille.FEMME
     if individu.id == gouvernant.id:
         return f"{individu.nom} gouverne la maison : on ne l'écarte pas"
     if individu.maison != maison:
@@ -296,7 +295,7 @@ def verifier(monde, intention, lecture=None) -> tuple:
         return refus, None if refus is not None else Enqueter(maison)
     personne = intention["personne"]
     if type_ == ECARTER:
-        refus = refus_d_ecarter(monde, maison, personne, intention["comment"])
+        refus = refus_d_ecarter(monde, maison, personne, intention["comment"], lecture=lecture)
         return refus, None if refus is not None else EcarterUnDesSiens(maison, personne, intention["comment"])
     if type_ == RAPPELER:
         refus = refus_de_rappeler(monde, maison, personne)
