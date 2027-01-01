@@ -35,6 +35,8 @@ DOTS = "dots"
 SUCCESSION = "succession"
 # Ce que demandent ceux qui siègent au conseil (`sim.gages`).
 GAGES = "gages"
+# Les dons du prince aux gens de sa cour (`sim.gestes_de_la_cour`).
+DONS = "dons"
 # Ce que le prince paie ou reçoit en répondant à ses gens (`sim.requetes`).
 REQUETES = "requetes"
 # Ce que coûtent les gens d'une intrigue, et la réparation d'une intrigue découverte (`sim.intrigue`).
@@ -46,8 +48,8 @@ PEAGES, FOIRES = "peages", "foires"
 # Le grain vendu ou acheté (`sim.marche`), les prêts reçus ou rendus, leur intérêt et la monnaie refondue
 # (`sim.dette`), les terres vendues ou achetées (`sim.foncier`).
 GRAIN, EMPRUNTS, INTERETS, REFONTE, TERRES = "grain", "emprunts", "interets", "refonte", "terres"
-LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, GAGES, SOLDE, CHANTIERS, FOIRES,
-          CADEAUX, DOTS, SUCCESSION, REQUETES, INTRIGUES, HONNEURS, TERRES, EMPRUNTS, REFONTE)
+LIGNES = (IMPOT, PEAGES, VASSAUX, MINES, GRAIN, BUTIN, SUZERAIN, INTERETS, COUR, GAGES, DONS, SOLDE, CHANTIERS,
+          FOIRES, CADEAUX, DOTS, SUCCESSION, REQUETES, INTRIGUES, HONNEURS, TERRES, EMPRUNTS, REFONTE)
 # Les recettes qui reviennent chaque mois : le suzerain en a sa part, la cour vit dessus.
 ORDINAIRES = (IMPOT, PEAGES, VASSAUX, MINES)
 # Les comptes d'une maison : le mois en cours et le dernier mois fini.

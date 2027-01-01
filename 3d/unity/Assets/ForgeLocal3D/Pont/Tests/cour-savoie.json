@@ -1,0 +1,547 @@
+{
+ "date": {
+  "annee": 1407,
+  "jour_de_l_annee": 2
+ },
+ "gestes": [
+  {
+   "don": {
+    "florins": 220,
+    "refus": null
+   },
+   "personne": "personne-bonne-savoie",
+   "promesses": [
+    {
+     "nom": "Une charge au conseil",
+     "quoi": "charge",
+     "refus": "une promesse attend déjà pour Bonne de Savoie"
+    },
+    {
+     "nom": "Un mariage",
+     "quoi": "mariage",
+     "refus": "une promesse attend déjà pour Bonne de Savoie"
+    }
+   ]
+  },
+  {
+   "don": {
+    "florins": 220,
+    "refus": null
+   },
+   "personne": "personne-marie-bourgogne",
+   "promesses": [
+    {
+     "nom": "Une charge au conseil",
+     "quoi": "charge",
+     "refus": null
+    },
+    {
+     "nom": "Un mariage",
+     "quoi": "mariage",
+     "refus": "Marie de Bourgogne est déjà mariée"
+    }
+   ]
+  },
+  {
+   "don": {
+    "florins": 220,
+    "refus": null
+   },
+   "personne": "personne-vassal-3",
+   "promesses": [
+    {
+     "nom": "Une charge au conseil",
+     "quoi": "charge",
+     "refus": "Rodolphe IV de Gruyère a déjà une charge"
+    },
+    {
+     "nom": "Un mariage",
+     "quoi": "mariage",
+     "refus": "Rodolphe IV de Gruyère est déjà marié"
+    }
+   ]
+  }
+ ],
+ "gouvernant": "personne-grande-12",
+ "liens": [
+  {
+   "depuis": {
+    "annee": 1407,
+    "jour_de_l_annee": 2
+   },
+   "nom": "Son amour",
+   "personnes": [
+    "personne-grande-12",
+    "personne-marie-bourgogne"
+   ],
+   "sorte": "amour"
+  }
+ ],
+ "maison": "grande-12",
+ "nom": "Savoie",
+ "personnes": [
+  {
+   "age": 18,
+   "charge": null,
+   "id": "personne-bonne-savoie",
+   "maison": "grande-12",
+   "nom": "Bonne de Savoie",
+   "sexe": "f"
+  },
+  {
+   "age": 23,
+   "charge": {
+    "id": "chef",
+    "nom": "Chef de la maison"
+   },
+   "id": "personne-grande-12",
+   "maison": "grande-12",
+   "nom": "Amédée VIII de Savoie",
+   "sexe": "h"
+  },
+  {
+   "age": 20,
+   "charge": null,
+   "id": "personne-marie-bourgogne",
+   "maison": "grande-12",
+   "nom": "Marie de Bourgogne",
+   "sexe": "f"
+  },
+  {
+   "age": 56,
+   "charge": {
+    "id": "chef",
+    "nom": "Chef de la maison"
+   },
+   "id": "personne-vassal-3",
+   "maison": "vassal-3",
+   "nom": "Rodolphe IV de Gruyère",
+   "sexe": "h"
+  }
+ ],
+ "promesses": [
+  {
+   "jours": 720,
+   "personne": "personne-bonne-savoie",
+   "quoi": "charge",
+   "quoi_nom": "Une charge au conseil"
+  }
+ ],
+ "regards": [
+  {
+   "de": "personne-bonne-savoie",
+   "raisons": [
+    {
+     "cause": "fratrie",
+     "depuis": null,
+     "fin": null,
+     "nom": "Son frère",
+     "points": 10
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "charge_reprise",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1417,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Une charge reprise",
+     "points": -35.0
+    },
+    {
+     "cause": "promesse",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1409,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Une promesse",
+     "points": 15.0
+    },
+    {
+     "cause": "titre_donne",
+     "depuis": {
+      "annee": 1406,
+      "jour_de_l_annee": 1
+     },
+     "fin": {
+      "annee": 1414,
+      "jour_de_l_annee": 1
+     },
+     "nom": "Une charge donnée",
+     "points": 21.866438356164384
+    }
+   ],
+   "total": 14.866438356164384,
+   "vers": "personne-grande-12"
+  },
+  {
+   "de": "personne-bonne-savoie",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettrée",
+     "points": 3
+    },
+    {
+     "cause": "cassant",
+     "depuis": null,
+     "fin": null,
+     "nom": "Cassante",
+     "points": -10
+    },
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    }
+   ],
+   "total": -5.0,
+   "vers": "personne-marie-bourgogne"
+  },
+  {
+   "de": "personne-bonne-savoie",
+   "raisons": [
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "eloquent",
+     "depuis": null,
+     "fin": null,
+     "nom": "Éloquent",
+     "points": 8
+    }
+   ],
+   "total": 11.0,
+   "vers": "personne-vassal-3"
+  },
+  {
+   "de": "personne-grande-12",
+   "raisons": [
+    {
+     "cause": "fratrie",
+     "depuis": null,
+     "fin": null,
+     "nom": "Sa sœur",
+     "points": 10
+    },
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    }
+   ],
+   "total": 4.0,
+   "vers": "personne-bonne-savoie"
+  },
+  {
+   "de": "personne-grande-12",
+   "raisons": [
+    {
+     "cause": "conjoint",
+     "depuis": null,
+     "fin": null,
+     "nom": "Son épouse",
+     "points": 10
+    },
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettrée",
+     "points": 3
+    },
+    {
+     "cause": "cassant",
+     "depuis": null,
+     "fin": null,
+     "nom": "Cassante",
+     "points": -10
+    },
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    },
+    {
+     "cause": "entente",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1413,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Une chasse ensemble",
+     "points": 45.0
+    }
+   ],
+   "total": 50.0,
+   "vers": "personne-marie-bourgogne"
+  },
+  {
+   "de": "personne-grande-12",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "eloquent",
+     "depuis": null,
+     "fin": null,
+     "nom": "Éloquent",
+     "points": 8
+    }
+   ],
+   "total": 19.0,
+   "vers": "personne-vassal-3"
+  },
+  {
+   "de": "personne-marie-bourgogne",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    }
+   ],
+   "total": 2.0,
+   "vers": "personne-bonne-savoie"
+  },
+  {
+   "de": "personne-marie-bourgogne",
+   "raisons": [
+    {
+     "cause": "conjoint",
+     "depuis": null,
+     "fin": null,
+     "nom": "Son époux",
+     "points": 10
+    },
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "entente",
+     "depuis": {
+      "annee": 1407,
+      "jour_de_l_annee": 2
+     },
+     "fin": {
+      "annee": 1413,
+      "jour_de_l_annee": 2
+     },
+     "nom": "Une chasse ensemble",
+     "points": 45.0
+    }
+   ],
+   "total": 66.0,
+   "vers": "personne-grande-12"
+  },
+  {
+   "de": "personne-marie-bourgogne",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "contraire",
+     "depuis": null,
+     "fin": null,
+     "nom": "Tout les oppose",
+     "points": -12
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "eloquent",
+     "depuis": null,
+     "fin": null,
+     "nom": "Éloquent",
+     "points": 8
+    }
+   ],
+   "total": 7.0,
+   "vers": "personne-vassal-3"
+  },
+  {
+   "de": "personne-vassal-3",
+   "raisons": [
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    }
+   ],
+   "total": -6.0,
+   "vers": "personne-bonne-savoie"
+  },
+  {
+   "de": "personne-vassal-3",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "charge",
+     "depuis": null,
+     "fin": null,
+     "nom": "Il lui a confié une charge",
+     "points": 15
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettré",
+     "points": 3
+    },
+    {
+     "cause": "titre_donne",
+     "depuis": {
+      "annee": 1406,
+      "jour_de_l_annee": 1
+     },
+     "fin": {
+      "annee": 1414,
+      "jour_de_l_annee": 1
+     },
+     "nom": "Une charge donnée",
+     "points": 21.866438356164384
+    }
+   ],
+   "total": 47.86643835616438,
+   "vers": "personne-grande-12"
+  },
+  {
+   "de": "personne-vassal-3",
+   "raisons": [
+    {
+     "cause": "semblable",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ils se ressemblent",
+     "points": 8
+    },
+    {
+     "cause": "contraire",
+     "depuis": null,
+     "fin": null,
+     "nom": "Tout les oppose",
+     "points": -12
+    },
+    {
+     "cause": "lettre",
+     "depuis": null,
+     "fin": null,
+     "nom": "Lettrée",
+     "points": 3
+    },
+    {
+     "cause": "cassant",
+     "depuis": null,
+     "fin": null,
+     "nom": "Cassante",
+     "points": -10
+    },
+    {
+     "cause": "ambitieux",
+     "depuis": null,
+     "fin": null,
+     "nom": "Ambitieuse",
+     "points": -6
+    }
+   ],
+   "total": -17.0,
+   "vers": "personne-marie-bourgogne"
+  }
+ ],
+ "tick": 2556
+}

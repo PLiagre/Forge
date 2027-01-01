@@ -11,6 +11,7 @@ from sim.site1400 import site_de
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import famille as _famille
+from sim import gestes_de_la_cour as _cour
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
 from sim import gestes_d_etat as _etat
@@ -116,6 +117,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_ACCOMPLIR_MISSION: ("type", "maison", "mission"),
     **_economie.CHAMPS,
     **_maisonnee.CHAMPS,
+    **_cour.CHAMPS,
     **_etat.CHAMPS,
     **_requetes.CHAMPS,
     **_intrigues.CHAMPS,
@@ -243,7 +245,7 @@ def _pieces_d_un_geste(monde, geste) -> float:
     if isinstance(geste, BatirDansUneProvince):
         return batiments.cout_pieces(monde, batiments.charger_types()[geste.nature], geste.cell_id)
     if isinstance(geste, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, _requetes.RepondreAUneRequete, *_honneurs.QUI_PAIENT,
-                          *_GESTES_A_DOT)):
+                          _cour.FaireUnDon, *_GESTES_A_DOT)):
         return geste.florins
     return _economie.florins_engages(geste)
 
@@ -429,15 +431,22 @@ class AccomplirMission:
         missions.accomplir(monde, self.maison, self.mission)
 
 
+def refus_d_une_mission(lecture, maison, mission) -> str | None:
+    """Pourquoi la maison ne prend pas cette mission, ou None : ses buts ne sont pas atteints, ou elle l'a déjà prise ce
+    jour. Le dépôt et l'écran le jugent à l'identique."""
+    from sim import missions
+    raison = missions.verifier(lecture, maison, mission)
+    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
+                              for i in lecture.monde.intentions_en_attente):
+        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    return raison
+
+
 def _accomplir_mission(monde, intention):
     """Une mission dont les buts sont atteints, refusée avec sa raison sinon ; un seul dépôt par mission."""
-    from sim import missions
     from sim.diplomatie import Lecture
     maison, mission = intention["maison"], intention["mission"]
-    raison = missions.verifier(Lecture(monde), maison, mission)
-    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
-                              for i in monde.intentions_en_attente):
-        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    raison = refus_d_une_mission(Lecture(monde), maison, mission)
     if raison is not None:
         raise IntentionRefusee(raison)
     prise = AccomplirMission(maison, mission)
@@ -1492,7 +1501,7 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    for gestes in (_economie, _etat, _maisonnee, _requetes, _intrigues, _honneurs):
+    for gestes in (_economie, _etat, _maisonnee, _cour, _requetes, _intrigues, _honneurs):
         if type_intention in gestes.CHAMPS:
             refus, geste = gestes.deposer(monde, intention)
             if refus is not None:

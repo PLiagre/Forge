@@ -54,6 +54,8 @@ from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import SourcesDesPays, noms_des_pays_tenus, pays_tenus, sources_des_pays
 from sim.villes_3d import charger_villes_3d
+from sim.cour_servie import document_de_la_cour
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.gestes_de_la_famille import CHAMPS as GESTES_DE_LA_MAISONNEE
 from sim.mariage import GRAIN, SORTES_DE_DOT
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_FERMER_UNE_PROVINCE, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
@@ -1040,12 +1042,14 @@ class ServeurMonde(ThreadingHTTPServer):
                                                     noms_des_pays_tenus(self.world, self._sources_des_pays())))
 
     def octets_de_la_famille(self, chemin, seule):
-        """`/famille`, `/famille/partis`, `/famille/devis` et `/famille/personne` : qui vit dans une maison, au tick
-        publié, sous le verrou du tick. `seule` : les paramètres de la route, déjà contrôlés."""
+        """`/famille`, `/famille/cour`, `/famille/partis`, `/famille/devis` et `/famille/personne` : qui vit dans une maison,
+        au tick publié, sous le verrou du tick. `seule` : les paramètres de la route, déjà contrôlés."""
         with self.verrou_tick:
             lus = (self._noms, noms_des_pays_tenus(self.world, self._sources_des_pays()))
             if chemin == "/famille":
                 return _serialiser(document_de_la_famille(self.world, seule["maison"], *lus))
+            if chemin == "/famille/cour":
+                return _serialiser(document_de_la_cour(self.world, seule["maison"], *lus))
             if chemin == "/famille/partis":
                 return _serialiser(document_des_partis(self.world, seule["maison"], seule["personne"], *lus))
             if chemin == "/famille/devis":
@@ -1523,8 +1527,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return
-        voulus = {"/famille": ("maison",), "/famille/partis": ("maison", "personne"), "/famille/personne": ("id",),
-                  "/famille/devis": ("maison", "personne", "parti")}
+        voulus = {"/famille": ("maison",), "/famille/cour": ("maison",), "/famille/partis": ("maison", "personne"),
+                  "/famille/personne": ("id",), "/famille/devis": ("maison", "personne", "parti")}
         if cible.path in voulus:
             requete = parse_qs(cible.query, keep_blank_values=True)
             seule = {}
@@ -2029,7 +2033,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de donner une consigne")
                         if intention.get("maison") != joueur:
                             raise IntentionRefusee("maison interdite : seule la maison du joueur donne des consignes à ses villes")
-                    if intention.get("type") in tuple(GESTES_DE_LA_MAISONNEE):
+                    if intention.get("type") in (*GESTES_DE_LA_MAISONNEE, *GESTES_DE_LA_COUR):
                         joueur = self.server.world.maison_du_joueur
                         if joueur is None:
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de mener sa maison")

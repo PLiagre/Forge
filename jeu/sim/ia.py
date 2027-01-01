@@ -5,6 +5,7 @@ import math
 import zlib
 
 import sim.constants as _constantes
+from sim import gestes_de_la_cour as _gestes_de_la_cour
 from sim import gestes_de_la_famille as _gestes_de_la_famille
 from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
@@ -45,7 +46,7 @@ def _fenetre_pleine(monde):
     return all(tick in jours for tick in range(debut, t))
 
 
-_GESTES_DE_FAMILLE = tuple(_gestes_de_la_famille.CHAMPS)
+_GESTES_DE_FAMILLE = (*_gestes_de_la_famille.CHAMPS, *_gestes_de_la_cour.CHAMPS)
 
 
 def _jour_de_la_part(cle, t):

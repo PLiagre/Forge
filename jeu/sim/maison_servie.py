@@ -1,22 +1,25 @@
 """Les pages de la maison qui gouverne : son conseil, sa famille, et chacun des siens.
 
-Une vue dérivée (`sim/pages.py`) : elle lit les familles (`sim.famille`, `sim.succession`, `sim.mariage`), le conseil
-(`sim.conseil`, `sim.gages`) et ce que donnerait la mort du chef (`sim.heritage.prevoir`), et n'écrit rien. Chaque refus est
+Une vue dérivée (`sim/pages.py`) : elle lit les familles (`sim.famille`, `sim.succession`, `sim.mariage`), la cour
+(`sim.cour`), le conseil (`sim.conseil`, `sim.gages`) et ce que donnerait la mort du chef (`sim.heritage.prevoir`), et
+n'écrit rien. Chaque refus est
 celui que le dépôt rendrait ; un parti qui dirait non le dit avant qu'on le demande.
 """
 import functools
 
 from sim import conseil as _conseil
+from sim import cour as _cour
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import gages as _gages
+from sim import gestes_de_la_cour as _gestes_de_la_cour
 from sim import gestes_de_la_famille as _gestes
 from sim import heritage as _heritage
 from sim import jauges as _jauges
 from sim import mariage as _mariage
 from sim import ordres as _ordres
 from sim import succession as _succession
-from sim.constants import dire_date
+from sim.constants import date_de_tick, dire_date
 from sim.diplomatie_servie import I_ALLIANCE, I_DEFI, I_NON, I_OPINION, pesee
 from sim.famille_pages import PERSONNE, ce_qu_il_vaut, competences, place_dans_sa_maison, sa_page, visage
 from sim.famille_servie import _pesee as peser_un_parti
@@ -35,6 +38,14 @@ _I_DROIT, _I_TERRE, _I_LOI, _I_ENFANTS, _I_ARMEE = "BarreDuPays/droit", "Cabinet
 _NOMS_AU_PLUS, _PARTIS_AU_PLUS, _QUI_DIRAIENT_NON = 8, 10, 3
 _POUR_CENT, _DECIMALE = 100, 1
 _REFUSERAIT = "cette maison refuserait aujourd'hui"
+_I_DON = "Diplomatie/cadeau"
+# Ce qu'on peut promettre : l'icône du geste et son libellé, court.
+_PROMESSES = {_cour.UNE_CHARGE: ("Etat/conseil", "Promettre une charge"), _cour.UN_MARIAGE: (I_ALLIANCE, "Promettre un mariage")}
+# La famille montre au plus tant de gens de la cour, ceux qui pensent le plus de mal d'abord.
+_A_LA_COUR_AU_PLUS = 6
+# Une personne montre, hors de ses liens, tant de gens qu'elle aime le mieux et tant qu'elle aime le moins, quand son opinion
+# d'eux passe ce seuil d'un côté ou de l'autre.
+_PROCHES_AU_PLUS, _SEUIL_DES_PROCHES = 2, 10
 
 
 class _Maison:
@@ -58,6 +69,28 @@ class _Maison:
     def recettes(self) -> float:
         return _gages.recettes_du_mois(self.monde, self.maison)
 
+    @functools.cached_property
+    def cour(self):
+        """La cour de la maison, lue une fois."""
+        return _cour.Lecture(self.monde, self.maison)
+
+    @functools.cached_property
+    def de_la_cour(self) -> dict:
+        """id → personne de la cour ; vide quand personne ne gouverne ou dans un monde sans cour."""
+        if self.chef is None or _cour.cour_de(self.monde) is None:
+            return {}
+        return {p.id: p for p in self.cour.gens}
+
+    def causes(self, de, vers) -> list:
+        """Ce que l'un pense de l'autre, la cause la plus lourde d'abord."""
+        return sorted(self.cour.raisons(de, vers), key=lambda r: (-abs(r["points"]), r["cause"]))
+
+    def avis(self, individu) -> list:
+        """La ligne de ce qu'il pense de qui gouverne, quand il est de la cour."""
+        if individu.id not in self.de_la_cour or individu.id == self.gouvernant.id:
+            return []
+        return [compte(_ce_qu_il_pense_de_vous(individu), self.cour.opinion(individu.id, self.gouvernant.id))]
+
     def age(self, individu) -> int:
         return _famille.age(individu, self.tick)
 
@@ -74,6 +107,10 @@ class _Maison:
 
 def dire_l_age(annees) -> str:
     return f"{annees} an{'' if annees <= 1 else 's'}"
+
+
+def _ce_qu_il_pense_de_vous(individu) -> str:
+    return f"Ce qu'{'elle' if individu.sexe == _famille.FEMME else 'il'} pense de vous"
 
 
 # --- Le conseil -----------------------------------------------------------------------------
@@ -94,7 +131,8 @@ def _un_homme_du_conseil(c, m, place, individu, *cases, **plus) -> dict:
     points, florins = _conseil.rapporte(m.monde, individu, place, m.jauges), _gages.gages(m.monde, individu, place, m.recettes)
     pensee, lignes = _ce_qu_on_en_pense(c, individu)
     nom = m.jauges.points[reserve]["nom"]
-    dits = [compte(f"{nom} par mois", points, decimales=_DECIMALE), compte("Florins par mois", -florins), *lignes, *m.dire(individu)]
+    dits = [compte(f"{nom} par mois", points, decimales=_DECIMALE), compte("Florins par mois", -florins), *lignes, *m.dire(individu),
+            *m.avis(individu)]
     return rangee(f"{place}:{individu.id}", individu.nom, *cases, *([signe(pensee, I_OPINION)] if pensee else []),
                   signe(points, f"BarreDuPays/{reserve}", decimales=_DECIMALE), signe(-florins, I_FLORINS), icone=visage(individu, c.tick),
                   **{champ: valeur(dits) if callable(valeur) else valeur for champ, valeur in plus.items()})
@@ -147,7 +185,7 @@ def _un_des_siens(m, individu, dit=None) -> dict:
     cases = [] if dit is None else [case(dit, SOURD)]
     if individu.mal is not None:
         cases.append(case(None, MAUVAIS, _I_MAL))
-    lignes = m.dire(individu)
+    lignes = [*m.dire(individu), *m.avis(individu)]
     if individu.mal is not None:
         lignes.insert(0, ligne("Malade", m.regles["maux"][individu.mal]["nom"].lower(), MAUVAIS))
     return rangee(individu.id, individu.nom, *cases, case(dire_l_age(m.age(individu))), icone=visage(individu, m.tick),
@@ -204,6 +242,20 @@ def _les_lois(c, m, loi) -> dict:
     return section("Loi de succession", rangees, droite=dire_la_reserve(libres, plume), forme=REGLAGE)
 
 
+def _a_votre_cour(m) -> dict:
+    """Ceux de la cour, qui gouverne excepté, ceux qui en pensent le plus de mal d'abord."""
+    siens = (p for p in m.de_la_cour.values() if p.id != m.gouvernant.id)
+    lus = sorted(((m.cour.opinion(p.id, m.gouvernant.id), p) for p in siens), key=lambda lu: (lu[0], lu[1].naissance, lu[1].id))
+    attendent = {i for i, p in _cour.cour_de(m.monde).promesses.items() if p["maison"] == m.maison} if lus else set()
+    rangees = []
+    for total, individu in lus[:_A_LA_COUR_AU_PLUS]:
+        causes = [compte(r["nom"], r["points"]) for r in m.causes(individu.id, m.gouvernant.id)]
+        cases = ([case("promesse", SOURD)] if individu.id in attendent else []) + [signe(total, I_OPINION)]
+        rangees.append(rangee(f"cour:{individu.id}", individu.nom, *cases, icone=visage(individu, m.tick),
+                              infobulle=bulle(individu.nom, *causes), mene=sa_page(individu)))
+    return section("À votre cour", rangees, droite="ce qu'on pense de vous")
+
+
 def page_de_la_famille(c) -> dict:
     """Qui gouverne, qui lui succéderait, les autres de la maison, ce que donnerait sa mort, et la loi qui en décide."""
     entete, m = {"titre": "Votre maison", "icone": I_LIGNEE}, _Maison(c)
@@ -216,7 +268,7 @@ def page_de_la_famille(c) -> dict:
     ordre = _succession.ordre(c.monde, c.maison, m.jauges)
     lus = {m.chef.id, m.gouvernant.id} | {i for i, _titre in ordre}
     autres = [p for p in _famille.vivants(c.monde, c.maison) if p.id not in lus]
-    sections = [section("Qui gouverne", en_haut),
+    sections = [section("Qui gouverne", en_haut), _a_votre_cour(m),
                 section("Qui lui succéderait", [_un_des_siens(m, m.famille.personnes[i], titres[t][m.famille.personnes[i].sexe])
                                                 for i, t in ordre[:_NOMS_AU_PLUS]], droite=m.regles["lois"][loi]["nom"],
                         vide="Aucun des siens." if loi != _succession.ELECTION else "Celui que les siens éliront."),
@@ -323,8 +375,73 @@ def _le_marier(c, m, individu) -> dict | None:
     return section(titre, [parti for _ordre, parti in (*oui, *non, *petits)], droite="dot · avis", vide="Aucun parti de son âge.")
 
 
+def _le_don(c, m, individu) -> dict:
+    regle = _cour.charger_regles().souvenirs[_cour.DON]
+    intention = {"type": _gestes_de_la_cour.FAIRE_UN_DON, "maison": c.maison, "personne": individu.id}
+    dit = f"Un don à {individu.nom}"
+    infobulle = bulle(dit, compte("Florins", -_gestes_de_la_cour.prix_d_un_don(c.monde, c.maison)),
+                      compte(_ce_qu_il_pense_de_vous(individu), regle["points"]),
+                      ligne("S'efface en", f"{regle['annees']} an{'' if regle['annees'] <= 1 else 's'}"))
+    return geste(dit, _I_DON, intention, libelle="Faire un don", engage=True, infobulle=infobulle,
+                 refus=_gestes_de_la_cour.verifier(c.monde, intention, m.cour)[0])
+
+
+def _la_promesse(c, m, individu, quoi) -> dict:
+    regles = _cour.charger_regles()
+    icone, libelle = _PROMESSES[quoi]
+    intention = {"type": _gestes_de_la_cour.PROMETTRE, "maison": c.maison, "personne": individu.id, "quoi": quoi}
+    dit = f"Promesse à {individu.nom} : {regles.promesse['quoi'][quoi].lower()}"
+    faite, tenue, oubliee = (regles.souvenirs[s]["points"]
+                             for s in (_cour.PROMESSE, _cour.PROMESSE_TENUE, _cour.PROMESSE_ROMPUE))
+    infobulle = bulle(dit, compte(_ce_qu_il_pense_de_vous(individu), faite), ligne("À tenir en", dire_jours(regles.promesse["jours"])),
+                      compte("Promesse tenue", tenue), compte("Promesse oubliée", oubliee))
+    return geste(dit, icone, intention, libelle=libelle, engage=True, infobulle=infobulle,
+                 refus=_gestes_de_la_cour.verifier(c.monde, intention, m.cour)[0])
+
+
+def _ce_qu_il_pense(c, m, individu) -> dict:
+    """Ce que quelqu'un de la cour pense de qui gouverne, cause par cause, et ce qu'on peut y faire."""
+    rangees = []
+    for raison in m.causes(individu.id, m.gouvernant.id):
+        dates = [] if raison["depuis"] is None else [ligne("Depuis le", dire_date(raison["depuis"])),
+                                                     ligne("Jusqu'au", dire_date(raison["fin"]))]
+        rangees.append(rangee(f"cause:{raison['cause']}", raison["nom"], signe(raison["points"]), icone=I_OPINION,
+                              infobulle=bulle(raison["nom"], compte("Points", raison["points"]), *dates)))
+    promesses = [_la_promesse(c, m, individu, quoi) for quoi in _PROMESSES
+                 if _gestes_de_la_cour.interdite_par_nature(c.monde, c.maison, individu, quoi) is None]
+    return section(_ce_qu_il_pense_de_vous(individu), rangees, droite=dire_signe(m.cour.opinion(individu.id, m.gouvernant.id)),
+                   gestes=[_le_don(c, m, individu), *promesses])
+
+
+def _ses_proches(c, m, individu) -> dict:
+    """Ses liens, puis ceux de la cour qu'il aime le mieux et le moins."""
+    personnes, regles = m.famille.personnes, _cour.charger_regles()
+    lies, rangees = set(), []
+    for paire, lien in sorted(_cour.cour_de(c.monde).liens.items()):
+        if individu.id not in paire:
+            continue
+        autre = personnes.get(next(i for i in paire if i != individu.id))
+        if autre is None or autre.mort is not None:
+            continue
+        lies.add(autre.id)
+        nom, ton = regles.liens[lien["sorte"]]["noms"][autre.sexe], MAUVAIS if lien["sorte"] == _cour.RIVALITE else BON
+        rangees.append(rangee(f"lien:{autre.id}", autre.nom, case(nom, ton), case(f"depuis {date_de_tick(lien['depuis'])['annee']}", SOURD),
+                              icone=visage(autre, c.tick), mene=sa_page(autre),
+                              infobulle=bulle(autre.nom, ligne(nom, None, ton), ligne("Depuis le", dire_date(lien["depuis"])))))
+    autres = (p for i, p in m.de_la_cour.items() if i not in lies and i not in (individu.id, m.gouvernant.id))
+    lus = sorted(((m.cour.opinion(individu.id, p.id), p) for p in autres), key=lambda lu: (-lu[0], lu[1].id))
+    aimes = [lu for lu in lus if lu[0] > _SEUIL_DES_PROCHES][:_PROCHES_AU_PLUS]
+    hais = [lu for lu in reversed(lus) if lu[0] < -_SEUIL_DES_PROCHES][:_PROCHES_AU_PLUS]
+    for total, autre in (*aimes, *hais):
+        causes = [compte(r["nom"], r["points"]) for r in m.causes(individu.id, autre.id)]
+        rangees.append(rangee(f"proche:{autre.id}", autre.nom, signe(total, I_OPINION), icone=visage(autre, c.tick),
+                              infobulle=bulle(autre.nom, *causes), mene=sa_page(autre)))
+    return section("Ses proches et ses rivaux", rangees)
+
+
 def page_d_une_personne(c) -> dict:
-    """Quelqu'un du monde : qui il est, ce qu'il sait faire ; un des siens, qui l'élève et qui il pourrait épouser."""
+    """Quelqu'un du monde : qui il est, ce qu'il sait faire ; quelqu'un de la cour, ce qu'il pense et de qui ; un des siens,
+    qui l'élève et qui il pourrait épouser."""
     m = _Maison(c)
     individu = None if m.famille is None or not isinstance(c.sujet, str) else m.famille.personnes.get(c.sujet)
     if individu is None:
@@ -333,6 +450,10 @@ def page_d_une_personne(c) -> dict:
     if individu.mort is not None:
         return entete | {"sections": [section(None, vide=f"{individu.nom} n'est plus de ce monde.")]}
     sections = [_qui_il_est(c, m, individu), section("Compétences", list(ce_qu_il_vaut(individu, c.tick)))]
+    if individu.id in m.de_la_cour:
+        if individu.id != m.gouvernant.id:
+            sections.append(_ce_qu_il_pense(c, m, individu))
+        sections.append(_ses_proches(c, m, individu))
     if individu.maison == c.maison and m.chef is not None:
         if not m.majeur(individu):
             sections.append(_son_education(c, m, individu))
