@@ -19,6 +19,7 @@ from sim import diplomatie as D
 from sim import engine, famille as F, famille_ia as IAF, famille_servie as S, famille_vie as V, ia as IA
 from sim import foncier as FO
 from sim import gestes_de_la_famille as G, guerre as GU, intentions as I, mariage as M, monnaie as MO, sauvegarde as SV
+from sim.gestes_de_la_cour import CHAMPS as GESTES_DE_LA_COUR
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions
 from sim.tests.test_carte_servie import _service_local
@@ -477,7 +478,8 @@ def test_l_ia_marie_son_chef_d_abord_et_une_seule_fois(monde):
     for identifiant in (AMEDEE, MARIE):
         _changer(monde, identifiant, conjoints=())
     _jour_de(monde, SAVOIE)
-    geste, = _gestes_de(monde, SAVOIE)
+    # En plus, elle peut ménager quelqu'un de sa cour (`test_cour.py`).
+    geste, = [g for g in _gestes_de(monde, SAVOIE) if g["intention"]["type"] not in GESTES_DE_LA_COUR]
     assert geste["intention"]["type"] == PROPOSER and geste["intention"]["personne"] == AMEDEE
     assert geste["raison"]["regle"] == IAF.REGLE_DU_MARIAGE and geste["raison"]["pour_eux"] >= 0
     assert _gestes_de(monde, SAVOIE, SAVOIE) == []

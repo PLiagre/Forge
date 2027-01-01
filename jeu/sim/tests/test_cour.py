@@ -174,13 +174,13 @@ def test_les_caracteres_se_ressemblent_s_opposent_et_se_jugent(seuls):
 
 
 def test_qui_gouverne_doit_des_charges_a_ses_heritiers(cour):
-    fils = [_homme(cour, f"fils{rang}", 30 - rang, SAVOIE, pere=AMEDEE) for rang in range(5)]
+    fils = [_homme(cour, f"fils{rang}", 30 - rang, SAVOIE, pere=AMEDEE) for rang in range(6)]
     mineur = _homme(cour, "enfant", 8, SAVOIE, pere=AMEDEE)
-    for identifiant in fils[:4]:
-        assert _lu(cour, identifiant, AMEDEE)[C.SANS_CHARGE] == -12
+    for identifiant in fils[:5]:
+        assert _lu(cour, identifiant, AMEDEE)[C.SANS_CHARGE] == -18
     assert _nom(cour, fils[0], AMEDEE, C.SANS_CHARGE) == "Il ne lui a rien confié"
-    # Le cinquième n'attend rien, ni une fille, ni un enfant, ni l'héritier envers un autre que qui gouverne.
-    assert C.SANS_CHARGE not in _lu(cour, fils[4], AMEDEE)
+    # Le sixième n'attend rien, ni une fille, ni un enfant, ni l'héritier envers un autre que qui gouverne.
+    assert C.SANS_CHARGE not in _lu(cour, fils[5], AMEDEE)
     assert C.SANS_CHARGE not in _lu(cour, mineur, AMEDEE)
     assert C.SANS_CHARGE not in _lu(cour, fils[0], MARIE)
     cour.famille.conseils[SAVOIE] = {TRESORIER: {"personne": fils[0], "depuis": 0}}

@@ -27,7 +27,7 @@ SAVOIE, FRANCE = "grande-12", "grande-3"
 AMEDEE, MARIE, BONNE = "personne-grande-12", "personne-marie-bourgogne", "personne-bonne-savoie"
 AN = c.CALENDAR_DAYS_PER_YEAR
 MOIS = c.FENETRE_FLUX_TICKS
-FRERE, AMI, TRESORIER = "personne-frere", "personne-ami", "tresorier"
+FRERE, AMI, FILS, TRESORIER = "personne-frere", "personne-ami", "personne-fils", "tresorier"
 
 
 @pytest.fixture(scope="module")
@@ -108,7 +108,9 @@ def _complice(monde, meneur, cible, identifiant=AMI, sexe=F.HOMME):
 
 
 def _pretendant(monde):
-    """Un frère ambitieux qui hait le chef, un ami à lui, et un Droit mince : de quoi réclamer la place."""
+    """Un frère ambitieux qui hait le chef, un ami à lui, et un Droit mince : de quoi réclamer la place. Le fils du chef
+    ôte l'occasion d'un chef sans héritier."""
+    _homme(monde, FILS, age=4, pere=AMEDEE)
     _homme(monde, FRERE, pere=_personne(monde, AMEDEE).pere, traits=("ambitieux",))
     _penser(monde, FRERE, AMEDEE, -80)
     _complice(monde, FRERE, AMEDEE)
@@ -195,7 +197,7 @@ def test_chaque_sorte_nait_et_dit_ses_motifs(monde, scene, sorte, ambitions, occ
     assert all(o["nom"] == regles.occasions[o["cle"]] for o in complot.motifs["occasions"])
     rancune = complot.motifs["rancune"]
     assert rancune["envers"] == AMEDEE and rancune["total"] <= -25
-    assert rancune["total"] == pytest.approx(sum(r["points"] for r in rancune["raisons"])) and all(
+    assert rancune["total"] == pytest.approx(max(-100, sum(r["points"] for r in rancune["raisons"]))) and all(
         r["nom"] for r in rancune["raisons"])
     assert [x["cle"] for x in complot.motifs["complices"]] == list(complot.complices)
     assert (AMI in complot.complices) == (sorte != K.VOLER)
@@ -206,7 +208,7 @@ def _apaiser(monde, meneur):
 
 
 def _sans_complice(monde, meneur):
-    monde.cour.souvenirs.pop(AMI)
+    _penser(monde, AMI, AMEDEE, 60)
 
 
 def _loyal(monde, meneur):
@@ -260,6 +262,21 @@ def test_chaque_condition_retiree_l_empeche_de_naitre(monde, scene, sorte, oter)
     oter(monde, meneur)
     _mois(monde)
     assert not [k for k in monde.cour.complots.values() if k.meneur == meneur and k.sorte == sorte]
+
+
+@pytest.mark.parametrize("occasion, offrir", [
+    (K.SANS_FILS, lambda monde: _changer(monde, FILS, mort=0, cause="fievre")),
+    (K.CHEF_VIEUX, lambda monde: _changer(monde, AMEDEE, naissance=monde.ticks_ecoules - 50 * AN)),
+    (K.MINEUR, lambda monde: _changer(monde, AMEDEE, naissance=monde.ticks_ecoules - 15 * AN)),
+    (K.REGNE_JEUNE, lambda monde: monde.famille.regnes.update({SAVOIE: {"depuis": 0, "titre": "fils", "avant": None}}))])
+def test_chaque_occasion_du_monde_suffit_a_reclamer(monde, scene, occasion, offrir):
+    scene(K.RECLAMER)
+    _sans_droit_mince(monde, FRERE)
+    lecture = C.Lecture(monde, SAVOIE)
+    assert K._occasions(lecture, K.RECLAMER, lecture.chef) == []
+    offrir(monde)
+    lecture = C.Lecture(monde, SAVOIE)
+    assert K._occasions(lecture, K.RECLAMER, lecture.chef) == [occasion]
 
 
 def test_un_heritier_sans_ambition_ni_rang_ne_reclame_pas(monde, scene, regler):
