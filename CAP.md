@@ -214,7 +214,7 @@ perd son chef continue avec l'héritier ; que le jour du monde avec l'IA reste s
 
 ### S13 — La cour aime, jalouse et complote
 
-État : à faire
+État : livrée
 
 Avec S6, la famille naît, se marie et meurt. Il lui manque ce qui fait raconter une
 partie de Crusader Kings : des gens qui se veulent du bien ou du mal.
