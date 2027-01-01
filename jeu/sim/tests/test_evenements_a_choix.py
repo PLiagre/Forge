@@ -768,9 +768,16 @@ def _lire_reponse(monde, maison, intention):
     return {"regle": regle, **base, "concorde": concorde, "minimum": minimum}
 
 
+def _repond_a_la_famine(entree):
+    """Vrai pour une réponse à une famine : celles de la cour et des successions ont leurs règles ailleurs (`test_complot.py`,
+    `test_succession.py`)."""
+    intention = entree["intention"]
+    return intention["type"] == "repondre_evenement" and intention["choix"] in (OUVRIR, TAXE, LAISSER)
+
+
 def _controler_les_reponses(releve, lectures):
     """Au moins une réponse de l'IA, aucune refusée, chacune avec la raison que le monde donne et sa règle qui tient."""
-    reponses = [e for e in releve if e["intention"]["type"] == "repondre_evenement"]
+    reponses = [e for e in releve if _repond_a_la_famine(e)]
     assert reponses and not [e for e in reponses if "refus" in e]
     for entree in reponses:
         raison, (lue, cause, lieux) = entree["raison"], lectures[(entree["tick"], entree["intention"]["maison"])]
@@ -809,16 +816,17 @@ def IA420(_decor):
         # les trois choix lui sont ouverts.
         # La cause se lit le jour où l'événement s'ouvre : une conquête peut ensuite ôter ses lieux à la maison.
         for maison, evenement in monde.evenements.items():
-            if evenement["ouvert"] == monde.ticks_ecoules and (maison, evenement["ouvert"]) not in causes:
+            if (evenement["identifiant"] == "famine" and evenement["ouvert"] == monde.ticks_ecoules
+                    and (maison, evenement["ouvert"]) not in causes):
                 causes[maison, evenement["ouvert"]] = _cause_de(monde, maison)
-        if "monde" not in gardee and any(p["intention"]["type"] == "repondre_evenement"
+        if "monde" not in gardee and any(_repond_a_la_famine(p)
                                          and _tient_des_lieux(monde, p["intention"]["maison"])
                                          for p in moteur_ia.decider_intentions(monde, releve, maisons)):
             gardee["monde"] = copy.deepcopy(monde)
         deja = len(releve)
         reel(monde, releve, maisons)
         for entree in releve[deja:]:
-            if entree["intention"]["type"] == "repondre_evenement":
+            if _repond_a_la_famine(entree):
                 maison = entree["intention"]["maison"]
                 ouvert = monde.evenements[maison]["ouvert"]
                 lectures[(entree["tick"], maison)] = (
@@ -843,7 +851,7 @@ def test_ia_et_joueur_l_ia_repond_par_le_depot_avec_sa_raison(IA420):
 
 
 def test_ia_et_joueur_une_raison_faussee_ou_une_regle_inconnue_echoue(IA420):
-    reponses = [e for e in IA420.releve if e["intention"]["type"] == "repondre_evenement"]
+    reponses = [e for e in IA420.releve if _repond_a_la_famine(e)]
     faux = copy.deepcopy(reponses[0])
     faux["raison"]["grenier_nourriture_kg"] += 1
     with pytest.raises(AssertionError):
@@ -886,7 +894,7 @@ def test_ia_et_joueur_un_releve_sans_sa_premiere_reponse_donne_un_autre_monde(IA
     releve = []
     avec = _copie(depart)
     moteur_ia.jouer_ia(avec, releve, toutes_les_maisons_de_l_ia(avec))
-    premiere = next(e for e in releve if e["intention"]["type"] == "repondre_evenement"
+    premiere = next(e for e in releve if _repond_a_la_famine(e)
                     and _tient_des_lieux(depart, e["intention"]["maison"]))
     sans = _copie(depart)
     for entree in releve:
@@ -907,7 +915,7 @@ def test_ia_et_joueur_une_ia_qui_ecrit_sa_reponse_dans_le_monde_laisse_le_releve
 
     def ia_qui_ecrit(monde, releve, maisons=None):
         for proposition in moteur_ia.decider_intentions(monde, releve, maisons):
-            if proposition["intention"]["type"] == "repondre_evenement":
+            if _repond_a_la_famine(proposition):
                 intention = proposition["intention"]
                 E.appliquer_choix(monde, intention["maison"], intention["choix"], 0)
 
@@ -925,7 +933,7 @@ def test_ia_et_joueur_une_ia_qui_ecrit_sa_reponse_dans_le_monde_laisse_le_releve
 def test_ia_et_joueur_les_trois_regles_donnent_le_meme_monde(IA420, facteur, concorde, attendu):
     from sim import ia as moteur_ia
     from sim.capitales import toutes_les_maisons_de_l_ia
-    premiere = next(e for e in IA420.releve if e["intention"]["type"] == "repondre_evenement"
+    premiere = next(e for e in IA420.releve if _repond_a_la_famine(e)
                     and e["tick"] == IA420.avant.ticks_ecoules and _tient_des_lieux(IA420.avant, e["intention"]["maison"]))
     cle = premiere["intention"]["maison"]
 
@@ -938,7 +946,7 @@ def test_ia_et_joueur_les_trois_regles_donnent_le_meme_monde(IA420, facteur, con
     par_l_ia = forcer(_copie(IA420.avant))
     releve = []
     moteur_ia.jouer_ia(par_l_ia, releve, toutes_les_maisons_de_l_ia(par_l_ia))
-    reponse = next(e for e in releve if e["intention"]["type"] == "repondre_evenement" and e["intention"]["maison"] == cle)
+    reponse = next(e for e in releve if _repond_a_la_famine(e) and e["intention"]["maison"] == cle)
     assert "refus" not in reponse and reponse["intention"]["choix"] == attendu
     assert reponse["raison"] == _lire_reponse(par_l_ia, cle, reponse["intention"])
     par_le_joueur = forcer(_copie(IA420.avant))
