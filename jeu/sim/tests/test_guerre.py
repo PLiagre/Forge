@@ -27,7 +27,8 @@ import sim.constants as c
 from sim import bataille as BA, conseil, famille as F, jauges as J, lois, rencontres, siege
 from sim import batiments as B, diplomatie as D, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
-from sim.model import lire_habitants_par_metier
+from sim import foyers
+from sim.model import ecrire_habitants_par_metier, lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
 from sim.world import World
 
@@ -129,7 +130,7 @@ def test_les_regles_viennent_des_donnees(regles):
                               brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
                               brut["ia"]["annees_de_paix"], brut["siege"]["dette_maximale_rations"],
                               brut["siege"]["fuite_a_l_arrivee"], brut["siege"]["fuite_par_jour_de_faim"],
-                              brut["ia"]["rapport_pour_secourir"])
+                              brut["ia"]["rapport_pour_secourir"], brut["siege"]["retour_des_fuyards"])
     caserne = B.charger_types()[regles.batiment_de_levee]
     assert caserne.modificateurs == () and caserne.pieces > 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
@@ -152,6 +153,8 @@ def test_les_regles_viennent_des_donnees(regles):
     (("siege", "fuite_a_l_arrivee"), 1.5, "fuite_a_l_arrivee"),
     (("siege", "fuite_a_l_arrivee"), -0.1, "fuite_a_l_arrivee"),
     (("siege", "fuite_par_jour_de_faim"), 2, "fuite_par_jour_de_faim"),
+    (("siege", "retour_des_fuyards"), 1.5, "retour_des_fuyards"),
+    (("siege", "retour_des_fuyards"), -0.1, "retour_des_fuyards"),
     (("ia", "jours_de_marche_max"), 0, "entier au moins égal à 1"),
     (("ia", "hommes_minimum"), True, "entier au moins égal à 1"),
     (("ia", "annees_de_paix"), 0, "entier au moins égal à 1"),
@@ -841,6 +844,122 @@ def test_une_levee_dans_la_capitale_assiegee_entre_au_compte(depart, regles, mon
     assert not _compte_tient(faux.sieges[cid], faux.cells[cid].lieux[0].population)
 
 
+# --- Le siège fini, les réfugiés rentrent ------------------------------------------------
+
+def _siege_avec_refuges(depart):
+    """La capitale de Bar assiégée, ses fuyards au champ et chez ses voisines ; le compte et ses refuges."""
+    monde, cid, _habitants = _capitale_de_bar_assiegee(depart)
+    siege = monde.sieges[cid]
+    assert {c == cid for c, _r, _n in siege.refuges} == {True, False}, "refuges dans la cellule et hors d'elle attendus"
+    return monde, cid, siege
+
+
+def _habitants_des_lieux(monde):
+    return {(cid, l.rang): l.population for cid, cel in monde.cells.items() for l in cel.lieux}
+
+
+def _grains(monde):
+    return {(cid, l.rang): dict(l.stocks) for cid, cel in monde.cells.items() for l in cel.lieux}
+
+
+def _lever_le_camp(monde):
+    """L'assiégeant quitte la place et le compte se ferme, comme à la fin du maillon de la guerre."""
+    G._remplacer(monde, replace(monde.armees[0], siege=None))
+    G._clore_les_sieges_leves(monde)
+
+
+def _controler_le_retour(monde, cid, siege, avant, retenus=()):
+    """Depuis `avant` : neuf fuyards sur dix sont rentrés, refuge par refuge, au plus les habitants du lieu ; les
+    cellules de `retenus` gardent les leurs. Habitants et métiers se conservent."""
+    apres = _habitants_des_lieux(monde)
+    rentres = 0
+    for c_id, rang, personnes in siege.refuges:
+        attendu = 0 if c_id in retenus else min(personnes * 9 // 10, avant[c_id, rang])
+        assert apres[c_id, rang] == avant[c_id, rang] - attendu, (c_id, rang)
+        rentres += attendu
+    assert rentres > 0 and apres[cid, 0] == avant[cid, 0] + rentres
+    assert sum(apres.values()) == sum(avant.values())
+    for c_id in {cid, *(c_id for c_id, _r, _n in siege.refuges)}:
+        cellule = monde.cells[c_id]
+        assert cellule.population == sum(l.population for l in cellule.lieux), c_id
+        assert sum(lire_habitants_par_metier(cellule).values()) == cellule.population, c_id
+
+
+@pytest.mark.parametrize("fin", ["levee", "chute"])
+def test_le_siege_fini_neuf_fuyards_sur_dix_rentrent(depart, regles, monkeypatch, fin):
+    notes = []
+    monkeypatch.setattr(G._flux, "noter_personnes", lambda monde, partis, arrives: notes.append((partis, arrives)))
+
+    def finir(monde, cid, siege):
+        if fin == "levee":
+            _lever_le_camp(monde)
+        else:
+            servi = G._siege_servi(monde, siege)
+            G.tomber(monde, monde.armees[0])
+            # La prise garde le compte d'avant le retour.
+            assert monde.prises[-1]["siege"] == servi
+        assert monde.sieges == {}
+
+    monde, cid, siege = _siege_avec_refuges(depart)
+    avant, grains = _habitants_des_lieux(monde), _grains(monde)
+    notes.clear()
+    finir(monde, cid, siege)
+    _controler_le_retour(monde, cid, siege, avant)
+    assert _grains(monde) == grains
+    (partis, arrives), = notes
+    assert arrives == {(cid, 0): sum(partis.values())} and set(partis) <= {(c_id, r) for c_id, r, _n in siege.refuges}
+    # Contre-épreuve : sans retour, chacun reste à son refuge.
+    monkeypatch.setattr(G, "charger_regles", lambda chemin=None: replace(regles, retour_des_fuyards=0))
+    monde, cid, siege = _siege_avec_refuges(depart)
+    avant = _habitants_des_lieux(monde)
+    finir(monde, cid, siege)
+    with pytest.raises(AssertionError):
+        _controler_le_retour(monde, cid, siege, avant)
+
+
+def test_un_refuge_assiege_garde_les_siens(depart):
+    monde, cid, siege = _siege_avec_refuges(depart)
+    voisine = next(c_id for c_id, _r, n in siege.refuges if c_id != cid and n > 1)
+    autre = copy.deepcopy(monde)
+    monde.armees = [*monde.armees, G.Armee(5, LORRAINE, voisine, 0, (), 0.0, 0, siege=voisine)]
+    avant = _habitants_des_lieux(monde)
+    _lever_le_camp(monde)
+    _controler_le_retour(monde, cid, siege, avant, retenus={voisine})
+    # Contre-épreuve : la voisine ouverte rend les siens.
+    avant = _habitants_des_lieux(autre)
+    _lever_le_camp(autre)
+    with pytest.raises(AssertionError):
+        _controler_le_retour(autre, cid, siege, avant, retenus={voisine})
+
+
+def test_un_siege_pose_le_jour_ou_un_autre_se_leve(depart):
+    monde, cid, siege = _siege_avec_refuges(depart)
+    voisine = next(c_id for c_id, _r, n in siege.refuges if c_id != cid and n > 1)
+    # L'assiégeant de la capitale s'en va, un second pose le même jour son siège devant un de ses refuges.
+    G._remplacer(monde, replace(monde.armees[0], siege=None))
+    monde.armees = [*monde.armees, G.Armee(5, LORRAINE, voisine, 0, (), 0.0, 0)]
+    au_refuge = monde.cells[voisine].lieux[0].population
+    G.assieger(monde, 5)
+    assert set(monde.sieges) == {voisine}
+    nouveau = monde.sieges[voisine]
+    # Le refuge assiégé n'a rien rendu avant que son compte s'ouvre, et ce compte tient.
+    assert nouveau.habitants == au_refuge and _compte_tient(nouveau, monde.cells[voisine].lieux[0].population)
+
+
+def test_un_refuge_vide_ne_descend_pas_sous_zero(depart):
+    monde, cid, siege = _siege_avec_refuges(depart)
+    rang, personnes = next((r, n) for c_id, r, n in siege.refuges if c_id == cid and n > 3)
+    champ = monde.cells[cid].lieux[rang]
+    monde.cells[cid].population -= champ.population - 3
+    metiers = lire_habitants_par_metier(monde.cells[cid])
+    ecrire_habitants_par_metier(monde.cells[cid], foyers.retirer(metiers, sum(metiers.values()) - monde.cells[cid].population))
+    champ.population = 3
+    avant = _habitants_des_lieux(monde)
+    _lever_le_camp(monde)
+    assert champ.population == 0 < personnes * 9 // 10 - 3
+    _controler_le_retour(monde, cid, siege, avant)
+
+
 def _poser_un_siege(monde, cid):
     monde.armees = [G.Armee(0, LORRAINE, cid, 0, (), 0.0, 0, siege=cid)]
 
@@ -871,8 +990,9 @@ def test_le_mieux_vivre_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas(assiegee,
     from sim.tests.test_commerce import _POPULATION_DEPARTS, _cellule_bourg, _kilos_de_reserve
 
     def partir(siege):
-        # Un lieu nombreux sans vivres, un petit lieu bien garni : dans la même cellule, ou chez la voisine.
-        populations, stocks = [_POPULATION_DEPARTS, 1000], [0., _kilos_de_reserve(61, 1000)]
+        # Un lieu nombreux sans vivres, un autre bien garni, assez grand pour loger qui vient : dans la même cellule, ou
+        # chez la voisine.
+        populations, stocks = [_POPULATION_DEPARTS] * 2, [0., _kilos_de_reserve(61, _POPULATION_DEPARTS)]
         if pauvre:
             populations, stocks = populations[::-1], stocks[::-1]
         if assiegee == 1:

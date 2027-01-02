@@ -3076,6 +3076,8 @@ def test_commerce_par_bourg_marchandise_absente_et_quota_arete(monkeypatch):
 # Une tranche de 30 jours d'écart fait partir taux_annuel / 365 des habitants par jour : sur
 # 3 650 100 habitants, 50,001 personnes, soit dix foyers et une marge nette avant le onzième.
 _POPULATION_DEPARTS = 3_650_100
+# Une destination assez peuplée pour loger les départs de ces montages : son accueil du jour les dépasse.
+_ACCUEIL_DEPARTS = 2 * _POPULATION_DEPARTS
 
 
 def _kilos_de_reserve(jours, population):
@@ -3086,7 +3088,7 @@ def _kilos_de_reserve(jours, population):
 
 def _monde_departs_simple(reserve, population=_POPULATION_DEPARTS, dette_source=0., dette_cible=0.):
     """Un bourg sans vivres qui a faim, donc retenu par sa seule réserve, et un champ de `reserve` jours."""
-    cellule = _cellule_bourg(1, [population, 1000], [0., _kilos_de_reserve(reserve, 1000)], (0,))
+    cellule = _cellule_bourg(1, [population, _ACCUEIL_DEPARTS], [0., _kilos_de_reserve(reserve, _ACCUEIL_DEPARTS)], (0,))
     cellule.lieux[0].dette_alimentaire_kg = dette_source
     cellule.lieux[1].dette_alimentaire_kg = dette_cible
     return World({1: cellule}, [])
@@ -3097,7 +3099,7 @@ def test_departs_seuil_strict(reserve, attendu):
     from sim.departs import appliquer_departs
     monde = _monde_departs_simple(reserve)
     assert appliquer_departs(monde) == attendu
-    assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, 1000 + attendu]
+    assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, _ACCUEIL_DEPARTS + attendu]
 
 
 @pytest.mark.parametrize('reserve,jours_de_dette_source,jours_de_dette_cible,attendu',
@@ -3105,10 +3107,10 @@ def test_departs_seuil_strict(reserve, attendu):
 def test_departs_dette_des_deux_cotes(reserve, jours_de_dette_source, jours_de_dette_cible, attendu):
     from sim.departs import appliquer_departs
     dette_source = _kilos_de_reserve(jours_de_dette_source, _POPULATION_DEPARTS)
-    dette_cible = _kilos_de_reserve(jours_de_dette_cible, 1000)
+    dette_cible = _kilos_de_reserve(jours_de_dette_cible, _ACCUEIL_DEPARTS)
     monde = _monde_departs_simple(reserve, dette_source=dette_source, dette_cible=dette_cible)
     assert appliquer_departs(monde) == attendu
-    assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, 1000 + attendu]
+    assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, _ACCUEIL_DEPARTS + attendu]
     # La même attente refuse une règle qui oublierait la dette.
     sans_dette = _monde_departs_simple(reserve)
     with pytest.raises(AssertionError):
@@ -3128,7 +3130,7 @@ def test_departs_foyers_entiers(population, attendu):
     from sim.model import lire_report_de_depart
     monde = _monde_departs_simple(30.5, population)
     assert appliquer_departs(monde) == attendu
-    assert [l.population for l in monde.cells[1].lieux] == [population - attendu, 1000 + attendu]
+    assert [l.population for l in monde.cells[1].lieux] == [population - attendu, _ACCUEIL_DEPARTS + attendu]
     # Une tranche : la fraction de foyer non partie reste au report du lieu.
     part = k.taux_annuel_de_depart() / (k.CALENDAR_DAYS_PER_YEAR / k.TICK_DURATION_DAYS)
     assert lire_report_de_depart(monde.cells[1].lieux[0]) == pytest.approx(population * part - attendu)
@@ -3144,6 +3146,8 @@ def test_departs_foyers_entiers(population, attendu):
     ('TAILLE_FOYER', 1, test_departs_foyers_entiers, (364000, 0)),
     ('TAILLE_FOYER', 1, test_departs_foyers_entiers, (1094000, 10)),
     ('abondance_jours', lambda: 100, test_departs_taux_et_plafond, (210.5, 300)),
+    # Un accueil cent fois plus étroit retient les trois cents partants.
+    ('accueil_annuel_de_depart', lambda: .0003, test_departs_taux_et_plafond, (210.5, 300)),
 ])
 def test_departs_constantes_contre_epreuves(nom, valeur, controle, args, monkeypatch):
     from sim import constants as k
@@ -3152,19 +3156,24 @@ def test_departs_constantes_contre_epreuves(nom, valeur, controle, args, monkeyp
         controle(*args)
 
 
-@pytest.mark.parametrize('reserve,attendues', [
-    (40., [_POPULATION_DEPARTS - 50, 150, 100]), (20., [_POPULATION_DEPARTS - 300, 100, 400])])
-def test_departs_cellule_avant_bourgs_voisins(reserve, attendues):
+# Le champ (1, 1) loge les cinquante partants du bourg ; à quarante jours de réserve, assez peuplé pour cela, il part
+# aussi vers la voisine : soixante-cinq personnes par jour à un million.
+@pytest.mark.parametrize('reserve,champ,attendues', [
+    (40., 1_000_000, [_POPULATION_DEPARTS - 50, 999_985, _ACCUEIL_DEPARTS + 65]),
+    (20., 100, [_POPULATION_DEPARTS - 300, 100, _ACCUEIL_DEPARTS + 300])])
+def test_departs_cellule_avant_bourgs_voisins(reserve, champ, attendues):
     from sim.departs import appliquer_departs
-    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 0], [0., _kilos_de_reserve(reserve, 100), _kilos_de_reserve(500, 100)]),
-                2: _cellule_bourg(2, [100, 100], [_kilos_de_reserve(200, 100), _kilos_de_reserve(500, 100)]),
+    accueil = _ACCUEIL_DEPARTS
+    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, champ, 0],
+                                  [0., _kilos_de_reserve(reserve, champ), _kilos_de_reserve(500, 100)], (0,)),
+                2: _cellule_bourg(2, [accueil, 100], [_kilos_de_reserve(200, accueil), _kilos_de_reserve(500, 100)]),
                 3: _cellule_bourg(3, [100], [_kilos_de_reserve(500, 100)]),
                 4: _cellule_bourg(4, [0], [_kilos_de_reserve(500, 100)]),
                 5: Cell(5, 1000., 5000, food_stock_kg=10000000.),
                 6: Cell(6, 1000., 5000, food_stock_kg=0.)}
     monde = World(cellules, [{'a': 2, 'b': 1}, {'a': 1, 'b': 4}, {'a': 1, 'b': 5},
                             {'a': 2, 'b': 6}, {'a': 1, 'b': -1}, {'a': 1, 'b': 99}])
-    assert appliquer_departs(monde) == _POPULATION_DEPARTS - attendues[0]
+    assert appliquer_departs(monde) == {40.: 115, 20.: 300}[reserve]
     def controler():
         assert [cellules[1].lieux[0].population, cellules[1].lieux[1].population,
                 cellules[2].lieux[0].population] == attendues
@@ -3180,33 +3189,36 @@ def test_departs_cellule_avant_bourgs_voisins(reserve, attendues):
 @pytest.mark.parametrize('locale', [True, False])
 def test_departs_egalites_cellule_et_rang(locale):
     from sim.departs import appliquer_departs
+    accueil = _ACCUEIL_DEPARTS
+    grain = _kilos_de_reserve(40, accueil)
     if locale:
-        monde = World({1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 100], [0., _kilos_de_reserve(40, 100), _kilos_de_reserve(40, 100)])}, [])
+        monde = World({1: _cellule_bourg(1, [_POPULATION_DEPARTS, accueil, accueil], [0., grain, grain], (0,))}, [])
         monde.cells[1].lieux.reverse()
         cible = next(l for l in monde.cells[1].lieux if l.rang == 1)
     else:
-        monde = World({3: _cellule_bourg(3, [100], [_kilos_de_reserve(40, 100)]),
+        monde = World({3: _cellule_bourg(3, [accueil], [grain]),
                        1: _cellule_bourg(1, [_POPULATION_DEPARTS], [0.]),
-                       2: _cellule_bourg(2, [100], [_kilos_de_reserve(40, 100)])},
+                       2: _cellule_bourg(2, [accueil], [grain])},
                       [{'a': 1, 'b': 3}, {'a': 2, 'b': 1}])
         cible = monde.cells[2].lieux[0]
     assert appliquer_departs(monde) == 50
-    assert cible.population == 150
+    assert cible.population == accueil + 50
     cible.population -= 1
-    with pytest.raises(AssertionError): assert cible.population == 150
+    with pytest.raises(AssertionError): assert cible.population == accueil + 50
 
 
 # Le champ (1, 1) de la cellule 1 : 3 649 970 habitants font 49,9996 personnes, donc quarante-cinq
 # partants ; s'il comptait déjà les cinquante arrivées du bourg (1, 0), qui a faim, il en ferait
 # 50,0003 et enverrait cinquante.
 @pytest.mark.parametrize('population_b,attendues,total', [
-    (_POPULATION_DEPARTS, [_POPULATION_DEPARTS - 50, _POPULATION_DEPARTS, 1050], 100),
-    (3_649_970, [_POPULATION_DEPARTS - 50, 3_649_975, 1045], 95)])
+    (_POPULATION_DEPARTS, [_POPULATION_DEPARTS - 50, _POPULATION_DEPARTS, _ACCUEIL_DEPARTS + 50], 100),
+    (3_649_970, [_POPULATION_DEPARTS - 50, 3_649_975, _ACCUEIL_DEPARTS + 45], 95)])
 def test_departs_photo_arrivee_et_sortie(population_b, attendues, total):
     import copy
     from sim.departs import appliquer_departs
     monde = World({1: _cellule_bourg(1, [_POPULATION_DEPARTS, population_b], [0., _kilos_de_reserve(35, population_b)], (0,)),
-                   2: _cellule_bourg(2, [1000], [_kilos_de_reserve(70, 1000)])}, [{'a': 1, 'b': 2}])
+                   2: _cellule_bourg(2, [_ACCUEIL_DEPARTS], [_kilos_de_reserve(70, _ACCUEIL_DEPARTS)])},
+                  [{'a': 1, 'b': 2}])
     inverse = copy.deepcopy(monde)
     inverse.cells = dict(reversed(list(inverse.cells.items())))
     inverse.adjacency = [{'a': 2, 'b': 1}]
@@ -3220,7 +3232,7 @@ def test_departs_photo_arrivee_et_sortie(population_b, attendues, total):
 
 
 _CONSTANTES_LUES_PAR_DEPARTS = ('taux_annuel_de_depart', 'plafond_annuel_de_depart',
-                                'abondance_jours', 'ECART_DE_DEPART_JOURS', 'TAILLE_FOYER',
+                                'accueil_annuel_de_depart', 'abondance_jours', 'ECART_DE_DEPART_JOURS', 'TAILLE_FOYER',
                                 'CALENDAR_DAYS_PER_YEAR')
 
 
@@ -3276,10 +3288,10 @@ def test_departs_maitre_ignore_et_source(monkeypatch):
 
 def _monde_departs_conservation():
     from sim.model import ecrire_habitants_par_metier, ecrire_stock_marchandise
-    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100], [0., _kilos_de_reserve(40, 100)]),
+    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 1_000_000], [0., _kilos_de_reserve(40, 1_000_000)]),
                 2: _cellule_bourg(2, [_POPULATION_DEPARTS, 1_825_100], [0., 0.]),
-                3: _cellule_bourg(3, [1000, _POPULATION_DEPARTS],
-                                  [_kilos_de_reserve(70, 1000 + _POPULATION_DEPARTS), 0.])}
+                3: _cellule_bourg(3, [_ACCUEIL_DEPARTS, _POPULATION_DEPARTS],
+                                  [_kilos_de_reserve(70, _ACCUEIL_DEPARTS + _POPULATION_DEPARTS), 0.])}
     ecrire_habitants_par_metier(cellules[2], {'paysans': 4_999_999, 'artisans': 475_201})
     for c in cellules.values():
         c.hunger_ticks, c.food_deficit_kg = 3, 7.25
@@ -3370,8 +3382,11 @@ def test_departs_une_lecture_par_lieu_et_cout_lineaire(monkeypatch):
     assert appels == attendus and any(l.population > 0 for c in monde.cells.values() for l in c.lieux)
     attendus[id(monde.cells[1].lieux[0])] += 1
     with pytest.raises(AssertionError): assert appels == attendus
-    # Cent mille habitants par lieu : au plafond, 8,2 personnes par jour, donc un foyer dès le premier appel.
-    grand = World({1: _cellule_bourg(1, [100000] * 4000, [r * 200000. for r in range(4000)]),
+    # Cent mille habitants par lieu : au plafond, 8,2 personnes par jour, donc un foyer dès le premier appel. Les champs
+    # ont faim ; le bourg, nourri, loge à lui seul leurs départs.
+    grand = World({1: _cellule_bourg(1, [400_000_000] + [100000] * 3999,
+                                     [_kilos_de_reserve(1000, 400_000_000)] + [r * 200000. for r in range(1, 4000)],
+                                     range(1, 4000)),
                    2: _cellule_bourg(2, [1000], [10000000.]),
                    3: _cellule_bourg(3, [1000], [12000000.])},
                   [{'a': 1, 'b': 2}, {'a': 1, 'b': 3}])
@@ -3511,6 +3526,7 @@ def test_departs_tick_modele():
     attendues = (f"ECART_DE_DEPART_JOURS = {getattr(c, 'ECART_DE_DEPART_JOURS'):g}",
                  f'taux_annuel_par_tranche = {c.taux_annuel_de_depart():g}',
                  f'plafond_annuel = {c.plafond_annuel_de_depart():g}',
+                 f'accueil_annuel = {c.accueil_annuel_de_depart():g}',
                  f'abondance_jours = {c.abondance_jours():g}')
     def controler(texte):
         page = texte.split('## En une page', 1)[1].split('\n## ', 1)[0]
@@ -3542,7 +3558,8 @@ def test_departs_report_foyer_entier_au_jour_dit(population, jour):
         return None, 0, monde
     numero, partants, monde = premier_depart(True)
     assert (numero, partants) == (jour, k.TAILLE_FOYER)
-    assert [l.population for l in monde.cells[1].lieux] == [population - k.TAILLE_FOYER, 1000 + k.TAILLE_FOYER]
+    assert [l.population for l in monde.cells[1].lieux] == [population - k.TAILLE_FOYER,
+                                                            _ACCUEIL_DEPARTS + k.TAILLE_FOYER]
     assert lire_report_de_depart(monde.cells[1].lieux[0]) == pytest.approx(jour * population * part - k.TAILLE_FOYER)
     # Une règle sans report ne garde rien d'un jour à l'autre : personne ne part jamais.
     with pytest.raises(AssertionError): assert premier_depart(False)[0] == jour
@@ -3623,7 +3640,7 @@ def test_departs_report_borne():
 
 
 @pytest.mark.parametrize('nom, cle, livree', [('taux_annuel_de_depart', 'taux_annuel_par_tranche', 0.005),
-        ('plafond_annuel_de_depart', 'plafond_annuel', 0.03)])
+        ('plafond_annuel_de_depart', 'plafond_annuel', 0.03), ('accueil_annuel_de_depart', 'accueil_annuel', 0.03)])
 def test_departs_taux_annuels_lus_dans_les_donnees(tmp_path, nom, cle, livree):
     from pathlib import Path
     from sim import constants as k
@@ -3653,7 +3670,7 @@ def test_departs_taux_annuels_lus_dans_les_donnees(tmp_path, nom, cle, livree):
 def test_departs_toml_ouvert_une_fois_par_appel(tmp_path, monkeypatch):
     from sim import constants as k, departs
     fichier = tmp_path / 'departs.toml'
-    fichier.write_text('taux_annuel_par_tranche = 0.01\nplafond_annuel = 0.02\nabondance_jours = 365\n')
+    fichier.write_text('taux_annuel_par_tranche = 0.01\nplafond_annuel = 0.02\naccueil_annuel = 0.02\nabondance_jours = 365\n')
     monkeypatch.setattr(k, '_CHEMIN_DEPARTS', fichier)
     ouvertures = []
     charger = k.tomllib.load
@@ -3674,7 +3691,7 @@ def test_departs_toml_ouvert_une_fois_par_appel(tmp_path, monkeypatch):
     fichier.unlink()
     with k.une_lecture_des_departs(), pytest.raises(ValueError, match='taux_annuel_par_tranche.*absent'):
         k.taux_annuel_de_depart()
-    fichier.write_text('taux_annuel_par_tranche = 0.01\nplafond_annuel = 0.02\nabondance_jours = 365\n')
+    fichier.write_text('taux_annuel_par_tranche = 0.01\nplafond_annuel = 0.02\naccueil_annuel = 0.02\nabondance_jours = 365\n')
     def ouvertures_d_un_appel():
         ouvertures.clear()
         departs.appliquer_departs(_monde_departs_simple(60.5))
@@ -3731,14 +3748,15 @@ def test_departs_le_bourg_nourri_par_ses_champs_ne_se_vide_pas(monkeypatch):
 
     def monde(faim):
         # Panier du bourg vide ; les champs ont mille jours, la voisine cent.
-        return World({1: _cellule_bourg(1, [habitants, 1000], [0., _kilos_de_reserve(1000, habitants)], faim),
+        accueil = _ACCUEIL_DEPARTS
+        return World({1: _cellule_bourg(1, [habitants, accueil], [0., _kilos_de_reserve(1000, habitants + accueil)], faim),
                       2: _cellule_bourg(2, [1000], [_kilos_de_reserve(100, 1000)])}, [{'a': 1, 'b': 2}])
 
     def controler():
         from sim.departs import appliquer_departs
         nourri = monde(())
         assert appliquer_departs(nourri) == 0
-        assert _populations(nourri) == {1: [habitants, 1000], 2: [1000]}
+        assert _populations(nourri) == {1: [habitants, _ACCUEIL_DEPARTS], 2: [1000]}
     controler()
     affame = monde((0,))
     assert appliquer_departs(affame) > 0
@@ -3752,8 +3770,8 @@ def test_departs_le_champ_que_le_bourg_nourrit_reste(monkeypatch):
     def monde(faim):
         # Le panier du bourg déborde pour ses mille habitants, le grand champ n'a rien : avec lui,
         # la cellule n'a que deux cents jours en moyenne.
-        return World({1: _cellule_bourg(1, [1000, habitants],
-                                        [_kilos_de_reserve(200, 1000 + habitants), 0.], faim),
+        return World({1: _cellule_bourg(1, [_ACCUEIL_DEPARTS, habitants],
+                                        [_kilos_de_reserve(200, _ACCUEIL_DEPARTS + habitants), 0.], faim),
                       2: _cellule_bourg(2, [1000], [_kilos_de_reserve(100, 1000)])}, [{'a': 1, 'b': 2}])
 
     def controler():
@@ -3761,7 +3779,7 @@ def test_departs_le_champ_que_le_bourg_nourrit_reste(monkeypatch):
         # Le champ, sans faim, compte sur ces deux cents jours : le bourg peut les lui rendre.
         nourri = monde(())
         assert appliquer_departs(nourri) == 0
-        assert _populations(nourri) == {1: [1000, habitants], 2: [1000]}
+        assert _populations(nourri) == {1: [_ACCUEIL_DEPARTS, habitants], 2: [1000]}
     controler()
     from sim.departs import appliquer_departs
     affame = monde((1,))
@@ -3776,7 +3794,8 @@ def test_departs_le_bourg_n_attire_que_pour_la_reserve_de_sa_cellule(monkeypatch
     def monde(jours_de_cellule):
         # La source, sans vivres, voisine un bourg plein aux champs vides.
         return World({1: _cellule_bourg(1, [habitants], [0.]),
-                      2: _cellule_bourg(2, [1000, 9000], [_kilos_de_reserve(jours_de_cellule, 10000), 0.])},
+                      2: _cellule_bourg(2, [_ACCUEIL_DEPARTS, 9000],
+                                        [_kilos_de_reserve(jours_de_cellule, _ACCUEIL_DEPARTS + 9000), 0.])},
                      [{'a': 1, 'b': 2}])
 
     def controler():
@@ -3798,7 +3817,8 @@ def test_departs_au_dela_de_l_abondance_rien_n_attire_plus(monkeypatch):
         # Un an de pain chez soi, cinq chez la voisine : personne ne part.
         for chez_soi, ailleurs, attendu in ((365., 1900., 0), (900., 1900., 0), (300., 1900., 100), (300., 365., 100)):
             monde = World({1: _cellule_bourg(1, [habitants], [_kilos_de_reserve(chez_soi, habitants)]),
-                           2: _cellule_bourg(2, [1000], [_kilos_de_reserve(ailleurs, 1000)])}, [{'a': 1, 'b': 2}])
+                           2: _cellule_bourg(2, [_ACCUEIL_DEPARTS], [_kilos_de_reserve(ailleurs, _ACCUEIL_DEPARTS)])},
+                          [{'a': 1, 'b': 2}])
             assert appliquer_departs(monde) == attendu, (chez_soi, ailleurs)
     controler()
     from sim import constants as k
@@ -3811,10 +3831,76 @@ def test_departs_sans_bourg_dans_la_photo_chaque_champ_garde_sa_reserve():
     from sim.departs import appliquer_departs
     habitants = _POPULATION_DEPARTS
     # Le bourg vide tient mille jours de grain : il n'est ni destination ni appui.
-    monde = World({1: _cellule_bourg(1, [0, habitants, 1000],
-                                     [_kilos_de_reserve(1000, habitants), 0., _kilos_de_reserve(61, 1000)])}, [])
+    accueil = _ACCUEIL_DEPARTS
+    monde = World({1: _cellule_bourg(1, [0, habitants, accueil],
+                                     [_kilos_de_reserve(1000, habitants), 0., _kilos_de_reserve(61, accueil)])}, [])
     assert appliquer_departs(monde) == 100
-    assert _populations(monde) == {1: [0, habitants - 100, 1100]}
+    assert _populations(monde) == {1: [0, habitants - 100, accueil + 100]}
+
+
+def _monde_qui_attire(voisins, jours=400.):
+    """Un bourg nourri de `jours` jours au centre, sans vivres autour : une cellule voisine par entrée de `voisins`."""
+    cellules = {1: _cellule_bourg(1, [1000], [_kilos_de_reserve(jours, 1000)])}
+    for cid, habitants in enumerate(voisins, 2):
+        cellules[cid] = _cellule_bourg(cid, [habitants], [0.], (0,))
+    return World(cellules, [{'a': 1, 'b': cid} for cid in cellules if cid != 1])
+
+
+def _un_an_d_accueil(monde):
+    """Les habitants du bourg qui attire après un an de départs, son grain refait chaque jour à 400 jours."""
+    from sim.departs import appliquer_departs, ration_journaliere
+    from sim.model import ecrire_stock_marchandise
+    bourg = monde.cells[1].lieux[0]
+    for _ in range(365):
+        ecrire_stock_marchandise(bourg, MARCHANDISE_NOURRITURE, 400. * bourg.population * ration_journaliere())
+        appliquer_departs(monde)
+    return bourg.population
+
+
+def test_departs_un_lieu_n_accueille_pas_plus_qu_il_ne_loge(monkeypatch):
+    from sim import constants as k
+    # Deux cent mille habitants autour de mille : à eux seuls, ils le combleraient en quelques jours.
+    voisins = [100_000, 100_000]
+    borne = 1000 * (1 + k.accueil_annuel_de_depart() / 365) ** 365
+    def controler():
+        monde = _monde_qui_attire(voisins)
+        arrive = _un_an_d_accueil(monde)
+        assert 1000 < arrive <= borne
+        assert _somme_populations(monde) == 1000 + sum(voisins)
+    controler()
+    # Sans la réduction des départs, le bourg enfle bien au-delà.
+    _refuse_sans_la_regle(controler, monkeypatch, 'part *= reduits.get(id(lieu_arrivee), 1.0)\n', 'pass\n')
+
+
+def test_departs_la_place_se_partage_a_proportion(monkeypatch):
+    from sim.departs import appliquer_departs
+    from sim.model import lire_report_de_depart
+    # Une destination de 365 000 habitants loge trente personnes par jour ; deux sources en enverraient 30 et 90.
+    def monde():
+        cellules = {1: _cellule_bourg(1, [365_000], [_kilos_de_reserve(400, 365_000)]),
+                    2: _cellule_bourg(2, [365_000], [0.], (0,)),
+                    3: _cellule_bourg(3, [1_095_000], [0.], (0,))}
+        return World(cellules, [{'a': 1, 'b': 2}, {'a': 1, 'b': 3}])
+    def controler():
+        from sim.departs import appliquer_departs
+        m = monde()
+        appliquer_departs(m)
+        partis = [365_000 - m.cells[2].lieux[0].population, 1_095_000 - m.cells[3].lieux[0].population]
+        voulus = [p + lire_report_de_depart(m.cells[cid].lieux[0]) for p, cid in zip(partis, (2, 3))]
+        assert voulus == pytest.approx([7.5, 22.5])
+    controler()
+    _refuse_sans_la_regle(controler, monkeypatch, 'part *= reduits.get(id(lieu_arrivee), 1.0)\n', 'pass\n')
+
+
+def test_departs_sous_la_borne_rien_ne_change(monkeypatch):
+    import copy
+    from sim.departs import appliquer_departs
+    monde = _monde_departs_conservation()
+    temoin = copy.deepcopy(monde)
+    partants = appliquer_departs(monde)
+    sans_borne = _source_departs_sans('if somme > place:\n', 'if False:\n')
+    assert partants == sans_borne(temoin) > 0
+    assert monde.to_dict() == temoin.to_dict()
 
 
 def test_migration_les_refugies_se_partagent_selon_la_nourriture(monkeypatch):

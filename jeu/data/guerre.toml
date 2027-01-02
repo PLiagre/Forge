@@ -49,6 +49,10 @@ dette_maximale_rations = 0.5
 fuite_a_l_arrivee = 0.10
 # La part qui fuit chaque jour où le bourg assiégé a faim.
 fuite_par_jour_de_faim = 0.005
+# Le siège fini, par la chute ou la levée, la part des fuyards qui rentre au bourg.
+# Niveau 2 : la plupart retrouvent leur maison, quelques-uns font souche ailleurs.
+# Un nombre de 0 à 1 ; 0 garde chacun à son refuge.
+retour_des_fuyards = 0.9
 
 [ia]
 # Les règles de l'IA (sim/ia.py), qui fait la guerre par les gestes du joueur.

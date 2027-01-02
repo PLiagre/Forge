@@ -1,7 +1,7 @@
 """Départs vers un lieu mieux nourri, sur une photo après la migration de famine du tick."""
 
 from collections import defaultdict
-from math import floor, inf
+from math import floor, fsum, inf
 from operator import itemgetter, mul
 
 import sim.constants as _constantes
@@ -132,14 +132,18 @@ def appliquer_departs(world) -> int:
     On part d'un lieu vers un lieu dont l'attrait dépasse de plus de `ECART_DE_DEPART_JOURS`
     ce qui retient chez soi : sa réserve, ou sans faim l'appui du grain de sa cellule
     (`_reserve_ensemble`). Ni l'un ni l'autre ne compte au-delà de l'abondance.
-    Le taux et le plafond sont annuels (`jeu/data/departs.toml`), lus une fois
-    par appel et ramenés à la durée du tick ; la fraction de foyer non partie
-    reste au report du lieu, qui ne s'écrit que s'il change.
+    Le taux, le plafond et l'accueil sont annuels (`jeu/data/departs.toml`), lus
+    une fois par appel et ramenés à la durée du tick. Deux temps, sur la même
+    photo : chaque lieu qui part choisit sa destination et sa part du jour ; puis,
+    quand les départs vers une destination dépassent ce qu'elle accueille ce
+    jour, ils sont tous réduits dans le même rapport. La fraction de foyer non
+    partie reste au report du lieu, qui ne s'écrit que s'il change.
     """
     ration = ration_journaliere()
     with _constantes.une_lecture_des_departs():
         taux_annuel = _constantes.taux_annuel_de_depart()
         plafond_annuel = _constantes.plafond_annuel_de_depart()
+        accueil_annuel = _constantes.accueil_annuel_de_depart()
         abondance = _constantes.abondance_jours()
     annee_en_ticks = _constantes.CALENDAR_DAYS_PER_YEAR / _constantes.TICK_DURATION_DAYS
     foyer = _constantes.TAILLE_FOYER
@@ -174,6 +178,9 @@ def appliquer_departs(world) -> int:
     # par son facteur, jamais plus que tous ses habitants.
     modifies = (getattr(world, 'facteurs_du_tick', None) or {}).get('departs')
     partis, arrives = defaultdict(int), defaultdict(int)
+    # Les lieux qui partiraient ce jour, et par destination : ses habitants, puis ce que chaque cellule
+    # lui destine, sans les reports. La clé `id` du lieu d'arrivée ne sert qu'à les réunir.
+    envies, demandes = [], {}
     ecart_de_depart = _constantes.ECART_DE_DEPART_JOURS
     for cid, entrees in lieux_par_cellule.items():
         # Rien ne retient moins que la plus petite réserve propre, rien n'attire plus que la
@@ -205,6 +212,7 @@ def appliquer_departs(world) -> int:
             rendu = _RESERVE(bourg)
             if rendu > moyenne:
                 rendu = moyenne
+        vers_le_premier = vers_le_voisin = 0.0
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
             rang, lieu, population, reserve = entree
@@ -225,42 +233,63 @@ def appliquer_departs(world) -> int:
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
                 continue
-            rang_arrivee, lieu_arrivee, population_arrivee, attrait_arrivee = cible
+            attrait_arrivee = _RESERVE(cible)
             ecart = attrait_arrivee - retenue
             tranches = floor(ecart / ecart_de_depart)
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks
             if modifies:
                 part = min(1.0, part * modifies.get((cid, rang), 1.0))
-            # Les foyers entiers partent ; la fraction attend au report, sans
-            # jamais faire partir plus de foyers que le lieu n'en compte.
-            report = lieu.depart_remainder
-            brut = report + population * part
-            if brut < foyer:
-                # Pas encore un foyer entier : tout attend.
-                if brut != report:
-                    ecrire_report_de_depart(lieu, brut)
-                continue
-            partants = floor(brut / foyer) * foyer
-            if partants > population:
-                partants = population // foyer * foyer
-                brut = float(partants)
-            reste = brut - partants
-            if reste != report:
-                ecrire_report_de_depart(lieu, reste)
-            if not partants:
-                continue
-            cle = (cid, rang)
-            destination = (cible_id, rang_arrivee)
-            partis[cle] += partants
-            arrives[destination] += partants
-            photo[cle] = (lieu, population)
-            photo[destination] = (lieu_arrivee, population_arrivee)
-            deltas_lieux[cle] -= partants
-            deltas_lieux[destination] += partants
-            if cible_id != cid:
-                deltas_cellules[cid] -= partants
-                deltas_cellules[cible_id] += partants
-            total += partants
+            envies.append((entree, cid, part, cible_id, cible))
+            if cible is premier:
+                vers_le_premier += population * part
+            else:
+                vers_le_voisin += population * part
+        for cible, voulus in ((premier, vers_le_premier), (bourg_voisin, vers_le_voisin)):
+            if voulus:
+                demandes.setdefault(id(cible[1]), [_POPULATION(cible)]).append(voulus)
+
+    # Une destination plus demandée qu'elle ne peut loger réduit chacun de ses départs dans le même
+    # rapport ; `fsum` rend la somme indépendante de l'ordre des lieux.
+    reduits = {}
+    for destination, (habitants, *voulus) in demandes.items():
+        place = habitants * accueil_annuel / annee_en_ticks
+        somme = fsum(voulus)
+        if somme > place:
+            reduits[destination] = place / somme
+
+    for (rang, lieu, population, _), cid, part, cible_id, (rang_arrivee, lieu_arrivee, population_arrivee, _) in envies:
+        if reduits:
+            part *= reduits.get(id(lieu_arrivee), 1.0)
+        # Les foyers entiers partent ; la fraction attend au report, sans
+        # jamais faire partir plus de foyers que le lieu n'en compte.
+        report = lieu.depart_remainder
+        brut = report + population * part
+        if brut < foyer:
+            # Pas encore un foyer entier : tout attend.
+            if brut != report:
+                ecrire_report_de_depart(lieu, brut)
+            continue
+        partants = floor(brut / foyer) * foyer
+        if partants > population:
+            partants = population // foyer * foyer
+            brut = float(partants)
+        reste = brut - partants
+        if reste != report:
+            ecrire_report_de_depart(lieu, reste)
+        if not partants:
+            continue
+        cle = (cid, rang)
+        destination = (cible_id, rang_arrivee)
+        partis[cle] += partants
+        arrives[destination] += partants
+        photo[cle] = (lieu, population)
+        photo[destination] = (lieu_arrivee, population_arrivee)
+        deltas_lieux[cle] -= partants
+        deltas_lieux[destination] += partants
+        if cible_id != cid:
+            deltas_cellules[cid] -= partants
+            deltas_cellules[cible_id] += partants
+        total += partants
 
     for cle, delta in deltas_lieux.items():
         lieu, population = photo[cle]

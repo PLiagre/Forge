@@ -303,14 +303,26 @@ def _kilos(monde):
 
 
 def _verifier_les_gens(avant, apres):
-    """Chaque lieu ne perd que ses morts : ceux de la garnison au bourg, ceux de l'armée là où elle a été levée."""
+    """Chaque lieu ne perd que ses morts : ceux de la garnison au bourg, ceux de l'armée là où elle a été levée. Les
+    fuyards d'un siège fini rentrent."""
     (habitants, armes), (habitants_apres, armes_apres) = _par_lieu(avant), _par_lieu(apres)
     manques = {lieu: habitants[lieu] + armes[lieu] - habitants_apres[lieu] - armes_apres[lieu] for lieu in habitants}
+    if CHAMBERY not in apres.sieges:
+        # Le siège fini, neuf fuyards sur dix ont quitté leur refuge pour leur bourg.
+        rentres = {(cid, rang): math.floor(n * G.charger_regles().retour_des_fuyards)
+                   for cid, rang, n in avant.sieges[CHAMBERY].refuges}
+        assert sum(rentres.values()) > 0
+        for lieu, n in rentres.items():
+            manques[lieu] -= n
+        manques[CHAMBERY, 0] += sum(rentres.values())
     dehors, dedans = (camp["bilan"]["morts"] for camp in R.resume(apres.batailles[-1])["camps"])
     assert manques.pop((CHAMBERY, 0)) == dedans > 0
     assert sum(manques.values()) == dehors > 0 and all(0 <= manque <= armes[lieu] for lieu, manque in manques.items())
     assert apres.morts_des_armees - avant.morts_des_armees == dehors + dedans
-    assert _comptes(apres)[0] == _comptes(avant)[0]
+    # Un fuyard qui change de terre y change de métier : le compte se fait sur tous les habitants.
+    gens = [sum(cellule.population for cellule in monde.cells.values()) + sum(a.hommes for a in monde.armees)
+            + monde.morts_des_armees for monde in (avant, apres)]
+    assert gens[0] == gens[1]
     for cellule in apres.cells.values():
         assert cellule.population == sum(l.population for l in cellule.lieux)
     assert not any(a.maison == SAVOIE for a in apres.armees)
