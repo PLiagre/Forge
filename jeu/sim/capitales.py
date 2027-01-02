@@ -107,6 +107,8 @@ def cle_du_registre(maison):
         return f"grande-{maison.id}"
     if maison.sorte == "seigneurie":
         return identifiant_de_seigneurie(maison.id)
+    if maison.sorte == "institution":
+        return maison.id
     return None
 
 
@@ -153,4 +155,8 @@ def toutes_les_maisons_de_l_ia(
         "seigneurie", s.id, s.maison, s.siege.nom,
         cellule_du_siege(s, carte), None, s.source,
     ) for s in sorted(seigneuries, key=lambda s: s.id))
+    from sim.departs import S4
+    if S4['institutions']:
+        departs += tuple(MaisonDeLIA("institution", m.id, m.nom, m.siege or m.nom, m.cell_id, None if m.cell_id is not None else "hors carte", "registre")
+                         for m in monde.maisons if m.sorte == "institution")
     return grandes + departs
