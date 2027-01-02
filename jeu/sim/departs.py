@@ -16,7 +16,7 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
-S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'au_champ': False, 'lassitude': 0, 'reclame': False, 'capitale': 0, 'traits': None, 'champs': False}
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'au_champ': False, 'garde': False, 'retour': 0.0, 'arrivee': False, 'lassitude': 0, 'reclame': False, 'capitale': 0, 'traits': None, 'champs': False}
 
 
 def _vue_du_dehors(world, cid, reserve, ration):
@@ -172,6 +172,9 @@ def appliquer_departs(world) -> int:
                     ecrire_report_de_depart(lieu, 0.0)
             continue
         bourg_voisin = bourgs.get(voisin)
+        if S4['arrivee'] and bourg_voisin is not None:
+            la_bas = lieux_par_cellule[voisin]
+            bourg_voisin = max(la_bas, key=lambda e: (-1 if not e[1].population else max(0.0, e[1].stocks.get(_constantes.MARCHANDISE_NOURRITURE, 0.0)) / e[1].population, -e[0]))
         reserve_voisine = reserves_voisins.get(cid)
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
@@ -196,6 +199,8 @@ def appliquer_departs(world) -> int:
                     ecrire_report_de_depart(lieu, 0.0)
                 continue
             rang_arrivee, lieu_arrivee, population_arrivee, reserve_arrivee = cible
+            if cible_id != cid:
+                reserve_arrivee = reserve_voisine
             ecart = reserve_arrivee - reserve
             tranches = floor(ecart / ecart_de_depart)
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks

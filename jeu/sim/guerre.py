@@ -726,7 +726,34 @@ def _clore_les_sieges_leves(monde):
     """Le compte d'une place qu'aucune armée n'assiège plus s'efface."""
     if getattr(monde, "sieges", None):
         tenues = places_assiegees(monde)
+        leves = [siege for cid, siege in monde.sieges.items() if cid not in tenues]
         monde.sieges = {cid: siege for cid, siege in monde.sieges.items() if cid in tenues}
+        for siege in leves:
+            _rentrer(monde, siege)
+
+
+def _rentrer(monde, siege):
+    from sim import engine
+    from sim.departs import S4
+    if not S4['retour'] or _bourg(monde.cells[siege.cell_id]) is None:
+        return
+    bourg, arrives, ailleurs, partis = _bourg(monde.cells[siege.cell_id]), 0, {}, {}
+    for cid, rang, personnes in siege.refuges:
+        lieu = monde.cells[cid].lieux[rang]
+        rentrent = min(int(personnes * S4['retour']), lieu.population)
+        if rentrent and cid not in monde.sieges:
+            lieu.population -= rentrent
+            arrives += rentrent
+            partis[cid, rang] = rentrent
+            if cid != siege.cell_id:
+                ailleurs[cid] = ailleurs.get(cid, 0) + rentrent
+    bourg.population += arrives
+    for cid, n in ailleurs.items():
+        engine._retirer_par_les_foyers(monde.cells[cid], n)
+    if ailleurs:
+        engine._ajouter_par_les_foyers(monde.cells[siege.cell_id], sum(ailleurs.values()))
+    if arrives:
+        _flux.noter_personnes(monde, partis, {(siege.cell_id, bourg.rang): arrives})
 
 
 def _compter_les_leves(monde, cell_id, rang, hommes):
@@ -996,6 +1023,8 @@ def tomber(monde, armee):
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs,
                                     "siege": None if siege is None else _siege_servi(monde, siege)}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]
+    if siege is not None:
+        _rentrer(monde, siege)
     from sim import diplomatie
     diplomatie.la_place_est_prise(monde, cid, defenseur, armee.maison)
 

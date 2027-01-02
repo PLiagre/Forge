@@ -74,4 +74,4 @@ mois = 12
 # tant de mois et que son trésor est au large.
 [ia]
 cher = 1.6
-mois_au_plus_bas = 1
+mois_au_plus_bas = 0.5

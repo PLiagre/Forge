@@ -1038,6 +1038,9 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
                 'vivres_kg': armee.vivres_kg, 'dette_kg': armee.dette_kg}
         renvoi = {'type': TYPE_RENVOYER_ARMEE, 'maison': cle, 'armee': armee.identifiant}
         prises = [p for p in monde.prises if p['armee'] == armee.identifiant]
+        from sim.departs import S4
+        if prises and S4['garde'] and prises[-1]['cell_id'] == armee.cell_id and armee.vivres_kg > 0 and _en_campagne(monde, cle, par_id) and not rencontres.battue(monde, armee.identifiant):
+            continue
         if prises:
             propositions.append(_proposition(maison, renvoi, {'regle': 'place_prise', **base,
                                                               'place': prises[-1]['cell_id']}))
