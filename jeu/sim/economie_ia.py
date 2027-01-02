@@ -84,8 +84,8 @@ def _regler_le_grain(b):
         voulu, regle = "vendre_le_surplus", "elle_vend_son_grain_cher"
     elif mois < regles.ia["mois_au_plus_bas"] and b.au_large:
         voulu, regle = "acheter", "elle_remplit_son_grenier"
-    elif S4['vendre'] and (mois > S4['vendre'] or (avant == "vendre_le_surplus" and mois > 12.5)):
-        voulu, regle = "vendre_le_surplus", "elle_vend_ce_qui_dort"
+    elif S4['vendre'] and (mois > S4['vendre'] or (avant == "vendre_au_dela_d_un_mois" and mois > 1)):
+        voulu, regle = "vendre_au_dela_d_un_mois", "elle_vend_ce_qui_dort"
     else:
         voulu, regle = regles.grenier["par_defaut"], "elle_garde_son_grain"
     avant = _marche.ordre_du_grenier(b.monde, b.maison, regles).id

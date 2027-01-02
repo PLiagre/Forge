@@ -58,6 +58,12 @@ sens = 1
 mois = 4
 
 [[grenier.ordres]]
+id = "vendre_au_dela_d_un_mois"
+nom = "Vendre au-delà d'un mois"
+sens = 1
+mois = 1
+
+[[grenier.ordres]]
 id = "acheter"
 nom = "Acheter jusqu'à 12 mois"
 sens = -1
