@@ -16,7 +16,7 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
-S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'au_champ': False, 'garde': False, 'retour': 0.0, 'arrivee': False, 'lassitude': 0, 'reclame': False, 'capitale': 0, 'traits': None, 'champs': False}
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'au_champ': False, 'garde': False, 'retour': 0.0, 'arrivee': False, 'accueil': 0.0, 'neuves': False, 'lassitude': 0, 'reclame': False, 'capitale': 0, 'traits': None, 'champs': False}
 
 
 def _vue_du_dehors(world, cid, reserve, ration):
@@ -148,6 +148,7 @@ def appliquer_departs(world) -> int:
                 voisins[cid] = voisin
                 reserves_voisins[cid] = reserve
 
+    hier, demande = getattr(world, '_s4_demande', {}), defaultdict(float)
     photo = {}
     deltas_lieux, deltas_cellules = defaultdict(int), defaultdict(int)
     total = 0
@@ -206,6 +207,12 @@ def appliquer_departs(world) -> int:
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks
             if modifies:
                 part = min(1.0, part * modifies.get((cid, rang), 1.0))
+            if S4['accueil']:
+                ou = (cible_id, rang_arrivee)
+                demande[ou] += population * part
+                place = population_arrivee * S4['accueil'] / annee_en_ticks
+                if hier.get(ou, 0.0) > place:
+                    part *= place / hier[ou]
             # Les foyers entiers partent ; la fraction attend au report, sans
             # jamais faire partir plus de foyers que le lieu n'en compte.
             report = lieu.depart_remainder
@@ -237,6 +244,7 @@ def appliquer_departs(world) -> int:
                 deltas_cellules[cible_id] += partants
             total += partants
 
+    world._s4_demande = demande
     for cle, delta in deltas_lieux.items():
         lieu, population = photo[cle]
         lieu.population = population + delta

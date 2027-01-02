@@ -51,7 +51,7 @@ class MesureDesAnnees:
         self.de_famine, self.de_mieux = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
         self.depart = {cid: (h, monde.cells[cid].population) for cid, h in bourgs(monde)}
         self.faims = collections.Counter()
-        self.libres = []
+        self.libres, self.muettes, self.derniers = [], [], {}
         self.retenues, self.freins, self.gestes_de_guerre = collections.Counter(), collections.Counter(), []
         self._noter_l_annee(0)
         self._jouer()
@@ -111,6 +111,7 @@ class MesureDesAnnees:
             if maison in self.dernier_geste and sorte not in ia._GESTES_DE_FAMILLE and "syndics" not in entree:
                 self.silences[maison] = max(self.silences[maison], jour - self.dernier_geste[maison])
                 self.dernier_geste[maison] = jour
+                self.derniers[maison] = [jour, sorte, entree["raison"].get("regle")]
 
     def _pourquoi_pas(self, lecture, fiche, autre):
         from sim import batiments
@@ -161,6 +162,15 @@ class MesureDesAnnees:
             for maison in self.dernier_geste:
                 if maison not in tiennent:
                     self.dernier_geste[maison] = jour
+                elif 330 <= jour - self.dernier_geste[maison] < 360:
+                    from sim import batiments
+                    fiche = raisons.index_des_maisons(monde)[maison]
+                    lieux = ia._lieux_de_la_maison(monde, maison)
+                    self.muettes.append([jour, maison, self.derniers.get(maison), {k: round(v) for k, v in jauges.etat(monde, maison, jauges.charger_regles()).items() if isinstance(v, (int, float))},
+                                         round(monnaie.tresor_de(monde, maison)), round(monnaie.depenses_courantes(monde, maison, monnaie.charger_regles())),
+                                         round(monde.greniers[maison].get(c.MARCHANDISE_NOURRITURE, 0) / 1000), round(ia._reserve_voulue(monde, lieux)["reserve_voulue_kg"] / 1000) if lieux else None,
+                                         None if fiche.cell_id not in monde.cells else [batiments.places_de_la_province(monde, fiche.cell_id), jauges.niveau_de_province(monde, fiche.cell_id),
+                                                                                       monde.cells[fiche.cell_id].lieux[0].maitre], len(lieux)])
         self.guerres_par_jour.append(len(monde.guerres))
         for g in monde.guerres:
             self.guerres.setdefault(g.identifiant, {
@@ -244,7 +254,7 @@ class MesureDesAnnees:
             "tous_les_bourgs": [[cid, self.noms[cid]["lieux"][0]["nom"], self.depart[cid], [h, monde.cells[cid].population],
                                  round(monde.populations_soutenables[cid]), self.faims[cid],
                                  [dict(d[cid, r]) for d in (self.de_famine, self.de_mieux) for r in (0, 1)]] for cid, h in bourgs(monde)],
-            "libres": self.libres,
+            "libres": self.libres, "muettes": self.muettes,
             "retenues": [[*cle, n] for cle, n in sorted(self.retenues.items())], "freins": [[*cle, n] for cle, n in sorted(self.freins.items())],
             "gestes_de_guerre": self.gestes_de_guerre,
             "savoie": self.gestes_de_savoie, "refus": [[*cle, n] for cle, n in self.refus.most_common(30)]}

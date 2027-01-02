@@ -16,12 +16,13 @@ TRAITS = {"ambitieux": 0.5, "vaillant": 0.7, "craintif": 1.5}
 POIDS = {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 2.0, "hommage": 35.0, "grain_maximum": 25.0}
 TOUT = NEUVE | {"capitale": 40, "traits": TRAITS, "reclame": True, "paix": POIDS}
 P3 = TOUT | {"annees": 3, "rapport": 1.1}
-V = P3 | {"vendre": 2, "arrivee": True, "retour": 0.9}
+V = P3 | {"vendre": 2, "accueil": 0.03, "retour": 0.9, "garde": True, "neuves": True, "guerre_en_cours": -75.0,
+          "paix": POIDS | {"epuisement_jours_sans_avancer": 1095}}
 VARIANTES = {
-    "a-g75-retour": V | {"guerre_en_cours": -75.0},
-    "b-g75-garde": V | {"guerre_en_cours": -75.0, "garde": True},
-    "c-g60-garde": V | {"guerre_en_cours": -60.0, "garde": True},
-    "d-g75-garde-ep1095": V | {"guerre_en_cours": -75.0, "garde": True, "paix": POIDS | {"epuisement_jours_sans_avancer": 1095}},
+    "a-tout": V,
+    "b-tout-g90": V | {"guerre_en_cours": -90.0},
+    "c-tout-p2": V | {"annees": 2},
+    "d-tout-cap30": V | {"capitale": 30},
 }
 
 

@@ -279,6 +279,12 @@ def _prises_de_la_guerre(monde, guerre, camp):
 
 
 def _derniere_prise(monde, guerre, camp) -> int:
+    from sim.departs import S4
+    if S4['neuves']:
+        premieres = {}
+        for prise, _de, a in _prises_de_la_guerre(monde, guerre, camp):
+            premieres.setdefault(prise["cell_id"], prise["tick"])
+        return max([guerre.debut, *premieres.values()])
     return max([guerre.debut, *(prise["tick"] for prise, _de, _a in _prises_de_la_guerre(monde, guerre, camp))])
 
 
