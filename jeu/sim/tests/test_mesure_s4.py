@@ -15,11 +15,12 @@ NEUVE = GUERRE | {"guerre_en_cours": -60.0, "annees": 5, "au_champ": True}
 TRAITS = {"ambitieux": 0.5, "vaillant": 0.7, "craintif": 1.5}
 POIDS = {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 2.0, "hommage": 35.0, "grain_maximum": 25.0}
 TOUT = NEUVE | {"capitale": 40, "traits": TRAITS, "reclame": True, "paix": POIDS}
+P3 = TOUT | {"annees": 3, "rapport": 1.1}
 VARIANTES = {
-    "a-perdue-p5": TOUT,
-    "b-perdue-p3": TOUT | {"annees": 3},
-    "c-perdue-p3-1.1": TOUT | {"annees": 3, "rapport": 1.1},
-    "d-perdue-p4-l8": TOUT | {"annees": 4, "lassitude": 8},
+    "a-g75": P3 | {"guerre_en_cours": -75.0},
+    "b-m35": P3 | {"marche": 35},
+    "c-g75-m35": P3 | {"guerre_en_cours": -75.0, "marche": 35},
+    "d-m35-p2": P3 | {"marche": 35, "annees": 2},
 }
 
 
@@ -35,7 +36,8 @@ def test_mesure(variante, graine, monkeypatch):
         neuves = dataclasses.replace(regles, guerre_en_cours=VARIANTES[variante]["guerre_en_cours"], **VARIANTES[variante].get("paix", {}))
         monkeypatch.setattr(paix, "charger_regles", lambda *a: neuves)
     if "annees" in VARIANTES[variante]:
-        autres = dataclasses.replace(de_guerre, ia_annees_de_paix=VARIANTES[variante]["annees"])
+        autres = dataclasses.replace(de_guerre, ia_annees_de_paix=VARIANTES[variante]["annees"],
+                                     ia_jours_de_marche_max=VARIANTES[variante].get("marche", de_guerre.ia_jours_de_marche_max))
         monkeypatch.setattr(guerre, "charger_regles", lambda *a: autres)
     if "rapport" in VARIANTES[variante]:
         from sim import diplomatie
