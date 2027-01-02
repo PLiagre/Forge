@@ -134,8 +134,8 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # eux 343 greniers, les convois, le marché, la monnaie, le négoce, la ville dessinée et le cumul mangé. La population passe
 # de 65 267 294 à 65 271 928.
 EMPREINTES_365 = {
-    "linux": ("bac34b2ebfe46cca777bad2cbf30b7346a4e644787937a2a3f60d5b894f7b9cc",
-              "d161cef9fceceddd643489291ac1c64e3f9dd2c345d9cbc46b067c5322967f2a"),
+    "linux": ("5bee33fe81eaa1a95da5f6ecc7741c793d07e9cb2533dc100bd1b2da0936dde7",
+              "b4f528211ae63b061bbe408e116966b8512b7e9204ff8cf88fd96b99f149faf5"),
 }
 
 
@@ -612,17 +612,17 @@ def test_departs_d_un_lieu(depart, donnees):
     for lieu in cellule.lieux[:2]:
         cellule.stocks[NOURRITURE] -= lieu.stocks[NOURRITURE]
         lieu.stocks[NOURRITURE] = 0.0
-    temoin, modifie = _deux_mondes(vide, donnees, "departs", 1.0, lambda m: {"lieu": [paris, 1]}, "lieu")
+    temoin, modifie = _deux_mondes(vide, donnees, "departs", -0.5, lambda m: {"lieu": [paris, 1]}, "lieu")
     # Les départs sont une fraction annuelle : de ce champ, un foyer entier ne part pas
     # chaque jour, le reste attend au report. Dix jours, sommés, en font partir assez pour
-    # que le doublement se voie.
+    # que la moitié se voie. Plus de départs buteraient sur ce que le champ d'arrivée peut loger.
     jours = 10
     _jouer(temoin, jours)
     _jouer(modifie, jours)
     partis_t = sum(jour.partis.get((paris, 1), 0) for jour in temoin.flux.jours.values())
     partis_m = sum(jour.partis.get((paris, 1), 0) for jour in modifie.flux.jours.values())
     assert len(temoin.flux.jours) == len(modifie.flux.jours) == jours
-    assert partis_t > 0 and partis_m > partis_t
+    assert partis_t > partis_m > 0
 
 
 def test_cout_et_duree_d_un_chantier_et_l_ia_les_lit(donnees):

@@ -2,7 +2,8 @@
 #
 # Toute pièce naît d'une mine d'argent ou d'or et dort dans une bourse (celle
 # des habitants d'un lieu), dans un trésor (celui d'une maison) ou dans un
-# coffre en route. Rien ne la crée ailleurs, et elle ne se perd que par l'usure.
+# coffre en route. Rien ne la crée ailleurs ; elle se perd par l'usure, et chez
+# les marchands d'Orient (`data/biens.toml`).
 #
 # Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles,
 # jamais sourcées.
@@ -13,7 +14,7 @@
 # village échange.
 par_habitant = 0.75
 poids_du_bourg = 3
-# La part des bourses qui se perd en un an : pièces usées, enfouies, parties en Orient.
+# La part des bourses qui se perd en un an : pièces usées, enfouies.
 perte_par_an = 0.02
 # La part des bourses d'un lieu qui est au trésor de son maître le premier jour,
 # puis à celui de chaque suzerain au-dessus de lui.

@@ -124,7 +124,7 @@ def _regler_le_peage(b):
         return None
     prevision = _negoce.Prevision(b.monde, b.maison, lecture=b.lecture)
     niveaux, avant = prevision.regles.niveaux, _negoce.niveau_du_peage(b.monde, b.maison, prevision.regles)
-    if not any(passent for _florins, passent in prevision.niveaux.values()):
+    if not any(entre for _florins, entre in prevision.niveaux.values()):
         return None
     presse = b.a_court and b.concorde > b.comptes.ia["concorde_basse"]
     permis = [n for n in niveaux.values() if n.concorde >= 0 or presse]
@@ -138,7 +138,7 @@ def _regler_le_peage(b):
 
 
 def _ouvrir_une_foire(b):
-    """Une foire au bourg le plus peuplé de ses routes, si ses péages la remboursent assez vite."""
+    """Une foire là où passent le plus de marchandises, si ses péages la remboursent assez vite."""
     if not b.mois_de("foire") or not b.au_large:
         return None
     regles = _negoce.charger_regles()
@@ -146,17 +146,16 @@ def _ouvrir_une_foire(b):
     if b.libres - prix < b.comptes.ia["mois_de_reserve"] * b.depenses:
         return None
     prevision, foires = _negoce.Prevision(b.monde, b.maison, regles, b.lecture), b.monde.negoce.foires
-    passent = {cid for p in b.monde.negoce.passages.values() for cid in p.chemin} & prevision.places
-    bourgs = sorted((cid for cid in passent if cid not in foires),
-                    key=lambda cid: (-b.monde.cells[cid].lieux[0].population, cid))
+    passent = _negoce.places_passantes(b.monde)
+    bourgs = sorted((cid for cid in passent if cid in prevision.places and cid not in foires), key=lambda cid: (-passent[cid], cid))
     for cid in bourgs[:1]:
-        peages, _au_bourg, gagnes = prevision.foire(cid)
+        peages, _aux_halles, gagnes = prevision.foire(cid)
         net = (peages - regles.foires["par_mois_florins"]) * MOIS_DE_L_ANNEE
         if net * regles.ia["annees_pour_une_foire"] < prix:
             return None
         intention = b.voir(_gestes.TENIR_UNE_FOIRE, cell=cid, ouvre=True)
         return intention and (intention, {"regle": "elle_ouvre_une_foire", "florins": prix, "florins_par_an": net,
-                                          "courants_gagnes": gagnes})
+                                          "florins_gagnes": gagnes})
     return None
 
 

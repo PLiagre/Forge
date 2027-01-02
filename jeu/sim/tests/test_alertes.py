@@ -17,8 +17,8 @@ import pytest
 
 import sim.constants as c
 from sim import complot as K
-from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, empire as EM, evenements as E, famille as FA, famille_vie as V,
-                 foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, ordres as O, paix as P, papes as PP, peste as X, phrases as F,
+from sim import (alertes as A, batiments as B, biens as BI, cite as C, conseil as CS, dette as DE, diplomatie as D, empire as EM, evenements as E, famille as FA, famille_vie as V,
+                 foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, negoce as N, ordres as O, paix as P, papes as PP, peste as X, phrases as F,
                  quartiers as Q, rencontres as R, vassalite as VA)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
@@ -234,10 +234,13 @@ def _hommage_offert(monde, etat=D.EN_ATTENTE):
     _demande(monde, VA.HOMMAGE, GRENOBLE, etat=etat)
 
 
-def _route(monde, venue, quand=JOUR - 4):
-    """Une route de marchands vient au pays, ou l'évite, depuis quatre jours."""
-    passage = next(p for _id, p in sorted(monde.negoce.passages.items()) if p.chemin and (SAVOIE in p.pays) == venue)
-    passage.avant, passage.change_le = () if venue else (SAVOIE,), quand
+def _sel_cher(monde, fois=2.0, sortie=N.INTERDITE):
+    """Le sel vaut tant de fois son prix d'habitude en Savoie ; la Bourgogne, d'où il vient, en règle la sortie."""
+    k = BI.charger_regles().rang["sel"]
+    for cid in (CHAMBERY, TERRE_DE_GENEVE, AOSTE):
+        etal = monde.biens.etals[cid]
+        etal.prix[k] = etal.habituels[k] * fois
+    N.regler_la_sortie(monde, BOURGOGNE, "sel", sortie)
 
 
 def _intrigue_finie(monde, issue, quand=JOUR - 2):
@@ -317,8 +320,7 @@ CAUSES = [
     ("hommage", _hommage_offert, lambda monde: (_sans("demandes", [])(monde), _hommage_offert(monde, D.REFUSEE))),
     ("dette", _endettee, lambda monde: _endettee(monde, 0)),
     ("terre", _terre_offerte, lambda monde: (_sans("demandes", [])(monde), _terre_offerte(monde, etat=D.REFUSEE))),
-    ("route_perdue", lambda monde: _route(monde, False), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
-    ("route_gagnee", lambda monde: _route(monde, True), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
+    ("cherte", _sel_cher, lambda monde: _sel_cher(monde, 1.4)),
     ("rupture", _trahie, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
     ("cadeau", _comblee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 8)),
     ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
@@ -363,12 +365,33 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage", "excommunie", "election", "concile"))
-    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
+    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "cherte", "mission", "refus",
                                                    "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "titre", "empereur",
                                                    "complot"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
+
+
+def test_une_cherte_dit_de_combien_et_ce_qui_retient_le_bien(calme, noms):
+    """Une sortie interdite, puis taxée, une guerre qui ferme la route ; et, quand rien de neuf ne retient le bien, qu'il en reste peu."""
+    def dite(maison=SAVOIE):
+        (cas,) = _alertes(calme, noms, maison)["cherte"]["cas"]
+        assert (cas["lieu"], cas["mesure"], cas["cle"]) == ("Sel", "+100 %", "cherte:sel") and cas["vers"] == {"ou": "page", "quoi": "commerce", "sujet": None}
+        return cas["dit"]
+
+    _sel_cher(calme)
+    assert dite() == "Le sel, +100 % : la Bourgogne en interdit la sortie"
+    _sel_cher(calme, sortie="gabelle")
+    assert dite() == "Le sel, +100 % : la Bourgogne en taxe la sortie"
+    # La gabelle du roi de France est de toujours : elle n'explique pas un prix qui monte.
+    _sel_cher(calme, sortie=N.LIBRE)
+    assert dite() == "Le sel, +100 % : il en reste peu"
+    paix, calme.guerres = calme.guerres, [*calme.guerres, G.Guerre(91, BOURGOGNE, SAVOIE, 0)]
+    assert dite() == "Le sel, +100 % : votre guerre contre la Bourgogne ferme la route"
+    calme.guerres = paix
+    # Un seigneur ne règle aucune frontière : personne ne l'en prévient.
+    assert "cherte" not in _alertes(calme, noms, MOUDON)
 
 
 def test_les_alertes_couvrent_toutes_les_sortes_du_fichier():
@@ -759,6 +782,7 @@ def reponse_figee():
     _concile(monde)
     PP._excommunier(monde, SAVOIE, PP.COLERE)
     _comploter(monde)
+    _sel_cher(monde)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -768,7 +792,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     reponse = reponse_figee()
     assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture", "revolte", "refus", "hommage",
             "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue", "excommunie", "election", "titre", "empereur", "concile",
-            "complot"} <= {
+            "complot", "cherte"} <= {
         a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse

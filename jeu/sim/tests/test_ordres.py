@@ -487,4 +487,4 @@ def test_trente_jours_d_ordres_en_colere_ne_creent_ni_ne_perdent_une_piece(monde
         J.avant_le_tick(monde)
         engine.tick(monde, rng)
     assert set(monde.ordres.etats[SAVOIE]) == set(O.ORDRES)
-    assert abs(MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)) < 1e-6 * MO.total(etat)
+    assert abs(MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)) < 1e-6 * MO.total(etat)

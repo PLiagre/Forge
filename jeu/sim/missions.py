@@ -244,7 +244,7 @@ def mesurer(lecture, maison, but) -> tuple:
     if quoi == "batiments":
         return len(acheves), but.au_moins
     types = batiments.charger_types()
-    return sum(b.nature in types and types[b.nature].courant is not None for b in acheves), but.au_moins  # specialites
+    return sum(b.nature in types and bool(types[b.nature].produits) for b in acheves), but.au_moins  # specialites
 
 
 def _prises(monde, maison) -> dict:

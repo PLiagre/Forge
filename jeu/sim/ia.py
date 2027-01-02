@@ -720,9 +720,8 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
                        key=lambda cid: (-monde.cells[cid].population, cid))
     if reserve is None:
         reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
-    partent = {c.de for c in negoce.courants_du_monde(monde, negoce.charger_regles())}
-    passages = monde.negoce.passages.values()
     garde = _garde_la_place_de_la_caserne(monde, cle, maison.cell_id, guerre_)
+    (vendent, _achetent), passent, seuils = negoce.ventes_et_achats(monde), negoce.places_passantes(monde), negoce.charger_regles().ia
 
     def payable(nature, cid):
         return (pieces >= _FOIS_LE_PRIX * batiments.cout_pieces(monde, types[nature], cid)
@@ -730,8 +729,8 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
 
     def a_besoin(nature, cid):
         if nature == 'halle':
-            return cid in partent
-        return nature != 'hospice' or any(cid in p.chemin for p in passages)
+            return vendent.get(cid, 0.0) >= seuils['ventes_pour_une_halle']
+        return nature != 'hospice' or passent.get(cid, 0.0) >= seuils['passage_pour_un_hospice']
 
     for nature, regle in _BATIMENTS_DU_ROYAUME:
         if nature is not None and nature not in types:
@@ -757,17 +756,17 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
 def _specialite_a_ouvrir(monde, cle, cid, types, payable):
     """`(nature, raison)` de la spécialité qui rapporterait le plus à cette province aux prix du jour, ou None : elle en a
     une, sa terre n'en permet aucune ou le trésor ne la paie pas."""
-    from sim import batiments, negoce
+    from sim import batiments, marchandises
     if batiments.specialite_de_la_province(monde, cid, types) is not None:
         return None
-    jour, meilleure = None, None
+    marche, meilleure = None, None
     for nature, type_ in types.items():
-        if type_.courant is None or not payable(nature, cid) or batiments.verifier(monde, cle, cid, nature, types) is not None:
+        if not type_.produits or not payable(nature, cid) or batiments.verifier(monde, cle, cid, nature, types) is not None:
             continue
-        jour = negoce.Jour(monde, negoce.charger_regles()) if jour is None else jour
-        _marche, par_an = negoce.debouche(jour, cid, type_.courant) or (None, 0.0)
-        if par_an > 0 and (meilleure is None or par_an > meilleure[1]):
-            meilleure = nature, par_an
+        marche = marchandises.marchandises_du_monde(monde) if marche is None else marche
+        rapport = None if marche is None else marche.rapport(cid, type_)
+        if rapport is not None and rapport.florins > 0 and (meilleure is None or rapport.florins > meilleure[1]):
+            meilleure = nature, rapport.florins
     return None if meilleure is None else (meilleure[0], {'florins_par_an': meilleure[1]})
 
 

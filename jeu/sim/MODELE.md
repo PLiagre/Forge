@@ -36,7 +36,7 @@ part. À chaque tick, dans cet ordre :
    prête prennent leurs bras et comptent les journées fournies.
    **Ateliers** (`_affecter_artisans`) — les scieries et fours achevés prennent les paysans restants.
    **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain ; achevée, une
-   spécialité ouvre un courant de marchands (« Le négoce »).
+   spécialité ajoute à ce que sa province produit (« Ce que donne la terre, ce que font les métiers »).
    **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
    pierre et montent, lot par lot (« La cité »).
    **Quartiers** (`quartiers.avancer`) — un feu ou une fièvre prend dans une ville dessinée, à la chance que son plan
@@ -62,13 +62,9 @@ part. À chaque tick, dans cet ordre :
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
-5. **Fabrication** (`_apply_fabrication`) — chaque matière première présente
-   dans le panier d'ouverture perd 5 % de son stock, dont 60 % du poids devient
-   de l'`objet`, sans bras ; les artisans façonnent ensuite le reliquat avec un budget commun.
-   L'accord ciblé des marchandises façonnées clôt ce maillon, sans toucher la nourriture.
-6. **Extraction** (`_apply_extraction`) — chaque gisement de la cellule sort
-   des kilogrammes de sa ressource et les dépose dans le panier de la cellule.
-7. **Production** (`_apply_production`, `_apply_production_saison_moyenne`) —
+5. **Extraction** (`_apply_extraction`) — chaque mine d'argent ou d'or sort
+   des kilogrammes de son métal et les dépose dans le panier de la cellule, où la frappe les prend.
+6. **Production** (`_apply_production`, `_apply_production_saison_moyenne`) —
    la cellule produit de la nourriture proportionnellement à sa surface
    cultivée (sa surface, moins ce que la région de la cellule ne met pas en
    culture), multipliée par un aléa de rendement du tick, par le facteur de sa classe de
@@ -78,28 +74,29 @@ part. À chaque tick, dans cet ordre :
    on ne récolte pas en janvier comme en juin, ni sans eau comme sous une
    pluie suffisante. Devant une place assiégée, la récolte du jour de son
    bourg passe aux vivres de l'assiégeant (`guerre.prendre_la_recolte`).
-8. **Prélèvement** (`prelevement.prelever`) — perte des charges en route,
+7. **Prélèvement** (`prelevement.prelever`) — perte des charges en route,
    arrivée au grenier, puis départ de la part de la récolte fraîche.
    **Trésor** (`monnaie.avancer`) — les coffres de pièces arrivés du jour entrent au trésor de leur maison, et la
    part du suzerain en repart (« La monnaie et le trésor »).
-   **Négoce** (`negoce.avancer`) — les courants de marchands dont c'est le jour du mois choisissent leur route, paient
-   leurs péages et vendent (« Le négoce »).
+   **Biens** (`biens.avancer`) — les provinces dont c'est le jour de marché font leur mois : elles produisent, usent,
+   perdent ce qui se gâte et refont leurs prix (« Les marchandises »).
+   **Négoce** (`negoce.avancer`) — les provinces que joint une route, et dont c'est le jour, échangent ce qui vaut plus
+   cher chez l'une que chez l'autre, la route et les péages payés (« Le négoce »).
    **Terres** (`foncier.avancer`) — un gage à son terme s'éteint (« Le marché des terres »).
    **Marché du grain** (`marche.avancer`) — au quinzième jour du mois, chaque terre a son prix et chaque prince vend ou
    achète selon son ordre (« Le prix du grain »).
-9. **Commerce** — prépare d'abord les **chemins intérieurs**
+8. **Commerce** — prépare d'abord les **chemins intérieurs**
    (`_remplir_chemins_interieurs`) : seulement si une route achevée sans porte
    atteint un lieu, initialise les capacités par rang avec les facteurs des
    routes, pour le commerce du même tick. Le commerce (`_apply_commerce`) fait
    ensuite circuler les surplus vers les voisines en manque, sur les arêtes
    d'adjacence. Un kilogramme ne traverse
-   qu'une arête par tick et ne nourrit qu'une fois. Toute marchandise du panier
-   circule, pas seulement la nourriture ; le grain qui arrive d'une voisine lui est payé
+   qu'une arête par tick et ne nourrit qu'une fois. Le grain qui arrive d'une voisine lui est payé
    (`marche.payer_le_grain`). Une route achevée avec porte augmente
    le plafond de sa frontière dès ce tick. Arrivées et départs passent par le
    bourg (rang 0) ; les chemins des champs gardent leur ration et un plafond
    partagé entre destinataires et marchandises, de niveau 2.
-10. **Consommation** — le bourg d'une ville affamée tire d'abord ses champs par des
+9. **Consommation** — le bourg d'une ville affamée tire d'abord ses champs par des
    chemins élargis du rayon (`_chemins_des_villes_affamees`), multiplié aux
    facteurs des routes (`_facteurs_de_la_consommation`). Une cellule au bourg
    assiégé a son propre jour (`_jour_assiege`) : repas aux chemins fermés, dette
@@ -109,32 +106,32 @@ part. À chaque tick, dans cet ordre :
    Ce qui manque devient une **dette** (`food_deficit_kg`), pas un oubli. Si le
    bourg manque pendant que les champs débordent, aucune dette n'est remboursée.
    Sinon, un surplus rembourse la dette, jamais plus vite que le surplus lui-même.
-11. **Faim** (`_update_hunger`) — une cellule qui a *manqué* ce tick voit
+10. **Faim** (`_update_hunger`) — une cellule qui a *manqué* ce tick voit
    `hunger_ticks` monter ; une cellule ravitaillée exactement à son besoin,
    non.
-12. **Mortalité** (`_apply_mortality`) — chaque lieu habité meurt chaque jour
+11. **Mortalité** (`_apply_mortality`) — chaque lieu habité meurt chaque jour
     d'une mort ordinaire, plus de sa propre dette,
     avec son report de fraction pour ne pas devenir immortel par arrondi ;
     sans lieux, le calcul reste cellulaire.
-13. **Natalité** (`_apply_natalite`) — chaque lieu rassasié et sans dette gagne
+12. **Natalité** (`_apply_natalite`) — chaque lieu rassasié et sans dette gagne
     des habitants, avec son report local ; sans lieux, le calcul reste cellulaire.
     **Fuite** (`guerre.fuir_la_faim`) — des habitants quittent les bourgs assiégés
     qui ont faim.
-14. **Migration** (`_apply_migration`) — seuls les habitants des lieux affamés
+13. **Migration** (`_apply_migration`) — seuls les habitants des lieux affamés
     partent vers les voisines dont il reste de la nourriture après consommation.
     Les arrivants se partagent entre les lieux de la cellule d'accueil à
     proportion de leur nourriture ; report migratoire cellulaire, métiers au
     prorata : niveau 2.
     Le bourg d'une place assiégée ne part ni ne reçoit.
     Personne n'emporte de kilogrammes ni d'états locaux (niveau 3).
-15. **Départs** (`departs.appliquer_departs`) — mieux-vivre sur une photo après
+14. **Départs** (`departs.appliquer_departs`) — mieux-vivre sur une photo après
     la migration de famine : on part quand ailleurs attire de plus de 30 jours
     au-delà de ce qui retient chez soi, le bourg et ses champs comptant sur le
     grain les uns des autres, et rien au-delà d'un an de pain ; au taux annuel
     ramené au jour, foyers entiers, la
     fraction au report du lieu, soldes simultanés, aucun bagage. Le bourg d'une
     place assiégée ne part ni ne reçoit.
-16. **Avance du compteur** (`_avancer_compteur_ticks`) — une fois tous les
+15. **Avance du compteur** (`_avancer_compteur_ticks`) — une fois tous les
     maillons réussis, `ticks_ecoules` augmente de un et fait ainsi passer la
     date dérivée au jour suivant.
 
@@ -185,20 +182,16 @@ limite de l'instrument : un `false` signifie « la sonde n'a rien vu », pas
 
 Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
 
-- **organiser la fabrication.** Les matières premières sont transformées sur
-  place : 5 % sans bras, puis un supplément par les artisans des ateliers ; les objets produits
-  ne sont pas consommés.
 - **répartir le travail.** Les habitants ont un métier : mineur, paysan, ouvrier ou artisan.
-  Naissances, morts et départs suivent les métiers ; récolte, chantiers, ateliers et fabrication les lisent. Les chantiers font passer les paysans à ouvriers, les ateliers à artisans
+  Naissances, morts et départs suivent les métiers ; récolte, chantiers et ateliers les lisent. Les chantiers font passer les paysans à ouvriers, les ateliers à artisans
   et retour ; la part minière retire déjà des bras aux champs. La moisson demande les bras de chaque lieu,
   avec un besoin qui suit la saison agricole ; âge, sexe, outils et bêtes de trait restent non simulés.
 - **naviguer.** Voir « La mer : la façade que le moteur ne lit pas ».
 - **investir.** Une route se bâtit à la journée ; achevée avec porte, elle
   augmente la capacité de transport terrestre ; ponts et ports restent non simulés.
-- **vendre ses objets.** Le grain a son prix et se paie d'une province à l'autre (« Le prix du grain »), et les grandes
-  places commercent par les pièces de leurs acheteurs (« Le négoce ») ; mais les autres marchandises des paniers passent
-  d'une terre à l'autre sans se payer, ce que portent les marchands n'est pas compté en kilogrammes, et les journées se
-  paient en grain.
+- **faire vivre les gens de ce qu'ils font.** Les biens se produisent, s'usent et se vendent d'une province à l'autre
+  (« Les marchandises »), mais une province n'a qu'une bourse par lieu : ce que gagne le vigneron ou le tisserand y va
+  avec le reste, personne ne change de métier parce que le sien rapporte, et les journées se paient en grain.
 - **descendre sous les lieux pour les calculs.** Les lieux portent habitants
   et paniers ; à la consommation, les paniers, habitants et chemins déterminent
   ce que chaque lieu mange. Pas de mouvement propre aux lieux, de familles,
@@ -710,7 +703,8 @@ Le stock d'une cellule n'est pas un nombre : c'est un **panier**,
 
 La nourriture y est une entrée comme une autre, sous la constante nommée
 `MARCHANDISE_NOURRITURE` ; elle est seulement la seule que quelqu'un mange
-(voir « Le commerce entre cellules »).
+(voir « Le commerce entre cellules »). L'argent et l'or des mines y attendent la frappe. Les dix-neuf
+autres biens du monde n'y entrent pas : ils se comptent une fois par mois, par province (« Les marchandises »).
 
 ### Absence contre zéro
 
@@ -941,35 +935,11 @@ vit », plus bas, et `py -m sim --ticks 20 --json` pour l'état du jour.
 
 ---
 
-## La fabrication
-
-Au début du tick, sur le panier d'ouverture, chaque marchandise présente autre
-que la `nourriture`, l'`objet`, l'argent et l'or est une matière première à
-façonner. Les métaux de `MARCHANDISES_MONNAYEES` attendent dans leur panier : ils
-deviennent des pièces aux comptes du mois (« La monnaie et le trésor »).
-
-```
-matiere_consommee = stock_ouverture × TAUX_FABRICATION_PAR_TICK
-objet_produit = matiere_consommee × RENDEMENT_FABRICATION
-```
-
-| Constante | Valeur | Unité | Ordre de grandeur |
-|---|---|---|---|
-| `TAUX_FABRICATION_PAR_TICK` | 0.05 | part du stock/tick | niveau 2, jamais sourcé |
-| `RENDEMENT_FABRICATION` | 0.6 | kg d'objet/kg consommé | niveau 2, jamais sourcé |
-
-La fabrication est de **niveau 2**. Elle transforme la matière sur place et
-garde les 5 % sans bras. Ensuite, par nom de matière, `budget = artisans × FABRICATION_KG_PAR_ARTISAN_PAR_TICK` (5 kg/personne/tick), commun à toutes les matières.
-`consomme = min(stock restant, budget restant)` ; l'objet vaut cette masse × `RENDEMENT_FABRICATION`, les chutes la différence. Métiers non calculés : aucun supplément ; sans matière positive, aucun objet écrit. L'extraction vient après. L'`objet` produit n'est pas
-consommé et n'est jamais repris comme matière première.
-
----
-
 ## L'extraction minière
 
-L'extraction suit la fabrication. Elle est la seule source de **matière
-première** dans le monde ; la fabrication, jouée avant elle, fait aussi naître
-une marchandise en produisant de l'`objet`.
+L'extraction sort des mines l'argent et l'or (`MARCHANDISES_MONNAYEES`), que la frappe prend chaque mois (« La monnaie et
+le trésor »). Le fer, le sel, le cuivre, l'étain et l'alun se comptent au mois, avec les autres biens (« Ce que donne la
+terre, ce que font les métiers »). Le plomb, le mercure et le charbon occupent leurs mineurs et ne donnent rien encore.
 
 La carte porte, cellule par cellule, une liste de **gisements nommés** de 1400.
 Leur emplacement et leur ressource sont de **niveau 1** — ils ont une source.
@@ -999,15 +969,13 @@ gisements de fer alimentent la même entrée du panier.
   ignoré sans erreur. C'est la sonde du snapshot qui l'exige : elle injecte des
   enregistrements partiels, et le moteur ne doit pas les prendre pour des
   gisements ;
-- une **ressource inconnue** est acceptée : le panier n'a pas de liste fermée
-  de marchandises.
+- une **ressource inconnue** est acceptée : elle occupe ses mineurs et n'entre pas au panier.
 
 ### La limite d'aujourd'hui
 
 L'extraction est calculée sur la **population entière** : personne n'est
 affecté à la mine, elle tourne en plus des champs. C'est exactement ce que la
-division du travail doit défaire. Et ce que la mine sort ne va nulle part, sauf l'argent et l'or, que la frappe
-prend chaque mois : voir la fin de « Le commerce entre cellules » et « La monnaie et le trésor ».
+division du travail doit défaire.
 
 ---
 
@@ -1638,15 +1606,11 @@ niveau 2, plausibles, jamais sourcés ; délais et pertes sont de niveau 3.
 moteur qui distingue une marchandise d'une autre. Il rend la ration pour la
 nourriture, et **zéro pour tout le reste**.
 
-Conséquence : une marchandise que personne ne mange n'a **jamais de besoin**,
-donc jamais de demandeur, donc elle ne traverse aucune arête. Le fer extrait
-s'accumule dans la cellule qui l'a sorti. Le commerce sait le porter, mais rien ne le réclame.
-
-Ce n'est pas un défaut, c'est une absence déclarée : la fabrication transforme
-la matière **sur place** et ne crée donc aucune demande entre cellules ; la
-consommation par habitant reste nulle hors nourriture. Il n'y a toujours ni
-métier ni prix. Le jour où quelque chose réclamera du fer dans une autre
-cellule, le transport suivra sans qu'on y touche.
+Une marchandise que personne ne mange n'a **jamais de besoin**, donc jamais de
+demandeur, donc elle ne traverse aucune arête : l'argent et l'or attendent la
+frappe là où ils sont sortis. Les biens que les gens achètent passent d'une
+province à l'autre par les marchands, qui ont la place que le grain laisse sur
+la route (« Le négoce »).
 
 ### Le relevé par voisine
 
@@ -2939,9 +2903,9 @@ un `World(...)` sans registre. L'emplacement reste le siège déjà déclaré
 (`cell_id`, `rang`) ; un siège hors carte n'invente pas de lieu. Les fiches
 gardent leurs huit champs.
 
-Après la validation du numéro de tick et avant la fabrication,
+Après la validation du numéro de tick et avant l'extraction,
 `_appliquer_pertes_greniers` lit ces paniers sans consulter `World.maisons`,
-les tables ni les vues. Les habitants n'y mangent pas. Production, fabrication,
+les tables ni les vues. Les habitants n'y mangent pas. Production,
 commerce et répartition ne les remplissent ni ne les déplacent. Un panier vide
 reste vide, une nourriture à zéro reste à zéro, une marchandise absente n'est
 pas ajoutée, et les autres marchandises gardent leur poids.
@@ -3185,11 +3149,12 @@ L'unité est le **florin** ; une monnaie d'argent se compte à sa valeur en flor
 panier et aucun convoi de grain ne la porte. À tout instant :
 
 ```
-bourses + trésors + coffres en route = depart + frappe − perdu
+bourses + trésors + coffres en route = depart + frappe − perdu − en_orient
 ```
 
 `depart` est ce que le monde portait le premier jour ; `frappe`, ce que les mines ont
-donné depuis ; `perdu`, l'usure. `test_monnaie.py` le vérifie chaque jour de deux mois
+donné depuis ; `perdu`, l'usure ; `en_orient`, ce que les marchands de l'Orient ont emporté de plus qu'ils n'ont
+laissé (« Les marchandises »). `test_monnaie.py` le vérifie chaque jour de deux mois
 joués avec l'IA, et vérifie que le trésor de chaque maison bouge exactement de la somme
 de ses lignes. Un monde construit à la main (`World(…)`) porte `monnaie = None` : rien
 ne s'y paie, rien ne s'y refuse faute de pièces.
@@ -3271,9 +3236,9 @@ qu'avec ce qui dépasse sa réserve, et ne lève que les hommes que son trésor 
 mois.
 
 **Mesuré** sur le monde livré, avec l'IA, un an, graine 0 : les mines frappent 1,35 million de
-florins, l'usure en prend 0,93, et l'écart des pièces à leur compte reste sous un dix-millionième
-de florin ; les trésors passent de 7,9 à 12,4 millions ; la France, les Mamelouks et les
-Ottomans sont les plus riches. La Savoie ouvre avec 15 500 florins et gagne environ 820 florins par
+florins, l'usure en prend 0,94, l'Orient en garde 0,10, et l'écart des pièces à leur compte reste sous
+un dix-millionième de florin ; les trésors passent de 7,9 à 11,6 millions ; la France, la Bohême et les
+Mamelouks sont les plus riches. La Savoie ouvre avec 15 500 florins et gagne environ 1 000 florins par
 mois ; mille hommes sous les armes lui en coûtent 2 000.
 
 `GET /tresor?maison=` sert le trésor, ce que des gestes déposés en laissent (`libres`),
@@ -3286,67 +3251,139 @@ du mois l'en écarte de quelques pour cent.
 monnaies, les changeurs ; l'attaque d'un coffre en route ; les pièces qu'emporte un
 partant.
 
+## Les marchandises
+
+`sim/biens.py` et `data/biens.toml`. **Niveau 1** pour l'ordre de grandeur des prix de 1400 ; **niveau 2** pour les
+besoins, les réserves et ce qui se gâte, plausibles, jamais sourcés. Une lecture commune à l'écran et à l'IA est dans
+`sim/marchandises.py`.
+
+**Vingt biens** : le grain, qui se compte au jour dans les paniers et a son prix à part (« Le prix du grain »), et
+dix-neuf autres, qui se comptent au mois. À manger, le vin, la viande, le fromage, le poisson salé, l'huile et le sel ;
+les matières, le bois, la laine, le lin et le chanvre, les peaux, le fer, le cuivre et l'étain, l'alun et les teintures ;
+les ouvrages, le drap, la toile, le cuir, les outils et les armes ; le luxe, les soieries et les épices.
+
+**Le marché d'une province** (`Etal`) garde, pour chaque bien, ce qu'elle en a (`magasins`), la réserve qu'elle en tient
+d'ordinaire, ce qu'elle en envoie par mois, son prix, et celui dont ses gens ont l'habitude.
+
+```
+prix = prix d'ordinaire × abondance des pièces × racine(réserve / magasins)
+```
+
+Une province qui a sa réserve vend au prix d'ordinaire ; quatre fois moins la renchérit deux fois ; jamais sous le quart
+ni au-delà de quatre fois. L'**abondance** est la racine de ce que chacun porte de pièces, contre 0,88 florin, entre la
+moitié et le double : où les pièces abondent, tout est plus cher. Elle n'y va que de 8 % de l'écart par mois. Les
+exposants du monde sont des quarts, calculés en racines et en produits : le même prix sort de toutes les machines.
+
+**Le mois d'une province** (`avancer`), chacune à son jour, son rang parmi les provinces modulo trente :
+
+1. les prix du jour, d'après ce qu'elle a et ce que ses gens portent ;
+2. elle **produit**, façon par façon (« Ce que donne la terre, ce que font les métiers ») ;
+3. à une porte de l'**Orient**, les marchands livrent des épices, de la soie et de l'alun d'autant plus qu'ils s'y vendent
+   cher, et remportent des draps, du cuivre et des armes ; les pièces qu'ils gagnent ou laissent de plus sortent du monde
+   ou y entrent (`monnaie.solder_avec_l_orient`, compte `en_orient`) ;
+4. ses gens **usent** : leur besoin, à la mesure de leurs goûts et de leurs pièces, moins à mesure que le bien renchérit
+   (`elasticite` : le bois et le sel se paient quoi qu'ils coûtent, le vin et le drap s'attendent), jamais plus de 60 % de
+   ce qu'elle a ; le reste se gâte un peu ;
+5. sa **réserve** suit ce qu'elle use, emploie et envoie, à 30 % par mois, et ses prix se refont.
+
+**Aucun kilo ne naît hors du compte** (`ecarts_du_compte`). Pour chaque bien :
+
+```
+magasins du monde = départ + produits + venus d'Orient − mangés − employés − gâtés − emportés en Orient
+```
+
+`test_biens.py` et `test_negoce.py` le vérifient, et un kilo ajouté à la main les fait échouer.
+
+**Le premier jour** (`data/marches-1400.json`). Un marché qui s'ouvre sans passé met des années à trouver son assiette.
+`premier_marche.py` joue le marché seul, sur le monde du 1er janvier 1400, et note ce que chaque province a, garde,
+envoie, use et fait, et ce que chaque route a porté le mois d'avant : le jeu s'ouvre sur un marché qui vit. Il se rejoue
+quand les biens, les façons, les terroirs ou les routes changent ; une preuve longue vérifie que le fichier en sort.
+
+## Ce que donne la terre, ce que font les métiers
+
+`sim/productions.py`, `data/productions.toml` et `data/terroirs.toml`. **Niveau 1** pour la place du sel, du fer, de la
+laine, des pêches et des draperies, chaque lieu avec sa source ; **niveau 2** pour les rendements.
+
+**Une façon** fait un bien avec d'autres : une façon neuve s'ajoute dans les données, sans toucher au code.
+
+- **De la terre**, elle vient de ce qui couvre chaque lieu (champs, prés, bois, landes : « Le paysage »), dans les bornes
+  du climat, du relief et du culte, et de ce que des bras peuvent en faire : vignes, bétail, laitages, oliviers, coupes
+  de bois, moutons, lin et chanvre, peaux des bêtes ; de la côte ou des eaux, la pêche et les marais salants ; un peu
+  partout, le fer.
+- **Des métiers**, elle vient des gens qui la font chez eux (le drap de pays, la toile, le cuir, les outils) et des
+  villes qui en vivent (les draperies, la soie).
+- **Des lieux que l'histoire distingue** (`data/terroirs.toml`) ajoutent leurs tonnes ou multiplient les siennes : Salins,
+  Lunebourg et la baie de Bourgneuf, la Scanie et Bergen, Bruges et Florence, Milan, les Cornouailles.
+- **D'une spécialité bâtie** (« Les bâtiments de province »), elle vient de ses kilos par millier d'habitants.
+
+**Ce qu'elle donne ce mois-ci** (`part_faite`) suit ce que le bien laisse une fois payé ce qu'il emploie, contre ce qu'il
+laisse d'ordinaire. La terre donne déjà à bas prix (rien sous 30 %) et guère plus à haut prix (une fois et demie au
+plus) ; un métier donne à la racine de son gain et ferme sous 15 %. Une façon n'emploie jamais plus de la moitié d'une
+matière par mois : sans lin, pas de toile.
+
 ## Le négoce
 
-`sim/negoce.py` et `data/negoce.toml`. **Niveau 2** : les places, les biens et les grandes routes sont
-ceux de 1400, leurs montants sont plausibles, jamais sourcés.
+`sim/negoce.py` et `data/negoce.toml`. **Niveau 2** : les places et les lignes de mer sont celles de 1400, leurs chiffres
+sont plausibles, jamais sourcés. **Aucune route n'est écrite** : un bien va de proche en proche, jusqu'où il paie son
+chemin.
 
-**Un courant** porte une sorte de marchandise (draps, épices, laine, métaux, sel, cuirs, vin, poisson,
-bois, bétail) d'une place à une autre : 87 courants, tant de florins par an. Une **place** est un lieu de
-sa province, son bourg le plus souvent ; Venise, Nuremberg et Caffa, que la carte ne porte pas, prennent
-celui de la leur, et `[tenues_par]` dit à qui sont les péages de Venise et de Caffa. Le moteur compte les
-pièces que ce commerce déplace, pas les ballots. Les vendeurs sont au lieu de la place (`Courant.rang`). Une **ligne de mer** relie deux places en tant de jours ; ses points
-`au_large` ne servent qu'au dessin.
+**Le réseau** (`reseau_des_routes`). Deux provinces qui se touchent se joignent par la route, au pas du mulet que freine la
+plus rude des deux terres ; par l'eau, quand un fleuve navigable va de l'une à l'autre (`data/voies-1400.json`) ; deux
+ports, le long des côtes ou par une ligne de mer déclarée. Chaque sens prend la voie la moins chère :
 
-**La route** (`choisir_la_route`). Une fois par mois, chacun son jour, le marchand prend la route la moins
-chère. Entrer dans une terre lui coûte, en part de ce qu'il porte :
+| voie | par jour | fret d'une tonne et d'un jour | garde, gîte et assurance par jour | place de plus par jour |
+|---|---|---|---|---|
+| la route | 30 km | 0,80 florin | 0,30 % | ce que dit « La capacité d'une arête » |
+| la descente d'un fleuve | 50 km | 0,35 | 0,30 % | 300 t |
+| la remontée | 20 km | 0,60 | 0,30 % | 30 t |
+| la mer | 110 km | 0,20 | 0,25 % | 400 t |
 
-- la **journée** : la longueur de l'arête, au pas du mulet que freine la plus rude des deux terres, fois
-  0,3 % ; en mer, le long de lignes déclarées, 0,25 % par jour. La grandeur `voyage` des modificateurs la
-  multiplie ;
-- le **péage**, quand le pays change : ce que le prince du bourg a choisi, 2 % à la coutume ;
+**Le marché de deux voisines** (`_Marches.echanger`), une fois par mois, chaque lien à son jour. Pour chaque bien, le
+marchand compte ce que vaut la charge là-bas, moins ce qu'elle vaut ici et ce que coûte d'y aller :
+
+- le **fret**, au poids (`encombrement` : le bétail marche, la laine prend de la place) ;
+- la **journée**, en part de ce que vaut la charge, multipliée par la grandeur `voyage` des modificateurs de la terre où
+  il entre ;
+- le **péage**, quand le pays change : ce que le prince de la terre où l'on entre a choisi, 2 % à la coutume ;
+- le **droit de sortie** du pays qu'il quitte, s'il en prend un sur ce bien ;
 - la **crainte** : une armée étrangère qui campe (5 %), la peste (5 %), une monnaie affaiblie (1 %) ;
-- une **foire** lui rend 3 % : il fait un détour pour elle.
+- une **foire** là où il entre lui rend 3 %. La grandeur `ventes` du bourg d'où il part (une halle) divise ce que la route
+  lui coûte.
 
-Une place assiégée ou une province fermée contre la peste ne se traverse pas, et un courant évite les
-ennemis des pays d'où il part et où il va. `Passage` garde la route prise, les pays traversés, ce que
-chacun en a eu, et le jour où ces pays ont changé.
+Il porte ce qu'il faut pour que l'écart des deux prix redevienne ce que coûte la route, pas plus (`ce_qui_part`). **Le
+pain passe d'abord** : la place d'une route est ce que le grain en a laissé depuis son dernier marché
+(`Negoce.grain`) ; s'il en manque, ce qui rapporte le plus au kilo part le premier. Une place assiégée, une province fermée contre la peste ou deux pays en guerre
+n'échangent rien.
 
-**Les courants que les provinces ouvrent** (`ouvrir_un_courant`). Une spécialité achevée (« Les bâtiments de
-province ») ajoute le sien, qui part du bourg de sa province et que ce bourg encaisse : `Negoce.ouverts`, rangés
-après ceux des données, chacun à son jour du mois. Le jour où il naît, les marchands choisissent son marché une
-fois pour toutes : parmi les places du bien, celle où il en coûte le moins d'arriver (`marche_du_bien`). Ses
-florins par an suivent les habitants de la province. `debouche` dit d'avance où un bien irait et ce qu'il
-rapporterait aux routes du jour. La grandeur `ventes` des modificateurs, lue au bourg d'où l'on part, multiplie
-ce que vend chaque courant de ce bourg : une halle, une mission.
-
-**Le mois d'un courant** (`_livrer`). Plus la route coûte, moins il part de marchandise : rien quand elle
-prend toute la marge (45 %). Les acheteurs de la province d'arrivée paient, sur 4 % de leurs bourses au
-plus : un quart de la valeur aux vendeurs du départ (les trois autres rentrent en marchandises achetées sur
-place), les journées aux bourgs où l'on dort et au port où l'on embarque, 1,5 % au lieu de chaque foire
-traversée. Chaque péage voyage de la terre où l'on entre au trésor de son prince. Une ville qui grandit vend
-plus, jusqu'à une fois et demie.
+**Qui paie qui.** La province qui achète ne met pas plus de 35 % de ses pièces par mois au loin ; elle paie la charge à
+celle qui vend, la route moitié aux voituriers de chaque bout, 1,5 % aux halles d'une foire, le péage au prince chez qui
+l'on entre et le droit de sortie à celui qu'on quitte. Les deux derniers voyagent jusqu'au trésor (ligne « Péages »).
 
 **Les choix d'un prince**, tête d'un pays :
 
 | geste | choix | ce qu'il change |
 |---|---|---|
-| `fixer_peage` (`maison`, `niveau`) | franchise, léger, coutumier, lourd, écrasant : 0 à 5,5 % | la Concorde (+0,04 à −0,10 par mois), et la route de chaque marchand |
+| `fixer_peage` (`maison`, `niveau`) | franchise, léger, coutumier, lourd, écrasant : 0 à 5,5 % | la Concorde (+0,04 à −0,10 par mois), et le prix de chaque bien qui entre |
 | `tenir_une_foire` (`maison`, `cell`, `ouvre`) | dans un bourg ou une place qu'il tient | 4 000 florins, doublés à chaque foire de plus ; 60 par mois, payés aux gens du lieu ; la fermer ne coûte rien |
 
-**Ce que donnerait un autre choix** (`Prevision`) se calcule comme le fait le mois : chaque courant, ceux des
-provinces compris, refait sa route sous ce péage, ou avec cette foire. L'écran et l'IA lisent la même prévision.
+**La sortie d'un bien** (`Negoce.sorties`) se règle bien par bien, vers tous les pays ou vers un seul : libre, taxée
+(10 %), lourdement taxée (30 %), à la gabelle (ce qu'il vaut, une fois de plus), interdite. Le premier jour, le roi de
+France, le comte de Provence et le pape tiennent la gabelle sur le sel de leurs marais.
+
+**Ce que donnerait un autre choix** (`Prevision`). Chaque centième que la route prend de plus détourne 6 % de ce qui entre
+au pays, et chaque centième de moins en ramène autant : la pente mesurée en changeant le péage et en jouant le marché.
+L'écran et l'IA lisent la même prévision.
 
 ## Le prix du grain
 
 `sim/marche.py` et `data/marche.toml`. **Niveau 2** : l'ordre de grandeur d'un setier de blé à Paris vers
-1420. Le grain est la seule marchandise à prix, parce qu'il est la seule qui voyage vraiment d'une province à
-l'autre pour y être mangée.
+1420. Le grain a ses propres règles, au jour : on meurt d'en manquer un mois. Les autres biens ont les leurs (« Les
+marchandises »).
 
 **Le prix** (`etablir_les_prix`, le quinzième jour du mois). Une terre qui a six mois de grain vend la tonne
 10 florins ; quatre fois moins de grain le renchérit deux fois, jamais sous la moitié ni au-delà de quatre fois.
-Le grain d'une voisine y vient au sien, charroi compris (0,8 florin par jour de route, 0,2 par jour de mer) :
-le prix d'une terre est le plus bas des deux, de proche en proche. Rien n'entre dans une place assiégée.
+Le grain d'une voisine y vient au sien, fret compris, par la voie des marchands (0,8 florin la tonne et par jour de
+route, 0,35 au fil d'un fleuve, 0,2 en mer : « Le négoce ») : le prix d'une terre est le plus bas des deux, de proche en proche. Rien n'entre dans une place assiégée.
 
 **Ce que mange une voisine se paie** (`payer_le_grain`). Le grain que le commerce déplace est payé au bourg qui
 le cède, à mi-chemin des deux prix, sur un centième des pièces de la province par jour : au-delà, il arrive
@@ -3364,8 +3401,9 @@ pas de marché.
 `sim/dette.py` et `data/dette.toml`. **Niveau 2**, jamais sourcé, hors les places où siègent les banquiers.
 
 **Emprunter** (`emprunter`, `maison`, `cell`, `florins`). Dix-huit places prêtent. Les pièces quittent leur
-bourse et gagnent le trésor par les routes et les lignes de mer des marchands (`negoce.jours_de_route`) : cinq
-jours de Genève à Chambéry, vingt de Paris, vingt-neuf de Londres. La dette court dès le premier jour, pour dix ans.
+bourse et gagnent le trésor par les routes, les rivières et les lignes de mer des marchands (`negoce.jours_de_route`, dans
+le sens où elles voyagent) : trois jours de Genève à Chambéry, dix-huit de Paris, vingt-deux de Londres. La dette court
+dès le premier jour, pour dix ans.
 
 - Un prince doit au plus quinze mois de ses recettes ordinaires ; une place prête au plus 35 % de ses pièces,
   jamais moins de 500 florins, et rien à un pays en guerre avec le sien.
@@ -3437,10 +3475,10 @@ lui reste moins d'un mois de pain. Puis elle fait au plus un geste d'argent, le 
 À la terre qu'on lui propose, elle répond quand elle a les pièces, et emprunte ce qui lui manque.
 
 **Mesuré** (trois ans avec l'IA, graine 0, sans joueur) : l'écart des pièces est nul au premier jour de chaque année.
-La tonne de grain vaut 10,4 à 10,9 florins au bourg médian, 5,4 là où elle abonde, 40 là où elle manque tout à fait.
-La Savoie achète Genève le 30 janvier 1401 pour 42 000 florins, dont 30 500 empruntés aux banquiers, qu'elle rend
-encore deux ans plus tard. Les foires passent de 12 à 21. Aucun pays ne lève un péage au-dessus de la coutume ; de
-12 à 15 la baissent.
+Dans la province médiane, la tonne de grain passe de 9,2 florins à 8,4 au bout d'un an et 6,7 au bout de trois, les
+réserves montant ; 5,2 là où elle abonde, 40 là où aucune route n'arrive. La France achète Genève le 15 janvier 1401
+pour 40 000 florins : la Savoie menée par l'IA a mis les siens dans une saline, une bergerie et une mine. Les foires
+passent de 7 à 22. Chacun garde le péage de coutume, celui qui rapporte le plus sans fâcher ses gens.
 
 ## Les intentions du joueur
 
@@ -3541,7 +3579,7 @@ intentions ne change pas : aucun type neuf.
 Le choix accepté par l'ancien chemin est un `ChoixDepart(identifiant)` gelé, placé dans
 `World.intentions_en_attente` ; il garde le numéro entier. Il reste invisible dans `to_dict()` et les
 vues. Au tick suivant, `_appliquer_intentions` vient après la validation du
-numéro et avant la fabrication : elle appelle chaque intention par
+numéro et avant l'extraction : elle appelle chaque intention par
 `.appliquer(monde)` dans l'ordre du dépôt, puis vide la liste.
 `ChoixDepart.appliquer` pose `maison_du_joueur = identifiant_de_seigneurie(self.identifiant)`
 sans consulter le registre : la validation appartient au dépôt, jamais au tick.
@@ -3779,11 +3817,12 @@ calcul supplémentaire à chaque tick. Une erreur de construction rend
 
 `GET /commerce[?maison=M]` (`sim/carte_du_commerce.py`) sert, au tick publié, ce que la carte montre du négoce :
 `{tick, date, maison, terres, troncons}`. `terres`, triées par `cell_id`, porte pour chaque terre dont un pays lève le
-péage : `florins` (les marchandises d'un mois qui la traversent), `routes`, `foire` (le point où se tient la sienne, ou
-`null`), `peage` (`nom`, `part`) et `prix_du_grain` (florins la tonne, ou `null`). `troncons` porte chaque arête empruntée,
-la plus chargée d'abord, une fois quel que soit le sens : `de`, `a`, `mer`, `florins`, `routes`, `chez_vous` (vrai quand
-un courant qui y passe laisse un péage à `maison`) et `points`, d'une place à l'autre, au large quand elle est de mer. Une
-maison inconnue rend `404`. C'est une vue : le moteur ne lit rien de ce document.
+péage : `florins` (ce qu'elle a échangé avec ses voisines en un mois), `routes` (de combien de biens), `foire` (le point où
+se tient la sienne, ou `null`), `peage` (`nom`, `part`) et `prix_du_grain` (florins la tonne, ou `null`). `troncons` porte
+les trois cents routes les plus chargées du monde et toutes celles des terres de `maison`, la plus chargée d'abord, une
+fois quel que soit le sens : `de`, `a`, `mer`, `florins`, `routes` (de combien de biens), `chez_vous` (vrai quand l'un de
+ses bouts est une terre de `maison`) et `points`, d'une place à l'autre, au large quand elle est de mer. Une maison
+inconnue rend `404`. C'est une vue : le moteur ne lit rien de ce document.
 
 `GET /terres` sert, au tick publié, `{tick, date, habitants_des_pays, terres, pays}`
 (`carte_servie.terres_et_pays`). `terres` porte, pour chaque cellule triée,
@@ -4338,13 +4377,13 @@ la nourriture de l'amorçage dans le monde chargé : `World.charger` la remplace
 aussitôt par la soudure de chaque lieu, à proportion de ses habitants
 (« Stock alimentaire initial »).
 
-Avant fabrication, `repartir_sur_les_lieux` reprend les seules écritures
+Avant l'extraction, `repartir_sur_les_lieux` reprend les seules écritures
 extérieures faites sur la cellule hors du tick. Elle ne lit jamais les métiers et compare chaque somme au total actuel de
 la cellule : déjà d'accord, elle ne bouge pas ; sinon, le contenu actuel donne
 les poids. Quand tous les lieux sont à zéro, les surfaces donnent les poids.
 Une marchandise absente de la cellule disparaît de tous ses lieux : l'absence
 n'est pas zéro. Une écriture sur la cellule hors du tick est suivie de même.
-Fabrication et extraction accordent uniquement leurs marchandises modifiées,
+L'extraction accorde uniquement les métaux qu'elle a sortis,
 à proportion du contenu actuel (surfaces si tout est nul). Production,
 commerce, consommation et démographie tiennent leurs propres écritures locales.
 Le résidu numérique est corrigé au bourg sans repondérer les lieux ; aucun
@@ -4496,7 +4535,7 @@ tracé des chemins et intégration des villes nommées dans le bourg.
 
 **Avec carte et lieux.** Chaque lieu reçoit `récolte × surface / area_km2 × facteur_bras_du_lieu` ; paniers, total cellulaire et relevé du prélèvement portent la récolte réelle.
 Le résidu flottant revient au bourg sans redistribuer les parts ; à bras suffisants, écritures et total cellulaire historiques restent exacts. La reprise
-des seules écritures extérieures précède la fabrication ; ses paniers se
+des seules écritures extérieures précède l'extraction ; ses paniers se
 répartissent à proportion du contenu actuel, ou par surface si tous sont vides.
 Le commerce dépose la nourriture importée au bourg, sans partage préalable. Chaque lieu mange dans son panier
 `min(nourriture, population × ration)`, sentinelle −1 lue comme zéro.
@@ -4974,8 +5013,7 @@ rien ne se recalcule à l'identique. L'attribut est posé comme
 Chantiers, Ateliers, le logement ou les empreintes. Intentions la lit pour le
 refus des gestes, le service la sert dans `/plan`, et le siège y prend la taille
 du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`). Sans lire
-le plan, une ville dessinée y compte ses foyers du premier jour (`cite.lire_cite`),
-et le négoce y compare les habitants d'une place marchande (`negoce._vendeurs`).
+le plan, une ville dessinée y compte ses foyers du premier jour (`cite.lire_cite`).
 Un `World` construit à la main le porte à `None`. `base_de_cellule` lève
 alors `BaseAbsente`, qui nomme la cause et la cellule : la base est
 déclarée absente, jamais devinée. Dans ce monde sans amorçage, le dépôt
@@ -5291,8 +5329,8 @@ directement.
 | `duree_chantier` | `modificateurs.ajuster_journees`, lu au bourg quand l'intention s'applique | les journées requises, arrondies au-dessus, au moins une ; l'IA le lit pour sa route |
 | `commerce` | `engine._capacite_transport_arete_kg`, `_capacites_aretes`, lu au bourg de chaque côté | la capacité d'une frontière terrestre, multipliée par le facteur de chaque cellule |
 | `levee` | `guerre.levee_maximale`, au dépôt d'une levée | la part maximale des habitants d'un lieu sous les armes (« La guerre ») |
-| `voyage` | `negoce.Jour.pas`, lu au bourg | ce que coûtent aux marchands les journées de route de la terre (« Le négoce ») |
-| `ventes` | `negoce.Jour.ventes`, lu au bourg | ce que vend chaque courant de marchands qui part de ce bourg (« Le négoce ») |
+| `voyage` | `negoce.Jour.facteurs`, lu au bourg | ce que coûtent aux marchands les journées de route de la terre où ils entrent (« Le négoce ») |
+| `ventes` | `negoce.Jour.ventes`, lu au bourg | divise ce que la route coûte aux marchands qui partent de ce bourg (« Le négoce ») |
 | `siege` | `guerre.jours_de_faim_avant_la_chute`, lu au bourg | les jours de faim qu'une place assiégée endure avant de tomber, arrondis au-dessus |
 
 **L'économie reste physique.** Aucune grandeur n'est un stock : un
@@ -5711,10 +5749,11 @@ mines des Hurtières en Savoie, celles de Cogne au val d'Aoste), un littoral, un
 peuplé, un bâtiment déjà bâti. Sans condition, toute terre convient. Le refus dit ce qui manque dans les mots des
 données (« il faut une terre de montagne »).
 
-**Les spécialités** (`groupe`, `courant`). Une province n'en a qu'une, qui prend une de ses places : vignoble,
-alpage, bergerie, saline, mine ou draperie. Achevée, elle ne pose aucun modificateur : elle ouvre un courant de
-marchands (« Le négoce »), dont l'impôt ramène une part au trésor. Le commerce apporte ainsi dans la province des
-pièces que ses acheteurs avaient ; il n'en crée pas.
+**Les spécialités** (`groupe`, `produits`). Une province n'en a qu'une, qui prend une de ses places : vignoble,
+alpage, bergerie, saline, mine ou draperie. Achevée, elle ne pose aucun modificateur : elle ajoute à ce que sa
+province produit tant de kilos d'un bien par millier d'habitants (« Ce que donne la terre, ce que font les métiers »).
+Ces kilos emploient leurs matières, entrent aux magasins de la province et se vendent là où ils valent plus. Une mine
+donne du cuivre, de l'alun ou du fer selon ce que la terre porte (`produit_ici`).
 
 **Les données.** Chaque bâtiment dit ses journées de travail (une personne,
 un jour), ses bras par jour au plus, son prix en florins (`pieces`, et
@@ -5740,14 +5779,14 @@ seul grenier et un seul trésor pour les payer (niveau 2, plausibles, non sourc�
 | l'arsenal | 1 800 | 30 | 5 400 kg | 200, et 5 | `arsenal` : levée +0,10 |
 | le canal d'arrosage | 2 400 | 30 | 7 200 kg | 100, et 4 | `canal` : récolte +0,08 ; une terre de pente |
 | l'hospice de col | 1 200 | 20 | 3 600 kg | 200, et 2 | `hospice` : journées des marchands −0,25 ; une montagne |
-| le vignoble | 3 000 | 35 | 9 000 kg | 500, et 20 | vend du vin : 145 florins par an et par millier d'habitants |
-| l'alpage | 2 500 | 30 | 7 500 kg | 400, et 18 | vend des fromages : 120 |
-| la bergerie | 2 200 | 30 | 6 600 kg | 400, et 16 | vend de la laine : 105 |
-| la saline | 3 500 | 35 | 10 500 kg | 500, et 20 | vend du sel : 150 |
-| la mine | 4 000 | 40 | 12 000 kg | 600, et 22 | vend des métaux : 175 |
-| la draperie | 4 000 | 40 | 12 000 kg | 800, et 24 | vend des draps : 210 ; une halle et un bourg de 10 000 habitants |
+| le vignoble | 3 000 | 35 | 9 000 kg | 500, et 20 | 7 200 kg de vin par an et par millier d'habitants |
+| l'alpage | 2 500 | 30 | 7 500 kg | 400, et 18 | 3 400 kg de fromages |
+| la bergerie | 2 200 | 30 | 6 600 kg | 400, et 16 | 700 kg de laine |
+| la saline | 3 500 | 35 | 10 500 kg | 500, et 20 | 12 500 kg de sel |
+| la mine | 4 000 | 40 | 12 000 kg | 600, et 22 | 3 900 kg de fer, 920 de cuivre ou 2 200 d'alun |
+| la draperie | 4 000 | 40 | 12 000 kg | 800, et 24 | 350 kg de draps ; une halle et un bourg de 10 000 habitants |
 
-Ce que vendent les marchands se réduit de ce que coûte la route jusqu'au marché.
+Ce qu'une spécialité produit ce mois-là suit le prix de son bien et de ce qu'elle emploie.
 
 Les florins paient la pierre, le bois et les maîtres d'œuvre d'un bâtiment qui sert
 toute la province : ils passent d'un coup, le jour où le chantier s'ouvre, du trésor à la
@@ -5854,8 +5893,8 @@ le monde.
 
 **Au-delà de sa capitale** (`ia._batiment_du_royaume`). Le jour où elle n'y bâtit pas et ne fait pas la guerre, la
 tête d'un pays cherche dans toutes ses provinces et celles de ses vassaux, la plus peuplée d'abord, le premier
-besoin de cette liste qu'elle peut servir : la **spécialité** qui rapporterait le plus aux routes du jour
-(`specialite_pour_vendre_au_loin`), la **châtellenie**, la **halle** là d'où part un courant, le **moulin**, le
+besoin de cette liste qu'elle peut servir : la **spécialité** qui rapporterait le plus aux prix du jour
+(`specialite_pour_vendre_au_loin`), la **châtellenie**, la **halle** là où l'on vend beaucoup au loin, le **moulin**, le
 **canal**, l'**hospice** là où passent des marchands, l'**hôtel-Dieu**, le **marché**. Un bâtiment de province n'est
 pas une urgence : il lui faut au trésor deux fois son prix au-delà de sa réserve, et le grain de ses journées
 au-delà de celle du grenier. La place gardée pour la caserne n'est pas à prendre. Un seigneur n'en décide pas pour
@@ -5914,10 +5953,9 @@ tick. Rien ne s'y stocke ni ne s'y décide : c'est une lecture du monde.
 - `batiments` : les natures de `data/batiments.toml`, dans l'ordre du fichier, chacune `absent`,
   `commande` (déposé pour le jour suivant), `chantier` ou `bati`. Une nature
   absente porte son prix en grain et en `florins`, ses `jours` au mieux et son refus. Une spécialité
-  dit son `groupe`, son `bien` et sa `vente` : le `marche`, les `florins_par_an` qui y partent et ce que
-  l'impôt en porterait en un an au trésor de `M` (`au_tresor`) ; bâtie, ce qu'elle vend à son dernier
-  départ ; absente, ce qu'elle vendrait aux routes du jour, ou `null` quand la province en a déjà une ou que
-  sa terre ne s'y prête pas.
+  dit son `groupe`, son `bien` et sa `vente` : le `marche` (la voisine qui en paierait le plus, route payée), les
+  `florins_par_an` qui y partent et ce que l'impôt en porterait en un an au trésor de `M` (`au_tresor`), aux prix
+  d'aujourd'hui ; `null` quand la province en a déjà une autre ou que sa terre ne s'y prête pas.
 - `places` : `prises` et `toutes`, les chantiers et les commandes de `M` compris.
 - `amelioration` : le niveau, celles déjà commandées, le prix de la suivante,
   son effet, les `places` qu'elle ouvre, son refus.
@@ -5972,9 +6010,9 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
-| `attention` | `evenement`, `complot` (on complote à la cour : dès le premier signe, et nommé au soupçon ; elle mène à la page `famille`), `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `excommunie` (son prince l'est, ou son clergé est sur le point de s'en plaindre au pape), `election` (le trône de l'Empire est à prendre, pour qui y a une voix ou pourrait s'y présenter), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `attention` | `evenement`, `complot` (on complote à la cour : dès le premier signe, et nommé au soupçon ; elle mène à la page `famille`), `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `excommunie` (son prince l'est, ou son clergé est sur le point de s'en plaindre au pape), `election` (le trône de l'Empire est à prendre, pour qui y a une voix ou pourrait s'y présenter), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `cherte` (un bien renchérit d'une fois et demie dans une province du pays : lequel, où, et pourquoi), `rupture` (une promesse finie) |
 | `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre), `titre` (tout y est pour le demander, et celui qui l'accorde dirait oui), `empereur` (un empereur élu ou déposé), `concile` (il attend sa réponse, ou il a voté), `intrigue` (la sienne a abouti, ou s'est arrêtée) |
-| `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
+| `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
@@ -6058,8 +6096,8 @@ sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et l
 alliés qu'on peut appeler, qui convoite le pays et ce qui l'en retient, les promesses, les
 trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de vous et pourquoi,
 ses forces, ses liens, qui viendrait si l'un attaquait l'autre, les terres qu'il vendrait et celles qu'il
-achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, les routes qui passent
-chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
+achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, ce qu'on achète et
+vend à chaque voisin, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
 monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, chacun avec son humeur, les pays qui
 prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
 terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
@@ -6189,7 +6227,7 @@ boutique de bois, une forge d'un foyer en 2 jours, pour 66 kg.
 d'abord : la lisière recule, le charroi s'allonge ; la scierie coupe à la même lisière. Ce qu'on a
 coupé repousse de 2 % par an.
 La pierre sort de la carrière, qui s'épuise. Elles vont droit au
-chantier et y attendent : au panier de la cellule, la fabrication les changerait en `objet`.
+chantier et y attendent, hors des paniers.
 Chaume, clous, chaux et ardoise fine restent de **niveau 3**.
 
 **Le jour.** Après les bâtiments de province, chaque chantier, par identifiant, embauche au plus
@@ -6295,7 +6333,7 @@ non labouré de la province (fagots 2 000, charbon 100, peaux 6, laine 6), et ta
 `en_service` (bien → kilos chez les habitants, un compte par lieu), `tires` (matière → kilos sortis de leur
 source), `ouverts` (les ateliers au travail le dernier jour et leurs kilos) et `arrets` (pourquoi les autres
 n'ont pas ouvert). Les ateliers eux-mêmes se relisent sur la cité. Aucun bien n'entre dans `Cell.stocks` :
-la fabrication en ferait de l'`objet`. Seul le grain passe d'un panier à l'autre.
+seul le grain passe d'un panier à l'autre.
 
 **La ville de 1400** (`usages_de_1400`). Les échoppes que dessine le site se partagent : 8 % sont des fours,
 7 % des forges, 6 % des tanneries, 12 % des tissages, 1 % des scieries, le reste des boutiques. La rue des
@@ -6401,8 +6439,7 @@ se retrouvent un par un, l'IA jouant : `test_metiers.py` refait le compte de cha
 un kilo.
 
 **Ce qui n'est pas simulé** (niveau 3) : la place dans la halle, l'apprentissage, la qualité d'un ouvrage, l'usure
-d'un moulin, les saisons de la laine et des peaux, un prix qui bouge. Les paniers des autres cellules gardent leur
-`objet`, sans usage.
+d'un moulin, les saisons de la laine et des peaux, un prix qui bouge.
 
 ## Le plan compte
 
@@ -8520,6 +8557,11 @@ via `sim/tests/test_no_hardcoded.py`).
 
 L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
 ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.
+
+Les vingt biens et leurs prix sont dans `sim/biens.py`, d'après `data/biens.toml` ; ce que la terre et les métiers en font
+dans `sim/productions.py`, d'après `data/productions.toml` et `data/terroirs.toml` ; ce que les pages et les alertes en
+disent se compte dans `sim/marchandises.py`. Le marché du premier jour est `data/marches-1400.json`, écrit par
+`premier_marche.py`.
 
 Les marchands, le prix du grain, les dettes et les terres ont chacun leur module et leur fichier de données
 (`sim/negoce.py`, `sim/marche.py`, `sim/dette.py`, `sim/foncier.py`) ; leurs neuf gestes se vérifient dans

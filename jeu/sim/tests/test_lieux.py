@@ -1532,16 +1532,14 @@ def test_tick_sans_partage_general_apres_migration(monkeypatch):
 
 
 @pytest.mark.parametrize('saison_moyenne', [False, True])
-def test_maillons_production_fabrication_extraction_tiennent_leurs_lieux(saison_moyenne, monkeypatch):
-    from sim import engine, lieux
+def test_maillons_production_extraction_tiennent_leurs_lieux(saison_moyenne, monkeypatch):
+    from sim import constants, engine, lieux
     from sim.model import copier_panier
     monde = World.charger(0)
     cellule = next(c for c in monde.cells.values() if len(c.lieux) > 1
-                   and engine._extraction_du_tick_kg(c, monde.carte))
-    engine._apply_extraction(cellule, monde.carte)
-    assert _controle_conservation(monde) == len(monde.cells)
+                   and set(engine._extraction_du_tick_kg(c, monde.carte)) & set(constants.MARCHANDISES_MONNAYEES))
     minerai_avant = copier_panier(cellule)
-    engine._apply_fabrication(cellule)
+    engine._apply_extraction(cellule, monde.carte)
     assert _controle_conservation(monde) == len(monde.cells)
     assert copier_panier(cellule) != minerai_avant
     stocks_avant = [l.stocks['nourriture'] for l in cellule.lieux]

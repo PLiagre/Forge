@@ -107,7 +107,7 @@ def _refus(monde, intention) -> str:
 
 def _ecart(monde) -> float:
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
 def _suzerain(monde, maison):

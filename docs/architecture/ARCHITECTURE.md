@@ -35,7 +35,7 @@ ne dépend que de couches plus basses, sauf les boucles dites plus bas.
 | le socle | `constants`, `projection`, `villes` | les constantes du moteur, la projection de la carte, les villes de 1400 ; ils ne dépendent de rien |
 | le modèle | `model`, `foyers`, `plan`, `flux`, `modificateurs`, `lieux`, `aggregation` | ce qu'est une cellule, un lieu, un foyer, un plan de ville ; les flux d'un jour ; le registre des modificateurs ; les agrégations conservatives |
 | l'Europe de 1400 | `puissances`, `maisons`, `seigneuries`, `capitales`, `places`, `noms`, `personnages`, `registre_maisons`, `maitres`, `jouables`, `pays_servis`, `villes_3d`, `pluie`, `fleuve` | qui tient quoi au premier jour, lu dans `jeu/data/` |
-| les règles d'un jour | `engine`, avec `prelevement`, `greniers`, `ateliers`, `chantiers`, `batiments`, `routes_interieures`, `convois`, `departs`, `logement`, `portes`, `ville1400` | la fabrication, l'extraction, la récolte, le commerce, la faim, la mort, les naissances, la migration, les chantiers |
+| les règles d'un jour | `engine`, avec `prelevement`, `greniers`, `ateliers`, `chantiers`, `batiments`, `routes_interieures`, `convois`, `departs`, `logement`, `portes`, `ville1400` | l'extraction, la récolte, le commerce, la faim, la mort, les naissances, la migration, les chantiers |
 | le monde | `world` | l'état entier, construit depuis la carte, et sa sérialisation |
 | les gestes | `intentions`, `jauges`, `evenements`, `pays` | ce que le joueur et l'IA déposent ; les jauges du pays ; les événements à choix |
 | l'IA | `ia`, `programme_ia` | les décisions des autres maisons, par les mêmes intentions |
@@ -63,7 +63,7 @@ dessus : ils se font l'un après l'autre.
 2. les greniers perdent leur part, les chantiers avancent, les artisans
    s'affectent ;
 3. les modificateurs du jour sont lus une fois ;
-4. dans chaque cellule : la fabrication, l'extraction, la récolte ;
+4. dans chaque cellule : l'extraction, la récolte ; puis le mois des provinces dont c'est le jour de marché, et leurs marchands ;
 5. le commerce, par les routes et les chemins intérieurs ;
 6. dans chaque cellule : la faim, la mort, les naissances ;
 7. les famines posent leurs modificateurs, les gens migrent et partent ;

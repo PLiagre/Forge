@@ -45,7 +45,7 @@ def _document():
 
 def _ecart(monde):
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
 def _jauge(monde, maison, reserve):
@@ -124,9 +124,9 @@ def test_le_credit_suit_les_recettes_le_renom_les_dettes_et_la_monnaie(monde, re
     recettes = MO.recettes_ordinaires(monde.monnaie, SAVOIE) or MO.recettes_prevues(monde, SAVOIE)
     assert neuf.refus is None and neuf.du == 0 and neuf.reste == neuf.plafond
     assert neuf.plafond == pytest.approx(donnees["mois_de_recettes"] * recettes) and neuf.taux == pytest.approx(donnees["interet"])
-    _emprunter(monde)
+    _emprunter(monde, florins=_offre(monde)[1] // 2)
     endette = D.Lecture(monde).credit(SAVOIE)
-    assert endette.taux == pytest.approx(donnees["interet"] + donnees["interet_du_plafond"] * endette.du / endette.plafond)
+    assert endette.refus is None and endette.taux == pytest.approx(donnees["interet"] + donnees["interet_du_plafond"] * endette.du / endette.plafond)
     assert endette.taux > neuf.taux
     assert endette.reste == pytest.approx(endette.plafond - endette.du)
     _poser_la_jauge(monde, SAVOIE, "renom", -50)
@@ -194,11 +194,11 @@ def test_l_argent_d_une_place_vient_par_les_routes_des_marchands(monde, regles):
     assert 0 < en["Genève"] < en["Paris"] < en["Londres"]
     jours, reseau, par_mer = N.jours_de_route(monde, fiche.cell_id), N.reseau_des_routes(monde, N.charger_regles()), 0
     assert set(regles["sieges"]) <= set(jours) and jours[fiche.cell_id] == 0
-    for ici, aretes in reseau.items():
-        for voisine, _cout, duree, mer in aretes:
-            if ici in jours:
-                assert jours[voisine] <= jours[ici] + math.ceil(duree)
-                par_mer += mer
+    for ici, voies in reseau.items():
+        for voie in voies:
+            if voie.vers in jours:
+                assert jours[ici] <= jours[voie.vers] + math.ceil(voie.jours)
+                par_mer += voie.sorte == N.MER
     assert par_mer
 
 

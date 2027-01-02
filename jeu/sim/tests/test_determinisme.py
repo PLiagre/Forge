@@ -603,13 +603,6 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
 # Renom d'un prince, et le Renom porte son commerce.
 _REFERENCE_TICK_331 = {
     "engine": '''
-def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
-    """Noms des matières premières présentes dans le panier, ordre stable ; le minerai à monnayer attend la frappe."""
-    panier = cellule_vers_dict(cell).get("stocks") or {}
-    nourriture = _constantes.MARCHANDISE_NOURRITURE
-    objet = _constantes.MARCHANDISE_OBJET
-    return sorted(m for m in panier if m not in (nourriture, objet, *_constantes.MARCHANDISES_MONNAYEES))
-
 def _arete_adjacence(world, a_id: int, b_id: int) -> dict | None:
     """Entrée d'adjacence appariée aux deux cell_id, sans recalcul."""
     for edge in world.adjacency:
@@ -1189,13 +1182,15 @@ def test_part_bit_pres(monkeypatch):
 # les vivres et les reports des lieux d'environ 200 cellules, le total et les métiers de quelques dizaines d'entre
 # elles, et avec eux les greniers, les convois, le marché, la monnaie, le négoce et les retours. Les tirages sont
 # ceux d'avant.
+# Les vingt biens et leurs marchands changent, à chaque point, ce que dit `_PART_BASE`. Un lieu n'accueille pas plus que sa part :
+# au point 20, les habitants, les vivres et les reports des lieux où l'on voulait venir, et ce qui en découle.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('f87c061f33fac6f1e881b173c01e52c2b8927556b4c6019a75c3b0fb42b602d7', 'ef381bfb288f1f2734edfd2827276fb119f7e9f9c07f77929842a126b69d8883'),
-    (0, 3): ('d36bab768a4bb39fcbb35331732ada2c3c4c9788b6bd6435f1e7c084cb1a0efb', '0bf68e699339cf98c012676efd70b2fe7979163f5adf190153bf7df05e9bec6f'),
-    (0, 20): ('15f6a5759f794699e2b52df9ea44f9b657ef95542678757baf616449776c581b', '2d09a9ef656125714a7c414f0f7a8bac8cee4930d41decbbc59bc1a352047518'),
-    (42, 1): ('143e03e493d54040c84072d47f0dfe00a885823b5db099252f2837efb20600f3', '7486e2f9308ae838c1d3a40b1fbddc216ba203546be8e0a54e687dc9431e3362'),
-    (42, 3): ('2dd74d6e3497ffd1d5826ebfcd5cc0eab63563d5c8cb17d421c68d96034de53d', '3019fc1a044bf5242e0387f624b03c6939b0a44c7ef55b5388a5130e56837d17'),
-    (42, 20): ('b3ae3ac06f8f82164a4f92da1cfcaaf02a10ababa9b1afc4a555a42ca18684cb', '1f83b7ba1dc11f02fd27d99560a4c54cdc750287f8bbf94ee95e017c0f53be1a'),
+    (0, 1): ('1fe7cda351c7c00d90eabdb57dc6d4fa03894ca78d392ef836bc69d871c604ba', '7e5210cf0f4d9278306d7bb79e81a9f25a8163df61afbe3e339a437e933c5987'),
+    (0, 3): ('9c367899b778a1c9717ef43b8a2b253922b14446db97c8bc486e416e8d9a8171', '1fe87fa2202ff1e00cb22cbe8fe369f17a147aaacc183a4e38ee6acb424e9e8a'),
+    (0, 20): ('ab6bd428f8b554341df1cb3fcb6434c792f5bd87cec6484c60ed1e3ec3328224', '4c60664ea2371d058022b0081fdf9def268c63b49dffc0c210359f7707985274'),
+    (42, 1): ('21368eaf00441468836f36037f11e40cd8558e53282441e32f67fa0766aed334', '370f4d05643c07d8d08885c0c0931f7b118732d1b6e9a4a91644f5981ca48672'),
+    (42, 3): ('11f479a3dd1e568d5505a063211f67b5827e5e53d8a7def43d51c57b6027c85c', '610372fb5e4b26d9c4be7f399c16787c95b336691a0659841ae7990275abbc86'),
+    (42, 20): ('8afe5cf9d2ff31147676aca801db4bcfbe56ef02e6dd1749926683f89580020d', 'b2dd73eeb0d1183b5e45f18b184a8fef1015a90ca3e283aecb8866435cb44782'),
 }
 
 
@@ -1284,11 +1279,12 @@ def test_prelevement_bit_pres(monkeypatch):
 # envoient leur dû : au point 20, le grenier de chacun, dix groupes de convois et les cumuls mangé et perdu. Les cellules, le
 # bassin, les tirages et les retours sont égaux.
 # Ce partage du grain change, aux points 3 et 20, les couches dites pour `_PRELEVEMENT_BASE`.
+# Les vingt biens et l'accueil borné changent les couches dites pour `_PRELEVEMENT_BASE`.
 _DU_BASE = {
-    (0, 3): ('39ef4b151b0696e94b278febc329ecff573c10362584c73d1fd15cf0bb0b0cba', 'f2e1fdb4810e6d56db1f6b5ef387df1cf1d70be3a3c23d94c7c2ac3bc1805ea4'),
-    (0, 20): ('d925af21578206ce39f4fb723e3b7d94ce72cfc98c347012c64d1b624b88f34a', 'ff1d390ea22919897db51ad1b02d970a954b641a8a0919045e6abaa7adea6f72'),
-    (42, 3): ('33725116cd41c62fea2b02a4159f17ae784345f3e68008a712ce90bc3c91fcc4', 'fb09fad4191545b87b94446d3a7b506d876f9ccd55128032a2b062a92e2bb294'),
-    (42, 20): ('8fae1d2d99e660817c42e582cba43358a6005ef60a16518ea9e2140e466d14cb', '2ba7186bcc736e0c8c87d569bdcd5d210c6f51c6da6905e2fa556b32e943e467'),
+    (0, 3): ('dd20e3d86bfa3a952e07d51018757dae228eaa6795008b9ac9c9ca5cc4cafc29', '5a8b03c131a6e62307a9c59070a5e3384e2b84c225f4eee308c49d1030c937e5'),
+    (0, 20): ('49b8d2f8560b2fe054e662268378ee2974b1015bb6da9ed08ad26c9a2c97758e', '02549e9866edfa3cbfc13a77d954845bdc79aab098b761fe9b54c8a9ca21d7ff'),
+    (42, 3): ('a7d3fb3057a5f7dd5aa9cf3ac2db719f24d70aeeb3bb0416c8f03e593206a4d8', 'cc600cefd3a10aba09d2d1ab0065d8839bb9ee76e5414500d2c2cbc116ac4b3c'),
+    (42, 20): ('a45d3b3087fafe4ec4f42ce1aecd5412a59bc9d71106583ce4cdb68c1a4271f2', 'ef7c2f3dfd11a0e8676c1896deb12b15809e4d35d56cdaa0c3c03212213df934'),
 }
 
 

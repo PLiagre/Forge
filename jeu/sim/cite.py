@@ -11,7 +11,7 @@ Un chantier est une suite de tâches fixée à son ouverture : pour chaque étap
 quelques jours, abattre et charrier son bois, tirer et charrier sa pierre, puis monter ce qui est là.
 Une tâche compte ses journées ; les kilos la suivent au prorata. Le bois vient de la futaie du site, la plus proche de la place d'abord ; il
 repousse. La pierre vient de sa carrière. Les planches que la halle garde remplacent une part du bois et le
-sciage qu'il demande. Rien n'entre au panier de la cellule, où la fabrication la façonnerait : les matières
+sciage qu'il demande. Rien n'entre au panier de la cellule ni au marché de la province : les matières
 attendent sur le chantier. Chaque jour, des paysans du bourg y travaillent,
 payés en grain au grenier du maître (`batiments.embaucher`), sans toucher à la réserve qu'il a demandée
 (`sim.consignes`). Achevé, le chantier change la maison ou

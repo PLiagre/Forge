@@ -978,29 +978,28 @@ def test_richesse_ordre_les_debits():
     assert majeure > notable > mineure
 
 
+def _mine_a_monnayer(carte) -> tuple:
+    """`(cell_id, métal)` : la première province dont une mine donne l'argent ou l'or de la frappe, les seuls qui entrent au panier."""
+    from sim.constants import MARCHANDISES_MONNAYEES
+
+    return next(
+        (int(raw["cell_id"]), gisement["ressource"])
+        for raw in carte["cellules"]
+        for gisement in raw.get("gisements") or []
+        if isinstance(gisement, dict) and gisement.get("richesse") and gisement.get("ressource") in MARCHANDISES_MONNAYEES
+    )
+
+
 def test_sans_bras_pas_de_minerai():
     """Population nulle : extraction mesurée à 0.0, pas la sentinelle -1."""
     import random
 
     from sim.engine import _extraction_du_tick_kg, tick
 
-    carte = World.lire_carte()
-    cid = next(
-        int(raw["cell_id"])
-        for raw in carte["cellules"]
-        if any(
-            isinstance(g, dict) and g.get("ressource") and g.get("richesse")
-            for g in (raw.get("gisements") or [])
-        )
-    )
+    cid, ressource = _mine_a_monnayer(World.lire_carte())
     world = World.charger(0)
     cell = world.cells[cid]
     cell.population = 0
-    ressource = next(
-        g["ressource"]
-        for g in world.carte[cid]["gisements"]
-        if isinstance(g, dict) and g.get("ressource") and g.get("richesse")
-    )
     tick(world, random.Random(0))
     extrait = _extraction_du_tick_kg(cell, world.carte).get(ressource, 0.0)
     stock = cell.stocks.get(ressource, -1.0)
@@ -1041,22 +1040,12 @@ def test_gisement_incomplet_ignore():
     """Sans ressource ou richesse : ignoré, les autres extraient."""
     import random
 
-    from sim.constants import MARCHANDISE_NOURRITURE
     from sim.engine import tick
 
     world = World.charger(0)
-    cid = next(
-        int(raw["cell_id"])
-        for raw in World.lire_carte()["cellules"]
-        if len([
-            g for g in (raw.get("gisements") or [])
-            if isinstance(g, dict) and g.get("ressource") and g.get("richesse")
-        ]) >= 2
-    )
+    cid, ressource_attendue = _mine_a_monnayer(World.lire_carte())
     entree = dict(world.carte[cid])
-    gisements = [dict(g) for g in entree["gisements"]]
-    complet = next(g for g in gisements if g.get("ressource") and g.get("richesse"))
-    ressource_attendue = complet["ressource"]
+    complet = next(dict(g) for g in entree["gisements"] if g.get("ressource") == ressource_attendue)
     incomplet = dict(complet)
     incomplet.pop("ressource", None)
     entree["gisements"] = [incomplet, complet]
@@ -1067,26 +1056,28 @@ def test_gisement_incomplet_ignore():
     assert world.cells[cid].stocks[ressource_attendue] > 0.0
 
 
-def test_ressource_inconnue_acceptee():
-    """Ressource inédite : acceptée dans le panier."""
+def test_ressource_hors_de_la_frappe_acceptee_sans_entrer_au_panier():
+    """Une ressource inédite occupe ses mineurs et n'arrête pas le jour ; seuls l'argent et l'or entrent au panier."""
     import random
 
-    from sim.engine import tick
+    from sim.constants import MARCHANDISE_NOURRITURE, MARCHANDISES_MONNAYEES
+    from sim.engine import _extraction_du_tick_kg, tick
 
     world = World.charger(0)
     cid = next(iter(world.cells))
     entree = dict(world.carte[cid])
-    entree["gisements"] = [{
-        "id": "sonde-ressource",
-        "ressource": "mythrite",
-        "richesse": "notable",
-    }]
+    a_frapper = MARCHANDISES_MONNAYEES[0]
+    entree["gisements"] = [
+        {"id": f"sonde-{ressource}", "ressource": ressource, "richesse": "notable"}
+        for ressource in ("mythrite", a_frapper)
+    ]
     world.carte[cid] = entree
     world.cells[cid].population = 100
+    assert _extraction_du_tick_kg(world.cells[cid], world.carte)["mythrite"] > 0.0
 
     tick(world, random.Random(0), numero_tick=0)
-    assert "mythrite" in world.cells[cid].stocks
-    assert world.cells[cid].stocks["mythrite"] > 0.0
+    assert set(world.cells[cid].stocks) == {MARCHANDISE_NOURRITURE, a_frapper}
+    assert world.cells[cid].stocks[a_frapper] > 0.0
 
 
 # --- Un métier : le mineur ---
@@ -1789,16 +1780,9 @@ def test_extraction_accumule_dans_le_panier():
     from sim.model import lire_stock_marchandise
 
     world = World.charger(0)
-    cid = next(
-        int(raw["cell_id"])
-        for raw in World.lire_carte()["cellules"]
-        if any(
-            isinstance(g, dict) and g.get("ressource") and g.get("richesse")
-            for g in (raw.get("gisements") or [])
-        )
-    )
+    cid, a_frapper = _mine_a_monnayer(World.lire_carte())
     cell = world.cells[cid]
-    extrait = _extraction_du_tick_kg(cell, world.carte)
+    extrait = {ressource: kg for ressource, kg in _extraction_du_tick_kg(cell, world.carte).items() if ressource == a_frapper}
     assert extrait, "échantillon vide : la cellule porteuse n'extrait rien"
     for ressource in extrait:
         assert lire_stock_marchandise(cell, ressource) == -1.0
@@ -1812,252 +1796,23 @@ def test_extraction_accumule_dans_le_panier():
         assert lire_stock_marchandise(cell, ressource) == pytest.approx(2.0 * quantite)
 
 
-# --- Fabrication : le minerai devient un objet ---
+# --- Les marchandises ne sont pas dans les paniers ---
 
 
-def _cellule_epreuve_fabrication() -> Cell:
-    return Cell(cell_id=1, area_km2=1.0, population=10)
-
-
-def test_fabrication_transforme_dans_les_proportions_declarees():
-    """_apply_fabrication consomme et produit selon les constantes nommées."""
-    from sim import constants as _k
-    from sim.engine import _apply_fabrication
-    from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
-
-    matiere = "fer"
-    stock_avant = 200.0
-    consomme = stock_avant * _k.TAUX_FABRICATION_PAR_TICK
-    produit = consomme * _k.RENDEMENT_FABRICATION
-
-    cell = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(cell, matiere, stock_avant)
-    _apply_fabrication(cell)
-    assert lire_stock_marchandise(cell, matiere) == stock_avant - consomme
-    assert lire_stock_marchandise(cell, _k.MARCHANDISE_OBJET) == produit
-
-    cell_objet = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(cell_objet, matiere, stock_avant)
-    ecrire_stock_marchandise(cell_objet, _k.MARCHANDISE_OBJET, 7.0)
-    _apply_fabrication(cell_objet)
-    assert lire_stock_marchandise(cell_objet, _k.MARCHANDISE_OBJET) == 7.0 + produit
-
-    cell_nulle = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(cell_nulle, matiere, 0.0)
-    _apply_fabrication(cell_nulle)
-    assert lire_stock_marchandise(cell_nulle, matiere) == 0.0
-    assert lire_stock_marchandise(cell_nulle, _k.MARCHANDISE_OBJET) == -1.0
-
-    cell_absente = _cellule_epreuve_fabrication()
-    assert lire_stock_marchandise(cell_absente, matiere) == -1.0
-    _apply_fabrication(cell_absente)
-    assert lire_stock_marchandise(cell_absente, _k.MARCHANDISE_OBJET) == -1.0
-
-
-def test_fabrication_rendement_strictement_inferieur_a_un():
-    """La transformation perd de la masse : produit < consommé."""
-    from sim import constants as _k
-    from sim.engine import _apply_fabrication
-    from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
-
-    assert _k.RENDEMENT_FABRICATION < 1.0
-    stock_avant = 80.0
-    consomme = stock_avant * _k.TAUX_FABRICATION_PAR_TICK
-    cell = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(cell, "cuivre", stock_avant)
-    _apply_fabrication(cell)
-    produit = lire_stock_marchandise(cell, _k.MARCHANDISE_OBJET)
-    assert produit < consomme
-    assert produit == consomme * _k.RENDEMENT_FABRICATION
-
-
-def test_fabrication_deux_matieres_premieres_meme_objet():
-    """Deux ressources distinctes alimentent le même stock d'objet ; l'argent et l'or, que l'atelier monétaire frappe, non."""
-    from sim import constants as _k
-    from sim.engine import _apply_fabrication
-    from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
-
-    _, ressources, _ = _agreger_gisements_carte(World.lire_carte())
-    facon = sorted(set(ressources) - set(_k.MARCHANDISES_MONNAYEES))
-    assert len(facon) >= 2, "échantillon vide : moins de deux ressources à façonner sur la carte"
-    m1, m2 = facon[:2]
-    stock = 100.0
-    consomme = stock * _k.TAUX_FABRICATION_PAR_TICK
-    produit_un = consomme * _k.RENDEMENT_FABRICATION
-
-    seule = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(seule, m1, stock)
-    _apply_fabrication(seule)
-    objet_seul = lire_stock_marchandise(seule, _k.MARCHANDISE_OBJET)
-
-    les_deux = _cellule_epreuve_fabrication()
-    ecrire_stock_marchandise(les_deux, m1, stock)
-    ecrire_stock_marchandise(les_deux, m2, stock)
-    _apply_fabrication(les_deux)
-    objet_double = lire_stock_marchandise(les_deux, _k.MARCHANDISE_OBJET)
-
-    assert objet_seul == produit_un
-    assert objet_double > objet_seul
-    assert objet_double == 2.0 * produit_un
-    monnayees = sorted(set(ressources) & set(_k.MARCHANDISES_MONNAYEES))
-    assert monnayees, "échantillon vide : aucun métal à monnayer sur la carte"
-    for metal in monnayees:
-        mine = _cellule_epreuve_fabrication()
-        ecrire_stock_marchandise(mine, metal, stock)
-        _apply_fabrication(mine)
-        assert lire_stock_marchandise(mine, metal) == stock and _k.MARCHANDISE_OBJET not in mine.stocks
-
-
-def test_fabrication_premier_tick_ne_faconne_pas():
-    """Au tick 0, aucune cellule ne porte encore d'objet façonné ce jour."""
+def test_un_panier_ne_porte_que_le_grain_et_les_metaux_a_monnayer():
+    """Le fer, le sel, les draps se comptent au mois, chez `sim.biens` : ni l'extraction ni le jour n'en mettent dans une province."""
     import random
 
     from sim import constants as _k
     from sim.engine import tick
-    from sim.model import lire_stock_marchandise
-
-    carte_doc = World.lire_carte()
-    porteuses = _porteuses_de_la_carte(carte_doc)
-    assert porteuses, "échantillon vide : aucune cellule porteuse sur la carte"
-
-    monde = World.charger(0)
-    tick(monde, random.Random(0), numero_tick=0)
-
-    avec_objet = [
-        cid
-        for cid, cell in monde.cells.items()
-        if lire_stock_marchandise(cell, _k.MARCHANDISE_OBJET) > 0.0
-    ]
-    print(f"porteuses={len(porteuses)} cellules_avec_objet={len(avec_objet)}")
-    assert avec_objet == []
-
-
-def test_fabrication_deuxieme_tick_faconne_extrait():
-    """Au second tick, l'objet apparaît sur une cellule minière."""
-    import random
-
-    from sim import constants as _k
-    from sim.engine import tick
-    from sim.model import lire_stock_marchandise
-
-    carte_doc = World.lire_carte()
-    porteuses = sorted(_porteuses_de_la_carte(carte_doc))
-    assert porteuses, "échantillon vide : aucune cellule porteuse sur la carte"
 
     monde = World.charger(0)
     rng = random.Random(0)
-    tick(monde, rng, numero_tick=0)
-    tick(monde, rng, numero_tick=1)
-
-    trouvees = 0
-    for cid in porteuses:
-        stock = lire_stock_marchandise(monde.cells[cid], _k.MARCHANDISE_OBJET)
-        if stock > 0.0:
-            trouvees += 1
-    print(f"porteuses={len(porteuses)} avec_objet={trouvees}")
-    assert trouvees > 0
-
-
-def test_fabrication_objet_ne_circule_pas():
-    """L'objet n'a pas de consommation par habitant."""
-    from sim import constants as _k
-
-    assert _k.consommation_kg_par_habitant_par_tick(_k.MARCHANDISE_OBJET) == 0.0
-
-
-def test_fabrication_constantes_lues_par_fonction_seulement():
-    """Engine.py ne nomme pas les constantes de façonnage directement."""
-    import ast
-
-    engine_path = pathlib.Path(__file__).resolve().parents[1] / "engine.py"
-    source = engine_path.read_text(encoding="utf-8")
-    arbre = ast.parse(source, filename=str(engine_path))
-    interdits = {"TAUX_FABRICATION_PAR_TICK", "RENDEMENT_FABRICATION"}
-    cites = {
-        node.attr
-        for node in ast.walk(arbre)
-        if isinstance(node, ast.Attribute)
-        and node.attr in interdits
-        and isinstance(node.value, ast.Name)
-        and node.value.id == "_constantes"
-    }
-    assert cites == set(), (
-        f"constantes_fabrication_citees_directement={sorted(cites)}"
-    )
-
-    fautif = source.replace(
-        "consomme, produit = _constantes.fabrication_kg(stock)",
-        "consomme, produit = _constantes.fabrication_kg(stock)\n"
-        "        _ = _constantes.TAUX_FABRICATION_PAR_TICK",
-    )
-    arbre_fautif = ast.parse(fautif, filename="engine_fautif.py")
-    cites_fautif = {
-        node.attr
-        for node in ast.walk(arbre_fautif)
-        if isinstance(node, ast.Attribute)
-        and node.attr in interdits
-        and isinstance(node.value, ast.Name)
-        and node.value.id == "_constantes"
-    }
-    assert "TAUX_FABRICATION_PAR_TICK" in cites_fautif
-
-
-def test_fabrication_determinisme_meme_graine():
-    """Même graine et mêmes ticks : to_dict et stocks_mer identiques."""
-    import random
-
-    from sim import constants as _k
-    from sim.engine import tick
-    from sim.model import lire_stock_marchandise
-
-    def _jouer(monde: World, ticks: int) -> None:
-        rng = random.Random(0)
-        for t in range(ticks):
-            tick(monde, rng, numero_tick=t)
-
-    ticks = 3
-    a = World.charger(0)
-    b = World.charger(0)
-    _jouer(a, ticks)
-    _jouer(b, ticks)
-    assert a.to_dict() == b.to_dict()
-    assert a.stocks_mer == b.stocks_mer
-
-    avec_objet = sum(
-        1
-        for cell in a.cells.values()
-        if lire_stock_marchandise(cell, _k.MARCHANDISE_OBJET) > 0.0
-    )
-    assert avec_objet > 0, (
-        "échantillon vide : aucune cellule avec objet après les ticks d'épreuve"
-    )
-
-
-def test_fabrication_ordre_insertion_panier_invariant():
-    """L'ordre d'insertion des matières premières ne change pas l'objet."""
-    from sim import constants as _k
-    from sim.engine import _apply_fabrication
-    from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
-
-    _, ressources, _ = _agreger_gisements_carte(World.lire_carte())
-    assert len(ressources) >= 2, "échantillon vide : moins de deux ressources sur la carte"
-    m1, m2 = sorted(ressources)[:2]
-    stock = 50.0
-
-    def _cellule(ordre: list[str]) -> Cell:
-        cell = _cellule_epreuve_fabrication()
-        for cle in ordre:
-            ecrire_stock_marchandise(cell, cle, stock)
-        return cell
-
-    c1 = _cellule([m1, m2])
-    c2 = _cellule([m2, m1])
-    _apply_fabrication(c1)
-    _apply_fabrication(c2)
-    o1 = lire_stock_marchandise(c1, _k.MARCHANDISE_OBJET)
-    o2 = lire_stock_marchandise(c2, _k.MARCHANDISE_OBJET)
-    assert o1 == o2
-    assert o1 > 0.0
+    for numero in range(3):
+        tick(monde, rng, numero_tick=numero)
+    portes = {marchandise for cell in monde.cells.values() for marchandise in cell.stocks}
+    portes |= {marchandise for cell in monde.cells.values() for lieu in cell.lieux for marchandise in lieu.stocks}
+    assert portes == {_k.MARCHANDISE_NOURRITURE, *_k.MARCHANDISES_MONNAYEES}
 
 
 def test_cli_refuse_ticks_negatif():
@@ -2483,10 +2238,10 @@ def test_date_refus_exception_maillon_ne_progresse_pas(monkeypatch):
 
     from sim.engine import tick
 
-    def _boom(_cell):
+    def _boom(*_arguments):
         raise RuntimeError("maillon coupé")
 
-    monkeypatch.setattr("sim.engine._apply_fabrication", _boom)
+    monkeypatch.setattr("sim.engine._apply_extraction", _boom)
     monde = World.charger(0)
     rng = random.Random(0)
     with pytest.raises(RuntimeError):
@@ -2613,7 +2368,7 @@ def test_ordre_du_tick_documente_est_celui_du_code():
 
 @pytest.mark.parametrize(
     "alteration",
-    ["code_vide", "document_vide", "fabrication_absente", "deux_etapes_echangees"],
+    ["code_vide", "document_vide", "extraction_absente", "deux_etapes_echangees"],
 )
 def test_ordre_du_tick_contre_epreuves_echouent(alteration: str):
     code, document = _ordres_reels_du_tick()
@@ -2621,9 +2376,9 @@ def test_ordre_du_tick_contre_epreuves_echouent(alteration: str):
         code = []
     elif alteration == "document_vide":
         document = []
-    elif alteration == "fabrication_absente":
-        assert "_apply_fabrication" in document
-        document.remove("_apply_fabrication")
+    elif alteration == "extraction_absente":
+        assert "_apply_extraction" in document
+        document.remove("_apply_extraction")
     else:
         assert len(document) >= 2, "moins de deux étapes documentées à échanger"
         document[0], document[1] = document[1], document[0]
@@ -3064,17 +2819,15 @@ def test_service_reponse_figee_du_pont_est_celle_du_service(monkeypatch):
         / "3d" / "unity" / "Assets" / "ForgeLocal3D" / "Pont" / "Tests"
         / "lieu-graine0-tick3.json"
     ).read_bytes()
-    assert len(json.loads(fige.decode("utf-8"))["stocks"]) >= 2
+    fiche = json.loads(fige.decode("utf-8"))
+    assert set(fiche["stocks"]) == {"nourriture"} and set(fiche["foyers"]) == {"mineurs", "paysans"}
     with _lancer_service_sans_part(0) as port:
         assert requete_service(port, "/tick?n=3", "POST")[1]["tick"] == 3
         monde = requete_service(port, "/monde")[1]
-        candidates = sorted(
-            cellule["cell_id"]
-            for cellule in monde["cells"]
-            if len(cellule["stocks"]) >= 2
-        )
-        assert candidates, "échantillon vide : aucune cellule à deux marchandises au tick 3"
-        chemin = f"/lieu?cell={candidates[0]}"
+        paniers = {cellule["cell_id"]: set(cellule["stocks"]) for cellule in monde["cells"]}
+        mine, metal = _mine_a_monnayer(World.lire_carte())
+        assert paniers[mine] == {"nourriture", metal} == set(requete_service(port, f"/lieu?cell={mine}")[1]["stocks"])
+        chemin = f"/lieu?cell={fiche['cell_id']}"
         statut, _, octets = requete_service(port, chemin)
         assert statut is HTTPStatus.OK
         assert octets == fige
@@ -4832,34 +4585,9 @@ def test_ia_option_explicitement(tmp_path, monkeypatch):
     assert _ia_cli(tmp_path, ticks=31, options=['--ia'])[1] != json.dumps(temoin.to_dict(), sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
 
 
-@pytest.mark.parametrize("stocks", [(2, 100), (100, 100), (2, 2), (0, 0)])
-@pytest.mark.parametrize("artisans", [None, 0, 2])
-def test_fabrication_artisanale(stocks, artisans, monkeypatch):
-    from sim.tests.test_chantiers import _contre_ateliers; from sim import constants as k, engine
-    def controler():
-        budget = (artisans or 0) * k.FABRICATION_KG_PAR_ARTISAN_PAR_TICK
-        for ordre in (("cuivre", "fer"), ("fer", "cuivre")):
-            cell = Cell(0, 1, artisans or 0, habitants_par_metier=None if artisans is None else ({"artisans": artisans} if artisans else {}))
-            cell.stocks = {m: dict(zip(("cuivre", "fer"), stocks))[m] for m in ordre} | {"objet": 7, "nourriture": 13}; attendu = {m: v - v * k.TAUX_FABRICATION_PAR_TICK for m, v in zip(("cuivre", "fer"), stocks)}
-            consomme, restant = sum(stocks) * k.TAUX_FABRICATION_PAR_TICK, budget
-            for m in sorted(ordre):
-                prise = min(attendu[m], restant); attendu[m] -= prise; consomme, restant = consomme + prise, restant - prise
-            attendu.update(objet=7 + consomme * k.RENDEMENT_FABRICATION, nourriture=13); engine._apply_fabrication(cell); assert cell.stocks == pytest.approx(attendu)
-            assert sum(stocks) - cell.stocks["cuivre"] - cell.stocks["fer"] == pytest.approx(consomme); assert consomme - (cell.stocks["objet"] - 7) == pytest.approx(consomme * (1 - k.RENDEMENT_FABRICATION))
-        vide = Cell(0, 1, 1, habitants_par_metier={"artisans": 1}); engine._apply_fabrication(vide); assert "objet" not in vide.stocks
-    controler()
-    if artisans and any(stocks):
-        _contre_ateliers(monkeypatch, k, "faconnage_artisanal_kg", lambda stock, budget: (0, min(stock, budget) * k.RENDEMENT_FABRICATION), controler)
-        class BudgetInchange(float):
-            def __sub__(self, prise): return self
-        if sum(stocks) * (1 - k.TAUX_FABRICATION_PAR_TICK) > artisans * k.FABRICATION_KG_PAR_ARTISAN_PAR_TICK:
-            _contre_ateliers(monkeypatch, k, "budget_artisanal_kg", lambda n: BudgetInchange(n * k.FABRICATION_KG_PAR_ARTISAN_PAR_TICK), controler)
-
 def test_ateliers_sans_geste(monkeypatch):
+    """Un plan sans atelier n'emploie personne : dix jours avec et sans le maillon des ateliers donnent le même monde."""
     from sim.tests.test_chantiers import _atelier; import random, math; from sim import engine
-    # Copie exacte du passage de base, indépendamment de la nouvelle Fabrication.
-    espace = dict(vars(engine))
-    exec('def _apply_fabrication(cell: Cell) -> None:\n    """\n    Maillon 0 — Façonnage des matières premières en objet, sur le panier\n    d\'ouverture de tick (avant extraction du jour).\n    """\n    objet = _constantes.MARCHANDISE_OBJET\n    for marchandise in _matieres_premieres_du_panier(cell):\n        stock = lire_stock_marchandise(cell, marchandise)\n        if stock <= 0:\n            continue\n        consomme, produit = _constantes.fabrication_kg(stock)\n        ecrire_stock_marchandise(cell, marchandise, stock - consomme)\n        objet_actuel = lire_stock_marchandise(cell, objet)\n        base_objet = objet_actuel if objet_actuel >= 0 else 0.0\n        ecrire_stock_marchandise(cell, objet, base_objet + produit)', espace)
     mondes, aleas = [World.charger(0) for _ in range(2)], [random.Random(0) for _ in range(2)]; cid = next(c for c in mondes[0].cells if mondes[0].cells[c].population > 0)
     for monde in mondes:
         monde.plans[cid] = _atelier(nature="maison").plans[0]
@@ -4868,28 +4596,25 @@ def test_ateliers_sans_geste(monkeypatch):
     for numero in range(10):
         retours = [engine.tick(mondes[0], aleas[0], numero)]
         with monkeypatch.context() as ctx:
-            ctx.setattr(engine, "_affecter_artisans", lambda m: None); ctx.setattr(engine, "_apply_fabrication", espace["_apply_fabrication"]); retours.append(engine.tick(mondes[1], aleas[1], numero))
+            ctx.setattr(engine, "_affecter_artisans", lambda m: None); retours.append(engine.tick(mondes[1], aleas[1], numero))
         comparer(retours)
-    assert any(any(v > 0 for m, v in c.stocks.items() if m not in ("objet", "nourriture")) for c in mondes[0].cells.values()) and any(c.stocks.get("objet", 0) > 0 for c in mondes[0].cells.values()); mondes[1].cells[cid].food_stock_kg = math.nextafter(mondes[1].cells[cid].food_stock_kg, math.inf)
+    mondes[1].cells[cid].food_stock_kg = math.nextafter(mondes[1].cells[cid].food_stock_kg, math.inf)
     with pytest.raises(AssertionError): comparer(retours)
 
 def test_ateliers_constantes(monkeypatch):
-    from sim.tests.test_chantiers import _atelier, _contre_ateliers; from sim import constants as k, ateliers, engine; debit = k.FABRICATION_KG_PAR_ARTISAN_PAR_TICK
+    from sim.tests.test_chantiers import _atelier; from sim import constants as k, ateliers
     def controler():
-        monde = _atelier(); emploi = max(1, int(80 // k.SURFACE_M2_PAR_FOYER_ARTISAN)) * k.TAILLE_FOYER; assert ateliers.affecter_artisans(monde) == {(0, 0): emploi}; cell = monde.cells[0]; cell.stocks["fer"] = 1000
-        engine._apply_fabrication(cell); prise = 1000 * k.TAUX_FABRICATION_PAR_TICK + emploi * k.FABRICATION_KG_PAR_ARTISAN_PAR_TICK; assert cell.stocks["objet"] == pytest.approx(prise * k.RENDEMENT_FABRICATION)
-    for nom in ("SURFACE_M2_PAR_FOYER_ARTISAN", "TAILLE_FOYER", "FABRICATION_KG_PAR_ARTISAN_PAR_TICK", "RENDEMENT_FABRICATION"):
+        monde = _atelier(); emploi = max(1, int(80 // k.SURFACE_M2_PAR_FOYER_ARTISAN)) * k.TAILLE_FOYER; assert ateliers.affecter_artisans(monde) == {(0, 0): emploi}
+    controler()
+    for nom in ("SURFACE_M2_PAR_FOYER_ARTISAN", "TAILLE_FOYER"):
         with monkeypatch.context() as ctx:
             ctx.setattr(k, nom, getattr(k, nom) * 2); controler()
-            if nom == "FABRICATION_KG_PAR_ARTISAN_PAR_TICK":
-                _contre_ateliers(monkeypatch, k, "budget_artisanal_kg", lambda n: n * debit, controler)
 
 def test_ateliers_documentation(monkeypatch):
     from sim.tests.test_chantiers import _contre_ateliers
     def controler():
         texte = (Path(__file__).parents[1] / "MODELE.md").read_text(); assert "Le tick ne lit les métiers que pour la récolte" in texte
-        for titre, mots in {"En une page": ["_affecter_artisans"], "Les foyers par métier": ["Ateliers", "Fabrication"],
-                            "La fabrication": ["5 % sans bras", "budget = artisans × FABRICATION_KG_PAR_ARTISAN_PAR_TICK", "consomme = min(stock restant, budget restant)"],
+        for titre, mots in {"En une page": ["_affecter_artisans"], "Les foyers par métier": ["Ateliers"],
                             "Le chantier et ses bras": ["max(1, int(surface // SURFACE_M2_PAR_FOYER_ARTISAN)) × TAILLE_FOYER", "Ateliers"]}.items():
             assert all(m in texte.split("## " + titre + "\n")[1].split("\n## ")[0] for m in mots)
     controler(); lire = Path.read_text; _contre_ateliers(monkeypatch, Path, "read_text", lambda p, *a, **kw: lire(p, *a, **kw).replace("Ateliers", "retiré").replace("_affecter_artisans", "retiré"), controler)
@@ -5374,12 +5099,12 @@ def test_service_ia_sans(monkeypatch):
     # près : un arrivant logé là où il y a à manger prend son repas.
     empreintes = {
         0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
-        4: ['7b92f764756c6443e7044f2ccc3c7a2d98d2914deb7780d444bace1003077a55', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        4: ['7b92f764756c6443e7044f2ccc3c7a2d98d2914deb7780d444bace1003077a55', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', 'c0bd61c43668d31af68228e553358dc13b0ef24a9cef3078b08c8d3ff06972ef'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
         0: [anterieures[0][0], '692b58f139d62544b34920901ebdc1716d8ef1207492150d0c0e5ae105f6bc55', '4b9c9a9457193e80ab5074d91da2a51ecd05e795545bc5c763b21c05aed8a52a'],
-        4: [anterieures[4][0], '555bef51d2bd865813b0cb087818dca06f79109dc1ed65397426c7c746375d2c', '68401303b8df7380e96504e3b7376b6e0aa580066568eb76d973ab1a610c0a60'],
+        4: [anterieures[4][0], '555bef51d2bd865813b0cb087818dca06f79109dc1ed65397426c7c746375d2c', '7ff60a9421c52c0fd1164b1caee3c757c4412ffb01d0a4e63aa2265bb1d751b1'],
     }
     # Chaque lieu porte son point ; sans lui, on retrouve les réponses `avec_maitres`.
     empreintes = {
@@ -5496,7 +5221,7 @@ def test_service_ia_raison():
             verifier(route_avec('part_sur_projets_et_gens'))
 
 
-@pytest.mark.parametrize("tick,avant", [(3, "d94ae2bc50cce907718d78894f877da42721cb128beb1038e082c4e2078f6844"), (4, "68401303b8df7380e96504e3b7376b6e0aa580066568eb76d973ab1a610c0a60")])
+@pytest.mark.parametrize("tick,avant", [(3, "bc5022c18b9bd89fba90ec2259496e0799cf11d818d528b3a35b75beb15b40cd"), (4, "7ff60a9421c52c0fd1164b1caee3c757c4412ffb01d0a4e63aa2265bb1d751b1")])
 def test_service_reponse_figee_places_et_anciens_champs(tick, avant, monkeypatch):
     """Chaque lieu du fichier figé porte son point, dans sa cellule ; sans les points, c'est la réponse d'avant."""
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
@@ -5517,7 +5242,7 @@ def test_service_reponse_figee_places_et_anciens_champs(tick, avant, monkeypatch
     with pytest.raises(AssertionError): assert _sha(_serialiser(faux)) == avant
 
 
-@pytest.mark.parametrize("tick,ancienne", [(3, "a84f033e7b92ad5e05d607ddba8ddb4db8cc8791aea411bbbe5059b95aa9fb7d"), (4, "8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0")])
+@pytest.mark.parametrize("tick,ancienne", [(3, "a0ad91a9a6ca4b91f119e2d277b801c8a9d371532de5cd954e1fa5532ef6a598"), (4, "c0bd61c43668d31af68228e553358dc13b0ef24a9cef3078b08c8d3ff06972ef")])
 def test_service_reponse_figee_maitres_et_anciens_champs(tick, ancienne, monkeypatch):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     from sim.service import _serialiser
@@ -5528,7 +5253,7 @@ def test_service_reponse_figee_maitres_et_anciens_champs(tick, ancienne, monkeyp
     prive = copy.deepcopy(document); assert prive.pop("noms")
     for lieu in prive["lieux"]: lieu.pop("nom"); lieu.pop("flux_30j")
     for lieu in prive["lieux"]: lieu.pop("point")  # les réponses d'avant n'ont pas de point
-    assert _sha(_serialiser(prive)) == {3: 'd94ae2bc50cce907718d78894f877da42721cb128beb1038e082c4e2078f6844', 4: '68401303b8df7380e96504e3b7376b6e0aa580066568eb76d973ab1a610c0a60'}[tick]
+    assert _sha(_serialiser(prive)) == {3: 'bc5022c18b9bd89fba90ec2259496e0799cf11d818d528b3a35b75beb15b40cd', 4: '7ff60a9421c52c0fd1164b1caee3c757c4412ffb01d0a4e63aa2265bb1d751b1'}[tick]
     for lieu in prive["lieux"]: lieu.pop("maitre")
     assert _sha(_serialiser(prive)) == ancienne
     faux = copy.deepcopy(prive); faux["lieux"][0]["population"] += 1
@@ -5719,7 +5444,7 @@ def test_flux_des_lieux_publication_et_passe_unique(monkeypatch):
 # Les réponses figées gardent ici le bloc `noms` : les lieux nommés d'après leur ville ou désignés, et les seigneurs
 # plausibles servis comme tels (« Seigneur de … », `sorte`) le changent, et lui seul.
 # Le bourg d'Örebro posé au point de son chef-lieu change ce bloc et le point de trois lieux, et rien d'autre.
-@pytest.mark.parametrize('tick,ancienne', [(3, '09887c12e07df2726842a5770f4547b57120a00f4ce5f9ad935112ec541af997'), (4, '5532dbd55a794bc3ac1ec2873d34ba69d3a6bdb51f81b6076dd7c71f6fa402de')])
+@pytest.mark.parametrize('tick,ancienne', [(3, '5f61c862d769d32af0d852350596a79fff6c492124149dffec8d0fa1dd1cfa85'), (4, 'b53c22514c2799f13cfcd4d922b6099ac7ccb7c4677aca9e750314dc8c6468ad')])
 def test_service_reponse_figee_flux_et_origine(tick, ancienne):
     from sim.service import _serialiser
     document = json.loads((_REPO.parent / f'3d/unity/Assets/ForgeLocal3D/Pont/Tests/lieu-graine0-tick{tick}.json').read_bytes())

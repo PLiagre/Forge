@@ -9,7 +9,7 @@ de la ville comptent donc : la halle, la porte, la rivière, le bois. Au métier
 
 `World.metiers` garde, par ville, ce qui attend à la halle, ce que les habitants de chaque lieu ont en service, et ce
 qu'on a tiré de chaque source. Les ateliers eux-mêmes se relisent sur la cité (`sim.cite`). Rien n'entre au panier de
-la cellule, où la fabrication le façonnerait : seul le grain passe d'un panier à l'autre. Un bien fini par servir :
+la cellule ni au marché de la province : seul le grain passe d'un panier à l'autre. Un bien fini par servir :
 posé en modificateurs à la mesure de ce que les habitants en ont, il change un taux du moteur, puis il s'use.
 """
 from dataclasses import dataclass, field, replace

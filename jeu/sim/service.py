@@ -983,7 +983,7 @@ class ServeurMonde(ThreadingHTTPServer):
                 raise MaisonInconnue(maison_id)
             if cell_id not in self.world.cells:
                 raise KeyError(cell_id)
-            return _serialiser(document_de_la_province(self.world, cell_id, self._noms[cell_id], maison_id))
+            return _serialiser(document_de_la_province(self.world, cell_id, self._noms[cell_id], maison_id, self._noms))
 
     def octets_de_l_evenement(self, maison_id):
         """`/evenement` : l'événement en attente de la maison, lu sous le verrou du tick, au tick publié."""
