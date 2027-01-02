@@ -124,9 +124,14 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # `vassalite` disparaît), et la noblesse est fidèle à six princes de plus (`ordres`, avec leur modificateur de levée). Les deux
 # vassaux des Mamelouks qui les refusaient envoient leur grain : trois greniers, des convois et les cumuls mangé et perdu en route
 # changent. Aucune cellule ne change : la population reste 65 270 697.
+# Le grain partagé entre le bourg et ses champs au mieux-vivre, et les réfugiés de la famine répartis entre les lieux
+# d'accueil selon leur nourriture, changent, au 365e tick, la population, les vivres et les reports de 3 812 lieux, 357
+# cellules, et avec eux 719 greniers, les convois, le marché, la monnaie, le négoce, la ville dessinée (`cites`,
+# `metiers`, `quartiers`, deux de ses modificateurs) et les cumuls mangé et perdu ; dans la photographie, les cellules
+# et ces modificateurs. La population passe de 65 270 697 à 65 267 294.
 EMPREINTES_365 = {
-    "linux": ("2e21645029001e0b3c672352a7d4f3b1266c750692ebb8a36dc4ad379040b731",
-              "b9fe75732dd2bca1e94488bc0a8b3ca1caf847914670e9556fb40949cd60ff20"),
+    "linux": ("72ddf010ef35ba20f2a65af41ca48a274e82d617d289c58f5659de17aed54aa9",
+              "c24c4aa66b67d94ced9f5061dc9db114507969a7b6ec74b623a61746f7197be6"),
 }
 
 
@@ -597,20 +602,21 @@ def test_natalite_et_mortalite_d_une_cellule(depart, donnees):
 def test_departs_d_un_lieu(depart, donnees):
     paris = _paris(depart)
     vide = copy.deepcopy(depart)
-    # Le bourg de Paris sans grain, ses champs pleins : ses foyers partent vers le mieux-vivre.
+    # Un champ de Paris sans grain, à côté d'un bourg qui n'en a pas à lui rendre et d'autres champs pleins : ses foyers
+    # partent vers le mieux-vivre.
     cellule = vide.cells[paris]
-    retire = cellule.lieux[0].stocks[NOURRITURE]
-    cellule.lieux[0].stocks[NOURRITURE] = 0.0
-    cellule.stocks[NOURRITURE] -= retire
-    temoin, modifie = _deux_mondes(vide, donnees, "departs", 1.0, lambda m: {"lieu": [paris, 0]}, "lieu")
-    # Les départs sont une fraction annuelle : au bourg de Paris, un foyer entier ne part pas
+    for lieu in cellule.lieux[:2]:
+        cellule.stocks[NOURRITURE] -= lieu.stocks[NOURRITURE]
+        lieu.stocks[NOURRITURE] = 0.0
+    temoin, modifie = _deux_mondes(vide, donnees, "departs", 1.0, lambda m: {"lieu": [paris, 1]}, "lieu")
+    # Les départs sont une fraction annuelle : de ce champ, un foyer entier ne part pas
     # chaque jour, le reste attend au report. Dix jours, sommés, en font partir assez pour
     # que le doublement se voie.
     jours = 10
     _jouer(temoin, jours)
     _jouer(modifie, jours)
-    partis_t = sum(jour.partis.get((paris, 0), 0) for jour in temoin.flux.jours.values())
-    partis_m = sum(jour.partis.get((paris, 0), 0) for jour in modifie.flux.jours.values())
+    partis_t = sum(jour.partis.get((paris, 1), 0) for jour in temoin.flux.jours.values())
+    partis_m = sum(jour.partis.get((paris, 1), 0) for jour in modifie.flux.jours.values())
     assert len(temoin.flux.jours) == len(modifie.flux.jours) == jours
     assert partis_t > 0 and partis_m > partis_t
 

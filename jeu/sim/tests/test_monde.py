@@ -5361,9 +5361,12 @@ def test_service_ia_sans(monkeypatch):
     # Sans noms ni points, les réponses des deux cellules sont celles d'avant.
     # La monnaie ne change que `/monde` au tick 4, et là que l'argent, l'or et les objets des sept cellules à mine :
     # leur minerai attend la frappe au lieu de passer à l'atelier.
+    # Les réfugiés de la famine, partagés entre les lieux d'accueil selon leur nourriture et non plus versés
+    # au bourg, ne changent que `/monde` au tick 4, et là que la nourriture de quelques cellules, à la ration
+    # près : un arrivant logé là où il y a à manger prend son repas.
     empreintes = {
         0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
-        4: ['dfb2ba593ded8604019508cdd6cac3647a4439956470f23cbb3f4ce26497b1a4', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        4: ['7b92f764756c6443e7044f2ccc3c7a2d98d2914deb7780d444bace1003077a55', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
@@ -5387,7 +5390,7 @@ def test_service_ia_sans(monkeypatch):
                     assert _sha(octets) == completes[t][0 if '1175' in chemin else 1]
                     for lieu in reponse['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
                     for lieu in reponse['lieux']: lieu.pop('point')  # les réponses d'avant n'ont pas de point
-                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', 'a56b787796bd5d47bef48bb331593785af01cbf6d42a47d44289e49b4210e46c'], 4: ['dfb2ba593ded8604019508cdd6cac3647a4439956470f23cbb3f4ce26497b1a4', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', '9bd2566b308aac758af4c91662033cf599e98cf4b13f8487a1371b5000bebd80']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
+                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', 'a56b787796bd5d47bef48bb331593785af01cbf6d42a47d44289e49b4210e46c'], 4: ['7b92f764756c6443e7044f2ccc3c7a2d98d2914deb7780d444bace1003077a55', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', '9bd2566b308aac758af4c91662033cf599e98cf4b13f8487a1371b5000bebd80']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
                 if chemin != '/monde':
                     document = json.loads(octets); assert document.pop('noms')
                     for lieu in document['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')

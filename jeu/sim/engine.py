@@ -2135,6 +2135,8 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     dont le surplus alimentaire du tick est positif, sur un instantané pris
     avant tout mouvement. Sans aucune voisine terrestre, une cellule côtière
     peut rejoindre un autre port en surplus du bassin commun.
+    Les arrivants se partagent entre les lieux de la cellule d'accueil à
+    proportion de leur nourriture ; le bourg d'une place assiégée en est exclu.
     Report de fraction via migration_remainder.
 
     Atomique : une personne ne traverse qu'une arête ; une cellule qui reçoit
@@ -2215,17 +2217,17 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     for cid, cell in world.cells.items():
         delta = entrees.get(cid, 0) - sorties.get(cid, 0)
         if cell.lieux:
-            if delta > 0 and cid in fermees:
-                ouverts = [lieu for lieu in sorted(cell.lieux, key=_lieux.par_rang) if lieu.rang]
-                parts = _lieux.partager(delta, [
-                    max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE)) for lieu in ouverts])
+            if delta > 0:
+                ouverts = [lieu for lieu in sorted(cell.lieux, key=_lieux.par_rang)
+                           if lieu.rang or cid not in fermees]
+                vivres = [max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE))
+                          for lieu in ouverts]
+                # Un reste d'arrondi au panier de la cellule, sans un grain dans ses lieux : à parts égales.
+                parts = _lieux.partager(delta, vivres if any(vivres) else [1] * len(ouverts))
                 for lieu, part in zip(ouverts, parts):
                     if part:
                         lieu.population += part
                         arrives[(cid, lieu.rang)] = part
-            elif delta > 0:
-                next(lieu for lieu in cell.lieux if lieu.rang == 0).population += delta
-                arrives[(cid, 0)] = delta
             elif delta < 0:
                 affames = {lieu.rang: lieu.population
                            for lieu in sorted(cell.lieux, key=_lieux.par_rang)

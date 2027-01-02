@@ -16,3 +16,9 @@ taux_annuel_par_tranche = 0.005
 # Niveau 2 : hors famine, un lieu ne perd que quelques pour cent de ses gens en
 # un an. Un nombre de 0 à 1.
 plafond_annuel = 0.03
+
+# La réserve, en jours de ration, au-delà de laquelle plus de grain n'attire ni
+# ne retient plus personne.
+# Niveau 2 : qui a devant soi un an de pain, jusqu'à la moisson suivante, ne
+# déménage pas pour en voir deux. Un nombre strictement positif.
+abondance_jours = 365

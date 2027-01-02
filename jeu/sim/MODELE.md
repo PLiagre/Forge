@@ -122,11 +122,16 @@ part. À chaque tick, dans cet ordre :
     qui ont faim.
 14. **Migration** (`_apply_migration`) — seuls les habitants des lieux affamés
     partent vers les voisines dont il reste de la nourriture après consommation.
-    Accueil au rang 0, report migratoire cellulaire, métiers au prorata : niveau 2.
+    Les arrivants se partagent entre les lieux de la cellule d'accueil à
+    proportion de leur nourriture ; report migratoire cellulaire, métiers au
+    prorata : niveau 2.
     Le bourg d'une place assiégée ne part ni ne reçoit.
     Personne n'emporte de kilogrammes ni d'états locaux (niveau 3).
 15. **Départs** (`departs.appliquer_departs`) — mieux-vivre sur une photo après
-    la migration de famine, au taux annuel ramené au jour ; foyers entiers, la
+    la migration de famine : on part quand ailleurs attire de plus de 30 jours
+    au-delà de ce qui retient chez soi, le bourg et ses champs comptant sur le
+    grain les uns des autres, et rien au-delà d'un an de pain ; au taux annuel
+    ramené au jour, foyers entiers, la
     fraction au report du lieu, soldes simultanés, aucun bagage. Le bourg d'une
     place assiégée ne part ni ne reçoit.
 16. **Avance du compteur** (`_avancer_compteur_ticks`) — une fois tous les
@@ -1137,8 +1142,9 @@ monde passe de 65 217 511 à 65 232 997 habitants.
 et `Cell.natalite_remainder`, sentinelle `-1.0` lue comme zéro. Avec lieux,
 ce report cellulaire ne commande plus les naissances et reste intact.
 Le report empêche la stérilité des petits lieux par arrondi.
-La migration qui suit prélève les seuls lieux affamés et accueille au bourg
-(hors du bourg d'une place assiégée), sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
+La migration qui suit prélève les seuls lieux affamés et accueille dans les
+lieux de la cellule d'arrivée à proportion de leur nourriture (hors du bourg
+d'une place assiégée), sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
 restent cellulaires.
 
 ---
@@ -1175,8 +1181,7 @@ ne perd plus que sa population. Le report migratoire reste cellulaire.
 
 #### Où l'on va
 
-Tous les arrivants rejoignent le bourg, au rang 0, sauf dans une cellule assiégée
-(plus bas). Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
+Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
 consommation**, pondérées par ce reste.
 
 Le poids d'une destination est son **stock de nourriture post-consommation**,
@@ -1194,13 +1199,20 @@ La répartition entre destinations est proportionnelle aux poids, en parts
 entières, le reliquat allant aux plus fortes fractions, les égalités départagées
 par `cell_id` croissant. Personne ne se perd dans l'arrondi.
 
+Dans la cellule d'accueil, les arrivants se partagent entre ses lieux, bourg
+(rang 0) et champs, à proportion de leur nourriture (`partager`, rangs
+croissants, même vides d'habitants) : des réfugiés vont où il y a à manger, et
+non tous au bourg. Un panier vide n'en reçoit aucun. Si un reste d'arrondi
+laisse de la nourriture à la cellule sans un grain dans ses lieux, le partage
+se fait à parts égales.
+
 #### La place assiégée
 
 Le bourg d'une place assiégée (`guerre.places_assiegees`) ne fournit aucun
 partant et ne reçoit personne. Les autres lieux de sa cellule restent ouverts :
 leurs affamés partent, et la cellule attire du poids de leur seule nourriture,
-le panier du bourg ne comptant pas ; ses arrivants se partagent entre eux à
-proportion de leur nourriture (`partager`).
+le panier du bourg ne comptant pas ; ses arrivants se partagent entre ces seuls
+lieux, à proportion de leur nourriture.
 
 #### L'atomicité de la famine
 
@@ -1233,7 +1245,29 @@ négative. La photo (`departs._photographier`) la calcule sur place, avec une se
 du panier par lieu, et la ration par `departs.ration_journaliere` ;
 `test_lieux.py::test_lieux_servis_leurs_reserves_sont_celles_du_mieux_vivre` prouve,
 bit pour bit, que chaque lieu habité y porte la réserve servie.
-L'écart doit être strictement supérieur à `ECART_DE_DEPART_JOURS = 30`.
+
+**Le bourg et ses champs comptent sur le même grain.** Le bourg mange son panier
+puis tire sur ses champs : un panier de bourg vide à côté de champs pleins n'est
+pas la faim, et le grain appelé au bourg est aussi celui qu'il rend à ses champs.
+La réserve d'un lieu seul ne dit donc ni ce qui retient ni ce qui attire. Soit,
+dans une cellule, `b` la réserve propre du bourg et `m` la réserve de la cellule
+entière : la nourriture de ses lieux habités, moins leurs dettes, rapportée à la
+ration de tous leurs habitants.
+
+| lieu | ce qui y retient, sans faim (`duree_faim_ticks == 0`) | ce qui y retient s'il a faim | ce qui attire vers lui |
+|---|---|---|---|
+| le bourg | `max(b, m)` : ses champs le nourrissent | `b` | `min(b, m)` : son grain est aussi celui de ses champs |
+| un champ | `max(sa réserve, min(m, b))` : ce que le bourg peut lui rendre | sa réserve | sa réserve |
+
+Le bourg d'une place assiégée ne nourrit ni n'est nourri : chaque champ de sa
+cellule garde sa réserve seule, comme dans une cellule sans bourg habité.
+Tout se compte au plus à `abondance_jours = 365` (`jeu/data/departs.toml`, niveau 2) :
+qui a devant soi un an de pain, jusqu'à la moisson suivante, ne déménage pas pour
+en voir deux.
+`GET /lieux`, le registre et les alertes servent toujours la réserve propre du lieu.
+
+On part quand ce qui attire là-bas dépasse ce qui retient ici d'un écart
+strictement supérieur à `ECART_DE_DEPART_JOURS = 30`.
 Le taux et son plafond sont **annuels** et vivent dans `jeu/data/departs.toml`, relus
 une fois par appel : le fichier s'y ouvre une seule fois (`constants.une_lecture_des_departs`).
 Par tranche entière de 30 jours d'écart, `taux_annuel_par_tranche = 0.005`
@@ -1263,8 +1297,8 @@ bourg de Paris ou de Gand vers ses champs et masquait sa disette. Gardés au bou
 vont plus au grain : c'est le grain des champs qui monte vers eux, par les chemins
 intérieurs qu'élargit le rayon d'une ville affamée (« La distribution à l'intérieur de la
 cellule »). Ni le taux ni le plafond n'en dépendent.
-Destination : meilleur autre lieu habité de la cellule, sinon meilleur bourg habité
-voisin ; égalités par `(cell_id, rang)`. Le bourg d'une place assiégée sort de la photo :
+Destination : le lieu de la cellule qui attire le plus, sinon le bourg habité voisin
+qui attire le plus ; égalités par `(cell_id, rang)`. Le bourg d'une place assiégée sort de la photo :
 il ne part ni ne reçoit, et son report de départ retombe à zéro. Les soldes s'appliquent simultanément,
 avec métiers au prorata entre cellules. Un lieu peut envoyer et recevoir sur sa photo :
 les interdictions de renvoi et de double traversée ci-dessus concernent seulement la famine.
@@ -4546,8 +4580,8 @@ durée locale ne dépasse la sienne. Ces données figurent dans l'empreinte,
 mais pas dans la photographie ni `/lieu`. L'IA lit désormais la faim du bourg ;
 panier, dette et faim cellulaires restent leurs totaux. Morts et naissances
 suivent chaque lieu et ses reports locaux ; leurs totaux rejoignent les métiers
-au prorata. La migration prélève les lieux affamés et accueille au rang 0,
-sans déplacer dette, faim ou reports locaux. Son report reste cellulaire ;
+au prorata. La migration prélève les lieux affamés et accueille à proportion de
+la nourriture des lieux, sans déplacer dette, faim ou reports locaux. Son report reste cellulaire ;
 les métiers suivent une seule fois le solde au prorata, sans partage général final.
 
 ---
