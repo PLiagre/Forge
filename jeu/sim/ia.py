@@ -412,6 +412,13 @@ def _paix_assez_longue(monde, cle, regles, par_id, annees=None):
     identifiant, sans tirage, et d'autant plus tôt que `annees` est court : les maisons ne se réveillent pas toutes la
     même année."""
     annees = regles.ia_annees_de_paix if annees is None else annees
+    from sim.departs import S4
+    if S4['traits']:
+        from sim import famille
+        prince = famille.gouvernant(monde, cle) if famille.famille_de(monde) is not None else None
+        for trait, facteur in S4['traits'].items():
+            if prince is not None and trait in prince.traits:
+                annees = annees * facteur
     delai = annees * _constantes.CALENDAR_DAYS_PER_YEAR
     finies = []
     if getattr(monde, 'paix', None):
@@ -423,7 +430,7 @@ def _paix_assez_longue(monde, cle, regles, par_id, annees=None):
     if finies:
         return (monde.ticks_ecoules - max(finies)) * _constantes.TICK_DURATION_DAYS >= delai
     jour = zlib.crc32(cle.encode('utf-8')) % (regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR)
-    jour = jour * annees // regles.ia_annees_de_paix
+    jour = int(jour * annees // regles.ia_annees_de_paix)
     return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
 
 

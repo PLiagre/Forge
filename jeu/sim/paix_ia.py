@@ -173,6 +173,7 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
     engage = _grain_engage(du_jour)
     deposees, repondues = propositions_en_attente(monde), reponses_en_attente(monde)
     faits, gestes = set(), []
+    from sim.departs import S4
 
     def noter(maison, intention, raison):
         faits.add((maison, intention["type"]))
@@ -200,7 +201,8 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
         if attente or any(set(couple) == set(camps) for couple in deposees):
             continue
         for maison in camps:
-            if (maison == joueur or not _jour_de_la_part(maison, monde.ticks_ecoules)
+            presse = S4['capitale'] and par_id[maison].cell_id in monde.sieges
+            if (maison == joueur or not (presse or _jour_de_la_part(maison, monde.ticks_ecoules))
                     or (maison, TYPE_PROPOSER_PAIX) in faits or _trop_tot(monde, maison, guerre, regles)):
                 continue
             proposee = _proposer(monde, guerre, maison, par_id, regles, engage, deposees)

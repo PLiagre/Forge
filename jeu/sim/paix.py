@@ -709,7 +709,12 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
                     and camp(_guerre._bourg(monde.cells[prise["cell_id"]]).maitre) == preneur}
         if cellules:
             raisons.append(_raison(regle, texte, len(cellules), poids * min(len(cellules), regles.places_maximum)))
-    livrees = list(_batailles_de_la_guerre(monde, guerre, camp))
+    from sim.departs import S4
+    livrees = [b for b in _batailles_de_la_guerre(monde, guerre, camp) if not (S4['au_champ'] and b[0].assaut is not None)]
+    if S4['capitale']:
+        siege = par_id[maison].cell_id
+        if siege in monde.sieges and camp(monde.sieges[siege].assiegeant) == autre:
+            raisons.append(_raison("capitale_assiegee", "Sa capitale est assiégée.", 1, S4['capitale']))
     for regle, texte, compte, poids in (
             ("batailles_perdues", "Des batailles perdues dans cette guerre pressent de traiter.",
              sum(perd == maison for _b, _gagne, perd in livrees), regles.bataille_perdue),
@@ -772,7 +777,7 @@ def _raisons_des_termes(balance, termes) -> list:
     from sim.departs import S4
     cause = getattr(balance, 'cause_s4', None)
     if S4['cause'] and cause is not None:
-        if (cause.cell_id in termes.recoit.terres) if cause.cell_id is not None else termes.recoit.hommage:
+        if cause.cell_id in termes.recoit.terres or termes.recoit.hommage:
             raisons.append(_raison("cause_obtenue", "Ce pour quoi la guerre fut déclarée serait obtenu.", 1, S4['cause']))
     return [r for r in raisons if r["points"]]
 

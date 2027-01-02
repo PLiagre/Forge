@@ -11,11 +11,13 @@ from sim.tests.mesure_des_annees import MesureDesAnnees
 SORTIES = pathlib.Path(__file__).resolve().parents[2] / "mesures"
 RESTE = {"bourg": True, "borne": 365, "tire": True, "refuges": True, "champs": True}
 GUERRE = RESTE | {"casernes": True, "cause": 30, "institutions": True}
+NEUVE = GUERRE | {"guerre_en_cours": -60.0, "annees": 5, "au_champ": True}
+TRAITS = {"ambitieux": 0.5, "vaillant": 0.7, "craintif": 1.5}
 VARIANTES = {
-    "a-g60": GUERRE | {"guerre_en_cours": -60.0},
-    "b-g60-p5": GUERRE | {"guerre_en_cours": -60.0, "annees": 5},
-    "c-g80-p5": GUERRE | {"guerre_en_cours": -80.0, "annees": 5},
-    "d-g60-p3": GUERRE | {"guerre_en_cours": -60.0, "annees": 3},
+    "a-champ": NEUVE,
+    "b-capitale": NEUVE | {"capitale": 40},
+    "c-capitale-part": NEUVE | {"capitale": 40, "paix": {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 3.0}},
+    "d-tout-traits": NEUVE | {"capitale": 40, "paix": {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 3.0}, "traits": TRAITS},
 }
 
 
@@ -28,7 +30,7 @@ def test_mesure(variante, graine, monkeypatch):
     from sim import guerre, paix
     regles, de_guerre = paix.charger_regles(), guerre.charger_regles()
     if "guerre_en_cours" in VARIANTES[variante]:
-        neuves = dataclasses.replace(regles, guerre_en_cours=VARIANTES[variante]["guerre_en_cours"])
+        neuves = dataclasses.replace(regles, guerre_en_cours=VARIANTES[variante]["guerre_en_cours"], **VARIANTES[variante].get("paix", {}))
         monkeypatch.setattr(paix, "charger_regles", lambda *a: neuves)
     if "annees" in VARIANTES[variante]:
         autres = dataclasses.replace(de_guerre, ia_annees_de_paix=VARIANTES[variante]["annees"])

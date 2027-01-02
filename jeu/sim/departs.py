@@ -16,7 +16,7 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
-S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'champs': False}
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False, 'institutions': False, 'au_champ': False, 'capitale': 0, 'traits': None, 'champs': False}
 
 
 def _vue_du_dehors(world, cid, reserve, ration):
