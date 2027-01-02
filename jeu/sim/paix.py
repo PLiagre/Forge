@@ -715,7 +715,8 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
         raisons.append(_raison("lassitude", "La guerre dure.", ouverte, S4['lassitude'] * ouverte / _constantes.CALENDAR_DAYS_PER_YEAR))
     if S4['capitale']:
         siege = par_id[maison].cell_id
-        if siege in monde.sieges and camp(monde.sieges[siege].assiegeant) == autre:
+        if siege in monde.cells and (siege in monde.sieges and camp(monde.sieges[siege].assiegeant) == autre
+                                     or par_id[maison].rang == 0 and monde.cells[siege].lieux[0].maitre is not None and camp(monde.cells[siege].lieux[0].maitre) == autre):
             raisons.append(_raison("capitale_assiegee", "Sa capitale est assiégée.", 1, S4['capitale']))
     for regle, texte, compte, poids in (
             ("batailles_perdues", "Des batailles perdues dans cette guerre pressent de traiter.",

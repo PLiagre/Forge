@@ -16,10 +16,10 @@ TRAITS = {"ambitieux": 0.5, "vaillant": 0.7, "craintif": 1.5}
 POIDS = {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 2.0, "hommage": 35.0, "grain_maximum": 25.0}
 TOUT = NEUVE | {"capitale": 40, "traits": TRAITS, "reclame": True, "paix": POIDS}
 VARIANTES = {
-    "a-poids": TOUT,
-    "b-poids-lassitude": TOUT | {"lassitude": 15},
-    "c-lassitude-1.1": TOUT | {"lassitude": 15, "rapport": 1.1},
-    "d-lassitude-p4": TOUT | {"lassitude": 15, "annees": 4},
+    "a-perdue-p5": TOUT,
+    "b-perdue-p3": TOUT | {"annees": 3},
+    "c-perdue-p3-1.1": TOUT | {"annees": 3, "rapport": 1.1},
+    "d-perdue-p4-l8": TOUT | {"annees": 4, "lassitude": 8},
 }
 
 
