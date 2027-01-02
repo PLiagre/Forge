@@ -3857,7 +3857,7 @@ def _lire_caserne(monde, cle, intention):
 _REGLES_DU_ROYAUME = {'chatellenie': 'chatellenie_pour_l_impot', 'halle': 'halle_ou_partent_les_marchands',
                       'moulin': 'moulin_dans_le_royaume', 'canal': 'canal_sur_les_pentes',
                       'hospice': 'hospice_ou_passent_les_marchands', 'hotel_dieu': 'hotel_dieu_du_royaume',
-                      'marche': 'marche_du_royaume'}
+                      'marche': 'marche_du_royaume', 'arsenal': 'arsenal_du_royaume', 'forteresse': 'forteresse_du_royaume'}
 
 
 def _lire_batiment_du_royaume(monde, cle, intention):

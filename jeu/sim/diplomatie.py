@@ -92,7 +92,7 @@ _SECTIONS = {
                  "eloignement_maximum", "alliances", "alliances_de_l_autre", "guerres", "ennemi_d_un_proche"),
     "appel": ("parole_en_defense", "parole_en_attaque", "opinion", "opinion_de_l_ennemi", "forces", "eloignement",
               "jours_libres", "eloignement_maximum", "guerres", "ami_de_l_ennemi", "sans_pieces"),
-    "ia": ("opinion_qui_retient", "rapport_pour_attaquer", "rapport_d_une_proie", "annees_de_paix_d_une_proie",
+    "ia": ("opinion_qui_retient", "rapport_pour_attaquer", "rapport_d_une_proie", "annees_de_paix_d_une_proie", "mois_entre_presents",
            "droit_pour_rompre_la_paix", "opinion_pour_rompre", "appel_pour_quitter", "opinion_pour_proposer",
            "opinion_pour_garantir", "alliances_au_plus", "garanties_au_plus", "jours_entre_demandes"),
     "noms": ("engagement", "opinion", "opinion_de_l_ennemi", "menace_commune", "forces", "eloignement", "alliances",
@@ -103,7 +103,7 @@ _MOTS = ("noms", "retenues")
 # Des jours, des années et des comptes : entiers, au moins un.
 _ENTIERS = {("gestes", "cadeau_jours"), ("gestes", "jours_pour_repondre"), ("gestes", "demandes_gardees_jours"),
             ("gestes", "rupture_treve_annees"), ("gestes", "retrait_treve_annees"), ("ia", "annees_de_paix_d_une_proie"),
-            ("ia", "alliances_au_plus"), ("ia", "garanties_au_plus"), ("ia", "jours_entre_demandes")}
+            ("ia", "alliances_au_plus"), ("ia", "garanties_au_plus"), ("ia", "jours_entre_demandes"), ("ia", "mois_entre_presents")}
 
 
 class DiplomatieInvalide(ValueError):

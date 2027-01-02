@@ -64,8 +64,9 @@ class _Bureau:
 # --- Le grenier -------------------------------------------------------------------------------
 
 def _regler_le_grain(b):
-    """À court de pièces, elle vend ce qui dépasse quelques mois de pain ; le grain très cher, ce qui dépasse l'année.
-    Son grenier presque vide et son trésor au large, elle achète. Sinon elle garde."""
+    """À court de pièces, ou quand son grenier dépasse les quelques mois de pain que garde cet ordre, elle vend le reste :
+    le grain qui dort se gâte. Le grain très cher, elle vend ce qui dépasse l'année. Son grenier presque vide et son
+    trésor au large, elle achète. Sinon elle garde."""
     regles = _marche.charger_regles()
     if _marche.refus_du_marche(b.monde, b.fiche) is not None:
         return None
@@ -80,6 +81,8 @@ def _regler_le_grain(b):
         voulu, regle = "vendre", "elle_vend_son_grain_faute_de_pieces"
     elif cher:
         voulu, regle = "vendre_le_surplus", "elle_vend_son_grain_cher"
+    elif mois > regles.ordres["vendre"].mois:
+        voulu, regle = "vendre", "elle_vend_le_grain_qui_dort"
     elif mois < regles.ia["mois_au_plus_bas"] and b.au_large:
         voulu, regle = "acheter", "elle_remplit_son_grenier"
     else:

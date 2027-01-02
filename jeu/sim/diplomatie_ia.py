@@ -11,6 +11,7 @@ alliés contre ce qui le menace, et n'offre que les pièces qui dépassent sa r�
 comptes (`sim/economie_ia.py`). Les chiffres vivent dans `data/diplomatie.toml`, section `ia`.
 """
 import math
+import zlib
 
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
@@ -296,6 +297,30 @@ def _offrir(lecture, maison, comptes, pris=0):
     return None
 
 
+def _faire_un_present(lecture, maison, comptes, pris=0):
+    """De loin en loin, un présent à qui lui est lié par l'hommage, à un allié, sinon au pays à sa portée qu'elle estime le plus,
+    de ce qui dépasse sa réserve. `pris` : les pièces que ses autres gestes du jour prennent."""
+    entre = lecture.regles.ia["mois_entre_presents"]
+    mois = lecture.tick // _constantes.FENETRE_FLUX_TICKS
+    if mois % entre != zlib.crc32(f"present:{maison}".encode("utf-8")) % entre:
+        return None
+    pieces = _pieces_au_dela_de_la_reserve(lecture.monde, maison, comptes)
+    pieces = None if pieces is None else pieces - pris
+    if pieces is None or pieces <= 0:
+        return None
+    allies, ennemis = lecture.allies(maison), lecture.ennemis(maison)
+    amis = sorted((not lecture.lies(maison, pays), pays not in allies, -lecture.opinion(maison, pays), pays) for pays in lecture.pays
+                  if pays != maison and pays not in ennemis
+                  and (pays in allies or lecture.lies(maison, pays) or lecture.a_portee(maison, pays)))
+    for _lie, _allie, moins_opinion, pays in amis:
+        florins = _diplomatie.prix_du_cadeau(lecture, pays)
+        intention = _voir(lecture, TYPE_ENVOYER_UN_CADEAU, maison, cible=pays) if florins <= pieces else None
+        if intention is not None:
+            return intention, {"regle": "un_present_a_un_ami", "cible": pays, "opinion": -moins_opinion, "florins": florins,
+                               "florins_au_dela_de_la_reserve": pieces}
+    return None
+
+
 # Au plus un par mois, le premier qui a une raison ; à défaut, un cadeau.
 _GESTES_DU_MOIS = (_rompre, _quitter_une_guerre, _garantir, _proposer)
 
@@ -339,5 +364,6 @@ def decider(lecture, maisons, joueur, pleine=True, propositions=()) -> list:
         if maison != joueur and maison in lecture.pays:
             trouves = filter(None, (geste(lecture, maison, joueur) for geste in _GESTES_DU_MOIS))
             noter(maison, next((trouve for trouve in trouves if payable(maison, trouve)), None)
-                  or _offrir(lecture, maison, comptes, prises.get(maison, 0)))
+                  or _offrir(lecture, maison, comptes, prises.get(maison, 0))
+                  or _faire_un_present(lecture, maison, comptes, prises.get(maison, 0)))
     return gestes

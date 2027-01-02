@@ -666,9 +666,12 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
                            'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
             else:
                 menaces = guerre_[-1].menaces(cle) if _sans_caserne(monde, cle, maison.cell_id, guerre_) else ()
-                if not menaces:
+                if menaces:
+                    raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
+                elif garde:
+                    raison = {'regle': 'caserne_a_la_derniere_place'}
+                else:
                     continue
-                raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
         elif nature == 'grange':
             partis, arrives = _partis_et_arrives_30j(monde, maison.cell_id)
             if not partis > arrives:
@@ -702,7 +705,8 @@ def _proposition_du_royaume(monde, maison, cle, types, guerre_):
 _BATIMENTS_DU_ROYAUME = ((None, 'specialite_pour_vendre_au_loin'), ('chatellenie', 'chatellenie_pour_l_impot'),
                          ('halle', 'halle_ou_partent_les_marchands'), ('moulin', 'moulin_dans_le_royaume'),
                          ('canal', 'canal_sur_les_pentes'), ('hospice', 'hospice_ou_passent_les_marchands'),
-                         ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'))
+                         ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'),
+                         ('arsenal', 'arsenal_du_royaume'), ('forteresse', 'forteresse_du_royaume'))
 # Il garde au trésor autant qu'il dépense : un bâtiment de province n'est pas une urgence.
 _FOIS_LE_PRIX = 2
 
