@@ -2217,8 +2217,9 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     for cid, cell in world.cells.items():
         delta = entrees.get(cid, 0) - sorties.get(cid, 0)
         if cell.lieux:
-            if delta > 0 and cid in fermees:
-                ouverts = [lieu for lieu in sorted(cell.lieux, key=_lieux.par_rang) if lieu.rang]
+            from sim.departs import S4
+            if delta > 0 and (cid in fermees or S4['refuges']):
+                ouverts = [lieu for lieu in sorted(cell.lieux, key=_lieux.par_rang) if lieu.rang or cid not in fermees]
                 parts = _lieux.partager(delta, [
                     max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE)) for lieu in ouverts])
                 for lieu, part in zip(ouverts, parts):

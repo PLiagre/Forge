@@ -16,7 +16,15 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
-S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0}
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0, 'tire': False, 'refuges': False}
+
+
+def _vue_du_dehors(world, cid, reserve, ration):
+    if reserve is None:
+        return None
+    cellule = world.cells[cid]
+    nette = cellule.stocks.get(_constantes.MARCHANDISE_NOURRITURE, 0.0) - max(0.0, cellule.food_deficit_kg)
+    return min(reserve, nette / (cellule.population * ration))
 
 
 def _le_meilleur(entrees):
@@ -70,6 +78,8 @@ def _photographier(world, ration):
                     ecrire_report_de_depart(lieu, 0.0)
         if entrees and S4['borne']:
             entrees = [(*e[:3], min(e[3], S4['borne'])) for e in entrees]
+        if entrees and S4['tire'] and entrees[0][0] == 0:
+            entrees[0] = (*entrees[0][:3], _vue_du_dehors(world, cid, entrees[0][3], ration))
         if entrees:
             lieux_par_cellule[cid] = entrees
             premiers[cid] = _le_meilleur(entrees)
@@ -129,7 +139,7 @@ def appliquer_departs(world) -> int:
         if closes and (a in closes or b in closes):
             continue
         for cid, voisin in ((a, b), (b, a)):
-            reserve = reserves_des_bourgs.get(voisin)
+            reserve = reserves_des_bourgs.get(voisin) if not S4['tire'] else _vue_du_dehors(world, voisin, reserves_des_bourgs.get(voisin), ration)
             if reserve is None:
                 continue
             actuelle = reserves_voisins.get(cid)

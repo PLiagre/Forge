@@ -51,6 +51,7 @@ class MesureDesAnnees:
         self.de_famine, self.de_mieux = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
         self.depart = {cid: (h, monde.cells[cid].population) for cid, h in bourgs(monde)}
         self.faims = collections.Counter()
+        self.libres = []
         self.retenues, self.freins, self.gestes_de_guerre = collections.Counter(), collections.Counter(), []
         self._noter_l_annee(0)
         self._jouer()
@@ -111,6 +112,21 @@ class MesureDesAnnees:
                 self.silences[maison] = max(self.silences[maison], jour - self.dernier_geste[maison])
                 self.dernier_geste[maison] = jour
 
+    def _pourquoi_pas(self, lecture, fiche, autre):
+        from sim import batiments
+        monde, pays, regles = self.monde, fiche.id, lecture.regles_de_guerre
+        if fiche.cell_id not in monde.cells:
+            return ["hors carte"]
+        place = guerre.place_a_prendre(monde, pays, fiche.cell_id, regles, lambda maitre: raisons.tete_du_pays(lecture.par_id, maitre) == autre)
+        ferme = guerre.raison_levee_fermee(monde, pays, regles)
+        types, cap = batiments.charger_types(), fiche.cell_id
+        deja = [b.nature + ("*" if b.en_chantier else "") for b in monde.batiments_de_province if b.cell_id == cap]
+        pieces = ia._pieces_au_dela_de_la_reserve(monde, pays, monnaie.charger_regles())
+        reserve = ia._reserve_voulue(monde, ia._lieux_de_la_maison(monde, pays))["reserve_voulue_kg"] if pays in monde.routes_des_lieux.noms else 0
+        return [place and place[:2], ferme and ferme[:60], batiments.verifier(monde, pays, cap, "caserne", types), deja, batiments.places_de_la_province(monde, cap),
+                round(pieces or 0), batiments.cout_pieces(monde, types["caserne"], cap), round(monde.greniers.get(pays, {}).get(c.MARCHANDISE_NOURRITURE, 0) - reserve),
+                ia._batit_deja(monde, pays), any(a.maison == pays for a in monde.armees)]
+
     def _noter_les_retenues(self, an):
         """Ce qui retient chaque pays de la guerre dont il a une raison ; sans retenue, ce qui l'empêche de lever."""
         monde = self.monde
@@ -120,6 +136,8 @@ class MesureDesAnnees:
             for autre, raison in raisons.rivaux(monde, pays, lecture.par_id).items():
                 tout = [r["regle"] for r in diplomatie_ia.retenues(lecture, pays, autre, raison)]
                 self.retenues[an, raison.regle, "+".join(tout)] += 1
+                if not tout:
+                    self.libres.append([monde.ticks_ecoules, pays, autre, self._pourquoi_pas(lecture, fiche, autre)])
             if fiche.cell_id in monde.cells:
                 ferme = guerre.raison_levee_fermee(monde, pays, lecture.regles_de_guerre)
                 lieux = ia._lieux_de_la_maison(monde, pays) if pays in monde.routes_des_lieux.noms else ()
@@ -221,6 +239,7 @@ class MesureDesAnnees:
             "tous_les_bourgs": [[cid, self.noms[cid]["lieux"][0]["nom"], self.depart[cid], [h, monde.cells[cid].population],
                                  round(monde.populations_soutenables[cid]), self.faims[cid],
                                  [dict(d[cid, r]) for d in (self.de_famine, self.de_mieux) for r in (0, 1)]] for cid, h in bourgs(monde)],
+            "libres": self.libres,
             "retenues": [[*cle, n] for cle, n in sorted(self.retenues.items())], "freins": [[*cle, n] for cle, n in sorted(self.freins.items())],
             "gestes_de_guerre": self.gestes_de_guerre,
             "savoie": self.gestes_de_savoie, "refus": [[*cle, n] for cle, n in self.refus.most_common(30)]}

@@ -8,14 +8,12 @@ from sim import departs
 from sim.tests.mesure_des_annees import MesureDesAnnees
 
 SORTIES = pathlib.Path(__file__).resolve().parents[2] / "mesures"
-RESTE = {"bourg": True, "borne": 365}
+RESTE = {"bourg": True, "borne": 365, "tire": True}
 VARIANTES = {
-    "a-reste": RESTE,
-    "b-tous": RESTE | {"tous": True},
-    "c-reste-appel": RESTE | {"appel": True},
-    "d-casernes": RESTE | {"casernes": True},
-    "e-casernes-cause": RESTE | {"casernes": True, "cause": 30},
-    "f-casernes-cause-vendre": RESTE | {"casernes": True, "cause": 30, "vendre": 18},
+    "a-tire": RESTE,
+    "b-refuges": RESTE | {"refuges": True},
+    "c-tous": RESTE | {"refuges": True, "tous": True},
+    "d-guerre": RESTE | {"refuges": True, "casernes": True, "cause": 30},
 }
 
 
