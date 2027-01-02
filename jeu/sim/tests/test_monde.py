@@ -4921,10 +4921,10 @@ def test_snapshot_ia_maisons(tmp_path, monkeypatch):
     deposer_intention(monde, {'type': 'choisir_depart', 'seigneurie': charger_seigneuries()[0].id})
     tick(monde, random.Random(0))
     maisons = maisons_de_l_ia(monde)
-    # Les habitants du lieu de capitale : le bourg, sauf siège hors du bourg (Annecy, rang 1).
+    # Les habitants du lieu de capitale : le bourg, sauf siège hors du bourg (Annecy et Sion, rang 1).
     from sim.capitales import cle_du_registre
     rangs = {m.id: m.rang for m in monde.maisons}
-    assert [m.id for m in maisons if m.cell_id is not None and rangs[cle_du_registre(m)]] == [71]
+    assert [m.id for m in maisons if m.cell_id is not None and rangs[cle_du_registre(m)]] == [71, 'institution-101']
     attendues = [dict(asdict(m), population=None if m.hors_carte else next(l.population for l in monde.cells[m.cell_id].lieux if l.rang == rangs[cle_du_registre(m)]), gestes=[]) for m in maisons]
     lignes = build_snapshot_document(monde, 0, 1, releve_ia=[])['ia']['maisons']
     assert lignes == attendues and lignes
