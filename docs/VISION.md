@@ -92,7 +92,7 @@ Aucun ne les fait tenir dans **un seul monde simulé** :
 | **Manor Lords** — la ville | tracer ses rues et voir les parcelles se découper, bâtir maison par maison, une ville dense qui vit à hauteur d'homme, les saisons | un geste de jeu qui n'existerait qu'en 3D ; l'obligation de tout bâtir à la main |
 | **Crusader Kings** — la dynastie, et l'image de la carte | des personnes avec un visage et des traits, les mariages, les amours, les rivaux, les complots, l'éducation des enfants, la succession ; une carte qui montre la terre de près et les royaumes de loin | les mille petites actions sans portée, surtout en fin de partie |
 | **Total War** — la bataille | mener ses troupes en 3D, le terrain, les charges, l'assaut d'une ville | une bataille calculée à part du monde ; la même bataille rejouée tour après tour |
-| Victoria | l'économie, les prix, l'industrie | des mécaniques codées comme des règles de jeu |
+| **Victoria** — l'économie | un prix né de l'offre et de la demande, des gens qui gagnent et achètent selon leur bourse, le bien trop cher qu'on remplace, des ateliers qui embauchent et ferment, l'investissement des particuliers, les douanes, le crédit et la faillite | un prix sans marchandise derrière ; une croissance donnée en pour cent ; dix ateliers à surveiller un par un |
 
 ## Le monde tourne seul
 
@@ -258,6 +258,7 @@ modificateurs.
 | la bataille | ranger ses troupes, les envoyer, charger, tirer, tenir, se replier |
 | les jauges | dépenser la Plume, le Sceau ou l'Épée pour un geste ; répondre à un événement à choix |
 | l'argent | régler l'impôt et les péages, frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
+| les marchandises | interdire la sortie d'un bien, le taxer, accorder un privilège, payer un grand ouvrage, signer ou rompre un traité de commerce, parier sur le commerce, les ateliers ou la terre |
 | le gouvernement | inféoder, ménager ou presser un vassal, nommer des conseillers, accorder un privilège à un ordre, passer une loi, choisir une idée |
 | les missions | choisir la branche qu'on poursuit, et recevoir ce qu'elle donne une fois tenue |
 
@@ -335,11 +336,25 @@ Sur la carte, tout tourne autour d'une question : **qui tient quel lieu**.
   circulent, se thésaurisent et se prêtent ; un prince peut dévaluer. Les
   prix naissent lieu par lieu de l'offre et de la demande ; ils sont aussi le
   signal sur lequel l'IA décide.
+- **Vingt marchandises** (décision 89), des champs, des bêtes, des bois, des
+  mines, de la mer et des ateliers. Chaque province a un prix pour chacune ;
+  les gens, les ateliers, la ville et les marchands achètent et vendent au
+  même marché, et le prix y suit ce qu'on offre et ce qu'on demande.
+- **Des gens qui gagnent et qui achètent.** Chacun a son revenu et son panier ;
+  ce qui est trop cher se remplace ou manque, et un pays qui vit mal perd ses
+  gens. Les ateliers embauchent, baissent leurs salaires ou ferment ; les
+  bourgeois, les abbayes et les seigneurs en bâtissent avec leurs bénéfices.
+- **Le joueur mène une politique**, pas des ateliers (décision 90) : il
+  interdit, taxe, accorde un privilège, paie un grand ouvrage par province. Un
+  voisin qui arrête son sel se sent jusque dans ses alpages, et l'infobulle dit
+  pourquoi.
 - **Ce qu'on veut y trouver** : de vrais choix de long terme. Parier sur le
-  commerce, sur l'industrie ou sur les deux ; s'endetter pour acheter une
-  terre et rembourser pendant vingt ans ; payer une dévaluation en
-  inflation ; reconstruire après une guerre. Une décision économique se sent
-  sur des décennies.
+  commerce, les ateliers ou la terre, pour des années, car les trois voies
+  s'excluent (décision 94) ; s'endetter pour acheter une terre et rembourser
+  pendant vingt ans ; payer une dévaluation en inflation ; reconstruire après
+  une guerre. Une décision économique se sent sur des décennies.
+- **Des crises rares, graves et annoncées** (décision 91), et une ruine dont on
+  se relève en dix à vingt ans (décision 95).
 
 ## La guerre
 
@@ -734,3 +749,27 @@ corrige s'il le veut.
 | 86 | la paix entre membres de l'Empire n'est plus une interdiction : l'agresseur y perd du Droit et l'estime de l'empereur et des autres membres | un Empire où Milan ne peut jamais menacer la Savoie |
 | 87 | les ordres ne sont pas des jauges à part : la loyauté des nobles se lit sur les vassaux réels, celle des villes et du clergé sur leurs lieux et leurs évêques ; un privilège est un modificateur qui a sa source | trois compteurs sans lien avec le monde |
 | 88 | une mission demande un état du monde, et donne ce qu'un modificateur, une jauge ou une revendication sait déjà donner ; elle ne crée ni kilo, ni pièce, ni issue ; l'IA qui mène la Savoie a le même arbre | des récompenses en argent sorti de nulle part |
+
+## Les décisions du 2 janvier 2027
+
+Le propriétaire veut « une vraie simulation » de l'économie : « la profondeur de
+Victoria, jouée comme Europa Universalis, dans l'unique simulation du jeu, et
+regardée d'abord depuis la Savoie de 1400 ». Un an joué ce jour-là montre d'où
+l'on part : hors de Chambéry, seul le grain se consomme et a un prix. Les
+décisions 89 à 96 sont ses réponses, données par un questionnaire. Les décisions
+97 à 99 sont la manière de les tenir, tirée de sa demande, et il les corrige s'il
+le veut.
+
+| # | décision | ce qu'elle a écarté |
+|---|---|---|
+| 89 | vingt marchandises : à manger, le grain, le vin, la viande, les fromages, le poisson, l'huile et le sel ; des matières, le bois, la laine, le lin et le chanvre, les peaux, le fer, le cuivre et l'étain, l'alun et les teintures ; du travail des ateliers, les draps, les toiles, les cuirs, les outils et les armes ; du luxe, les soieries et les épices | douze, où la Savoie n'aurait pas ses fromages ; trente, qu'on ne lit plus |
+| 90 | le joueur règle des politiques et de grands ouvrages : il interdit une sortie, fixe une taxe, accorde un privilège, paie une saline, un alpage ou une grande fabrique, un par province ; les bourgeois, les abbayes et les seigneurs font vivre les ateliers sans lui (précise le principe 6) | régler chaque atelier ; ne régler que les lois et les taxes |
+| 91 | des crises rares, graves et annoncées : une tous les sept à dix ans, deux ou trois par soirée, des signes plusieurs mois avant ; elle coûte des années ; entre deux, les prix bougent sans arrêter le joueur (précise la décision 82) | des crises fréquentes et légères |
+| 92 | il juge les six versions ensemble, à la fin | un essai à mi-chemin ; un essai après chaque version |
+| 93 | la chaîne du serveur finit S4, puis s'arrête tant que l'économie se refait ; les prix se recalent sur le monde qu'elle laisse | la laisser coupée ; lui donner une suite |
+| 94 | le commerce, les ateliers et la terre sont trois voies qui s'excluent : les franchises des marchands, les privilèges des métiers, les droits des seigneurs ; en changer coûte cinq à dix ans | les mener toutes les trois ; en changer sans frais |
+| 95 | on se relève d'une ruine, lentement : une faillite ou une mévente coûte des terres engagées, des ordres en colère et dix à vingt ans ; à elle seule, elle ne finit pas la partie | une faillite qui finit la partie ; une faillite sans suite |
+| 96 | la ville montre l'économie, après la carte : d'abord les prix et les pages, puis, avec les ateliers, Chambéry achète et vend au même marché, et l'on y voit des étals vides, des échoppes closes et des gens sans travail | la carte seule ; la ville d'abord |
+| 97 | un seul marché, par province et au mois, chaque province à son jour : il donne un prix à chaque bien d'après ce qu'on y offre et ce qu'on y demande ; le grain et la faim restent au jour | un marché à part pour la ville ; un prix lu dans une table ; tout au jour, que le tick ne peut payer |
+| 98 | un marchand ne part que pour un écart de prix, et le pain passe le premier sur la route | des courants écrits à la main ; une laine qui affame une ville |
+| 99 | une façon de produire est une donnée : celles de 1400 s'écrivent dans `jeu/data/`, et les suivantes s'y ajouteront jusqu'en 1900 sans toucher au code | des métiers écrits dans le code |
