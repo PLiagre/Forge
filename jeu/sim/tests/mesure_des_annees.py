@@ -48,11 +48,34 @@ class MesureDesAnnees:
         self.gestes_de_savoie, self.refus = [], collections.Counter()
         self.dernier_geste = {cle_du_registre(m): 0 for m in self.maisons}
         self.silences = collections.Counter()
+        self.de_famine, self.de_mieux = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+        self.depart = {cid: (h, monde.cells[cid].population) for cid, h in bourgs(monde)}
+        self.faims = collections.Counter()
         self.retenues, self.freins, self.gestes_de_guerre = collections.Counter(), collections.Counter(), []
         self._noter_l_annee(0)
         self._jouer()
 
     def _jouer(self):
+        from sim import departs, flux
+        vrai_engine, vrai_departs = engine._flux, departs._flux
+        def espion(comptes):
+            class Espion:
+                def __getattr__(_s, nom):
+                    return getattr(flux, nom)
+                def noter_personnes(_s, monde, partis, arrives):
+                    for cle, n in partis.items():
+                        comptes[cle[0], min(1, cle[1])]["partis"] += n
+                    for cle, n in arrives.items():
+                        comptes[cle[0], min(1, cle[1])]["arrives"] += n
+                    return flux.noter_personnes(monde, partis, arrives)
+            return Espion()
+        engine._flux, departs._flux = espion(self.de_famine), espion(self.de_mieux)
+        try:
+            self._jouer_les_jours()
+        finally:
+            engine._flux, departs._flux = vrai_engine, vrai_departs
+
+    def _jouer_les_jours(self):
         monde, rng = self.monde, random.Random(self.graine)
         for jour in range(self.annees * c.CALENDAR_DAYS_PER_YEAR):
             releve, an = [], jour // c.CALENDAR_DAYS_PER_YEAR
@@ -129,6 +152,7 @@ class MesureDesAnnees:
                 if rang == 0:
                     self.famines_des_bourgs[an, cid] += 1
         flux = monde.flux.jours[jour]
+        self.faims.update(cle[0] for cle in flux.affames)
         for cid in self.suivis:
             compte, cle = self.mouvements[an, cid], (cid, 0)
             compte["partis"] += flux.partis.get(cle, 0)
@@ -194,6 +218,9 @@ class MesureDesAnnees:
             "mouvements": [[*cle, dict(n)] for cle, n in sorted(self.mouvements.items())],
             "silences": dict(self.silences.most_common(25)),
             "gestes": [[*cle, n] for cle, n in sorted(self.gestes.items())],
+            "tous_les_bourgs": [[cid, self.noms[cid]["lieux"][0]["nom"], self.depart[cid], [h, monde.cells[cid].population],
+                                 round(monde.populations_soutenables[cid]), self.faims[cid],
+                                 [dict(d[cid, r]) for d in (self.de_famine, self.de_mieux) for r in (0, 1)]] for cid, h in bourgs(monde)],
             "retenues": [[*cle, n] for cle, n in sorted(self.retenues.items())], "freins": [[*cle, n] for cle, n in sorted(self.freins.items())],
             "gestes_de_guerre": self.gestes_de_guerre,
             "savoie": self.gestes_de_savoie, "refus": [[*cle, n] for cle, n in self.refus.most_common(30)]}

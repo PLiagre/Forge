@@ -16,7 +16,7 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
-S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False}
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False, 'tous': False, 'casernes': False, 'cause': 0, 'vendre': 0}
 
 
 def _le_meilleur(entrees):
@@ -166,7 +166,7 @@ def appliquer_departs(world) -> int:
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
             rang, lieu, population, reserve = entree
-            if S4['bourg'] and rang == 0 and not lieu.duree_faim_ticks:
+            if S4['bourg'] and (rang == 0 or S4['tous']) and not lieu.duree_faim_ticks:
                 cellule = world.cells[cid]
                 nette = cellule.stocks.get(_constantes.MARCHANDISE_NOURRITURE, 0.0) - max(0.0, cellule.food_deficit_kg)
                 reserve = max(reserve, min(S4['borne'], nette / (cellule.population * ration)))

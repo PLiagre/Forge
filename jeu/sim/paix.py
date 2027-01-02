@@ -734,7 +734,9 @@ def lire_la_balance(monde, guerre, maison, regles=None) -> Balance:
     terres = {pays: {cid: habitants for cid, (_rangs, habitants) in siennes.items()}
               for pays, siennes in terres_des_pays(monde, par_id, (maison, autre)).items()}
     raisons, prises = _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg)
-    return Balance(maison, autre, regles, raisons, sum(terres[maison].values()), reserve_kg, terres, prises)
+    balance = Balance(maison, autre, regles, raisons, sum(terres[maison].values()), reserve_kg, terres, prises)
+    object.__setattr__(balance, 'cause_s4', guerre.raison if maison == guerre.agresseur else None)
+    return balance
 
 
 def _raisons_des_termes(balance, termes) -> list:
@@ -767,6 +769,11 @@ def _raisons_des_termes(balance, termes) -> list:
     for regle, texte, part, signe in (("hommage_recu", "Un hommage reçu.", termes.recoit, 1),
                                       ("hommage_rendu", "Un hommage à prêter.", termes.donne, -1)):
         raisons.append(_raison(regle, texte, part.hommage, signe * regles.hommage if part.hommage else 0.0))
+    from sim.departs import S4
+    cause = getattr(balance, 'cause_s4', None)
+    if S4['cause'] and cause is not None:
+        if (cause.cell_id in termes.recoit.terres) if cause.cell_id is not None else termes.recoit.hommage:
+            raisons.append(_raison("cause_obtenue", "Ce pour quoi la guerre fut déclarée serait obtenu.", 1, S4['cause']))
     return [r for r in raisons if r["points"]]
 
 

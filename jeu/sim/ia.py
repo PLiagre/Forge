@@ -584,6 +584,11 @@ def _batit_deja(monde, cle) -> bool:
             or any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente))
 
 
+def _sans_caserne(monde, cle, cell_id, guerre_):
+    return (guerre_ is not None and guerre_[2].tete(cle) == cle
+            and not any(b.cell_id == cell_id and b.nature == 'caserne' for b in monde.batiments_de_province))
+
+
 def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
@@ -605,12 +610,18 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     from sim import monnaie
     pieces = _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles())
     reserve = None
+    from sim.departs import S4
+    sans_caserne = S4['casernes'] and _sans_caserne(monde, cle, maison.cell_id, guerre_)
     for nature, regle in (('moulin', 'moulin_quand_le_grenier_le_permet'),
                           ('caserne', 'caserne_pour_la_guerre'),
                           ('grange', 'grange_quand_les_gens_partent'),
                           ('marche', 'marche_quand_la_province_commerce')):
         if nature not in types or batiments.verifier(monde, cle, maison.cell_id, nature, types) is not None:
             continue
+        if sans_caserne and nature != 'caserne':
+            pris, places = batiments.places_de_la_province(monde, maison.cell_id)
+            if pris + 1 >= places:
+                continue
         if pieces is not None and pieces < batiments.cout_pieces(monde, types[nature], maison.cell_id):
             continue
         if reserve is None:
@@ -623,9 +634,13 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
             place = None if guerre_ is None else (_place_d_un_rebelle(monde, maison, cle, *guerre_)
                                                   or _place_de_guerre(monde, maison, cle, *guerre_))
             if place is None:
-                continue
-            raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
-                       'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
+                menaces = guerre_[2].menaces(cle) if sans_caserne else ()
+                if not menaces:
+                    continue
+                raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
+            else:
+                raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
+                           'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
         elif nature == 'grange':
             partis, arrives = _partis_et_arrives_30j(monde, maison.cell_id)
             if not partis > arrives:
@@ -677,6 +692,11 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
                        key=lambda cid: (-monde.cells[cid].population, cid))
     if reserve is None:
         reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
+    from sim.departs import S4
+    if S4['casernes'] and _sans_caserne(monde, cle, maison.cell_id, guerre_):
+        pris, places = batiments.places_de_la_province(monde, maison.cell_id)
+        if pris + 1 >= places:
+            provinces = [cid for cid in provinces if cid != maison.cell_id]
     partent = {c.de for c in negoce.courants_du_monde(monde, negoce.charger_regles())}
     passages = monde.negoce.passages.values()
 
