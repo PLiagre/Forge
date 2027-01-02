@@ -149,6 +149,9 @@ def test_on_fait_plus_d_un_bien_qui_laisse_plus_et_rien_d_un_bien_qui_ne_laisse_
     for sorte in (P.TERRE, P.METIER):
         faits = [P.part_faite(regles.offre, sorte, gain) for gain in (0.0, 0.5, 1.0, 1.5, 50.0)]
         assert faits == sorted(faits) and faits[0] == 0 and faits[2] == 1 < faits[3] and faits[4] == regles.offre[sorte]["au_plus"], sorte
+    # Un métier se replie à la racine de son gain ; la terre, tout droit jusqu'à ne plus rien donner.
+    assert P.part_faite(regles.offre, P.METIER, 0.25) == 0.5
+    assert P.part_faite(regles.offre, P.TERRE, (1 + regles.offre[P.TERRE]["rien_sous"]) / 2) == pytest.approx(0.5)
 
 
 def _un_mois(monde, cid, prix=None):

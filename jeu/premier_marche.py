@@ -47,11 +47,15 @@ def monde_sans_passe(graine=0) -> World:
         biens.installer, negoce.installer = du_fichier
 
 
-def ecrire(chemin=biens.CHEMIN_DU_PREMIER_JOUR) -> pathlib.Path:
+def calculer() -> dict:
+    """Le document du premier jour, d'après les données d'aujourd'hui."""
     monde = monde_sans_passe()
     jouer_le_marche_seul(monde)
-    document = {**biens.document_du_premier_jour(monde), "routes": negoce.document_des_trafics(monde)}
-    chemin.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    return {**biens.document_du_premier_jour(monde), "routes": negoce.document_des_trafics(monde)}
+
+
+def ecrire(chemin=biens.CHEMIN_DU_PREMIER_JOUR) -> pathlib.Path:
+    chemin.write_text(json.dumps(calculer(), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     return chemin
 
 

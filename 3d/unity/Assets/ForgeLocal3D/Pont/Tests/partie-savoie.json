@@ -5233,12 +5233,12 @@
         {
          "libelle": "Entre au pays, par mois",
          "ton": "normal",
-         "valeur": "14 890 florins"
+         "valeur": "14 925 florins"
         },
         {
          "libelle": "En sort, par mois",
          "ton": "normal",
-         "valeur": "14 303 florins"
+         "valeur": "14 337 florins"
         }
        ],
        "phrase": null,
@@ -5288,7 +5288,7 @@
          {
           "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "16 676 florins"
+          "valeur": "16 716 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5322,7 +5322,7 @@
         {
          "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "16 676 florins"
+         "valeur": "16 716 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5373,7 +5373,7 @@
          {
           "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "15 783 florins"
+          "valeur": "15 820 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5407,7 +5407,7 @@
         {
          "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "15 783 florins"
+         "valeur": "15 820 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5458,7 +5458,7 @@
         {
          "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "14 890 florins"
+         "valeur": "14 925 florins"
         }
        ],
        "phrase": null,
@@ -5489,7 +5489,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+474 florins"
+          "valeur": "+475 florins"
          },
          {
           "libelle": "Prend au marchand",
@@ -5499,7 +5499,7 @@
          {
           "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "13 549 florins"
+          "valeur": "13 581 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5523,7 +5523,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+474 florins"
+         "valeur": "+475 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5533,7 +5533,7 @@
         {
          "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "13 549 florins"
+         "valeur": "13 581 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5552,7 +5552,7 @@
        },
        {
         "icone": null,
-        "texte": "+474",
+        "texte": "+475",
         "ton": "bon"
        }
       ],
@@ -5574,7 +5574,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+647 florins"
+          "valeur": "+648 florins"
          },
          {
           "libelle": "Prend au marchand",
@@ -5584,7 +5584,7 @@
          {
           "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "11 763 florins"
+          "valeur": "11 790 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5608,7 +5608,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+647 florins"
+         "valeur": "+648 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5618,7 +5618,7 @@
         {
          "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "11 763 florins"
+         "valeur": "11 790 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5637,7 +5637,7 @@
        },
        {
         "icone": null,
-        "texte": "+647",
+        "texte": "+648",
         "ton": "bon"
        }
       ],
@@ -5678,7 +5678,7 @@
         {
          "libelle": "Marchandises par mois",
          "ton": "normal",
-         "valeur": "5 808 florins"
+         "valeur": "5 813 florins"
         }
        ],
        "phrase": null,
@@ -5716,7 +5716,7 @@
           {
            "libelle": "Marchandises par mois",
            "ton": "normal",
-           "valeur": "5 808 florins"
+           "valeur": "5 813 florins"
           }
          ],
          "phrase": null,
@@ -5754,7 +5754,7 @@
         {
          "libelle": "À ses halles, par mois",
          "ton": "bon",
-         "valeur": "+91"
+         "valeur": "+92"
         },
         {
          "libelle": "Au trésor, par mois",
@@ -5764,7 +5764,7 @@
         {
          "libelle": "Marchandises gagnées",
          "ton": "bon",
-         "valeur": "929 florins"
+         "valeur": "936 florins"
         },
         {
          "libelle": "Coûte",
@@ -5778,7 +5778,7 @@
       "cases": [
        {
         "icone": "ModesDeCarte/population",
-        "texte": "+91",
+        "texte": "+92",
         "ton": "bon"
        },
        {
@@ -5802,7 +5802,7 @@
           {
            "libelle": "À ses halles, par mois",
            "ton": "bon",
-           "valeur": "+91"
+           "valeur": "+92"
           },
           {
            "libelle": "Au trésor, par mois",
@@ -5812,7 +5812,7 @@
           {
            "libelle": "Marchandises gagnées",
            "ton": "bon",
-           "valeur": "929 florins"
+           "valeur": "936 florins"
           },
           {
            "libelle": "Coûte",
@@ -5865,7 +5865,7 @@
         {
          "libelle": "Marchandises gagnées",
          "ton": "bon",
-         "valeur": "728 florins"
+         "valeur": "733 florins"
         },
         {
          "libelle": "Coûte",
@@ -5913,7 +5913,7 @@
           {
            "libelle": "Marchandises gagnées",
            "ton": "bon",
-           "valeur": "728 florins"
+           "valeur": "733 florins"
           },
           {
            "libelle": "Coûte",
@@ -5990,7 +5990,7 @@
         {
          "libelle": "Vous vendez, par mois",
          "ton": "titre",
-         "valeur": "8 251 florins"
+         "valeur": "8 256 florins"
         },
         {
          "libelle": "Toiles",
@@ -6000,7 +6000,7 @@
         {
          "libelle": "Fer",
          "ton": "normal",
-         "valeur": "41,6 t"
+         "valeur": "41,5 t"
         },
         {
          "libelle": "Draps",
@@ -6029,7 +6029,7 @@
        },
        {
         "icone": "Cabinet/ceder",
-        "texte": "8 251",
+        "texte": "8 256",
         "ton": "normal"
        }
       ],
@@ -6055,7 +6055,7 @@
         {
          "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "4 834 florins"
+         "valeur": "4 830 florins"
         },
         {
          "libelle": "Draps",
@@ -6075,12 +6075,12 @@
         {
          "libelle": "Cuivre et étain",
          "ton": "normal",
-         "valeur": "94 kg"
+         "valeur": "96 kg"
         },
         {
          "libelle": "Vous vendez, par mois",
          "ton": "titre",
-         "valeur": "3 145 florins"
+         "valeur": "3 181 florins"
         },
         {
          "libelle": "Laine",
@@ -6114,12 +6114,12 @@
       "cases": [
        {
         "icone": "Cabinet/recevoir",
-        "texte": "4 834",
+        "texte": "4 830",
         "ton": "normal"
        },
        {
         "icone": "Cabinet/ceder",
-        "texte": "3 145",
+        "texte": "3 182",
         "ton": "normal"
        }
       ],
@@ -6145,7 +6145,7 @@
         {
          "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "3 399 florins"
+         "valeur": "3 398 florins"
         },
         {
          "libelle": "Sel",
@@ -6160,12 +6160,12 @@
         {
          "libelle": "Cuivre et étain",
          "ton": "normal",
-         "valeur": "248 kg"
+         "valeur": "247 kg"
         },
         {
          "libelle": "Vous vendez, par mois",
          "ton": "titre",
-         "valeur": "2 564 florins"
+         "valeur": "2 554 florins"
         },
         {
          "libelle": "Toiles",
@@ -6180,7 +6180,7 @@
         {
          "libelle": "Draps",
          "ton": "normal",
-         "valeur": "554 kg"
+         "valeur": "534 kg"
         },
         {
          "libelle": "Poisson salé",
@@ -6204,7 +6204,7 @@
        },
        {
         "icone": "Cabinet/ceder",
-        "texte": "2 564",
+        "texte": "2 554",
         "ton": "normal"
        }
       ],
@@ -6230,7 +6230,7 @@
         {
          "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "1 731 florins"
+         "valeur": "1 756 florins"
         },
         {
          "libelle": "Soieries",
@@ -6245,32 +6245,32 @@
         {
          "libelle": "Huile",
          "ton": "normal",
-         "valeur": "6,7 t"
+         "valeur": "6,8 t"
         },
         {
          "libelle": "Épices",
          "ton": "normal",
-         "valeur": "263 kg"
+         "valeur": "267 kg"
         },
         {
          "libelle": "Laine",
          "ton": "normal",
-         "valeur": "1,3 t"
+         "valeur": "1,2 t"
         },
         {
          "libelle": "Vous vendez, par mois",
          "ton": "titre",
-         "valeur": "327 florins"
+         "valeur": "328 florins"
         },
         {
          "libelle": "Toiles",
          "ton": "normal",
-         "valeur": "666 kg"
+         "valeur": "668 kg"
         },
         {
          "libelle": "Draps",
          "ton": "normal",
-         "valeur": "217 kg"
+         "valeur": "219 kg"
         },
         {
          "libelle": "Fer",
@@ -6284,12 +6284,12 @@
       "cases": [
        {
         "icone": "Cabinet/recevoir",
-        "texte": "1 732",
+        "texte": "1 756",
         "ton": "normal"
        },
        {
         "icone": "Cabinet/ceder",
-        "texte": "327",
+        "texte": "328",
         "ton": "normal"
        }
       ],
@@ -6315,7 +6315,7 @@
         {
          "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "1 804 florins"
+         "valeur": "1 819 florins"
         },
         {
          "libelle": "Soieries",
@@ -6335,22 +6335,22 @@
         {
          "libelle": "Épices",
          "ton": "normal",
-         "valeur": "298 kg"
+         "valeur": "299 kg"
         },
         {
          "libelle": "Huile",
          "ton": "normal",
-         "valeur": "2,4 t"
+         "valeur": "2,3 t"
         },
         {
          "libelle": "Vous vendez, par mois",
          "ton": "titre",
-         "valeur": "16 florins"
+         "valeur": "17 florins"
         },
         {
          "libelle": "Viande et bétail",
          "ton": "normal",
-         "valeur": "536 kg"
+         "valeur": "562 kg"
         }
        ],
        "phrase": null,
@@ -6359,12 +6359,12 @@
       "cases": [
        {
         "icone": "Cabinet/recevoir",
-        "texte": "1 804",
+        "texte": "1 819",
         "ton": "normal"
        },
        {
         "icone": "Cabinet/ceder",
-        "texte": "16",
+        "texte": "17",
         "ton": "normal"
        }
       ],
@@ -16853,7 +16853,7 @@
         {
          "libelle": "Péages par mois",
          "ton": "mauvais",
-         "valeur": "298 sur 700 florins"
+         "valeur": "298 sur 450 florins"
         },
         {
          "libelle": "Récompense",
@@ -16881,7 +16881,7 @@
       "gestes": [],
       "icone": "Missions/cols",
       "nom": "Maîtres des cols",
-      "part": 0.4257142857142857,
+      "part": 0.6622222222222223,
       "place": {
        "apres": [],
        "colonne": 1,

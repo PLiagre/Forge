@@ -240,9 +240,10 @@ du = "de l'alun et des teintures"
 le = "l'alun"
 famille = "matiere"
 prix = 80
-besoin = 0
-elasticite = 0
-richesse = 0
+# Le drap filé à la maison se teint aussi chez soi, un peu.
+besoin = 0.02
+elasticite = 0.75
+richesse = 0.5
 perte = 0.002
 reserve = 6
 encombrement = 1

@@ -279,8 +279,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1041.558447,
-     "florins_par_an": 8732.771325,
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
      "marche": "Gap"
     }
    },
@@ -299,8 +299,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 871.194984,
-     "florins_par_an": 7304.387574,
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
      "marche": "Chambéry"
     }
    },
@@ -319,8 +319,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1095.467019,
-     "florins_par_an": 9184.758667,
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
      "marche": "Genève"
     }
    },
@@ -339,8 +339,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 4586.864707,
-     "florins_par_an": 38457.794386,
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
      "marche": "Chambéry"
     }
    },
@@ -359,8 +359,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 799.862051,
-     "florins_par_an": 6706.308612,
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
      "marche": "Turin"
     }
    },
@@ -876,8 +876,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1041.558447,
-     "florins_par_an": 8732.771325,
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
      "marche": "Gap"
     }
    },
@@ -896,8 +896,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 871.194984,
-     "florins_par_an": 7304.387574,
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
      "marche": "Montélimar"
     }
    },
@@ -916,8 +916,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1095.467019,
-     "florins_par_an": 9184.758667,
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
      "marche": "Genève"
     }
    },
@@ -936,8 +936,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 4586.864707,
-     "florins_par_an": 38457.794386,
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
      "marche": "Chambéry"
     }
    },
@@ -956,8 +956,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 799.862051,
-     "florins_par_an": 6706.308612,
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
      "marche": "Turin"
     }
    },
@@ -1464,8 +1464,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1041.558447,
-     "florins_par_an": 8732.771325,
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
      "marche": "Chambéry"
     }
    },
@@ -1484,8 +1484,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 871.194984,
-     "florins_par_an": 7304.387574,
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
      "marche": "Chambéry"
     }
    },
@@ -1504,8 +1504,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 1095.467019,
-     "florins_par_an": 9184.758667,
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
      "marche": "Chambéry"
     }
    },
@@ -1524,8 +1524,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 4586.864707,
-     "florins_par_an": 38457.794386,
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
      "marche": "Chambéry"
     }
    },
@@ -1544,8 +1544,8 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 799.862051,
-     "florins_par_an": 6706.308612,
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
      "marche": "Chambéry"
     }
    },
@@ -3605,8 +3605,8 @@
     "travail_fourni": 2500,
     "travail_requis": 2500,
     "vente": {
-     "au_tresor": 203.053847,
-     "florins_par_an": 6809.8831,
+     "au_tresor": 203.073034,
+     "florins_par_an": 6810.526564,
      "marche": "Genève"
     }
    },

@@ -14,7 +14,7 @@ import sim.constants as c
 from sim import biens as B, monnaie as MO, negoce as N, productions as P
 from sim.world import World
 
-CHAMBERY, SALINS, LONDRES = 10433, 10432, 10237
+CHAMBERY, SALINS, LONDRES, ALEXANDRIE = 10433, 10432, 10237, 10168
 
 
 @pytest.fixture(scope="module")
@@ -123,6 +123,23 @@ def test_les_pieces_passees_en_orient_quittent_le_monde_et_se_comptent(monde):
     assert MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient) == pytest.approx(0, abs=1e-3)
 
 
+def test_l_orient_se_paie_au_prix_et_ne_prend_pas_ce_qu_une_bourse_n_a_pas(monde, regles):
+    """Ce qu'il laisse vaut le prix de son pays, ce qu'il emporte celui du marché : rien d'autre ne change de mains."""
+    etat, pieces, etal = monde.biens, monde.monnaie, monde.biens.etals[ALEXANDRIE]
+    avant, parties = copy.deepcopy((etal, etat.venus, etat.emportes)), pieces.en_orient
+    _un_mois(monde, ALEXANDRIE)
+    (ancien, venus, emportes), payes = avant, 0.0
+    for k, bien in enumerate(regles.biens):
+        ici = bien.prix * etal.abondance * B.rarete(ancien.reserves[k], ancien.magasins[k], regles.prix["au_moins"], regles.prix["au_plus"])
+        payes += (etat.venus[k] - venus[k]) * bien.prix * regles.orient["prix"] - (etat.emportes[k] - emportes[k]) * ici
+    assert sum(etat.venus) > sum(venus) and sum(etat.emportes) > sum(emportes)
+    assert pieces.en_orient - parties == pytest.approx(payes) and abs(payes) > 10
+    # Une note plus lourde que la bourse la vide, et le compte ne dit que ce qui est parti.
+    fortune, parties = math.fsum(pieces.bourses[ALEXANDRIE]), pieces.en_orient
+    MO.solder_avec_l_orient(monde, ALEXANDRIE, -3 * fortune)
+    assert sum(pieces.bourses[ALEXANDRIE]) == 0 and pieces.en_orient - parties == pytest.approx(fortune)
+
+
 # --- Ce que les gens achètent --------------------------------------------------------------------------
 
 def _manges(depart, cid, bien, regles, changer) -> float:
@@ -171,6 +188,10 @@ def test_un_mois_ne_vide_jamais_un_etal(monde, regles):
         monde.biens.etals[LONDRES].magasins[k] = 10.0
     etal = _un_mois(monde, LONDRES)
     assert all(stock >= 0 for stock in etal.magasins) and all(prix > 0 for prix in etal.prix)
+    # Ses gens n'usent que leur part de ce qu'il y a, si fort qu'ils en manquent.
+    restait = [stock + gate + mange for stock, gate, mange in zip(etal.magasins, etal.mois.perdus, etal.mois.manges)]
+    parts = [mange / reste for mange, reste in zip(etal.mois.manges, restait) if reste]
+    assert max(parts) == pytest.approx(regles.mois["part_mangee"]) and sum(part > 0.99 * max(parts) for part in parts) > 5
     # Sans rien à employer, un métier ne fait presque rien : il ne crée pas son bien.
     draperie = P.charger_regles().rang["draperie"]
     laine = regles.rang["laine"]
@@ -206,6 +227,35 @@ def test_le_premier_jour_est_l_assiette_des_regles_du_jour(depart, regles):
         etal.magasins[:] = [stock * 2 for stock in etal.magasins]
         etal.prix[:] = [prix / math.sqrt(2) for prix in etal.prix]
     assert deplaces(derange)[0] > 0.05
+
+
+def test_le_premier_mois_prolonge_celui_d_avant(monde):
+    """Rien ne saute quand la partie commence : ce que les marchands portent au premier mois est ce qu'ils portaient avant."""
+    def commerce():
+        return math.fsum(florins for trafic in monde.negoce.trafics.values() for florins in trafic.florins)
+
+    avant = commerce()
+    _jours_de_marche(monde, c.FENETRE_FLUX_TICKS)
+    assert avant > 1_000_000 and commerce() == pytest.approx(avant, rel=0.02)
+
+
+@pytest.mark.longue
+def test_le_fichier_du_premier_jour_sort_de_son_calcul():
+    """Ce que `premier_marche.py` calcule aujourd'hui est ce que le jeu lit, à un arrondi près."""
+    import premier_marche
+    ecrit, calcule = B.premier_jour(), premier_marche.calculer()
+    assert set(ecrit) == set(calcule) and ecrit["provinces"].keys() == calcule["provinces"].keys() and len(ecrit["routes"]) == len(calcule["routes"])
+
+    def nombres(valeur):
+        if isinstance(valeur, (list, dict)):
+            for un in valeur.values() if isinstance(valeur, dict) else valeur:
+                yield from nombres(un)
+        else:
+            yield valeur
+
+    lus, refaits = list(nombres(ecrit)), list(nombres(calcule))
+    assert len(lus) == len(refaits) > 50_000
+    assert [(lu, refait) for lu, refait in zip(lus, refaits) if lu != refait and not (type(lu) is not str and abs(lu - refait) <= 1)] == []
 
 
 def test_un_fichier_d_un_autre_jeu_est_refuse(depart, monkeypatch):

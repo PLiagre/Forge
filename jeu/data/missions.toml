@@ -82,7 +82,7 @@ icone = "Missions/cols"
 colonne = 1
 ligne = 0
 source = "https://hls-dhs-dss.ch/fr/articles/027297/2015-01-11/"
-buts = [{ quoi = "peages", au_moins = 700 }]
+buts = [{ quoi = "peages", au_moins = 450 }]
 recompense = { points = { plume = 20 }, modificateurs = ["mission_cols"] }
 
 [[arbres.missions]]

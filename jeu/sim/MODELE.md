@@ -3384,8 +3384,9 @@ pas de marché.
 `sim/dette.py` et `data/dette.toml`. **Niveau 2**, jamais sourcé, hors les places où siègent les banquiers.
 
 **Emprunter** (`emprunter`, `maison`, `cell`, `florins`). Dix-huit places prêtent. Les pièces quittent leur
-bourse et gagnent le trésor par les routes et les lignes de mer des marchands (`negoce.jours_de_route`) : cinq
-jours de Genève à Chambéry, vingt de Paris, vingt-neuf de Londres. La dette court dès le premier jour, pour dix ans.
+bourse et gagnent le trésor par les routes, les rivières et les lignes de mer des marchands (`negoce.jours_de_route`, dans
+le sens où elles voyagent) : trois jours de Genève à Chambéry, dix-huit de Paris, vingt-deux de Londres. La dette court
+dès le premier jour, pour dix ans.
 
 - Un prince doit au plus quinze mois de ses recettes ordinaires ; une place prête au plus 35 % de ses pièces,
   jamais moins de 500 florins, et rien à un pays en guerre avec le sien.
@@ -3799,11 +3800,12 @@ calcul supplémentaire à chaque tick. Une erreur de construction rend
 
 `GET /commerce[?maison=M]` (`sim/carte_du_commerce.py`) sert, au tick publié, ce que la carte montre du négoce :
 `{tick, date, maison, terres, troncons}`. `terres`, triées par `cell_id`, porte pour chaque terre dont un pays lève le
-péage : `florins` (les marchandises d'un mois qui la traversent), `routes`, `foire` (le point où se tient la sienne, ou
-`null`), `peage` (`nom`, `part`) et `prix_du_grain` (florins la tonne, ou `null`). `troncons` porte chaque arête empruntée,
-la plus chargée d'abord, une fois quel que soit le sens : `de`, `a`, `mer`, `florins`, `routes`, `chez_vous` (vrai quand
-un courant qui y passe laisse un péage à `maison`) et `points`, d'une place à l'autre, au large quand elle est de mer. Une
-maison inconnue rend `404`. C'est une vue : le moteur ne lit rien de ce document.
+péage : `florins` (ce qu'elle a échangé avec ses voisines en un mois), `routes` (de combien de biens), `foire` (le point où
+se tient la sienne, ou `null`), `peage` (`nom`, `part`) et `prix_du_grain` (florins la tonne, ou `null`). `troncons` porte
+les trois cents routes les plus chargées du monde et toutes celles des terres de `maison`, la plus chargée d'abord, une
+fois quel que soit le sens : `de`, `a`, `mer`, `florins`, `routes` (de combien de biens), `chez_vous` (vrai quand l'un de
+ses bouts est une terre de `maison`) et `points`, d'une place à l'autre, au large quand elle est de mer. Une maison
+inconnue rend `404`. C'est une vue : le moteur ne lit rien de ce document.
 
 `GET /terres` sert, au tick publié, `{tick, date, habitants_des_pays, terres, pays}`
 (`carte_servie.terres_et_pays`). `terres` porte, pour chaque cellule triée,
@@ -5928,10 +5930,9 @@ tick. Rien ne s'y stocke ni ne s'y décide : c'est une lecture du monde.
 - `batiments` : les natures de `data/batiments.toml`, dans l'ordre du fichier, chacune `absent`,
   `commande` (déposé pour le jour suivant), `chantier` ou `bati`. Une nature
   absente porte son prix en grain et en `florins`, ses `jours` au mieux et son refus. Une spécialité
-  dit son `groupe`, son `bien` et sa `vente` : le `marche`, les `florins_par_an` qui y partent et ce que
-  l'impôt en porterait en un an au trésor de `M` (`au_tresor`) ; bâtie, ce qu'elle vend à son dernier
-  départ ; absente, ce qu'elle vendrait aux routes du jour, ou `null` quand la province en a déjà une ou que
-  sa terre ne s'y prête pas.
+  dit son `groupe`, son `bien` et sa `vente` : le `marche` (la voisine qui en paierait le plus, route payée), les
+  `florins_par_an` qui y partent et ce que l'impôt en porterait en un an au trésor de `M` (`au_tresor`), aux prix
+  d'aujourd'hui ; `null` quand la province en a déjà une autre ou que sa terre ne s'y prête pas.
 - `places` : `prises` et `toutes`, les chantiers et les commandes de `M` compris.
 - `amelioration` : le niveau, celles déjà commandées, le prix de la suivante,
   son effet, les `places` qu'elle ouvre, son refus.
@@ -6072,8 +6073,8 @@ sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et l
 alliés qu'on peut appeler, qui convoite le pays et ce qui l'en retient, les promesses, les
 trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de vous et pourquoi,
 ses forces, ses liens, qui viendrait si l'un attaquait l'autre, les terres qu'il vendrait et celles qu'il
-achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, les routes qui passent
-chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
+achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, ce qu'on achète et
+vend à chaque voisin, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
 monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, chacun avec son humeur, les pays qui
 prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
 terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
@@ -6415,8 +6416,7 @@ se retrouvent un par un, l'IA jouant : `test_metiers.py` refait le compte de cha
 un kilo.
 
 **Ce qui n'est pas simulé** (niveau 3) : la place dans la halle, l'apprentissage, la qualité d'un ouvrage, l'usure
-d'un moulin, les saisons de la laine et des peaux, un prix qui bouge. Les paniers des autres cellules gardent leur
-`objet`, sans usage.
+d'un moulin, les saisons de la laine et des peaux, un prix qui bouge.
 
 ## Le plan compte
 
@@ -8519,6 +8519,11 @@ via `sim/tests/test_no_hardcoded.py`).
 
 L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
 ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.
+
+Les vingt biens et leurs prix sont dans `sim/biens.py`, d'après `data/biens.toml` ; ce que la terre et les métiers en font
+dans `sim/productions.py`, d'après `data/productions.toml` et `data/terroirs.toml` ; ce que les pages et les alertes en
+disent se compte dans `sim/marchandises.py`. Le marché du premier jour est `data/marches-1400.json`, écrit par
+`premier_marche.py`.
 
 Les marchands, le prix du grain, les dettes et les terres ont chacun leur module et leur fichier de données
 (`sim/negoce.py`, `sim/marche.py`, `sim/dette.py`, `sim/foncier.py`) ; leurs neuf gestes se vérifient dans

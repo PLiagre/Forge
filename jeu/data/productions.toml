@@ -176,6 +176,8 @@ id = "alun_et_pastel"
 nom = "Alun, pastel et garance"
 bien = "teintures"
 sorte = "terre"
+# La guède et la gaude des jardins.
+par_habitant = 0.015
 
 # --- Les métiers ------------------------------------------------------------------------------------------------------
 #

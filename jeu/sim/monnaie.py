@@ -315,7 +315,8 @@ def solder_avec_l_orient(monde, cell_id, pieces) -> None:
     fortune = math.fsum(bourses)
     if fortune <= 0:
         return
-    part = max(0.0, fortune + pieces) / fortune
+    pieces = max(-fortune, pieces)
+    part = (fortune + pieces) / fortune
     etat.bourses[cell_id] = [pieces_du_lieu * part for pieces_du_lieu in bourses]
     etat.en_orient -= pieces
 
