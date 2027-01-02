@@ -642,9 +642,10 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
                                                   or _place_de_guerre(monde, maison, cle, *guerre_))
             if place is None:
                 menaces = guerre_[2].menaces(cle) if sans_caserne else ()
-                if not menaces:
+                pris, places = batiments.places_de_la_province(monde, maison.cell_id)
+                if not menaces and not (sans_caserne and pris + 1 >= places):
                     continue
-                raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
+                raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]} if menaces else {'regle': 'caserne_a_la_derniere_place'}
             else:
                 raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
                            'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
@@ -681,7 +682,8 @@ def _proposition_du_royaume(monde, maison, cle, types, guerre_):
 _BATIMENTS_DU_ROYAUME = ((None, 'specialite_pour_vendre_au_loin'), ('chatellenie', 'chatellenie_pour_l_impot'),
                          ('halle', 'halle_ou_partent_les_marchands'), ('moulin', 'moulin_dans_le_royaume'),
                          ('canal', 'canal_sur_les_pentes'), ('hospice', 'hospice_ou_passent_les_marchands'),
-                         ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'))
+                         ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'),
+                         ('arsenal', 'arsenal_du_royaume'), ('forteresse', 'forteresse_du_royaume'))
 # Il garde au trésor autant qu'il dépense : un bâtiment de province n'est pas une urgence.
 _FOIS_LE_PRIX = 2
 

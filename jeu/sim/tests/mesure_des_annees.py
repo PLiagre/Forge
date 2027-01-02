@@ -47,7 +47,8 @@ class MesureDesAnnees:
         self.gestes = collections.Counter()
         self.gestes_de_savoie, self.refus = [], collections.Counter()
         self.dernier_geste = {cle_du_registre(m): 0 for m in self.maisons}
-        self.silences = collections.Counter()
+        self.silences, self.silences_de_tout = collections.Counter(), collections.Counter()
+        self.dernier_tout = dict(self.dernier_geste)
         self.de_famine, self.de_mieux = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
         self.depart = {cid: (h, monde.cells[cid].population) for cid, h in bourgs(monde)}
         self.faims = collections.Counter()
@@ -108,6 +109,9 @@ class MesureDesAnnees:
                 self.gestes_de_savoie.append([jour, sorte, entree["raison"].get("regle"),
                                               intention.get("nature") or intention.get("cible") or intention.get("ouvrage")
                                               or intention.get("choix") or intention.get("cell")])
+            if maison in self.dernier_tout and "syndics" not in entree:
+                self.silences_de_tout[maison] = max(self.silences_de_tout[maison], jour - self.dernier_tout[maison])
+                self.dernier_tout[maison] = jour
             if maison in self.dernier_geste and sorte not in ia._GESTES_DE_FAMILLE and "syndics" not in entree:
                 self.silences[maison] = max(self.silences[maison], jour - self.dernier_geste[maison])
                 self.dernier_geste[maison] = jour
@@ -161,7 +165,7 @@ class MesureDesAnnees:
             tiennent = {lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux}
             for maison in self.dernier_geste:
                 if maison not in tiennent:
-                    self.dernier_geste[maison] = jour
+                    self.dernier_geste[maison] = self.dernier_tout[maison] = jour
                 elif 330 <= jour - self.dernier_geste[maison] < 360:
                     from sim import batiments
                     fiche = raisons.index_des_maisons(monde)[maison]
@@ -249,6 +253,7 @@ class MesureDesAnnees:
             "famines": [[*cle, n] for cle, n in sorted(self.famines.items())],
             "famines_des_bourgs": [[*cle, n] for cle, n in sorted(self.famines_des_bourgs.items())],
             "mouvements": [[*cle, dict(n)] for cle, n in sorted(self.mouvements.items())],
+            "silences_de_tout": dict((self.silences_de_tout | collections.Counter({m: fin - j for m, j in self.dernier_tout.items()})).most_common(12)),
             "silences": dict(self.silences.most_common(25)),
             "gestes": [[*cle, n] for cle, n in sorted(self.gestes.items())],
             "tous_les_bourgs": [[cid, self.noms[cid]["lieux"][0]["nom"], self.depart[cid], [h, monde.cells[cid].population],

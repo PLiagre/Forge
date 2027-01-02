@@ -18,11 +18,12 @@ TOUT = NEUVE | {"capitale": 40, "traits": TRAITS, "reclame": True, "paix": POIDS
 P3 = TOUT | {"annees": 3, "rapport": 1.1}
 V = P3 | {"vendre": 2, "accueil": 0.03, "retour": 0.9, "garde": True, "neuves": True, "guerre_en_cours": -75.0,
           "paix": POIDS | {"epuisement_jours_sans_avancer": 1095}}
+T3 = V | {"paix": V["paix"] | {"ia_treve_annees": 3}}
 VARIANTES = {
-    "a-tout": V,
-    "b-tout-g90": V | {"guerre_en_cours": -90.0},
-    "c-tout-p2": V | {"annees": 2},
-    "d-tout-cap30": V | {"capitale": 30},
+    "a-t3": T3,
+    "b-t2": V | {"paix": V["paix"] | {"ia_treve_annees": 2}},
+    "c-t3-1.0": T3 | {"rapport": 1.0},
+    "d-t3-p2": T3 | {"annees": 2},
 }
 
 
