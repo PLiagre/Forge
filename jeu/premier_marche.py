@@ -17,16 +17,17 @@ from sim import biens, negoce
 from sim import constants as constantes
 from sim.world import World
 
-ANNEES = 8
+# Huit ans, en mois entiers : le jour où la partie commence, chaque marché s'est tenu depuis un mois juste.
+MOIS = 97
 
 
-def jouer_le_marche_seul(monde, annees=ANNEES) -> None:
+def jouer_le_marche_seul(monde, mois=MOIS) -> None:
     """Les jours du marché, sans rien d'autre du monde : à chaque mois, les bourses redeviennent celles du premier jour."""
     etat = monde.monnaie
     bourses = {cid: list(pieces) for cid, pieces in etat.bourses.items()}
-    premier, mois = monde.ticks_ecoules, constantes.FENETRE_FLUX_TICKS
-    for jour in range(round(annees * constantes.CALENDAR_DAYS_PER_YEAR)):
-        if jour % mois == 0:
+    premier, jours = monde.ticks_ecoules, constantes.FENETRE_FLUX_TICKS
+    for jour in range(mois * jours):
+        if jour % jours == 0:
             etat.bourses = {cid: list(pieces) for cid, pieces in bourses.items()}
             etat.en_route = {}
         biens.avancer(monde)

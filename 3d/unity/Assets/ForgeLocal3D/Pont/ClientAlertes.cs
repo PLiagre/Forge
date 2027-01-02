@@ -32,8 +32,8 @@ namespace Forge.Pont
     public sealed class ClientAlertes : IDisposable
     {
         // Les sortes servies : chacune a son icône dans le cabinet.
-        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "revolte", "ordre", "refus", "perte", "defaite", "evenement", "complot", "menace", "agent", "vivres", "grenier", "reserve", "chantier", "dette", "route_perdue",
-            "pacte", "offre", "rupture", "paix", "hommage", "mission", "terre", "alliance", "cadeau", "victoire", "prise", "acheve", "route_gagnee", "sans_heritier", "mariage", "maladie", "conseil", "intrigue", "excommunie", "election", "titre", "empereur", "concile", "deuil", "naissance" };
+        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "revolte", "ordre", "refus", "perte", "defaite", "evenement", "complot", "menace", "agent", "vivres", "grenier", "reserve", "chantier", "dette", "cherte",
+            "pacte", "offre", "rupture", "paix", "hommage", "mission", "terre", "alliance", "cadeau", "victoire", "prise", "acheve", "sans_heritier", "mariage", "maladie", "conseil", "intrigue", "excommunie", "election", "titre", "empereur", "concile", "deuil", "naissance" };
         readonly ServiceLocal service;
         public ClientAlertes(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "alertes : "); }
         public void Dispose() => service.Dispose();

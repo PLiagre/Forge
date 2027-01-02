@@ -35,6 +35,8 @@ _QUARTS, _QUARTS_AU_PLUS = 4, 8
 _BIEN_QUI_PAIE_LE_RETOUR = "epices"
 # Ce qu'une province sans usage d'un bien en garde quand même comme réserve : un prix se lit partout.
 _RESERVE_AU_MOINS_KG = 1.0
+# Avec combien de décimales le premier jour garde l'abondance des pièces.
+_DECIMALES_DE_L_ABONDANCE = 4
 
 _SECTIONS = {
     "prix": ("au_moins", "au_plus", "pieces_par_habitant", "abondance_au_moins", "abondance_au_plus", "abondance_par_mois",
@@ -404,18 +406,31 @@ def _mois_d_avant(manges, faits) -> Mois:
     return Mois(produits, manges, employes, rien, list(rien), list(rien), faits)
 
 
+class _Tenu(NamedTuple):
+    """Ce qu'une province tient le premier jour. `partis`, `abondance`, `achats` : le mois en cours, commencé à son dernier jour de
+    marché ; nuls quand elle n'en a encore tenu aucun."""
+
+    stocks: list
+    reserves: list
+    envois: list
+    partis: list
+    mois: Mois | None = None
+    abondance: float | None = None
+    achats: float | None = None
+
+
 def _poser(monde, tenus) -> None:
-    """`tenus` : cell_id → `(stocks, réserves, envois, mois d'avant)` du premier jour."""
+    """`tenus` : cell_id → le `_Tenu` de la province."""
     regles, monnaie = charger_regles(), _monnaie.monnaie_de(monde)
     nombre, etals = len(regles.biens), {}
     for cid, cellule in sorted(monde.cells.items()):
-        stocks, reserves, envois, mois = tenus[cid]
-        reserves = [max(_RESERVE_AU_MOINS_KG, reserve) for reserve in reserves]
-        abondance = abondance_voulue(math.fsum(monnaie.bourses[cid]), cellule.population, regles.prix)
+        tenu, fortune = tenus[cid], math.fsum(monnaie.bourses[cid])
+        reserves = [max(_RESERVE_AU_MOINS_KG, reserve) for reserve in tenu.reserves]
+        abondance = abondance_voulue(fortune, cellule.population, regles.prix) if tenu.abondance is None else tenu.abondance
         prix = [bien.prix * abondance * rarete(reserve, stock, regles.prix["au_moins"], regles.prix["au_plus"])
-                for bien, reserve, stock in zip(regles.biens, reserves, stocks)]
-        etals[cid] = Etal(stocks, reserves, envois, prix, list(prix), abondance, [0.0] * nombre, [0.0] * nombre,
-                          regles.mois["part_de_la_bourse"] * math.fsum(monnaie.bourses[cid]), mois)
+                for bien, reserve, stock in zip(regles.biens, reserves, tenu.stocks)]
+        etals[cid] = Etal(tenu.stocks, reserves, tenu.envois, prix, list(prix), abondance, tenu.partis, [0.0] * nombre,
+                          regles.mois["part_de_la_bourse"] * fortune if tenu.achats is None else tenu.achats, tenu.mois)
     monde.biens = Biens(etals, _compter(etals, nombre), *([0.0] * nombre for _ in range(len(COMPTES) - 1)))
 
 
@@ -427,17 +442,19 @@ def installer_a_neuf(monde) -> None:
     for cid, cellule in monde.cells.items():
         gouts = monde.terroirs[cid].gouts
         reserves = [bien.reserve * bien.besoin * cellule.population * gout for bien, gout in zip(regles.biens, gouts)]
-        tenus[cid] = list(reserves), reserves, [0.0] * len(reserves), None
+        tenus[cid] = _Tenu(list(reserves), reserves, [0.0] * len(reserves), [0.0] * len(reserves))
     _poser(monde, tenus)
 
 
 def document_du_premier_jour(monde) -> dict:
     """Ce qu'écrit `data/marches-1400.json` d'un marché qui a trouvé son assiette : par province, des kilos entiers de chaque bien
-    (stock, réserve, envois, ce que ses gens ont usé au dernier mois), puis de ce que chaque façon y a fait."""
+    (stock, réserve, envois, ce que ses gens ont usé au dernier mois, ce qui en est parti depuis), puis de ce que chaque façon y a
+    fait, et pour finir l'abondance de ses pièces et les florins qu'elle peut encore mettre ce mois-ci au loin."""
     return {"biens": [bien.id for bien in charger_regles().biens],
             "facons": [facon.id for facon in _productions.charger_regles().facons],
-            "provinces": {str(cid): [[round(kilos) for kilos in liste]
-                                     for liste in (etal.magasins, etal.reserves, etal.envois, etal.mois.manges, etal.mois.faits)]
+            "provinces": {str(cid): [*([round(kilos) for kilos in liste]
+                                       for liste in (etal.magasins, etal.reserves, etal.envois, etal.mois.manges, etal.partis, etal.mois.faits)),
+                                     [round(etal.abondance, _DECIMALES_DE_L_ABONDANCE), round(etal.achats)]]
                           for cid, etal in sorted(biens_de(monde).etals.items())}}
 
 
@@ -455,6 +472,7 @@ def installer(monde) -> None:
         _refuser(CHEMIN_DU_PREMIER_JOUR.name, "les biens, les façons et les provinces du jeu", document["biens"])
     tenus = {}
     for cid in monde.cells:
-        stocks, reserves, envois, manges, faits = ([float(kilos) for kilos in liste] for liste in document["provinces"][str(cid)])
-        tenus[cid] = stocks, reserves, envois, _mois_d_avant(manges, faits)
+        stocks, reserves, envois, manges, partis, faits, (abondance, achats) = (
+            [float(nombre) for nombre in liste] for liste in document["provinces"][str(cid)])
+        tenus[cid] = _Tenu(stocks, reserves, envois, partis, _mois_d_avant(manges, faits), abondance, achats)
     _poser(monde, tenus)

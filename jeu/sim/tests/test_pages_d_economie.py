@@ -12,12 +12,13 @@ import math
 import pytest
 
 import sim.constants as c
-from sim import dette as DE, diplomatie as D, engine, foncier as F, guerre as G, marche as MA, monnaie as MO, negoce as N, negoce_servi as NS
+from sim import dette as DE, diplomatie as D, engine, foncier as F, guerre as G, marche as MA, monnaie as MO, negoce as N
 from sim import pages as PG
 from sim.intentions import recevoir_intention
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.tests.test_alertes import GENEVE, LYON, SAVOIE, TERRE_DE_GENEVE, _terre_offerte
+from sim.tests.test_batiments import _un_mois_de_marche
 from sim.tests.test_foncier import _donner, _ecart
 from sim.world import World
 
@@ -63,47 +64,61 @@ def _faire(monde, geste):
 
 # --- Le commerce ---------------------------------------------------------------------------------------
 
-def test_le_peage_annonce_est_celui_que_le_mois_apporte(monde, lus):
-    """Pour chaque niveau : ce que la page en dit avant de le choisir, puis ce que les marchands laissent au prochain départ."""
-    prevus = {}
-    for cle, r in _rangees(_page(monde, "commerce", lus), "Péage").items():
-        prevus[cle] = (_nombre(r["cases"][-1]["texte"]), int(_bulle(r)["Routes chez vous"]), r["agir"])
-    assert len(prevus) == len(N.charger_regles().niveaux) and len({florins for florins, _routes, _geste in prevus.values()}) > 3
-    for cle, (florins, routes, agir) in prevus.items():
+def test_le_peage_annonce_est_celui_que_le_marche_apporte(monde, lus):
+    """Pour chaque niveau : ce que la page en dit avant de le choisir, puis ce que les marchands laissent le second mois."""
+    prevus = {cle: (_nombre(r["cases"][-1]["texte"]), _nombre(_bulle(r)["Marchandises qui entrent"].removesuffix(" florins")), r["agir"])
+              for cle, r in _rangees(_page(monde, "commerce", lus), "Péage").items()}
+    assert len(prevus) == len(N.charger_regles().niveaux) and len({florins for florins, _entre, _geste in prevus.values()}) == len(prevus)
+    # Un péage plus dur rapporte plus et fait entrer moins.
+    dans_l_ordre = [prevus[niveau][:2] for niveau in N.charger_regles().niveaux]
+    assert dans_l_ordre == sorted(dans_l_ordre, key=lambda p: (p[0], -p[1]))
+    for cle, (florins, _entre, agir) in prevus.items():
         essai = copy.deepcopy(monde)
         if agir is not None and not agir["refus"]:
             _faire(essai, agir)
-        # Rien d'autre ne change que ce péage : on ne joue que les départs des marchands, un mois durant.
-        for _ in range(c.FENETRE_FLUX_TICKS):
-            N.avancer(essai)
-            essai.ticks_ecoules += 1
-        ici = NS.routes_du_pays(essai, SAVOIE)
-        assert (round(N.recettes_du_mois(essai, SAVOIE)), len(ici)) == (florins, routes), cle
+        _un_mois_de_marche(essai, 2)
+        assert N.recettes_du_mois(essai, SAVOIE) == pytest.approx(florins, rel=0.08), cle
 
 
-def test_les_routes_du_pays_et_celles_qui_l_evitent(monde, lus):
-    page = _page(monde, "commerce", lus)
-    chez_moi = _rangees(page, "Les routes chez vous")
-    attendues = {f"route:{id_}" for id_, p in monde.negoce.passages.items() if SAVOIE in p.pays}
-    assert set(chez_moi) == attendues and len(attendues) > 5
-    laisses = [_nombre(r["cases"][-1]["texte"]) for r in chez_moi.values()]
-    assert laisses == sorted(laisses, reverse=True) and sum(laisses) == pytest.approx(N.recettes_du_mois(monde, SAVOIE), abs=len(laisses))
-    assert not _rangees(page, "Celles qui vous évitent")
-    # Une route qui quitte le pays dit son trajet, et son infobulle par où elle passe désormais.
-    partie = sorted(attendues)[0].removeprefix("route:")
-    passage = monde.negoce.passages[partie]
-    passage.pays, passage.avant, passage.change_le = (GENEVE,), (SAVOIE,), 0
-    (evitee,) = _rangees(_page(monde, "commerce", lus), "Celles qui vous évitent").values()
-    assert evitee["cle"] == f"partie:{partie}" and " – " in evitee["cases"][0]["texte"]
-    assert (_bulle(evitee)["Traverse"], _bulle(evitee)["Vous évite depuis"]) == ("Comté de Genève", "1er janvier 1400")
+def test_la_page_dit_ce_qu_on_achete_et_ce_qu_on_vend_a_chaque_voisin(monde, lus):
+    voisins = _rangees(_page(monde, "commerce", lus), "Vos voisins")
+    princes, entre, sort = N.Jour(monde, N.charger_regles()).tenants, {}, {}
+    for (de, a), trafic in monde.negoce.trafics.items():
+        for depuis, vers, florins in ((de, a, trafic.florins[0]), (a, de, trafic.florins[1])):
+            if florins and SAVOIE in (princes[depuis], princes[vers]) and princes[depuis] != princes[vers]:
+                compte, voisin = (entre, princes[depuis]) if princes[vers] == SAVOIE else (sort, princes[vers])
+                compte[voisin] = compte.get(voisin, 0.0) + florins
+    assert set(voisins) == {f"voisin:{pays}" for pays in {*entre, *sort}} and len(voisins) > 3
+    sommes = []
+    for cle, r in voisins.items():
+        pays = cle.removeprefix("voisin:")
+        achete, vendu = (_nombre(case["texte"]) for case in r["cases"])
+        assert (achete, vendu) == (round(entre.get(pays, 0.0)), round(sort.get(pays, 0.0))), pays
+        sommes.append(achete + vendu)
+    assert sommes == sorted(sommes, reverse=True)
+    # Le sel de Salins passe par la Bourgogne : il est nommé, avec son poids.
+    assert _bulle(voisins["voisin:grande-27"])["Sel"].endswith(" t")
 
 
 def test_une_place_de_marchands_garde_son_nom(monde, lus):
-    """Venise n'est pas un lieu de la carte : ses routes la nomment pourtant, et non le bourg de sa province."""
-    noms = {place.nom for place in N.charger_regles().places.values()}
-    lignes = [ligne["libelle"] for r in _rangees(_page(monde, "commerce", lus, maison="grande-10"), "Les routes chez vous").values() for ligne in r["bulle"]["lignes"]]
-    trajets = [ligne.split(" – ") for ligne in lignes if " – " in ligne]
-    assert trajets and {nom for trajet in trajets for nom in trajet} <= noms and "Venise" in {nom for trajet in trajets for nom in trajet}
+    """Venise n'est pas un lieu de la carte : sa foire la nomme pourtant, et non le bourg de sa province."""
+    foires = _rangees(_page(monde, "commerce", lus, maison="institution-13"), "Foires")
+    noms = {cle.partition(":")[-1]: r["nom"] for cle, r in foires.items()}
+    assert noms["10263"] == "Venise" != next(e["nom"] for e in lus["noms"][10263]["lieux"] if e["rang"] == 0)
+
+
+def test_une_foire_annonce_ce_que_les_marchands_y_laisseraient(monde, lus):
+    """Ce que la page promet aux halles d'une foire de plus, et ce qu'elles touchent deux mois après l'avoir ouverte."""
+    _donner(monde, SAVOIE, 50_000)
+    ouvrir = _rangees(_page(monde, "commerce", lus), "Foires")[f"ouvrir:{CHAMBERY}"]
+    aux_halles, gagnees = _nombre(_bulle(ouvrir)["À ses halles, par mois"]), _nombre(_bulle(ouvrir)["Marchandises gagnées"].removesuffix(" florins"))
+    avant = copy.deepcopy(monde)
+    _faire(monde, ouvrir["gestes"][0])
+    assert CHAMBERY in monde.negoce.foires
+    for essai in (avant, monde):
+        _un_mois_de_marche(essai, 3)
+    (sans, avec), part = (N.ventes_et_achats(essai)[-1][CHAMBERY] for essai in (avant, monde)), N.charger_regles().foires["ventes"]
+    assert avec * part == pytest.approx(aux_halles, rel=0.2) and avec - sans == pytest.approx(gagnees, rel=0.6) and avec > sans
 
 
 def test_un_ordre_au_grenier_annonce_ce_qu_il_vend(monde, lus):

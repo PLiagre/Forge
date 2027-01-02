@@ -7,6 +7,7 @@ import functools
 import math
 from typing import NamedTuple
 
+import sim.constants as _constantes
 from sim import batiments as _batiments
 from sim import biens as _biens
 from sim import negoce as _negoce
@@ -27,11 +28,12 @@ class Echange(NamedTuple):
 
 class Frein(NamedTuple):
     """Ce qui retient un bien chez un voisin où il est bon marché : pourquoi, quel pays, et les florins du kilo que la route
-    gagnerait sans lui."""
+    gagnerait sans lui. `ancien` : une sortie réglée depuis si longtemps que les gens se sont faits au prix qu'elle donne."""
 
     sorte: str
     pays: str
     florins: float
+    ancien: bool = False
 
 
 class Rapport(NamedTuple):
@@ -127,19 +129,24 @@ class Marchandises:
         return chemin[::-1]
 
     def echanges(self, pays) -> dict:
-        """rang du bien → {pays voisin → `Echange`} : ce qui a passé les frontières du pays au dernier marché de chacune."""
+        """rang du bien → {pays voisin → `Echange`} : ce qui a passé les frontières du pays au dernier marché de chacune. Le marché
+        ne garde que la valeur de toute la charge : chaque bien y a part selon son poids et son prix."""
         tenants, passes = self.jour.tenants, {}
         for (de, a), trafic in self.monde.negoce.trafics.items():
             un, autre = tenants.get(de), tenants.get(a)
             if un == autre or pays not in (un, autre):
                 continue
-            for k, kilos in trafic.kilos.items():
-                vend, entre = (de if kilos > 0 else a), (kilos > 0) == (autre == pays)
-                poids = abs(kilos)
-                florins = poids * self.etals[vend].prix[k]
-                passe = (poids, florins, 0.0, 0.0) if entre else (0.0, 0.0, poids, florins)
-                avant = passes.setdefault(k, {}).get(un if autre == pays else autre, Echange(0.0, 0.0, 0.0, 0.0))
-                passes[k][un if autre == pays else autre] = Echange(*(x + y for x, y in zip(avant, passe)))
+            voisin = un if autre == pays else autre
+            for vend, entre, valeur, charge in (
+                    (de, autre == pays, trafic.florins[0], {k: kilos for k, kilos in trafic.kilos.items() if kilos > 0}),
+                    (a, un == pays, trafic.florins[-1], {k: -kilos for k, kilos in trafic.kilos.items() if kilos < 0})):
+                prix = self.etals[vend].prix
+                au_prix_du_jour = math.fsum(kilos * prix[k] for k, kilos in charge.items())
+                for k, kilos in charge.items():
+                    florins = valeur * kilos * prix[k] / au_prix_du_jour
+                    passe = (kilos, florins, 0.0, 0.0) if entre else (0.0, 0.0, kilos, florins)
+                    avant = passes.setdefault(k, {}).get(voisin, Echange(0.0, 0.0, 0.0, 0.0))
+                    passes[k][voisin] = Echange(*(x + y for x, y in zip(avant, passe)))
         return passes
 
     # --- Ce qu'une spécialité rapporte ------------------------------------------------------------
@@ -184,10 +191,18 @@ class Marchandises:
         droit = self.jour.droits(de, a).get(k, 0.0)
         if not droit:
             return None
-        return Frein(INTERDITE, pays, gagne) if math.isinf(droit) else Frein(TAXEE, pays, min(gagne, la_bas * droit))
+        ancien = self._reglee_de_longue_date(pays, self.jour.tenants.get(a), bien.id)
+        return Frein(INTERDITE, pays, gagne, ancien) if math.isinf(droit) else Frein(TAXEE, pays, min(gagne, la_bas * droit), ancien)
+
+    def _reglee_de_longue_date(self, quitte, entre, bien) -> bool:
+        """La sortie de ce bien vers ce pays n'a pas bougé depuis que le prix d'habitude a rejoint celui du jour."""
+        reglees = self.monde.negoce.sorties.get(quitte, {})
+        quand = [reglees[bien, vers][1] for vers in (_negoce.POUR_TOUS, entre) if (bien, vers) in reglees]
+        jours = _constantes.FENETRE_FLUX_TICKS / self.regles.prix["habitude_par_mois"]
+        return all(le is None or self.monde.ticks_ecoules - le > jours for le in quand)
 
     def freins(self, pays, k) -> list:
-        """Ce qui retient ce bien aux frontières du pays, le plus coûteux d'abord, une fois par voisin et par raison."""
+        """Ce qui retient ce bien aux frontières du pays, une fois par voisin et par raison : le neuf d'abord, puis le plus coûteux."""
         tenants, pires = self.jour.tenants, {}
         for lien in _negoce.liens_du_monde(self.monde, self.jour.regles):
             un, autre = tenants.get(lien.de), tenants.get(lien.a)
@@ -199,7 +214,7 @@ class Marchandises:
             cle = frein.sorte, frein.pays
             if cle not in pires or frein.florins > pires[cle].florins:
                 pires[cle] = frein
-        return sorted(pires.values(), key=lambda frein: (-frein.florins, frein.sorte, str(frein.pays)))
+        return sorted(pires.values(), key=lambda frein: (frein.ancien, -frein.florins, frein.sorte, str(frein.pays)))
 
 
 def marchandises_du_monde(monde, lecture=None) -> Marchandises | None:

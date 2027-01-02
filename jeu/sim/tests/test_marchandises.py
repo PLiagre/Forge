@@ -63,6 +63,10 @@ def test_ce_qui_passe_la_frontiere_se_compte_chez_les_deux_voisins(depart, lu, r
     poids = math.fsum(abs(trafic.kilos.get(k, 0.0)) for (de, a), trafic in depart.negoce.trafics.items()
                       if {tenants[de], tenants[a]} == {SAVOIE, BOURGOGNE})
     assert ici.kg_entres + ici.kg_sortis == pytest.approx(poids)
+    # Ce que valent toutes les marchandises est ce que les marchands en ont compté.
+    valeur = math.fsum(florins for (de, a), trafic in depart.negoce.trafics.items() if {tenants[de], tenants[a]} == {SAVOIE, BOURGOGNE} for florins in trafic.florins)
+    assert valeur > 1000 and math.fsum(voisins[BOURGOGNE].florins_entres + voisins[BOURGOGNE].florins_sortis
+                                       for voisins in lu.echanges(SAVOIE).values() if BOURGOGNE in voisins) == pytest.approx(valeur)
     assert SAVOIE not in {pays for voisins in lu.echanges(SAVOIE).values() for pays in voisins}
 
 
@@ -102,8 +106,13 @@ def test_une_sortie_interdite_est_le_frein_qu_on_nomme(monde, rang):
     N.regler_la_sortie(monde, BOURGOGNE, "sel", N.INTERDITE, SAVOIE)
     (frein,) = [f for f in MS.Marchandises(monde).freins(SAVOIE, k) if f.pays == BOURGOGNE]
     assert frein.sorte == MS.INTERDITE and frein.florins > 0
-    # La gabelle du roi de France en est un autre, d'une autre sorte.
-    assert {f.sorte for f in MS.Marchandises(monde).freins(SAVOIE, k) if f.pays == FRANCE} == {MS.TAXEE}
+    # La gabelle du roi de France en est un autre, d'une autre sorte, et de toujours : le neuf se nomme d'abord.
+    freins = MS.Marchandises(monde).freins(SAVOIE, k)
+    (de_toujours,) = [f for f in freins if f.pays == FRANCE]
+    assert de_toujours.sorte == MS.TAXEE and de_toujours.ancien and not frein.ancien and freins[0] == frein
+    # Après vingt mois, on s'est fait au prix de la sortie interdite aussi.
+    monde.ticks_ecoules += 601
+    assert all(f.ancien for f in MS.Marchandises(monde).freins(SAVOIE, k))
 
 
 def test_une_guerre_et_un_siege_retiennent_aussi(monde, rang, monkeypatch):

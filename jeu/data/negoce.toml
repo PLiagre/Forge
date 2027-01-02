@@ -147,7 +147,7 @@ annees_pour_une_foire = 4
 detour_par_centieme = 0.06
 # Les florins par mois qu'une province vend à ses voisines pour qu'un prince y bâtisse une halle, et ceux qui traversent une
 # terre de montagne pour qu'il y mette un hospice.
-ventes_pour_une_halle = 20000
+ventes_pour_une_halle = 12000
 passage_pour_un_hospice = 10000
 
 # Les grandes places : leur nom, leur province, et leur rang parmi ses lieux quand elles n'en sont pas
@@ -345,11 +345,11 @@ au_large = [[59.25, 19.0], [58.6, 18.2], [57.3, 17.5], [56.0, 16.9], [55.0, 14.6
 [[lignes_de_mer]]
 entre = ["skanor", "lubeck"]
 jours = 2
-au_large = [[55.3, 12.6], [54.9, 12.2], [54.3, 11.6], [54.1, 11.1]]
+au_large = [[55.25, 12.75], [54.72, 12.65], [54.45, 12.2], [54.25, 11.6], [54.1, 11.1]]
 [[lignes_de_mer]]
 entre = ["genes", "phocee"]
 jours = 28
-au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 13.0], [38.6, 15.3], [38.2, 15.62], [37.8, 15.8], [37.2, 17.0], [36.6, 20.5], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [38.35, 25.5], [38.65, 26.4]]
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 13.0], [38.6, 15.3], [38.2, 15.62], [37.8, 15.8], [37.2, 17.0], [36.6, 20.5], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [38.75, 25.4], [38.8, 26.3], [38.72, 26.5]]
 [[lignes_de_mer]]
 entre = ["genes", "bruges"]
 jours = 34

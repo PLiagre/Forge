@@ -11,7 +11,7 @@ from sim import (batiments as B, conseil as CS, constants as C, diplomatie as D,
                  ordres as O, paix as P, papes as PP, raisons as R, requetes as RQ, vassalite as V)
 from sim.pages import noms_des_pages
 from sim.tests.test_alertes import (BAVIERE, BOURGOGNE, CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
-                                    _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _route, _terre_offerte)
+                                    _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _sel_cher, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_empire import PALATINAT, SAXE
 from sim.tests.test_famille_vie import _changer
@@ -58,7 +58,7 @@ def _partie(depart):
     """Une caserne debout, une armée levée, des points à dépenser ; la France, en guerre pour une terre disputée, assiège un vassal,
     marche sur Chambéry et offre la paix ; la Bourgogne, alliée, appelle contre Milan ; Chambéry a faim et la fièvre court ; le mur du
     château monte, une forge attend des bras. Le comte de Genève offre sa terre, Lyon a prêté, un lieu d'Aoste est en gage à Milan,
-    Chambéry tient sa foire, une route de marchands vient et une autre s'en va. Tous les vassaux sont pressés ; celui de Moudon
+    Chambéry tient sa foire, le sel que la Bourgogne interdit vaut le double. Tous les vassaux sont pressés ; celui de Moudon
     se révolte, celui du Piémont refuse ses devoirs, celui de Gruyère tient deux privilèges, et l'on reprend les terres de Challant.
     Les villes, à qui l'on a repris deux privilèges, sont mécontentes et s'opposent à une loi ; le clergé juge ses clercs ; une loi est
     donnée ; Chambéry demande une charte. Le comte de Gruyère est trésorier, les deux autres charges attendent quelqu'un. Milan demande
@@ -91,8 +91,7 @@ def _partie(depart):
     _endettee(monde, 0)
     _engagee(monde)
     monde.negoce.foires = {**monde.negoce.foires, CHAMBERY: 20}
-    _route(monde, True)
-    _route(monde, False)
+    _sel_cher(monde)
     monde.vassalite.niveaux, monde.vassalite.regles = {SAVOIE: "presses"}, {SAVOIE: JOUR - 25}
     _revoltee(monde, MOUDON)
     _refusee(monde, PIEMONT)
@@ -159,7 +158,7 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
         assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus", "ordre", "agent", "election", "concile", "excommunie"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "cherte", "revolte", "refus", "ordre", "agent", "election", "concile", "excommunie"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

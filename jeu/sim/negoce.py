@@ -158,8 +158,8 @@ class Trafic:
 class Negoce:
     """`trafics` : (province, province) → leur dernier marché. `recettes` : pays → ce que les péages et les droits de sortie lui
     ont rapporté à chaque jour du mois. `peages` : pays → son niveau, seulement s'il diffère du défaut. `sorties` : pays →
-    (bien, pays visé, ou « » pour tous) → (niveau, tick où il l'a réglé), pour celles qui ne sont pas libres. `foires` :
-    cell_id du bourg → le tick où la foire a ouvert."""
+    (bien, pays visé, ou « » pour tous) → (niveau, tick où il l'a réglé, nul pour celles d'avant 1400), pour celles qui ne sont
+    pas libres. `foires` : cell_id du bourg → le tick où la foire a ouvert."""
 
     trafics: dict = field(default_factory=dict)
     recettes: dict = field(default_factory=dict)
@@ -762,7 +762,7 @@ def installer_a_neuf(monde) -> None:
             _refuser(f"places.{place.id}.rang", f"un des {len(monde.cells[cid].lieux)} lieux de la province", place.rang)
     sorties = {}
     for maison, bien, niveau in regles.sorties["tenues"]:
-        sorties.setdefault(maison, {})[bien, POUR_TOUS] = (niveau, 0)
+        sorties.setdefault(maison, {})[bien, POUR_TOUS] = (niveau, None)
     monde.negoce = Negoce(foires={cid: 0 for cid in regles.foires_du_premier_jour}, sorties=sorties)
 
 

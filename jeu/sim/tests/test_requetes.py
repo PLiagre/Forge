@@ -19,7 +19,7 @@ import pytest
 
 import sim.constants as c
 from sim import (alertes as A, diplomatie as D, engine, evenements as E, guerre as G, intentions as I, intrigue as IN, jauges as J,
-                 modificateurs as M, monnaie as MO, ordres as O, pages as PG, papes as P, requetes as R, requetes_ia as RI, sauvegarde,
+                 modificateurs as M, monnaie as MO, negoce as N, ordres as O, pages as PG, papes as P, requetes as R, requetes_ia as RI, sauvegarde,
                  vassalite as V)
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.ia import _jour_de_la_part
@@ -32,6 +32,7 @@ from sim.tests.test_ordres import _affamer, _amener, _batir
 from sim.tests.test_pages import ICONES, _controler
 from sim.tests.test_vassalite import (AN, BOURG, BOURGOGNE, FRANCE, JOUR, MILAN, MOUDON, NICE, SAVOIE, _chef, _deposer, _ecart, _geste,
                                       _jauge, _porter, _refus)
+from sim.voies import charger_voies
 from sim.world import World
 
 CHAMBERY, TERRE_DE_BOURG, TERRE_D_AOSTE = 10433, 10434, 10444
@@ -182,8 +183,16 @@ def _au(jour):
     return changer
 
 
-def _sans_courant(monde):
-    monde.negoce.passages = {}
+def _sans_marchands(monde):
+    monde.negoce.trafics = {}
+
+
+def _loin_des_fleuves(monde):
+    """Les bourgs de la Savoie que touche un fleuve qui porte bateau passent à Milan."""
+    riverains = {cid for bouts in charger_voies().aval for cid in bouts} & set(D.Lecture(monde).bourgs(SAVOIE))
+    assert riverains, "aucun bourg de Savoie sur un fleuve : rien n'est jugé"
+    for cid in riverains:
+        ecrire_maitre(monde.cells[cid].lieux[0], MILAN)
 
 
 def _amis(monde):
@@ -231,12 +240,12 @@ CAUSES = {
     "bourg_du_domaine": [(None, {"habitants": 5000}, True), (None, {"habitants": 11_000}, False)],
     "grande_ville": [(None, {"habitants": 11_000}, True), (None, {"habitants": 12_000}, False)],
     "un_bourg": [(None, {}, True), (lambda m: [ecrire_maitre(m.cells[cid].lieux[0], MILAN) for cid in D.Lecture(m).bourgs(SAVOIE)], {}, False)],
-    "route_marchande": [(None, {"droit_au_plus": 65}, True), (lambda m: _jauge(m, "droit", 66.0), {"droit_au_plus": 65}, False), (_sans_courant, {"droit_au_plus": 65}, False)],
+    "route_marchande": [(None, {"droit_au_plus": 65}, True), (lambda m: _jauge(m, "droit", 66.0), {"droit_au_plus": 65}, False), (_sans_marchands, {"droit_au_plus": 65}, False)],
     "place_de_commerce": [(_batir(("halle", CHAMBERY)), {}, True), (lambda m: setattr(m.negoce, "foires", {}), {}, False)],
     "campagne_chargee": [(lambda m: MO.fixer_impot(m, SAVOIE, "lourd"), {"impots": ["lourd"]}, True), (_affamer, {"impots": ["lourd"]}, True),
                          (None, {"impots": ["lourd"]}, False)],
     "crue": [(_au(90), {"saisons": [[60, 151]]}, True), (_au(20), {"saisons": [[60, 151]]}, False),
-             (lambda m: (_au(90)(m), _sans_courant(m)), {"saisons": [[60, 151]]}, False)],
+             (lambda m: (_au(90)(m), _loin_des_fleuves(m)), {"saisons": [[60, 151]]}, False)],
     "voisin_a_la_frontiere": [(None, {}, True), (_amis, {}, False)],
     "saison": [(_au(20), {"saisons": [[1, 75], [335, 365]]}, True), (_au(340), {"saisons": [[1, 75], [335, 365]]}, True),
                (_au(90), {"saisons": [[1, 75], [335, 365]]}, False)],
@@ -267,9 +276,9 @@ def test_chaque_cause_est_prouvee_vraie_et_fausse():
 
 
 def test_une_cause_nomme_les_bons(monde):
-    """Le bourg où passent le plus de marchands, une terre affamée, deux vassaux de la même cellule, un voisin qui touche."""
+    """Le bourg où passent le plus de marchandises, une terre affamée, deux vassaux de la même cellule, un voisin qui touche."""
     lecture = D.Lecture(monde)
-    passent = {cid: sum(cid in p.chemin for p in monde.negoce.passages.values()) for cid in lecture.bourgs(SAVOIE)}
+    passent = {cid: N.places_passantes(monde).get(cid, 0.0) for cid in lecture.bourgs(SAVOIE)}
     assert passent[_cause(monde, "route_marchande", {"droit_au_plus": 65})["cell_id"]] == max(passent.values()) > 0
     lue = _cause(monde, "deux_vassaux_voisins", {})
     assert any({lue["vassal"], lue["autre"]} <= {lieu.maitre for lieu in cellule.lieux} for cellule in monde.cells.values())

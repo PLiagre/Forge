@@ -187,10 +187,13 @@ def test_les_jours_de_route_sont_ceux_du_plus_court_chemin(depart, regles):
     assert jours[CHAMBERY] == 0 and len(jours) > 500
     for cid, liste in voies.items():
         for voie in liste:
-            if cid in jours:
+            if voie.vers in jours:
                 # L'arrondi au jour peut en ajouter un.
-                assert jours[voie.vers] <= jours[cid] + voie.jours + 1, (cid, voie.vers)
+                assert jours[cid] <= voie.jours + jours[voie.vers] + 1, (cid, voie.vers)
     assert jours[TERRE_DE_GENEVE] <= jours[10456] < jours[10168]
+    # Ce sont les jours de là jusqu'ici : au fil d'un fleuve, on arrive plus vite qu'on ne repart.
+    amont, aval = next((de, voie.vers) for de, liste in sorted(voies.items()) for voie in liste if voie.sorte == N.DESCENTE and voie.jours > 2)
+    assert N.jours_de_route(depart, aval, regles)[amont] < N.jours_de_route(depart, amont, regles)[aval]
 
 
 def _route(monde, regles, de, a, **autrement):

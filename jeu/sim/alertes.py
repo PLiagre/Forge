@@ -650,8 +650,9 @@ def _dettes(r):
 
 
 def _dire_le_frein(r, freins) -> str:
-    """Ce qui retient un bien trop cher chez ses voisins, le pire seul ; à défaut, qu'il en arrive moins."""
-    if not freins:
+    """Ce qui retient un bien trop cher chez ses voisins, le pire seul. Une taxe de toujours n'explique pas un prix qui monte :
+    à défaut d'une raison neuve, il en reste peu."""
+    if not freins or freins[0].ancien:
         return "il en reste peu"
     sorte, pays = freins[0].sorte, r.nom(freins[0].pays)
     if sorte == _marchandises.EN_GUERRE:
