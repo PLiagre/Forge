@@ -48,8 +48,10 @@ Les modèles, l'heure et le rythme : [`atelier.toml`](../atelier.toml).
 - **Suivre** : l'issue « Feuille de route du … », chaque dimanche ; les PR
   fusionnées ; sur chaque machine, `python3 -m atelier etat`.
 - **Jouer** : `pc\Jouer.cmd --carte` lance le build de la nuit.
-- **Arrêter ou relancer une chaîne** : les variables GitHub `VPS_ACTIF` et
-  `PC_ACTIF`. L'appel en cours finit le sien.
+- **Arrêter ou relancer les chaînes** : `pc\Disponibilite.cmd` ouvre une
+  fenêtre, avec un bouton par chaîne, « Tout arrêter » et « Tout relancer ».
+  Ailleurs, ce sont les variables GitHub `VPS_ACTIF` et `PC_ACTIF`. L'appel en
+  cours finit le sien.
 
 ```bash
 gh variable set VPS_ACTIF -R PLiagre/Forge --body non   # la simulation et la feuille
