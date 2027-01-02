@@ -1198,7 +1198,7 @@ def test_grenier_pertes(monkeypatch):
     ticks = constantes.CALENDAR_DAYS_PER_YEAR
     reserve = 1_000_000.0
     nourriture = constantes.MARCHANDISE_NOURRITURE
-    marchandise = constantes.MARCHANDISE_OBJET
+    marchandise = constantes.MARCHANDISES_MONNAYEES[0]
     poids_autre = 40.0
     alimentaire, vide, zero, autre = list(source.maisons)[:4]
     assert len({alimentaire.id, vide.id, zero.id, autre.id}) == 4

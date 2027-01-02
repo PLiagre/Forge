@@ -109,7 +109,7 @@ def test_le_compte_de_chaque_bien_tombe_juste_et_casse_pour_un_kilo(monde, regle
     assert all(mange + employe > 0 for mange, employe in zip(etat.manges, etat.employes))
     assert sum(etat.venus) > 0 and sum(etat.emportes) > 0 and sum(etat.perdus) > 0
     for k in range(len(regles.biens)):
-        etat.etals[CHAMBERY].stocks[k] += 1
+        etat.etals[CHAMBERY].magasins[k] += 1
         assert abs(B.ecarts_du_compte(etat)[k]) > 0.9, regles.biens[k].id
 
 
@@ -136,19 +136,19 @@ def _manges(depart, cid, bien, regles, changer) -> float:
 def test_un_bien_plus_rare_coute_plus_et_se_mange_moins(depart, regles):
     for bien in ("sel", "vin", "draps"):
         k = regles.rang[bien]
-        peu = _manges(depart, CHAMBERY, bien, regles, lambda m, etal, k: etal.stocks.__setitem__(k, etal.stocks[k] / 4))
+        peu = _manges(depart, CHAMBERY, bien, regles, lambda m, etal, k: etal.magasins.__setitem__(k, etal.magasins[k] / 4))
         assert peu < _manges(depart, CHAMBERY, bien, regles, lambda *_: None), bien
         monde = copy.deepcopy(depart)
         avant = _un_mois(monde, CHAMBERY).prix[k]
         rare = copy.deepcopy(depart)
-        rare.biens.etals[CHAMBERY].stocks[k] /= 4
+        rare.biens.etals[CHAMBERY].magasins[k] /= 4
         assert _un_mois(rare, CHAMBERY).prix[k] > avant * 1.3, bien
 
 
 def test_le_sel_se_passe_moins_que_le_vin(depart, regles):
     """Ce dont on ne se passe pas coûte plus quand il manque, et se mange presque autant."""
     def reste(bien):
-        rare = _manges(depart, LONDRES, bien, regles, lambda m, etal, k: etal.stocks.__setitem__(k, etal.stocks[k] / 2))
+        rare = _manges(depart, LONDRES, bien, regles, lambda m, etal, k: etal.magasins.__setitem__(k, etal.magasins[k] / 2))
         return rare / _manges(depart, LONDRES, bien, regles, lambda *_: None)
     assert 1 > reste("sel") > reste("vin") > 0
 
@@ -158,19 +158,19 @@ def test_une_province_riche_veut_plus_de_soie_et_pas_plus_de_sel(depart, regles)
         """Quatre fois plus de pièces par tête, et le temps que les prix les suivent."""
         monde.monnaie.bourses[CHAMBERY] = [pieces * 4 for pieces in monde.monnaie.bourses[CHAMBERY]]
         etal.abondance = B.abondance_voulue(math.fsum(monde.monnaie.bourses[CHAMBERY]), monde.cells[CHAMBERY].population, regles.prix)
-        etal.stocks[:] = [stock * 10 for stock in etal.stocks]
+        etal.magasins[:] = [stock * 10 for stock in etal.magasins]
 
     def garni(monde, etal, k):
-        etal.stocks[:] = [stock * 10 for stock in etal.stocks]
+        etal.magasins[:] = [stock * 10 for stock in etal.magasins]
     assert _manges(depart, CHAMBERY, "soieries", regles, riche) > 2 * _manges(depart, CHAMBERY, "soieries", regles, garni)
     assert _manges(depart, CHAMBERY, "sel", regles, riche) == pytest.approx(_manges(depart, CHAMBERY, "sel", regles, garni), rel=0.05)
 
 
 def test_un_mois_ne_vide_jamais_un_etal(monde, regles):
     for k in range(len(regles.biens)):
-        monde.biens.etals[LONDRES].stocks[k] = 10.0
+        monde.biens.etals[LONDRES].magasins[k] = 10.0
     etal = _un_mois(monde, LONDRES)
-    assert all(stock >= 0 for stock in etal.stocks) and all(prix > 0 for prix in etal.prix)
+    assert all(stock >= 0 for stock in etal.magasins) and all(prix > 0 for prix in etal.prix)
     # Sans rien à employer, un métier ne fait presque rien : il ne crée pas son bien.
     draperie = P.charger_regles().rang["draperie"]
     laine = regles.rang["laine"]
@@ -184,7 +184,7 @@ def test_une_province_sans_habitants_ne_casse_rien(monde, regles):
         cellule.population = 0
     monde.monnaie.bourses[CHAMBERY] = [0.0] * len(monde.monnaie.bourses[CHAMBERY])
     etal = _un_mois(monde, CHAMBERY)
-    assert all(math.isfinite(valeur) for liste in (etal.stocks, etal.prix, etal.reserves, etal.habituels) for valeur in liste)
+    assert all(math.isfinite(valeur) for liste in (etal.magasins, etal.prix, etal.reserves, etal.habituels) for valeur in liste)
     assert sum(etal.mois.manges) == 0
 
 
@@ -203,7 +203,7 @@ def test_le_premier_jour_est_l_assiette_des_regles_du_jour(depart, regles):
     assert milieu < 0.05 and loin < 0.20, (milieu, loin)
     derange = copy.deepcopy(depart)
     for etal in derange.biens.etals.values():
-        etal.stocks[:] = [stock * 2 for stock in etal.stocks]
+        etal.magasins[:] = [stock * 2 for stock in etal.magasins]
         etal.prix[:] = [prix / math.sqrt(2) for prix in etal.prix]
     assert deplaces(derange)[0] > 0.05
 

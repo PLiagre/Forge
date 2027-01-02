@@ -46,7 +46,7 @@ def _document():
 
 def _ecart(monde):
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
 def _affamer(monde, cid, part):
@@ -103,13 +103,12 @@ def test_une_province_paie_le_grain_de_sa_voisine_charroi_compris(monde, regles)
     _affamer(monde, CHAMBERY, 0.0)
     MA.etablir_les_prix(monde, regles)
     prix, reseau = monde.marche.prix, N.reseau_des_routes(monde, N.charger_regles())
-    par_jour = {False: regles.prix["charroi_par_jour"], True: regles.prix["mer_par_jour"]}
-    rendus = [prix[voisine] + jours * par_jour[mer] for voisine, _cout, jours, mer in reseau[CHAMBERY]]
-    assert prix[CHAMBERY] == pytest.approx(min(rendus))
+    rendus = [prix[cid] + voie.fret * MA.KG_PAR_TONNE for cid, voies in reseau.items() for voie in voies if voie.vers == CHAMBERY]
+    assert len(rendus) == len(reseau[CHAMBERY]) > 3 and prix[CHAMBERY] == pytest.approx(min(rendus))
     assert prix[CHAMBERY] < MA.prix_du_grain_d_ici(monde.cells[CHAMBERY], regles)
-    for cid, voisines in reseau.items():
-        for voisine, _cout, jours, mer in voisines:
-            assert prix[voisine] <= prix[cid] + jours * par_jour[mer] + 1e-9
+    for cid, voies in reseau.items():
+        for voie in voies:
+            assert prix[voie.vers] <= prix[cid] + voie.fret * MA.KG_PAR_TONNE + 1e-9
 
 
 def test_une_place_assiegee_ne_recoit_pas_le_prix_de_ses_voisines(monde, regles, monkeypatch):

@@ -63,10 +63,7 @@ namespace Forge.Pont.Tests
             Assert.IsTrue((double)lieu["food_deficit_kg"] == 0.0, "0.0 est une mesure, lue comme un nombre");
 
             var stocks = (Dictionary<string, object>)lieu["stocks"];
-            Assert.GreaterOrEqual(stocks.Count, 2);
-            Assert.IsTrue(stocks.ContainsKey("nourriture"));
-            Assert.IsTrue(stocks.Keys.Any(cle => cle != "nourriture"));
-            CollectionAssert.AreEqual(new[] { "fer", "nourriture", "objet" }, stocks.Keys.ToArray());
+            CollectionAssert.AreEqual(new[] { "nourriture" }, stocks.Keys.ToArray());
             foreach (string marchandise in stocks.Keys)
                 Assert.IsTrue((double)stocks[marchandise] == Nombre(Ecrit(texte, marchandise, Dernier(texte, "\"stocks\":{"))) && (double)stocks[marchandise] > 0, marchandise);
 

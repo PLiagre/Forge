@@ -257,10 +257,10 @@ def test_un_marche_ramene_l_ecart_de_prix_au_prix_de_la_route(monde, regles, mon
             continue
         un, autre = monde.biens.etals[lien.de], monde.biens.etals[lien.a]
         for etal, fois in ((un, 1.0), (autre, 0.25)):
-            etal.stocks[:] = [stock * fois + 1 for stock in etal.stocks]
+            etal.magasins[:] = [stock * fois + 1 for stock in etal.magasins]
             etal.prix[:] = [bien.prix * etal.abondance * B.rarete(reserve, stock, 0.25, 4.0)
-                            for bien, reserve, stock in zip(biens, etal.reserves, etal.stocks)]
-        avant, prix = (list(un.stocks), list(autre.stocks)), (list(un.prix), list(autre.prix))
+                            for bien, reserve, stock in zip(biens, etal.reserves, etal.magasins)]
+        avant, prix = (list(un.magasins), list(autre.magasins)), (list(un.prix), list(autre.prix))
         trafic = _un_marche(monde, regles, lien, riches=True)
         for k, bien in enumerate(biens):
             porte = trafic.kilos.get(k, 0.0)
@@ -341,9 +341,9 @@ def test_le_grain_passe_d_abord(monde, regles):
     plein = c.FENETRE_FLUX_TICKS * _capacite_transport_arete_kg(monde, lien.de, lien.a, _index_aretes(monde))
     for cid in (lien.de, lien.a):
         etal = monde.biens.etals[cid]
-        etal.stocks[:] = [stock * (100 if cid == lien.de else 0.01) for stock in etal.stocks]
+        etal.magasins[:] = [stock * (100 if cid == lien.de else 0.01) for stock in etal.magasins]
         etal.prix[:] = [bien.prix * B.rarete(reserve, stock, 0.25, 4.0)
-                        for bien, reserve, stock in zip(B.charger_regles().biens, etal.reserves, etal.stocks)]
+                        for bien, reserve, stock in zip(B.charger_regles().biens, etal.reserves, etal.magasins)]
     assert _un_marche(copy.deepcopy(monde), regles, lien, riches=True).kilos
 
     def avec_du_grain(kilos):

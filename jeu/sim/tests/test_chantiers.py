@@ -817,16 +817,14 @@ def test_ateliers_effectifs(surface, monkeypatch):
 def test_ateliers_tick(requis, monkeypatch):
     def controler():
         monde = _atelier(personnes={"paysans": k.TAILLE_FOYER + 1}); monde.plans[0].batiments[0] = replace(monde.plans[0].batiments[0], en_chantier=True, foyers=1, travail_requis=requis); cell, releves = monde.cells[0], []
-        cell.food_stock_kg = 100; fabrication, recolte = engine._apply_fabrication, engine._apply_production
-        def relever(c):
-            releves.append(lire_habitants_par_metier(c)); fabrication(c)
+        cell.food_stock_kg = 100; recolte = engine._apply_production
         def recolter(c, *a, **kw):
-            assert lire_habitants_par_metier(c) == releves[-1]; avant = c.food_stock_kg; recolte(c, *a, **kw)
+            releves.append(lire_habitants_par_metier(c)); avant = c.food_stock_kg; recolte(c, *a, **kw)
             nominal = c.area_km2 * k.FOOD_PRODUCTION_KG_PER_KM2_PER_TICK * random.Random(0).uniform(k.RNG_YIELD_LOW, k.RNG_YIELD_HIGH)
             facteur = min(1, releves[-1].get("paysans", 0) / (c.area_km2 * k.BRAS_AUX_CHAMPS_PAR_KM2))
             assert 0 <= facteur < 1 and c.food_stock_kg - avant == pytest.approx(nominal * facteur)
         with monkeypatch.context() as ctx:
-            ctx.setattr(engine, "_apply_fabrication", relever); ctx.setattr(engine, "_apply_production", recolter)
+            ctx.setattr(engine, "_apply_production", recolter)
             for numero in range(2):
                 engine.tick(monde, random.Random(0), numero)
         attendu = [{"ouvriers": 1, "artisans": k.TAILLE_FOYER}, {"artisans": k.TAILLE_FOYER + 1}] if requis == 1 else [{"ouvriers": k.TAILLE_FOYER, "paysans": 1}] * 2
@@ -1211,17 +1209,16 @@ def test_autoconstruction_tick(monkeypatch):
         mondes = [_autoconstruction() for _ in range(3)]; aleas = [random.Random(0) for _ in mondes]; observations = []
         for i, monde in enumerate(mondes):
             atelier = _atelier(k.SURFACE_M2_PAR_FOYER_LOGE).plans[0].batiments[0]; monde.plans[0].batiments = [replace(atelier, parcelle=1)]
-            monde.plans[0].parcelles.append(replace(monde.plans[0].parcelles[0], identifiant=1)); monde.cells[0].food_stock_kg = 100000; monde.cells[0].stocks['fer'] = 100000
+            monde.plans[0].parcelles.append(replace(monde.plans[0].parcelles[0], identifiant=1)); monde.cells[0].food_stock_kg = 100000
             if i == 2: monde.plans[0].parcelles = monde.plans[0].parcelles[1:]
-        fabrication = engine._apply_fabrication
-        def observer(cell):
+        recolte = engine._apply_production
+        def observer(cell, *a, **kw):
             metiers = lire_habitants_par_metier(cell); bras = metiers.get(k.METIER_AUTOCONSTRUCTEURS, 0)
             if cell is mondes[0].cells[0]: observations.append(bras)
             assert metiers.get('artisans', 0) == cell.population - bras
-            avant = cell.stocks['fer']; fabrication(cell)
-            assert avant - cell.stocks['fer'] == pytest.approx(k.fabrication_kg(avant)[0] + k.budget_artisanal_kg(metiers.get('artisans', 0)))
+            recolte(cell, *a, **kw)
         with monkeypatch.context() as ctx:
-            ctx.setattr(engine, '_apply_fabrication', observer)
+            ctx.setattr(engine, '_apply_production', observer)
             for jour in range(chantiers.travail_requis_de_batiment(mondes[0].plans[0].parcelles[0].contour) + 1):
                 retours = [engine.tick(m, a, jour) for m, a in zip(mondes, aleas)]
                 assert mondes[0].to_dict() == mondes[1].to_dict() and retours[0] == retours[1] and aleas[0].getstate() == aleas[1].getstate() == aleas[2].getstate()

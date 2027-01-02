@@ -404,22 +404,26 @@ def liens_du_monde(monde, regles) -> tuple:
     return _reseau(monde, regles).liens
 
 
-def jours_de_route(monde, depart, regles=None) -> dict:
-    """cell_id → les jours du plus court voyage d'un marchand jusqu'à `depart`, par la terre et par l'eau. Gardés avec le
-    réseau dont ils sortent."""
+def jours_de_route(monde, arrivee, regles=None) -> dict:
+    """cell_id → les jours du plus court voyage d'un marchand de là jusqu'à `arrivee`, par la terre et par l'eau : un fleuve se
+    descend plus vite qu'il ne se remonte. Gardés avec le réseau dont ils sortent."""
     reseau = _reseau(monde, charger_regles() if regles is None else regles)
-    if depart not in reseau.jours:
-        jours, file = {depart: 0.0}, [(0.0, depart)]
+    if arrivee not in reseau.jours:
+        venues = {}
+        for lien in reseau.liens:
+            venues.setdefault(lien.a, []).append((lien.de, lien.aller.jours))
+            venues.setdefault(lien.de, []).append((lien.a, lien.retour.jours))
+        jours, file = {arrivee: 0.0}, [(0.0, arrivee)]
         while file:
             ici_en, ici = heapq.heappop(file)
             if ici_en > jours[ici]:
                 continue
-            for voie in reseau.voies.get(ici, ()):
-                if ici_en + voie.jours < jours.get(voie.vers, math.inf):
-                    jours[voie.vers] = ici_en + voie.jours
-                    heapq.heappush(file, (jours[voie.vers], voie.vers))
-        reseau.jours[depart] = {cid: math.ceil(duree) for cid, duree in jours.items()}
-    return reseau.jours[depart]
+            for venue, duree in venues.get(ici, ()):
+                if ici_en + duree < jours.get(venue, math.inf):
+                    jours[venue] = ici_en + duree
+                    heapq.heappush(file, (jours[venue], venue))
+        reseau.jours[arrivee] = {cid: math.ceil(duree) for cid, duree in jours.items()}
+    return reseau.jours[arrivee]
 
 
 _RIEN = {}
@@ -612,7 +616,7 @@ class _Marches:
                 cout = route.fret * self.encombrements[k] + la_bas * (route.part + taxes_retour.get(k, 0.0))
                 gain = ici - la_bas - cout
             if gain > 0:
-                kilos = ce_qui_part(vend.stocks[k], achete.stocks[k], vend.reserves[k], achete.reserves[k], self.communs[k] * vend.abondance,
+                kilos = ce_qui_part(vend.magasins[k], achete.magasins[k], vend.reserves[k], achete.reserves[k], self.communs[k] * vend.abondance,
                                     self.communs[k] * achete.abondance, cout, self.bornes, part_du_stock)
                 if kilos > 0:
                     offres.append((gain, k, kilos))
@@ -644,8 +648,8 @@ class _Marches:
         valeur, route_payee, facture = valeur * permis, (valeur * route.gens + au_poids) * permis, facture * permis
         for _gain, k, kilos in charge:
             kilos *= permis
-            vend.stocks[k] -= kilos
-            achete.stocks[k] += kilos
+            vend.magasins[k] -= kilos
+            achete.magasins[k] += kilos
             vend.partis[k] += kilos
             achete.recus[k] += kilos
             kilos_du_jour[k] = kilos_du_jour.get(k, 0.0) + kilos
@@ -678,7 +682,7 @@ class _Marches:
         for cid in (de, a) if kilos else ():
             etal = self.etals[cid]
             for k in kilos:
-                etal.prix[k] = self.communs[k] * etal.abondance * _biens.rarete(etal.reserves[k], etal.stocks[k], *self.bornes)
+                etal.prix[k] = self.communs[k] * etal.abondance * _biens.rarete(etal.reserves[k], etal.magasins[k], *self.bornes)
         for cid, florins in ((a, peage_aller + droit_retour), (de, peage_retour + droit_aller)):
             if florins > 0:
                 pays = self.jour.tenants[cid]

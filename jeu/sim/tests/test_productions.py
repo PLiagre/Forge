@@ -155,7 +155,7 @@ def _un_mois(monde, cid, prix=None):
     """Le mois de la province, à des prix posés par leur stock."""
     etal = monde.biens.etals[cid]
     for bien, fois in (prix or {}).items():
-        etal.stocks[B.charger_regles().rang[bien]] /= fois * fois
+        etal.magasins[B.charger_regles().rang[bien]] /= fois * fois
     B._MoisDuMonde(monde, monde.biens).jouer(cid)
     return etal.mois
 
@@ -170,7 +170,7 @@ def test_des_draps_qui_ne_valent_plus_leur_laine_ne_se_tissent_plus(depart, regl
 
 def test_un_metier_sans_matiere_s_arrete_et_ne_cree_rien(depart, regles):
     monde, biens = copy.deepcopy(depart), B.charger_regles()
-    terroir, stocks = monde.terroirs[CHAMBERY], monde.biens.etals[CHAMBERY].stocks
+    terroir, stocks = monde.terroirs[CHAMBERY], monde.biens.etals[CHAMBERY].magasins
     sans_lin = [None if rang == regles.rang["liniere"] else kilos for rang, kilos in enumerate(terroir.par_km2)]
     monde.terroirs = {**monde.terroirs, CHAMBERY: replace(terroir, par_km2=tuple(sans_lin))}
     stocks[biens.rang["lin"]], avant = 0.0, stocks[biens.rang["toiles"]]

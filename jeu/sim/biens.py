@@ -102,12 +102,12 @@ class Mois(NamedTuple):
 
 @dataclass(slots=True)
 class Etal:
-    """Le marché d'une province. `stocks`, `reserves`, `prix`, `habituels` : par bien, en kilos et en florins du kilo.
+    """Le marché d'une province. `magasins`, `reserves`, `prix`, `habituels` : par bien, en kilos et en florins du kilo.
     `envois` : ce qu'elle envoie par mois, en moyenne. `abondance` : ce que ses pièces font à tous ses prix. `partis`,
     `recus` : les kilos passés ses portes depuis son dernier jour de marché ; `achats` : les florins qu'elle peut encore
     mettre ce mois-ci dans ce qui vient de dehors."""
 
-    stocks: list
+    magasins: list
     reserves: list
     envois: list
     prix: list
@@ -134,7 +134,7 @@ class Biens:
     emportes: list
 
     def en_document(self) -> dict:
-        return {"etals": {str(cid): {"stocks": etal.stocks, "reserves": etal.reserves, "abondance": etal.abondance}
+        return {"etals": {str(cid): {"magasins": etal.magasins, "reserves": etal.reserves, "abondance": etal.abondance}
                           for cid, etal in sorted(self.etals.items())},
                 "comptes": {nom: getattr(self, nom) for nom in COMPTES}}
 
@@ -252,7 +252,7 @@ def abondance_voulue(fortune, gens, prix) -> float:
 
 def ecarts_du_compte(etat) -> list:
     """Par bien, les kilos que le monde porte et que le compte n'explique pas : zéro, aux arrondis près."""
-    return [math.fsum(etal.stocks[b] for etal in etat.etals.values())
+    return [math.fsum(etal.magasins[b] for etal in etat.etals.values())
             - math.fsum((etat.depart[b], etat.produits[b], etat.venus[b], -etat.manges[b], -etat.employes[b], -etat.perdus[b],
                          -etat.emportes[b]))
             for b in range(len(etat.depart))]
@@ -279,7 +279,7 @@ class _MoisDuMonde:
         etal.achats = regles.mois["part_de_la_bourse"] * fortune
         etal.abondance += regles.prix["abondance_par_mois"] * (abondance_voulue(fortune, gens, regles.prix) - etal.abondance)
         ordinaires = [commun * etal.abondance for commun in self.communs]
-        for b, stock in enumerate(etal.stocks):
+        for b, stock in enumerate(etal.magasins):
             prix[b] = ordinaires[b] * rarete(etal.reserves[b], stock, au_moins, au_plus)
         mois = Mois(*([0.0] * len(prix) for _ in range(len(Mois._fields) - 1)), [0.0] * len(self.productions.facons))
         mois.recus[:], mois.partis[:] = etal.recus, etal.partis
@@ -292,7 +292,7 @@ class _MoisDuMonde:
             etal.envois[b] += envois_lents * (etal.partis[b] - etal.envois[b])
             voulue = max(_RESERVE_AU_MOINS_KG, bien.reserve * (usages[b] + etal.envois[b]))
             etal.reserves[b] += lent * (voulue - etal.reserves[b])
-            prix[b] = ordinaires[b] * rarete(etal.reserves[b], etal.stocks[b], au_moins, au_plus)
+            prix[b] = ordinaires[b] * rarete(etal.reserves[b], etal.magasins[b], au_moins, au_plus)
             etal.habituels[b] += habitude * (prix[b] - etal.habituels[b])
             etal.partis[b] = etal.recus[b] = 0.0
         etal.mois = mois
@@ -300,7 +300,7 @@ class _MoisDuMonde:
     def _produire(self, cid, etal, terroir, ordinaires, mois) -> list:
         """Chaque façon donne selon ce que son bien laisse, et s'arrête quand ce qu'elle emploie manque. Rend, par bien, ce
         que les façons en auraient employé si rien ne manquait."""
-        regles, stocks, prix, etat = self.productions, etal.stocks, etal.prix, self.etat
+        regles, stocks, prix, etat = self.productions, etal.magasins, etal.prix, self.etat
         usages, au_plus = [0.0] * len(prix), self.regles.mois["part_employee"]
         possibles = _productions.capacites(self.monde.cells[cid], terroir, self.paysage, self.apports.get(cid, ()))
         for rang, (facon, possible) in enumerate(zip(regles.facons, possibles)):
@@ -331,7 +331,7 @@ class _MoisDuMonde:
     def _recevoir_l_orient(self, cid, etal, terroir, usages, mois) -> None:
         """Les marchands d'Orient livrent d'autant plus que le bien se vend cher, et remportent des biens du pays : les pièces
         qu'ils gagnent de plus quittent le monde."""
-        regles, prix, stocks, etat, florins = self.regles.orient, etal.prix, etal.stocks, self.etat, 0.0
+        regles, prix, stocks, etat, florins = self.regles.orient, etal.prix, etal.magasins, self.etat, 0.0
         epices = math.fsum(kilos for bien, kilos in terroir.orient if bien == self.regles.rang[_BIEN_QUI_PAIE_LE_RETOUR])
         for bien, part in regles["achats"]:
             voulus = part * epices * min(regles["achats_au_plus"], max(0.0, regles["prix_au_plus"] - prix[bien] / self.communs[bien]))
@@ -354,7 +354,7 @@ class _MoisDuMonde:
 
     def _user(self, etal, terroir, ordinaires, gens, usages, mois) -> None:
         """Les gens usent selon leur besoin, leurs goûts, l'abondance de leurs pièces et le prix ; le reste se gâte."""
-        regles, stocks, prix, etat = self.regles, etal.stocks, etal.prix, self.etat
+        regles, stocks, prix, etat = self.regles, etal.magasins, etal.prix, self.etat
         au_plus, part_mangee = regles.achats["besoins_au_plus"], regles.mois["part_mangee"]
         for b, bien in enumerate(regles.biens):
             if bien.besoin and gens > 0:
@@ -391,7 +391,7 @@ def provinces_du_jour(monde, etat) -> list:
 # --- Le premier jour ----------------------------------------------------------------
 
 def _compter(etals, nombre) -> list:
-    return [math.fsum(etal.stocks[b] for etal in etals.values()) for b in range(nombre)]
+    return [math.fsum(etal.magasins[b] for etal in etals.values()) for b in range(nombre)]
 
 
 def _mois_d_avant(manges, faits) -> Mois:
@@ -437,7 +437,7 @@ def document_du_premier_jour(monde) -> dict:
     return {"biens": [bien.id for bien in charger_regles().biens],
             "facons": [facon.id for facon in _productions.charger_regles().facons],
             "provinces": {str(cid): [[round(kilos) for kilos in liste]
-                                     for liste in (etal.stocks, etal.reserves, etal.envois, etal.mois.manges, etal.mois.faits)]
+                                     for liste in (etal.magasins, etal.reserves, etal.envois, etal.mois.manges, etal.mois.faits)]
                           for cid, etal in sorted(biens_de(monde).etals.items())}}
 
 
