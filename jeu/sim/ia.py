@@ -32,7 +32,7 @@ REGLE_D_UN_REBELLE = 'siege_d_un_vassal_revolte'
 
 
 def _cle_du_grenier(maison):
-    """Identifiant du registre : grande-<id>, ou celui d'une seigneurie."""
+    """Identifiant du registre d'une maison de l'IA, son grenier sous ce nom."""
     return cle_du_registre(maison)
 
 
@@ -584,6 +584,32 @@ def _batit_deja(monde, cle) -> bool:
             or any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente))
 
 
+def _sans_caserne(monde, cle, cell_id, guerre_) -> bool:
+    """Vrai pour la tête d'un pays qui n'a de caserne ni bâtie, ni en chantier, ni déposée dans `cell_id`, la cellule
+    de sa capitale."""
+    from sim import raisons
+    if guerre_ is None:
+        return False
+    regles, par_id = guerre_[0], guerre_[1]
+    if raisons.tete_du_pays(par_id, cle) != cle:
+        return False
+    nature = regles.batiment_de_levee
+    return not (any(b.cell_id == cell_id and b.nature == nature for b in getattr(monde, 'batiments_de_province', ()))
+                or any(isinstance(i, BatirDansUneProvince) and i.cell_id == cell_id and i.nature == nature
+                       for i in monde.intentions_en_attente))
+
+
+def _garde_la_place_de_la_caserne(monde, cle, cell_id, guerre_) -> bool:
+    """Vrai si la dernière place libre de la province, les dépôts comptés, attend la caserne : aucun autre bâtiment
+    ne la prend."""
+    from sim import batiments
+    if not _sans_caserne(monde, cle, cell_id, guerre_):
+        return False
+    deposes = [(i.cell_id, i.nature) for i in monde.intentions_en_attente if isinstance(i, BatirDansUneProvince)]
+    pris, places = batiments.places_de_la_province(monde, cell_id, deposes)
+    return pris >= places - 1
+
+
 def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
@@ -591,8 +617,9 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     Un bâtiment qui n'est ni bâti ni déposé, que le grenier et le trésor paient au-delà
     de la réserve voulue, se propose pour sa raison, la première qui tient, dans cet
     ordre (le grain nourrit tout le reste). La caserne se bâtit quand une place
-    de guerre est à prendre ou un vassal révolté à cerner (`guerre_` : les règles de la guerre, l'index du registre
-    et la lecture du jour).
+    de guerre est à prendre ou un vassal révolté à cerner, et, pour la tête d'un pays, quand un pays la menace
+    (`Lecture.menaces`) ; `guerre_` : les règles de la guerre, l'index du registre et la lecture du jour. La tête
+    d'un pays sans caserne lui garde la dernière place libre de la province.
     Un bâtiment déjà déposé en attente arrête la maison : jamais un grenier payé
     deux fois.
     """
@@ -605,11 +632,13 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     from sim import monnaie
     pieces = _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles())
     reserve = None
+    garde = _garde_la_place_de_la_caserne(monde, cle, maison.cell_id, guerre_)
     for nature, regle in (('moulin', 'moulin_quand_le_grenier_le_permet'),
                           ('caserne', 'caserne_pour_la_guerre'),
                           ('grange', 'grange_quand_les_gens_partent'),
                           ('marche', 'marche_quand_la_province_commerce')):
-        if nature not in types or batiments.verifier(monde, cle, maison.cell_id, nature, types) is not None:
+        if (nature not in types or (garde and nature != 'caserne')
+                or batiments.verifier(monde, cle, maison.cell_id, nature, types) is not None):
             continue
         if pieces is not None and pieces < batiments.cout_pieces(monde, types[nature], maison.cell_id):
             continue
@@ -622,10 +651,14 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
         if nature == 'caserne':
             place = None if guerre_ is None else (_place_d_un_rebelle(monde, maison, cle, *guerre_)
                                                   or _place_de_guerre(monde, maison, cle, *guerre_))
-            if place is None:
-                continue
-            raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
-                       'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
+            if place is not None:
+                raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
+                           'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
+            else:
+                menaces = guerre_[-1].menaces(cle) if _sans_caserne(monde, cle, maison.cell_id, guerre_) else ()
+                if not menaces:
+                    continue
+                raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
         elif nature == 'grange':
             partis, arrives = _partis_et_arrives_30j(monde, maison.cell_id)
             if not partis > arrives:
@@ -679,6 +712,7 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
         reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
     partent = {c.de for c in negoce.courants_du_monde(monde, negoce.charger_regles())}
     passages = monde.negoce.passages.values()
+    garde = _garde_la_place_de_la_caserne(monde, cle, maison.cell_id, guerre_)
 
     def payable(nature, cid):
         return (pieces >= _FOIS_LE_PRIX * batiments.cout_pieces(monde, types[nature], cid)
@@ -693,6 +727,8 @@ def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, re
         if nature is not None and nature not in types:
             continue
         for cid in provinces:
+            if garde and cid == maison.cell_id:
+                continue
             if nature is None:
                 choisie = _specialite_a_ouvrir(monde, cle, cid, types, payable)
             else:
@@ -1208,7 +1244,7 @@ def decider_intentions(monde, releve, maisons=None):
         if isinstance(cle, str) and getattr(monde, 'armees', None) and any(a.maison == cle for a in monde.armees):
             guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
-    # La paix, guerre par guerre : les institutions et les maisons hors carte traitent aussi.
+    # La paix, guerre par guerre : les pays hors carte ou hors de la vue de l'IA traitent aussi.
     if getattr(monde, 'guerres', None):
         from sim import paix_ia
         propositions.extend(paix_ia.decider(monde, maisons, choix, propositions))

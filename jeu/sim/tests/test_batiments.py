@@ -780,13 +780,15 @@ def _au_jour_de_sa_part(depart, place):
     """Une grande maison au grenier de 1e8, au jour de sa part, sa cellule vidée de grain.
 
     La maison est la première qui tient sa capitale et qui a une place à prendre
-    (`place`) ou n'en a aucune (`not place`) : c'est la place qui ouvre la caserne.
+    (`place`) ou n'en a aucune (`not place`). La place et la menace ouvrent chacune la
+    caserne : sans place, les pays qui la menacent deviennent ses alliés.
     Toute la cellule est vidée (pas seulement son bourg) : sans cela, les foyers
     qui partent vont vers un champ de la même cellule et le solde y reste nul.
     Vide, elle voit partir ses foyers vers ses voisines et reçoit leur grain.
     """
     from sim import ia
     from sim.capitales import toutes_les_maisons_de_l_ia
+    from sim.diplomatie import ALLIANCE, Alliance, Lecture
     monde = copy.deepcopy(depart)
     rng = random.Random(0)
     for numero in range(c.FENETRE_FLUX_TICKS):
@@ -806,6 +808,10 @@ def _au_jour_de_sa_part(depart, place):
     while monde.ticks_ecoules < jour:
         engine.tick(monde, rng, monde.ticks_ecoules)
     assert (_place_lue(monde, cle) is not None) == place
+    if not place:
+        alliances = [Alliance(*sorted((cle, autre)), ALLIANCE, jour) for autre in Lecture(monde).menaces(cle)]
+        monde.alliances = [*monde.alliances, *alliances]
+        assert Lecture(monde).menaces(cle) == ()
     return monde, rng, maisons, grande, cle
 
 
@@ -914,7 +920,7 @@ def test_l_ia_ne_propose_rien_pendant_un_chantier_ni_sans_raison(depart):
     monde, rng, maisons, grande, cle = _au_jour_de_sa_part(depart, place=False)
     cid = grande.cell_id
     _bati(monde, cle, cid, "moulin")
-    # Sans place à prendre à portée, pas de caserne : la grange vient après le moulin.
+    # Sans place à prendre à portée ni menace, pas de caserne : la grange vient après le moulin.
     assert [e["intention"]["nature"] for e in _proposees(copy.deepcopy(monde), maisons, cle)] == ["grange"]
     _bati(monde, cle, cid, "caserne")
     # Un chantier de province en cours : un chantier à la fois.
@@ -1182,3 +1188,97 @@ def test_la_tete_d_un_pays_batit_dans_ses_provinces_quand_son_tresor_le_paie(dep
     assert all(B.places_de_la_province(monde, cid)[0] <= B.charger_places().de_base for cid in provinces)
     # Un seigneur ne décide pas pour le pays.
     assert ia._batiment_du_royaume(monde, maison, monde.cells[AOSTE].lieux[0].maitre, types, guerre_, 1e7, 1e7, 0.0) is None
+
+
+# --- La place gardée pour la caserne, et la caserne contre une menace --------
+
+BAR, LORRAINE = "seigneurie-1", "grande-45"
+STUART, HONGRIE = "grande-2", "grande-56"
+AUTRES_BATIMENTS = ("grange", "marche", "chatellenie", "hospice")
+
+
+def _riche(depart, cle=BAR, batis=AUTRES_BATIMENTS):
+    """La maison au grenier et au trésor pleins, sa capitale portant les bâtiments `batis` ; rien d'autre n'est rejoué."""
+    monde = copy.deepcopy(depart)
+    monde.greniers[cle][NOURRITURE] = 1e8
+    monde.monnaie.tresors[cle] = 1e7
+    for nature in batis:
+        _bati(monde, cle, _fiche(monde, cle).cell_id, nature)
+    return monde
+
+
+def _fiche(monde, cle):
+    from sim import ia
+    return next(m for m in ia.maisons_de_l_ia(monde) if ia._cle_du_grenier(m) == cle)
+
+
+def _la_guerre(monde):
+    from sim import raisons as R
+    from sim.diplomatie import Lecture
+    par_id = R.index_des_maisons(monde)
+    return G.charger_regles(), par_id, Lecture(monde, par_id)
+
+
+def _menacer(monde, cible=BAR, par=LORRAINE):
+    """`par` revendique `cible` : un voisin plus fort a une raison de l'attaquer."""
+    from sim import raisons as R
+    monde.revendications = (*monde.revendications, R.Revendication(par, cible, monde.revendications[0].raison))
+    assert _la_guerre(monde)[2].menaces(cible)[0] == par
+
+
+def _au_siege(monde, cle=BAR):
+    from sim import ia
+    geste = ia._proposition_de_batiment(monde, _fiche(monde, cle), cle, B.charger_types(), _la_guerre(monde))
+    return None if geste is None else (geste["intention"]["nature"], geste["raison"]["regle"])
+
+
+def test_la_derniere_place_de_la_capitale_attend_la_caserne(depart):
+    monde = _riche(depart)
+    cid = _fiche(monde, BAR).cell_id
+    assert B.places_de_la_province(monde, cid) == (4, 5) and B.verifier(monde, BAR, cid, "moulin", B.charger_types()) is None
+    assert _la_guerre(monde)[2].menaces(BAR) == ()
+    assert _au_siege(monde) is None
+    # Contre-épreuves : deux places libres, le moulin ; une caserne déjà déposée ne garde plus rien à la dernière.
+    assert _au_siege(_riche(depart, batis=AUTRES_BATIMENTS[1:])) == ("moulin", "moulin_quand_le_grenier_le_permet")
+    depose = _riche(depart, batis=AUTRES_BATIMENTS[1:])
+    recevoir_intention(depose, {"type": "batir_dans_une_province", "maison": BAR, "cell": cid, "nature": "caserne"})
+    from sim import ia
+    assert not ia._sans_caserne(depose, BAR, cid, _la_guerre(depose))
+
+
+def test_menacee_la_tete_d_un_pays_prend_la_derniere_place_pour_sa_caserne(depart):
+    monde = _riche(depart)
+    _menacer(monde)
+    from sim import ia
+    geste = ia._proposition_de_batiment(monde, _fiche(monde, BAR), BAR, B.charger_types(), _la_guerre(monde))
+    assert geste["intention"]["nature"] == "caserne"
+    raison = geste["raison"]
+    assert (raison["regle"], raison["cible"]) == ("caserne_contre_une_menace", LORRAINE)
+    assert raison["grenier_nourriture_kg"] == 1e8 > raison["reserve_voulue_kg"] + raison["cout_kg"]
+    recevoir_intention(monde, geste["intention"])
+    # Contre-épreuve : la caserne déposée n'est pas redemandée.
+    assert _au_siege(monde) is None
+
+
+def test_un_vassal_ne_garde_pas_de_place_pour_une_caserne(depart):
+    tete = _riche(depart, STUART)
+    assert _la_guerre(tete)[2].menaces(STUART) and _au_siege(tete, STUART) == ("caserne", "caserne_contre_une_menace")
+    vassal = _riche(depart, STUART)
+    vassal.maisons = tuple(dataclasses.replace(m, suzerain=HONGRIE) if m.id == STUART else m for m in vassal.maisons)
+    assert _au_siege(vassal, STUART) == ("moulin", "moulin_quand_le_grenier_le_permet")
+
+
+def test_le_royaume_ne_prend_pas_la_place_gardee_pour_la_caserne(depart):
+    from sim import ia
+    types = B.charger_types()
+
+    def au_royaume(batis):
+        monde = _riche(depart, batis=batis)
+        guerre_ = _la_guerre(monde)
+        geste = ia._batiment_du_royaume(monde, _fiche(monde, BAR), BAR, types, guerre_, 1e7, 1e8, 0.0)
+        return None if geste is None else geste["intention"]["cell"]
+
+    cid = _fiche(depart, BAR).cell_id
+    assert au_royaume(AUTRES_BATIMENTS) is None
+    # Contre-épreuve : avec deux places libres, il y bâtit.
+    assert au_royaume(AUTRES_BATIMENTS[1:]) == cid

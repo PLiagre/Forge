@@ -2389,16 +2389,22 @@ par `positions_du_monde` et refuse une position absente en nommant la cellule.
 
 `toutes_les_maisons_de_l_ia(monde, …)` de `sim/capitales.py` recalcule un
 tuple gelé : d'abord les grandes maisons triées par id, puis toutes les
-seigneuries de départ triées par id. Elle ne dépend que des tables de 1400 et
-de la carte, jamais du tick ni du joueur. `maisons_de_l_ia(monde, …)` en écarte
-la maison dont `cle_du_registre` (`grande-<id>` ou `seigneurie-<n>`) vaut
+seigneuries de départ triées par id, puis les institutions du registre
+(républiques, évêchés et archevêchés, ordres) triées par identifiant, à leur
+siège du registre. Elle ne dépend que des tables de 1400, de la carte et de ce
+siège, jamais du tick ni du joueur. `maisons_de_l_ia(monde, …)` en écarte
+la maison dont `cle_du_registre` (`grande-<id>`, `seigneurie-<n>` ou, pour une
+institution, son identifiant `institution-<id>`) vaut
 `monde.maison_du_joueur` — seigneurie ou grande maison — une fois le choix
 appliqué au tick ; le dépôt en attente n'y change rien (`ia.decider_intentions`
-écarte déjà, elle, la maison du choix en attente). Les ids des lignes restent entiers. Chaque ligne porte
-`sorte` (`grande maison` ou `seigneurie`), `id`, `nom` de la maison,
+écarte déjà, elle, la maison du choix en attente). Les ids des grandes maisons et des seigneuries sont des
+entiers ; une institution garde son identifiant du registre, un texte. Chaque ligne porte
+`sorte` (`grande maison`, `seigneurie` ou `institution`), `id`, `nom` de la maison,
 `capitale` (ou siège), `cell_id`, `hors_carte` (raison ou `None`) et `source`.
-Les sièges viennent de `cellule_du_siege`, leur source de la seigneurie.
-Sans choix, **79** maisons ; après un choix appliqué au tick, **78**. Les maisons
+Les sièges viennent de `cellule_du_siege`, leur source de la seigneurie ; ceux des institutions, du registre
+(`sim/registre_maisons.py`).
+Le compte se dérive des tables et du registre : sur la carte figée, sans choix, **102** maisons (73 grandes
+maisons, 6 seigneuries, 23 institutions) ; après un choix appliqué au tick, **101**. Les maisons
 neuves de l'Ouest, de l'Empire, de l'Est et des pays attestés qui remplacent des terres
 sans pays jouent par l'IA comme les autres, sans bonus ; l'IA de 70 maisons, mesurée avant celles d'Irlande, coûte
 4,9 ms par jour sur le VPS (médiane de `jouer_ia` sur trente jours), contre 3,5 pour 62
@@ -2425,7 +2431,8 @@ Hainaut), Juliers pour la Gueldre, et la cellule donnée par le polygone. Heidel
 et Munich sont les capitales de deux pays, le Palatinat et la Bavière. **Niveau 3**, pas simulé : autres décisions
 et gestes de l'IA, liens entre branches dynastiques, personnes, succession,
 capitales qui changent, autres seigneuries et vassaux sans ancre.
-Républiques, Église et ordres, sans maison, sont absents de cette vue.
+Républiques, Église et ordres n'ont pas de maison dynastique, mais jouent par l'IA comme les maisons (**niveau 2**),
+avec les mêmes gestes et sans bonus.
 
 ### Le siège hors du bourg
 
@@ -3703,8 +3710,8 @@ matière de maisons n'est calculée. Une maison absente du registre lève
 aucun calcul de maisons IA ni nouvelle clé, mêmes octets et même version.
 Une liste, même vide, ajoute seulement `ia = {maisons, maisons_actives_30j}`.
 Les maisons suivent exactement `maisons_de_l_ia` au tick photographié, sans
-la seigneurie choisie, puis viennent les institutions et les vassaux nommés qui ont fait un geste : les premières
-traitent sans bâtir, les seconds élèvent les leurs ; leurs sept champs sont complétés par `population` et `gestes`.
+la seigneurie choisie, puis viennent les vassaux nommés qui ont fait un geste, car ils élèvent les
+leurs ; leurs sept champs sont complétés par `population` et `gestes`.
 Les gestes copient l'entrée entière du relevé (donc `raison`, et `refus` s'il est noté), filtrent le couple (`sorte`, `id`),
 gardent l'ordre du relevé, sans tri, déduplication ni arrondi, en copies profondes.
 `simulation.ia` de `forge`, dans le résumé et le JSON affiché, reprend exactement
@@ -4589,7 +4596,7 @@ les métiers suivent une seule fois le solde au prorata, sans partage général 
 ## Les décisions et les gestes de l'IA
 
 `sim/ia.py` décide sans écrire ni aléa, dans l'ordre de `maisons_de_l_ia`. Hors carte ou départ choisi (même en attente) : aucun geste, sauf ceux que le joueur confie aux syndics d'une ville dessinée (« Les consignes »). Les contrôles passent avant tout : cellule, plan, bourg (rang 0) ou faim (`duree_faim_ticks`) absent ou non calculé lève `ValueError` avant tout dépôt.
-La route vient du programme, `sim.programme_ia.proposer_route_vers_le_champ(monde, maison, releve)`, appelé par `decider_intentions`. Le JSON porte la maison qui décide (`grande-<id>` ou `identifiant_de_seigneurie`). Elle doit tenir le bourg (`maitre_du_bourg`) : un bourg tenu par une autre maison connue ne produit aucune proposition et ne consomme aucun budget ; maître absent ou inconnu : refus nommé avant tout dépôt.
+La route vient du programme, `sim.programme_ia.proposer_route_vers_le_champ(monde, maison, releve)`, appelé par `decider_intentions`. Le JSON porte la maison qui décide (`grande-<id>`, `identifiant_de_seigneurie` ou `institution-<id>`). Elle doit tenir le bourg (`maitre_du_bourg`) : un bourg tenu par une autre maison connue ne produit aucune proposition et ne consomme aucun budget ; maître absent ou inconnu : refus nommé avant tout dépôt.
 Budget mensuel, lu au relevé : une `tracer_route` de cette maison, acceptée ou refusée, de moins de `FENETRE_FLUX_TICKS` jours suffit à la faire taire. La fenêtre des flux doit être pleine. La faim est le nombre de jours, de t − 30 à t − 1, où le bourg est noté dans `flux.jours[…].affames` ; s'il est nul, rien. Le champ visé est le lieu de rang ≥ 1 qui porte le plus de nourriture, s'il en porte (le plus petit rang à égalité).
 Le tracé fait `IA_LONGUEUR_ROUTE_M` (40 m), en `IA_LARGEUR_ROUTE_M` (4 m), avec `IA_FOYERS_ROUTE` foyer. Il part du bord de la place carrée (`DEMI_COTE_PLACE_1400_M`) vers la place du champ, avec un écart de 0, ± `IA_PAS_ECART_ROUTE_DEGRES`, ± 2 pas… strictement sous `ANGLE_ROUTE_INTERIEURE_DEGRES` ; on garde le premier écart dont `lieu_de_la_route` vise ce champ et que `verifier_base` accepte. Son coût est `travail_requis_de_route` × `SALAIRE_JOURNEE_KG` : le grenier doit dépasser strictement la réserve voulue (celle de la part et du secours) plus ce coût.
 Toutes les propositions sont décidées avant le premier dépôt, route, puis secours du jour, puis part du mois, maison par maison.
@@ -4679,8 +4686,9 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
 
 Le plus proche se compte en jours de marche (`guerre.jours_de_marche`, au plus
 `ia.jours_de_marche_max`) ; à égalité, le moins peuplé, puis le plus petit
-`cell_id`. Une place à prendre fait bâtir la caserne après le moulin (« Les
-bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration.
+`cell_id`. Une place à prendre fait bâtir la caserne après le moulin, comme une
+menace pour la tête d'un pays (« Les bâtiments de province ») ; sans place, ni
+levée, ni déclaration.
 
 **L'IA lit les armées ennemies** (`ia._Ennemies`, niveau 2), et rien que ce
 que le joueur voit (`/guerres` les sert) : les armées en guerre avec la maison
@@ -4696,8 +4704,9 @@ hommes à lever), la fatigue de la marche comprise pour qui doit marcher.
   bataille (sa force sous `rapport_pour_livrer` fois la leur). La suivante est
   à prendre, sinon rien. La route ne se lit que s'il y a une telle armée, d'un
   seul parcours des distances (`convois._plus_court`, `guerre.route_depuis`).
-- **Secourir** (`secours_d_une_place`). Une place de son pays (à elle, à une
-  maison de sa chaîne ou à un de ses vassaux) assiégée par une armée ennemie, à
+- **Secourir** (`secours_d_une_place`). Une place de son camp (à elle, à une
+  maison de sa chaîne, à un de ses vassaux ou à qui fait la guerre à ses côtés)
+  assiégée par une armée ennemie, à
   `ia.jours_de_marche_max` au plus de la capitale comme de là d'où l'on part (une
   armée en campagne ne court pas secourir au bout du monde), passe avant toute place
   à prendre quand la force de la maison vaut au moins `ia.rapport_pour_secourir`
@@ -5793,7 +5802,12 @@ quatre bâtiments pour la cellule de sa capitale, en cinq règles :
    (`moulin_quand_le_grenier_le_permet`, le grain nourrit tout le reste) ; la
    **caserne**, si une place est à prendre (`caserne_pour_la_guerre` : le bourg
    le plus proche d'un ennemi ou, la paix mûre, d'un rival, à portée de marche ;
-   sa raison porte le pays `cible`, « Les décisions et les gestes de l'IA ») ; la
+   sa raison porte le pays `cible`, « Les décisions et les gestes de l'IA ») ou,
+   pour la tête d'un pays sans caserne, si un pays la menace
+   (`caserne_contre_une_menace` : `cible` est le plus fort des pays plus forts
+   qu'elle, à portée de marche, qui lui font la guerre ou auraient une raison de
+   la lui faire, ses alliés et ceux que l'hommage lie à elle exceptés,
+   `Lecture.menaces`) ; la
    **grange**, si la province perd des gens
    (`grange_quand_les_gens_partent` : sur les trente derniers jours, la somme
    des `partis` des lieux de la cellule dépasse celle de leurs `arrives`,
@@ -5802,8 +5816,13 @@ quatre bâtiments pour la cellule de sa capitale, en cinq règles :
    et `recu_kg` de `flux.commerce_par_voisine` sur la cellule est positive) ;
 5. elle dépose par `recevoir_intention`, avec sa raison (`place`,
    `jours_de_marche` et `maitre_de_la_place`, ou `partis_30j`,
-   `arrives_30j`, ou `commerce_30j_kg` ; puis `grenier_nourriture_kg`,
-   `reserve_voulue_kg`, `cout_kg`).
+   `arrives_30j`, ou `commerce_30j_kg`, ou `cible` seule contre une menace ;
+   puis `grenier_nourriture_kg`, `reserve_voulue_kg`, `cout_kg`).
+
+La tête d'un pays qui n'a de caserne ni bâtie, ni en chantier, ni déposée dans sa capitale **lui garde la dernière
+place libre** de la province : aucun autre bâtiment ne la prend, ni ici ni au-delà de sa capitale. Une caserne est la
+condition de toute levée et demande des semaines de travail : une province pleine d'autres bâtiments laisserait le pays
+sans armée à lever quand la menace vient. Un vassal ne garde rien.
 
 Sa réserve voulue compte les salaires qui restent à payer à ses bâtiments de
 province. Le joueur qui dépose la même intention obtient le même monde. L'ordre
@@ -5816,7 +5835,8 @@ besoin de cette liste qu'elle peut servir : la **spécialité** qui rapporterait
 (`specialite_pour_vendre_au_loin`), la **châtellenie**, la **halle** là d'où part un courant, le **moulin**, le
 **canal**, l'**hospice** là où passent des marchands, l'**hôtel-Dieu**, le **marché**. Un bâtiment de province n'est
 pas une urgence : il lui faut au trésor deux fois son prix au-delà de sa réserve, et le grain de ses journées
-au-delà de celle du grenier. Un seigneur n'en décide pas pour le pays.
+au-delà de celle du grenier. La place gardée pour la caserne n'est pas à prendre. Un seigneur n'en décide pas pour
+le pays.
 
 `GET /pays` sert les bâtiments et chantiers des cellules du pays ; `to_dict()`
 les porte sous `batiments_de_province` dès qu'il y en a un. `GET /plan?cell=X`
@@ -7277,11 +7297,12 @@ décroissantes, et un rapport des hommes sous 1.
 
 **La décision de l'IA** (`sim/paix_ia.py`, niveau 2), pure et sans aléa, appelée
 par `ia.decider_intentions` après les maisons ; sans guerre, elle ne lit rien.
-Elle parcourt les guerres par identifiant, et non les maisons de l'IA : une
-institution ou une maison hors carte traite aussi, sans quoi ses guerres ne
-finiraient jamais par un traité. La maison du joueur, même en attente, n'y
-décide rien. Au relevé, `maison` a la forme des autres gestes de la maison de
-l'IA, et pour une institution la `sorte` et l'`id` de sa fiche du registre. Une
+Elle parcourt les guerres par identifiant, et non les maisons de l'IA : un
+pays hors carte ou hors de leur vue (un seigneur sans suzerain) traite aussi,
+sans quoi ses guerres ne finiraient jamais par un traité. La maison du joueur,
+même en attente, n'y décide rien. Au relevé, `maison` a la forme des autres
+gestes de la maison de l'IA, et hors de la vue la `sorte` et l'`id` de sa fiche
+du registre. Une
 maison ne dépose qu'un geste de paix de chaque sorte par jour ; le reste attend
 le lendemain.
 
@@ -7334,7 +7355,7 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
-place de son pays ou contre un ennemi, tient le siège d'un vassal révolté quand son chef est cassant (« Les
+place de son camp ou contre un ennemi, tient le siège d'un vassal révolté quand son chef est cassant (« Les
 vassaux »), ou, après des années de paix, déclare la
 guerre à un pays contre qui elle a une raison et que rien ne la retient d'attaquer
 (`diplomatie_ia.retenues`, « L'opinion et les alliances ») ; chaque jour, ses armées

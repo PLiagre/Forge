@@ -504,12 +504,15 @@ def test_capitale_maisons_ia_et_choix(carte):
     monde = carte[0]
     seigneuries = charger_seigneuries()
     capitales = charger_capitales()
-    grandes, total = len(capitales), len(capitales) + len(seigneuries)
-    assert capitales and seigneuries
+    institutions = sorted((m for m in monde.maisons if m.sorte == "institution"), key=lambda m: m.id)
+    grandes, total = len(capitales), len(capitales) + len(seigneuries) + len(institutions)
+    assert capitales and seigneuries and institutions
     vue = maisons_de_l_ia(monde)
     assert len(vue) == total
-    assert [m.sorte for m in vue] == ["grande maison"] * grandes + ["seigneurie"] * len(seigneuries)
+    assert [m.sorte for m in vue] == (["grande maison"] * grandes + ["seigneurie"] * len(seigneuries)
+                                      + ["institution"] * len(institutions))
     assert [m.id for m in vue[:grandes]] == [c.maison for c in capitales]
+    assert [(m.id, m.nom, m.cell_id) for m in vue[-len(institutions):]] == [(m.id, m.nom, m.cell_id) for m in institutions]
     _preuve_departs_ia(vue, monde, seigneuries)
     assert sum(m.nom == "Paléologue" for m in vue) == 2
     for seigneurie in seigneuries:
@@ -519,6 +522,7 @@ def test_capitale_maisons_ia_et_choix(carte):
         tick(choisi, random.Random(0), 0)
         apres = maisons_de_l_ia(choisi)
         assert len(apres) == total - 1 and apres[:grandes] == vue[:grandes]
+        assert apres[-len(institutions):] == vue[-len(institutions):]
         _preuve_departs_ia(apres, choisi, seigneuries, seigneurie.id)
         assert {m.id for m in apres if m.sorte == "seigneurie"} == {
             s.id for s in seigneuries if s.id != seigneurie.id}

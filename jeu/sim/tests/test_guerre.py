@@ -25,7 +25,7 @@ import pytest
 
 import sim.constants as c
 from sim import bataille as BA, conseil, famille as F, jauges as J, lois, rencontres, siege
-from sim import batiments as B, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
+from sim import batiments as B, diplomatie as D, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -1475,14 +1475,18 @@ def _jour_de_paix(cle, regles):
 def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
     from sim import ia
     tard = regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR
+
+    def la_guerre(monde):
+        par_id = R.index_des_maisons(monde)
+        return regles, par_id, D.Lecture(monde, par_id, regles_de_guerre=regles)
+
     for tick in (0, tard):
         monde = _prete(depart, BAR, tick=tick)
         assert G.raison_levee_fermee(monde, BAR, regles) is None and _guerre_proposee(monde, BAR, regles) == []
-        # Sans place de guerre, pas de caserne non plus.
+        # Sans place de guerre ni menace, pas de caserne non plus.
         monde.batiments_de_province = []
         types = {"caserne": B.charger_types()["caserne"]}
-        assert ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
-                                           (regles, R.index_des_maisons(monde))) is None
+        assert ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types, la_guerre(monde)) is None
     # Une revendication contre le maître d'une voisine ne suffit pas : la Lorraine a plus d'hommes. Contre-épreuve :
     # la Lorraine dépeuplée, Bar déclare, lève et bâtirait.
     monde = _prete(depart, BAR)
@@ -1493,8 +1497,7 @@ def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
         lieu.population //= 5
     assert _types(_guerre_proposee(monde, BAR, regles)) == ["declarer_guerre", "lever_armee"]
     monde.batiments_de_province = []
-    caserne = ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
-                                          (regles, R.index_des_maisons(monde)))
+    caserne = ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types, la_guerre(monde))
     assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", LORRAINE)
 
 
@@ -1573,6 +1576,38 @@ def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, r
     tot.revendications = (R.Revendication(POMERANIE, raison["cible"], depart.revendications[0].raison),)
     declaration = _guerre_proposee(tot, POMERANIE, regles)[0]
     assert declaration["raison"]["raison_de_la_guerre"] == depart.revendications[0].raison.en_document()
+
+
+GENES = "institution-16"
+
+
+def test_une_institution_menacee_batit_sa_caserne_puis_peut_lever(depart, regles):
+    from sim import ia
+    monde = copy.deepcopy(depart)
+    monde.greniers[GENES][NOURRITURE], monde.monnaie.tresors[GENES] = 1e8, 1e7
+    cid, types = _capitale(monde, GENES), B.charger_types()
+
+    def proposee(monde):
+        par_id = R.index_des_maisons(monde)
+        guerre_ = (regles, par_id, D.Lecture(monde, par_id, regles_de_guerre=regles))
+        return ia._proposition_de_batiment(monde, _maison_ia(monde, GENES), GENES, {"caserne": types["caserne"]}, guerre_)
+
+    assert D.Lecture(monde).menaces(GENES) == (MILAN,)
+    assert "aucune caserne achevée" in G.raison_levee_fermee(monde, GENES, regles)
+    geste = proposee(monde)
+    assert (geste["raison"]["regle"], geste["raison"]["cible"]) == ("caserne_contre_une_menace", MILAN)
+    # Contre-épreuve : Milan dépeuplé ne menace plus, et rien ne se bâtit.
+    calme = copy.deepcopy(monde)
+    milan = R.pays_du_registre(R.index_des_maisons(calme), MILAN)
+    for lieu in (l for cellule in calme.cells.values() for l in cellule.lieux if l.maitre in milan):
+        lieu.population //= 20
+    assert D.Lecture(calme).menaces(GENES) == () and proposee(calme) is None
+    recevoir_intention(monde, geste["intention"])
+    _appliquer(monde)
+    monde.batiments_de_province = [replace(b, travail_fourni=b.travail_requis, en_chantier=False)
+                                   if b.maison == GENES else b for b in monde.batiments_de_province]
+    assert G.raison_levee_fermee(monde, GENES, regles) is None
+    recevoir_intention(monde, _levee(cid, {0: 10}, maison=GENES))
 
 
 # --- L'IA fait la guerre par les gestes du joueur ----------------------------------------
@@ -1699,6 +1734,34 @@ def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia,
     assert geste["raison"]["regle"] == "place_ennemie"
 
 
+MAYENCE, TREVES = "institution-71", "institution-11"
+
+
+def test_l_ia_secourt_la_place_d_un_compagnon_d_armes(depart, regles):
+    """Mayence en campagne, la place de Trèves assiégée : elle la secourt si Trèves combat à ses côtés, et le lecteur
+    indépendant lit le même geste."""
+    from sim import ia
+    chez_elle, assiegee = _capitale(depart, MAYENCE), _capitale(depart, TREVES)
+
+    def jouer(allies):
+        monde = copy.deepcopy(depart)
+        guerres = [G.Guerre(len(monde.guerres), LORRAINE, MAYENCE, 0, allies=allies)]
+        if not allies:
+            guerres.append(G.Guerre(len(monde.guerres) + 1, LORRAINE, TREVES, 0))
+        monde.guerres = [*monde.guerres, *guerres]
+        monde.armees = [G.Armee(0, MAYENCE, chez_elle, 0, ((chez_elle, 0, 500),), 1e6, 0),
+                        G.Armee(1, LORRAINE, assiegee, 0, ((_capitale(monde, LORRAINE), 0, 50),), 1e4, 0, siege=assiegee)]
+        monde.armees_levees = 2
+        (geste,) = ia._propositions_des_armees(monde, _maison_ia(monde, MAYENCE), MAYENCE, regles)
+        assert (geste["intention"]["type"], geste["raison"]) == _lire_armee(monde, MAYENCE, 0, regles)
+        return geste["raison"]
+
+    raison = jouer(((TREVES, MAYENCE, 0),))
+    assert (raison["regle"], raison["place"], raison["maitre_de_la_place"]) == ("secours_d_une_place", assiegee, TREVES)
+    # Contre-épreuve : le même ennemi, mais chacune sa guerre ; la place de Trèves n'est pas à secourir.
+    assert jouer(())["regle"] != "secours_d_une_place"
+
+
 # --- La preuve de l'IA sur un an -----------------------------------------------------------
 
 def _force_lue(monde, maison, hommes, faim=0.0, marche=False, armees=()):
@@ -1764,16 +1827,20 @@ def _barree_lue(monde, cle, depart, notre_force, regles):
 
 
 def _secours_lu(monde, cle, depart, notre_force, regles, seulement=None):
-    """`(cellule, jours, maître, assiégeant)` de la place de son pays à secourir, ou None."""
+    """`(cellule, jours, maître, assiégeant)` de la place de son camp à secourir, ou None : à elle, à sa chaîne, à un de
+    ses vassaux, ou à un pays qui combat du même côté d'une guerre."""
     par_id = {m.id: m for m in monde.maisons}
+    siens = set(R.chaine(monde, par_id, cle))
+    compagnons = {m for g in monde.guerres for cote in R.camps(g) if siens & set(cote) for m in cote} - siens
     ennemies, candidates = _ennemies_lues(monde, cle), []
     jours = G.jours_de_marche(monde, depart, regles)
     portee = G.jours_de_marche(monde, par_id[cle].cell_id, regles)
     for cid, armees in ennemies.items():
         assiegeants = [a.maison for a in armees if a.siege == cid]
         bourg = monde.cells[cid].lieux[0]
-        du_pays = cle in R.chaine(monde, par_id, bourg.maitre) or bourg.maitre in R.chaine(monde, par_id, cle)
-        if assiegeants and du_pays and cid in jours and cid in portee and seulement in (None, cid):
+        chaine = R.chaine(monde, par_id, bourg.maitre)
+        du_camp = cle in chaine or bourg.maitre in siens or bool(compagnons & set(chaine))
+        if assiegeants and du_camp and cid in jours and cid in portee and seulement in (None, cid):
             candidates.append((jours[cid], bourg.population, cid, bourg.maitre, assiegeants[0]))
     barree = _barree_lue(monde, cle, depart, notre_force, regles)
     for duree, _population, cid, maitre, assiegeant in sorted(candidates):

@@ -31,7 +31,7 @@ class Capitale(_NoBadSpatialField):
 @dataclass(frozen=True)
 class MaisonDeLIA(_NoBadSpatialField):
     sorte: str
-    id: int
+    id: int | str  # une institution garde son identifiant du registre
     nom: str
     capitale: str
     cell_id: int | None
@@ -102,18 +102,20 @@ def cellule_de_capitale(capitale, carte) -> int | None:
 
 
 def cle_du_registre(maison):
-    """Identifiant du registre : grande-<id>, ou celui d'une seigneurie."""
+    """Identifiant du registre : grande-<id>, celui d'une seigneurie, ou celui que porte déjà une institution."""
     if maison.sorte == "grande maison":
         return f"grande-{maison.id}"
     if maison.sorte == "seigneurie":
         return identifiant_de_seigneurie(maison.id)
+    if maison.sorte == "institution":
+        return maison.id
     return None
 
 
 def maisons_de_l_ia(
     monde, capitales=None, maisons=None, seigneuries=None, positions=None,
 ) -> tuple[MaisonDeLIA, ...]:
-    """Recalcule les grandes maisons, puis les départs, sans la maison du joueur.
+    """Recalcule les grandes maisons, les départs, puis les institutions, sans la maison du joueur.
 
     Seul le choix appliqué écarte une maison : le dépôt attend le tick ici
     (`ia.decider_intentions` écarte déjà celle du choix en attente).
@@ -127,10 +129,10 @@ def toutes_les_maisons_de_l_ia(
     monde, capitales=None, maisons=None, seigneuries=None, positions=None,
 ) -> tuple[MaisonDeLIA, ...]:
     """
-    Les grandes maisons, puis tous les départs, celui du joueur compris.
+    Les grandes maisons, tous les départs, celui du joueur compris, puis les institutions du registre.
 
-    Ne dépend que des tables de 1400 et de la carte, jamais du tick ni du
-    joueur : une boucle de jeu la calcule une fois et la donne à `jouer_ia`,
+    Ne dépend que des tables de 1400, de la carte et du siège des institutions au registre, jamais du tick ni
+    du joueur : une boucle de jeu la calcule une fois et la donne à `jouer_ia`,
     qui écarte la maison du joueur à chaque tick. La recalculer à chaque tick
     coûtait 170 ms sur 218.
     """
@@ -153,4 +155,7 @@ def toutes_les_maisons_de_l_ia(
         "seigneurie", s.id, s.maison, s.siege.nom,
         cellule_du_siege(s, carte), None, s.source,
     ) for s in sorted(seigneuries, key=lambda s: s.id))
-    return grandes + departs
+    institutions = tuple(MaisonDeLIA(
+        "institution", m.id, m.nom, m.siege, m.cell_id, m.hors_carte, "sim/registre_maisons.py",
+    ) for m in sorted(monde.maisons, key=lambda m: m.id) if m.sorte == "institution")
+    return grandes + departs + institutions
