@@ -185,8 +185,12 @@ class World:
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
         monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
-        negoce     : les courants des marchands (`sim.negoce.Negoce`) : leur dernier passage, les péages qui diffèrent de
-                     la coutume, les foires ; None pour un monde construit à la main.
+        terroirs   : cell_id → ce que la carte dit de ce qu'une province peut produire (`sim.productions.Terroir`) ; il ne
+                     change pas, et n'est pas dans to_dict ; vide pour un monde construit à la main.
+        biens      : les marchandises de chaque province, leurs prix et le compte de leurs kilos (`sim.biens.Biens`) ; None à
+                     la main.
+        negoce     : ce que les marchands ont porté à leur dernier marché (`sim.negoce.Negoce`), les péages qui diffèrent de
+                     la coutume, les biens qui ne sortent pas librement, les foires ; None à la main.
         marche     : le prix du grain de chaque terre et l'ordre de chaque grenier (`sim.marche.Marche`) ; None à la main.
         dettes     : les prêts des princes, leurs banqueroutes et leurs monnaies affaiblies (`sim.dette.Dettes`) ; None à la main.
         foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.
@@ -321,6 +325,8 @@ class World:
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
+        self.terroirs = {}  # cell_id → ce que sa terre, sa côte et ses lieux peuvent donner (sim.productions)
+        self.biens = None
         self.negoce = None
         self.marche = None
         self.dettes = None
@@ -547,8 +553,11 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import cour, dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, requetes, vassalite
+        from sim import (biens, cour, dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, productions,
+                         requetes, vassalite)
 
+        monde.terroirs = productions.terroirs_du_monde(monde)
+        biens.installer(monde)
         negoce.installer(monde)
         marche.installer(monde)
         dette.installer(monde)
@@ -616,7 +625,7 @@ class World:
             document["parts"] = parts
         if self.monnaie is not None:
             document["monnaie"] = self.monnaie.en_document()
-        for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
+        for nom, etat in (("biens", self.biens), ("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
         for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois), ("requetes", self.requetes),

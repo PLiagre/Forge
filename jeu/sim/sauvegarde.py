@@ -49,6 +49,7 @@ DERIVES = {
     "parts_cultivees": _DE_LA_CARTE,
     "populations_soutenables": _DE_LA_CARTE,
     "aires_des_terres": _DE_LA_CARTE,
+    "terroirs": _DE_LA_CARTE,
     "_topologie_de_la_carte": _CACHE,
     "_index_aretes_par_cellule": _CACHE,
     "_jours_de_marche": _CACHE,

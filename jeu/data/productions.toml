@@ -1,0 +1,229 @@
+# Les façons de produire (sim/productions.py, MODELE.md « Ce que donne la terre, ce que font les métiers »).
+#
+# Une façon fait un bien, avec ce qu'elle emploie, en kilos pour un kilo. Une façon de la terre vient des champs, des
+# prés, des bois et des landes de chaque lieu (sim/paysage.py), de la côte, ou d'un lieu que l'histoire distingue
+# (data/terroirs.toml). Une façon de métier vient des gens qui la font chez eux et des villes qui en vivent.
+#
+# Une façon neuve s'ajoute ici, sans toucher au code. Ce fichier se modifie de même. Valeurs de niveau 2 : plausibles,
+# jamais sourcées.
+
+# Ce qu'on fait d'après ce que le bien laisse, une fois payé ce qu'il emploie, au regard de ce qu'il laisse d'ordinaire.
+# La terre donne déjà à bas prix, et guère plus à haut prix ; un métier ferme quand il ne laisse plus rien.
+[offre.terre]
+rien_sous = 0.30        # sous cette part du gain d'ordinaire, on laisse
+pente_au_dessus = 0.25  # au-dessus du gain d'ordinaire, tant de plus par fois de plus
+au_plus = 1.5
+
+[offre.metier]
+rien_sous = 0.15
+au_plus = 1.5           # entre les deux, la racine du gain
+
+# Ce que les gens d'un pays aiment ou non : la part du besoin d'ordinaire, `sans` là où rien n'en vient, `avec` là où sa
+# terre s'y prête le mieux. `cultes` et `cote` s'y multiplient ; `cote` : au bord de la mer, puis loin d'elle.
+[gouts.vin]
+facon = "vigne"
+sans = 0.20
+avec = 1.0
+cultes = { musulmane = 0.10 }
+
+[gouts.huile]
+facon = "olivier"
+sans = 0.25
+avec = 1.5
+
+[gouts.poisson]
+cote = [1.3, 0.8]
+cultes = { musulmane = 0.5, orthodoxe = 0.8 }
+
+[gouts.fromages]
+cultes = { musulmane = 0.7 }
+
+# --- La terre ------------------------------------------------------------------------------------------------------
+#
+# `rend` : les kilos d'un kilomètre carré en un an, selon ce qui le couvre. `climat` : chaque condition va de 0, au
+# premier seuil, à 1, au second, et elles se multiplient : `ete_c`, `hiver_c`, `moyenne_c` pour le mois le plus chaud, le
+# plus froid et l'année ; `pluie_mm` ; `eau_mm`, la pluie et la crue. `relief` et `cultes` s'y multiplient.
+# `par_habitant` : ce que chacun en tire un peu partout ; `relief_par_habitant` le remplace sur ces reliefs.
+# `au_plus_par_habitant` : ce que des bras peuvent en faire. `cote` : les kilos d'un kilomètre de côte en un an.
+# `emploie` : les kilos qu'un kilo demande.
+
+[[facons]]
+id = "vigne"
+nom = "Vignes"
+bien = "vin"
+sorte = "terre"
+rend = { champs = 9800 }
+climat = { ete_c = [17, 20], moyenne_c = [8.5, 11], pluie_mm = [250, 450] }
+cultes = { musulmane = 0.12 }
+au_plus_par_habitant = 400
+
+[[facons]]
+id = "betail"
+nom = "Bétail"
+bien = "viande"
+sorte = "terre"
+rend = { champs = 500, pres = 1000, bois = 60, landes = 60 }
+climat = { moyenne_c = [-1, 4], eau_mm = [150, 500] }
+au_plus_par_habitant = 60
+emploie = { sel = 0.008 }
+
+[[facons]]
+id = "laitage"
+nom = "Laitages"
+bien = "fromages"
+sorte = "terre"
+rend = { champs = 60, pres = 480 }
+climat = { moyenne_c = [-1, 4], eau_mm = [200, 600] }
+relief = { montagne = 1.6, haute_montagne = 2.4 }
+au_plus_par_habitant = 25
+# Le sel de la pâte, et celui que lèchent les vaches.
+emploie = { sel = 0.30 }
+
+[[facons]]
+id = "peche"
+nom = "Pêche"
+bien = "poisson"
+sorte = "terre"
+cote = 900
+surface = 28
+emploie = { sel = 0.12 }
+
+[[facons]]
+id = "olivier"
+nom = "Oliviers"
+bien = "huile"
+sorte = "terre"
+rend = { champs = 1000, landes = 60 }
+climat = { hiver_c = [3.5, 7], moyenne_c = [13, 16], eau_mm = [200, 400] }
+au_plus_par_habitant = 40
+
+[[facons]]
+id = "marais_salant"
+nom = "Marais salants"
+bien = "sel"
+sorte = "terre"
+cote = 400
+climat = { moyenne_c = [11, 16], pluie_mm = [700, 400] }
+par_habitant = 0.1
+
+[[facons]]
+id = "chaudiere"
+nom = "Salines"
+bien = "sel"
+sorte = "terre"
+emploie = { bois = 2.2 }
+
+[[facons]]
+id = "mine_de_sel"
+nom = "Mines de sel"
+bien = "sel"
+sorte = "terre"
+
+[[facons]]
+id = "coupe"
+nom = "Coupes de bois"
+bien = "bois"
+sorte = "terre"
+rend = { bois = 150000, landes = 8000 }
+au_plus_par_habitant = 950
+
+[[facons]]
+id = "troupeau"
+nom = "Moutons"
+bien = "laine"
+sorte = "terre"
+rend = { champs = 17, pres = 48, landes = 14 }
+climat = { moyenne_c = [1, 6], pluie_mm = [150, 400] }
+au_plus_par_habitant = 11
+
+[[facons]]
+id = "liniere"
+nom = "Lin et chanvre"
+bien = "lin"
+sorte = "terre"
+rend = { champs = 380 }
+climat = { eau_mm = [350, 650], moyenne_c = [24, 13] }
+au_plus_par_habitant = 8
+
+[[facons]]
+id = "peausserie"
+nom = "Peaux des bêtes"
+bien = "peaux"
+sorte = "terre"
+rend = { champs = 45, pres = 90, bois = 5, landes = 8 }
+climat = { eau_mm = [120, 400] }
+au_plus_par_habitant = 6
+
+[[facons]]
+id = "forge"
+nom = "Mines et forges"
+bien = "fer"
+sorte = "terre"
+par_habitant = 0.06
+relief_par_habitant = { colline = 0.14, montagne = 0.14, haute_montagne = 0.14 }
+# Le charbon de bois qui fond le minerai.
+emploie = { bois = 6.0 }
+
+[[facons]]
+id = "mine_de_cuivre"
+nom = "Mines de cuivre et d'étain"
+bien = "cuivre"
+sorte = "terre"
+emploie = { bois = 10.0 }
+
+[[facons]]
+id = "alun_et_pastel"
+nom = "Alun, pastel et garance"
+bien = "teintures"
+sorte = "terre"
+# La guède et la gaude des jardins.
+par_habitant = 0.015
+
+# --- Les métiers ------------------------------------------------------------------------------------------------------
+#
+# `par_habitant` : les kilos que chacun en fait chez soi en un an, quand le métier laisse son gain d'ordinaire.
+
+[[facons]]
+id = "drap_de_pays"
+nom = "Drap filé et tissé à la maison"
+bien = "draps"
+sorte = "metier"
+par_habitant = 0.42
+emploie = { laine = 1.25 }
+
+[[facons]]
+id = "draperie"
+nom = "Draperies des villes"
+bien = "draps"
+sorte = "metier"
+emploie = { laine = 1.25, teintures = 0.10 }
+
+[[facons]]
+id = "tissage"
+nom = "Tisserands de toile"
+bien = "toiles"
+sorte = "metier"
+par_habitant = 0.72
+emploie = { lin = 1.5 }
+
+[[facons]]
+id = "tannerie"
+nom = "Tanneurs"
+bien = "cuirs"
+sorte = "metier"
+par_habitant = 0.5
+emploie = { peaux = 1.7 }
+
+[[facons]]
+id = "fer_ouvre"
+nom = "Forgerons et armuriers"
+bien = "outils"
+sorte = "metier"
+par_habitant = 0.25
+emploie = { fer = 1.15, bois = 4.0 }
+
+[[facons]]
+id = "soierie"
+nom = "Ouvriers de la soie"
+bien = "soieries"
+sorte = "metier"

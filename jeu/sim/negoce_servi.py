@@ -1,21 +1,21 @@
-"""La page du commerce : ce que les péages rapportent, les foires, les routes des marchands et le grain au marché.
+"""La page du commerce : ce que les péages rapportent, les foires, ce qui passe les frontières et le grain au marché.
 
-Une vue dérivée (`sim/pages.py`) du négoce (`sim/negoce.py`) et du marché (`sim/marche.py`). Ce que donnerait un autre
-péage ou une foire de plus se calcule au plus une fois par mois et par choix du pays : c'est la part longue de la page, et
-ni le moteur ni l'IA ne la lisent. Rien n'est décidé ici.
+Une vue dérivée (`sim/pages.py`) du négoce (`sim/negoce.py`), des marchandises (`sim/marchandises.py`) et du marché du grain
+(`sim/marche.py`). Ce que donnerait un autre péage ou une foire de plus se calcule au plus une fois par mois et par choix du
+pays, et ni le moteur ni l'IA ne lisent cette page. Rien n'est décidé ici.
 """
 import math
 from typing import NamedTuple
 
 import sim.constants as _constantes
-from sim import batiments as _batiments
+from sim import biens as _biens
+from sim import marchandises as _marchandises
 from sim import marche as _marche
 from sim import monnaie as _monnaie
 from sim import negoce as _negoce
 from sim.gestes_d_economie import FIXER_PEAGE, REGLER_LE_GRAIN, TENIR_UNE_FOIRE, verifier
 from sim.guerre import ecrire_nombre
-from sim.phrases import de
-from sim.pages import (BON, MESURE, SOURD, TITRE, UNE_TERRE, bulle, case, compte, dire_date, dire_jours, geste, jauge, ligne, rangee,
+from sim.pages import (BON, MESURE, SOURD, TITRE, UNE_TERRE, bulle, case, compte, geste, jauge, ligne, rangee,
                        section, signe, vers)
 from sim.province_servie import ecrire_masse
 from sim.tresor_servi import DECIMALES, reglage
@@ -23,18 +23,20 @@ from sim.tresor_servi import DECIMALES, reglage
 COMMERCE = "commerce"
 _POUR_CENT = 100
 I_BALANCE, I_PEAGE, I_FOIRE, I_GRAIN, I_GENS = "Commerce/balance", "Commerce/peage", "Commerce/foire", "BarreDuPays/grain", "ModesDeCarte/population"
-_ICONES_DES_SORTES = {
-    "draps": "Matieres/drap", "epices": "Commerce/epices", "laine": "Matieres/laine", "metaux": "Matieres/fer", "sel": "Commerce/sel",
-    "cuirs": "Matieres/cuir", "vin": "Commerce/vin", "poisson": "Commerce/poisson", "bois": "Matieres/bois", "betail": "Commerce/betail",
-    "fromages": "Commerce/fromage"}
+I_ENTRE, I_SORT = "Cabinet/recevoir", "Cabinet/ceder"
+ICONES_DES_BIENS = {
+    _biens.GRAIN: I_GRAIN, "vin": "Commerce/vin", "viande": "Commerce/betail", "fromages": "Commerce/fromage", "poisson": "Commerce/poisson",
+    "huile": "Cabinet/eau", "sel": "Commerce/sel", "bois": "Matieres/bois", "laine": "Matieres/laine", "lin": "Matieres/fagots",
+    "peaux": "Matieres/peaux", "fer": "Matieres/fer", "cuivre": "Matieres/fer", "teintures": "Cabinet/tannerie", "draps": "Matieres/drap",
+    "toiles": "Cabinet/tissage", "cuirs": "Matieres/cuir", "outils": "Matieres/outils", "soieries": "Matieres/drap", "epices": "Commerce/epices"}
 # Les bourgs où une foire se propose, du plus passant au moins peuplé.
 _FOIRES_PROPOSEES = 4
-# Une route qui a quitté le pays, ou qui y est venue, se lit encore tant de jours.
-_JOURS_D_UN_DEPART = 365
+# Les marchandises qu'une infobulle nomme dans chaque sens, et les voisins que la page range.
+_BIENS_NOMMES, _VOISINS_RANGES = 5, 8
 
 
 class _Previsions(NamedTuple):
-    """`niveaux` : péage → `(florins du mois, routes qui passent)` ; `foires` : bourg → ce qu'une foire y donnerait."""
+    """`niveaux` : péage → `(florins du mois, valeur de ce qui entre)` ; `foires` : bourg → ce qu'une foire y donnerait."""
 
     niveaux: dict
     foires: dict
@@ -44,10 +46,6 @@ def _nombre(valeur) -> str:
     return ecrire_nombre(valeur, 0)
 
 
-def _dire_routes(nombre) -> str:
-    return f"{nombre} route{'s' if nombre > 1 else ''}"
-
-
 def _previsions(c, regles) -> _Previsions:
     """Ce que rapporteraient les autres choix du pays, gardé sur le monde hors de la partie sauvée : la réponse vaut pour le
     mois, tant que nul ne change un péage ni une foire."""
@@ -55,30 +53,11 @@ def _previsions(c, regles) -> _Previsions:
     cle = (c.tick // _constantes.FENETRE_FLUX_TICKS, tuple(sorted(etat.peages.items())), tuple(etat.foires))
     if gardees.get(c.maison, (None,))[0] != cle:
         prevision = _negoce.Prevision(c.monde, c.maison, regles, c.lecture)
-        passants = {cid for p in etat.passages.values() for cid in p.chemin}
+        passants = _negoce.places_passantes(c.monde)
         bourgs = sorted((cid for cid in prevision.places if cid not in etat.foires),
-                        key=lambda cid: (cid not in passants, -c.monde.cells[cid].lieux[0].population, cid))
+                        key=lambda cid: (-passants.get(cid, 0.0), -c.monde.cells[cid].lieux[0].population, cid))
         gardees[c.maison] = cle, _Previsions(prevision.niveaux, {cid: prevision.foire(cid) for cid in bourgs[:_FOIRES_PROPOSEES]})
     return gardees[c.maison][1]
-
-
-def routes_du_pays(monde, maison) -> list:
-    """Les courants qui laissent un péage au pays, le plus payant d'abord : `(courant, passage)`."""
-    regles = _negoce.charger_regles()
-    siennes = [(courant, monde.negoce.passages[courant.id]) for courant in _negoce.courants_du_monde(monde, regles)
-               if maison in monde.negoce.passages[courant.id].pays]
-    return sorted(siennes, key=lambda r: (-r[1].peages.get(maison, 0.0), r[0].id))
-
-
-def routes_deplacees(monde, maison, jours) -> tuple:
-    """`(les routes venues au pays, celles qui l'ont quitté)` depuis tant de jours, la plus récente d'abord."""
-    venues, parties = [], []
-    for courant in _negoce.courants_du_monde(monde, _negoce.charger_regles()):
-        passage = monde.negoce.passages[courant.id]
-        ici, avant = maison in passage.pays, maison in passage.avant
-        if ici != avant and passage.change_le >= 0 and (monde.ticks_ecoules - passage.change_le) * _constantes.TICK_DURATION_DAYS < jours:
-            (venues if ici else parties).append((courant, passage))
-    return tuple(sorted(routes, key=lambda r: (-r[1].change_le, r[0].id)) for routes in (venues, parties))
 
 
 def _place(releve, cell_id) -> str:
@@ -91,39 +70,26 @@ def nommer_la_place(c, cell_id) -> str:
     return _place(c.releve, cell_id)
 
 
-def dire_le_trajet(releve, courant) -> str:
-    return f"{_place(releve, courant.de)} – {_place(releve, courant.a)}"
-
-
-def nommer_le_courant(releve, courant) -> str:
-    """« Draps de Flandre », ou « Vin de Chambéry » pour un bien qu'une province s'est mise à vendre."""
-    return f"{courant.nom} {de(_place(releve, courant.de))}" if courant.id.startswith(_batiments.SOURCE) else courant.nom
-
-
-def _passe_par(c, passage) -> str:
-    """Les pays que la route traverse, dans l'ordre ; chacun une fois."""
-    return ", ".join(c.nom(pays) for pays in dict.fromkeys(passage.pays) if pays in c.releve.par_id) or "aucun pays"
-
-
 # --- La page -------------------------------------------------------------------------------
 
-def _mesure(c, routes) -> dict:
+def _mesure(c, passes) -> dict:
     florins = _negoce.recettes_du_mois(c.monde, c.maison)
-    portes = math.fsum(passage.florins for _courant, passage in routes)
-    return rangee("peages", _nombre(florins), case(f"florins de péage par mois, {_dire_routes(len(routes))}", SOURD), icone=I_BALANCE,
-                  ton=TITRE, infobulle=bulle("Commerce", ligne("Péages d'un mois", _nombre(florins), TITRE),
-                                             ligne("Routes chez vous", _nombre(len(routes))),
-                                             ligne("Marchandises par mois", _monnaie.dire_florins(portes))))
+    entrent, sortent = (math.fsum(getattr(e, champ) for voisins in passes.values() for e in voisins.values())
+                        for champ in ("florins_entres", "florins_sortis"))
+    return rangee("peages", _nombre(florins), case("florins de péages et de droits par mois", SOURD), icone=I_BALANCE, ton=TITRE,
+                  infobulle=bulle("Commerce", ligne("Péages et droits d'un mois", _nombre(florins), TITRE),
+                                  ligne("Entre au pays, par mois", _monnaie.dire_florins(entrent)),
+                                  ligne("En sort, par mois", _monnaie.dire_florins(sortent))))
 
 
 def _peage(c, regles, previsions) -> dict:
-    passent = {id_: routes for id_, (_florins, routes) in previsions.niveaux.items()}
+    entrent = {id_: valeur for id_, (_florins, valeur) in previsions.niveaux.items()}
 
     def effets(niveau) -> tuple:
         cases = [jauge("concorde", niveau["concorde"], DECIMALES)] if niveau["concorde"] else []
         lignes = [compte("Concorde par mois", niveau["concorde"], decimales=DECIMALES)] if niveau["concorde"] else []
         return cases, [ligne("Prend au marchand", f"{ecrire_nombre(niveau['part'] * _POUR_CENT, 1)} %"),
-                       ligne("Routes chez vous", _nombre(passent[niveau["id"]])), *lignes]
+                       ligne("Marchandises qui entrent", _monnaie.dire_florins(entrent[niveau["id"]])), *lignes]
 
     lu = {"choisi": _negoce.niveau_du_peage(c.monde, c.maison, regles).id,
           "choix": [{"id": n.id, "nom": n.nom, "part": n.part, "concorde": n.concorde, "florins": previsions.niveaux[n.id][0]}
@@ -139,54 +105,46 @@ def _foire(c, cid, ouvre, dit, icone, *lignes, libelle=None, engage=False) -> di
 
 def _foires(c, regles, previsions) -> dict:
     """Les foires qui se tiennent, ce que les marchands y laissent ; puis les bourgs où l'on pourrait en ouvrir une."""
-    rangees, par_mois = [], regles.foires["par_mois_florins"]
+    rangees, par_mois, achete = [], regles.foires["par_mois_florins"], _negoce.ventes_et_achats(c.monde)[-1]
     for cid in _negoce.foires_du_pays(c.lecture, c.maison, regles):
-        y_passent = [p for p in c.monde.negoce.passages.values() if cid in p.chemin]
-        vendu = math.fsum(p.florins for p in y_passent) * regles.foires["ventes"]
-        lignes = (compte("À ses gens, par mois", vendu), compte("Au trésor, par mois", -par_mois), ligne("Routes qui s'y arrêtent", _nombre(len(y_passent))))
+        vendu = achete.get(cid, 0.0) * regles.foires["ventes"]
+        lignes = (compte("À ses halles, par mois", vendu), compte("Au trésor, par mois", -par_mois),
+                  ligne("Marchandises par mois", _monnaie.dire_florins(achete.get(cid, 0.0))))
         rangees.append(rangee(f"foire:{cid}", nommer_la_place(c, cid), signe(vendu, I_GENS), signe(-par_mois), icone=I_FOIRE,
                               mene=vers(UNE_TERRE, cid), infobulle=bulle(f"Foire, {nommer_la_place(c, cid)}", *lignes),
                               gestes=[_foire(c, cid, False, "Fermer la foire à", "Cabinet/croix", *lignes, engage=True)]))
     prix = _negoce.prix_d_une_foire(c.lecture, c.maison, regles)
     for cid, (peages, au_bourg, gagnees) in previsions.foires.items():
-        lignes = (compte("Péages, par mois", peages), compte("À ses gens, par mois", au_bourg), compte("Au trésor, par mois", -par_mois),
-                  ligne("Routes gagnées", _nombre(gagnees), BON if gagnees else SOURD), ligne("Coûte", _monnaie.dire_florins(prix)))
+        lignes = (compte("Péages, par mois", peages), compte("À ses halles, par mois", au_bourg), compte("Au trésor, par mois", -par_mois),
+                  ligne("Marchandises gagnées", _monnaie.dire_florins(gagnees), BON if gagnees >= 1 else SOURD), ligne("Coûte", _monnaie.dire_florins(prix)))
         rangees.append(rangee(f"ouvrir:{cid}", nommer_la_place(c, cid), signe(au_bourg, I_GENS), signe(peages - par_mois), icone="Cabinet/bourg", ton=SOURD,
                               mene=vers(UNE_TERRE, cid), infobulle=bulle(f"Une foire, {nommer_la_place(c, cid)}", *lignes),
                               gestes=[_foire(c, cid, True, "Ouvrir une foire à", I_FOIRE, *lignes, libelle=_nombre(prix))]))
     return section("Foires", rangees, droite="florins par mois")
 
 
-def _entree(c, passage) -> dict | None:
-    """Où mène une route : la première terre du pays qu'elle touche."""
-    return next((vers(UNE_TERRE, cid) for cid in passage.chemin if c.lecture.tenants.get(cid) == c.maison), None)
-
-
-def _rangee_d_une_route(c, cle, courant, passage, *cases, ton="normal", lignes=()) -> dict:
-    nom = nommer_le_courant(c.releve, courant)
-    infobulle = bulle(nom, ligne(dire_le_trajet(c.releve, courant), dire_jours(math.ceil(passage.jours))), *lignes,
-                      ligne("Marchandises par mois", _monnaie.dire_florins(passage.florins)), ligne("Traverse", _passe_par(c, passage)))
-    return rangee(cle, nom, *cases, icone=_ICONES_DES_SORTES[courant.sorte], infobulle=infobulle, mene=_entree(c, passage), ton=ton)
-
-
-def _routes(c, routes) -> dict:
-    venues = {courant.id for courant, _passage in routes_deplacees(c.monde, c.maison, _JOURS_D_UN_DEPART)[0]}
+def _voisins(c, passes) -> dict:
+    """Ce que le pays achète et vend à chaque voisin, le plus gros commerce d'abord ; l'infobulle nomme les marchandises."""
+    biens, par_voisin = _biens.charger_regles().biens, {}
+    for k, voisins in passes.items():
+        for pays, echange in voisins.items():
+            par_voisin.setdefault(pays, []).append((biens[k], echange))
+    sommes = {pays: tuple(math.fsum(e[rang] for _bien, e in liste) for rang in (1, -1)) for pays, liste in par_voisin.items()}
     rangees = []
-    for courant, passage in routes:
-        florins, neuve = passage.peages.get(c.maison, 0.0), courant.id in venues
-        lignes = [ligne("Vous laisse par mois", _monnaie.dire_florins(florins), TITRE)]
-        if neuve:
-            lignes.append(ligne("Passe chez vous depuis", dire_date(passage.change_le), BON))
-        rangees.append(_rangee_d_une_route(c, f"route:{courant.id}", courant, passage, case(dire_le_trajet(c.releve, courant), SOURD),
-                                           case(_nombre(florins), BON if neuve else TITRE), lignes=lignes))
-    return section("Les routes chez vous", rangees, droite="péage par mois", vide="Aucun marchand ne traverse vos terres.")
+    for pays in sorted((p for p in sommes if p in c.releve.par_id), key=lambda p: (-sum(sommes[p]), p))[:_VOISINS_RANGES]:
+        entre, sort = sommes[pays]
+        lignes = [ligne("Vous achetez, par mois", _monnaie.dire_florins(entre), TITRE), *_les_biens(par_voisin[pays], "florins_entres", "kg_entres"),
+                  ligne("Vous vendez, par mois", _monnaie.dire_florins(sort), TITRE), *_les_biens(par_voisin[pays], "florins_sortis", "kg_sortis")]
+        rangees.append(c.pays(f"voisin:{pays}", pays, case(_nombre(entre), icone=I_ENTRE), case(_nombre(sort), icone=I_SORT),
+                              mene=c.terre(pays), infobulle=bulle(f"Commerce avec {c.nom(pays)}", *lignes)))
+    return section("Vos voisins", rangees, droite="florins par mois", vide="Aucune marchandise n'a encore passé vos frontières.")
 
 
-def _routes_parties(c) -> dict:
-    rangees = [_rangee_d_une_route(c, f"partie:{courant.id}", courant, passage, case(dire_le_trajet(c.releve, courant), SOURD), ton=SOURD,
-                                   lignes=[ligne("Vous évite depuis", dire_date(passage.change_le))])
-               for courant, passage in routes_deplacees(c.monde, c.maison, _JOURS_D_UN_DEPART)[1]]
-    return section("Celles qui vous évitent", rangees, droite="depuis un an")
+def _les_biens(echanges, florins, kilos) -> list:
+    """Une ligne par marchandise qui passe dans ce sens, la plus riche d'abord."""
+    passent = sorted(((getattr(e, florins), bien, getattr(e, kilos)) for bien, e in echanges if getattr(e, florins) >= 1),
+                     key=lambda p: (-p[0], p[1].id))
+    return [ligne(bien.nom, ecrire_masse(poids)) for _valeur, bien, poids in passent[:_BIENS_NOMMES]]
 
 
 def _grain(c) -> dict:
@@ -213,12 +171,12 @@ def page_du_commerce(c) -> dict:
     entete = {"titre": "Commerce", "icone": I_BALANCE}
     if _negoce.negoce_de(c.monde) is None or _marche.marche_de(c.monde) is None:
         return entete | {"sections": [section(None, vide="Ce monde n'a pas de marchands.")]}
-    regles, routes = _negoce.charger_regles(), routes_du_pays(c.monde, c.maison)
+    regles, passes = _negoce.charger_regles(), _marchandises.Marchandises(c.monde, c.lecture).echanges(c.maison)
     if _negoce.refus_de_prince(c.lecture, c.maison) is not None:
-        return entete | {"sections": [section(None, [_mesure(c, routes)], forme=MESURE), _grain(c)]}
+        return entete | {"sections": [section(None, [_mesure(c, passes)], forme=MESURE), _grain(c)]}
     previsions = _previsions(c, regles)
-    return entete | {"sections": [section(None, [_mesure(c, routes)], forme=MESURE), _peage(c, regles, previsions), _foires(c, regles, previsions),
-                                  _routes(c, routes), _routes_parties(c), _grain(c)]}
+    return entete | {"sections": [section(None, [_mesure(c, passes)], forme=MESURE), _peage(c, regles, previsions), _foires(c, regles, previsions),
+                                  _voisins(c, passes), _grain(c)]}
 
 
 PAGES = {COMMERCE: page_du_commerce}

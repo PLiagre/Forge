@@ -73,7 +73,7 @@ def test_portes_jamais_stockees(monkeypatch):
     monde, contour = _monde_avec_enceinte()
     plan = monde.plans[10103]
     empreinte = json.dumps(monde.to_dict(), sort_keys=True)
-    assert "portes" not in json.dumps(plan.to_dict()) + empreinte
+    assert '"portes"' not in json.dumps(plan.to_dict()) + empreinte
     portes_de_l_enceinte(contour, plan.rues, base_de_cellule(monde, 10103)["rues"])
     assert json.dumps(monde.to_dict(), sort_keys=True) == empreinte
     monkeypatch.setattr(modele_portes, "portes_de_l_enceinte", lambda *a: 1 / 0)

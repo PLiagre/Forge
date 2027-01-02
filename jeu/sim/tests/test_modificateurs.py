@@ -130,8 +130,8 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # `metiers`, `quartiers`, deux de ses modificateurs) et les cumuls mangé et perdu ; dans la photographie, les cellules
 # et ces modificateurs. La population passe de 65 270 697 à 65 267 294.
 EMPREINTES_365 = {
-    "linux": ("72ddf010ef35ba20f2a65af41ca48a274e82d617d289c58f5659de17aed54aa9",
-              "c24c4aa66b67d94ced9f5061dc9db114507969a7b6ec74b623a61746f7197be6"),
+    "linux": ("670ee45d0046f066da2ab927abac1cabb27c3428a1b67b295d32f9f833650256",
+              "ff25b3b94a9d94b98f0b8051a9d96b05ac62b39aaa7689bd386c2f3e3ef3f0a3"),
 }
 
 

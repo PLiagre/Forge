@@ -244,7 +244,7 @@ _IMPORTEURS_DU_PLAN = {"intentions.py", "service.py", "siege.py"}
 # Les habitants du premier jour, dont ce plan se tire, ne changent plus de la partie. D'autres les prennent pour repère sans
 # lire le plan : `cite` les foyers d'une ville dessinée, `siege` la taille d'un vieux mur, `negoce` ce que vendait une place
 # marchande.
-_LECTEURS_DE_L_AMORCAGE = {"ville1400.py", "intentions.py", "cite.py", "negoce.py", "siege.py"}
+_LECTEURS_DE_L_AMORCAGE = {"ville1400.py", "intentions.py", "cite.py", "siege.py"}
 
 
 def _parcourir(sources):

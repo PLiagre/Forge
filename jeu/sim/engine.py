@@ -5,12 +5,13 @@ Moteur de simulation : boucle de tick.
 cet ordre — l'ordre est la mécanique, pas une convention :
 
     _affecter_artisans → les ateliers achevés emploient les paysans restants
-    _apply_fabrication → les matières premières deviennent de l'objet
-    _apply_extraction  → les gisements rendent des kg dans le panier
+    _apply_extraction  → les mines rendent l'argent et l'or que la frappe attend
     _apply_production  → la nourriture pousse, avec variabilité rng
     prelevement.prelever → la part récoltée voyage et arrive au grenier
     monnaie.avancer    → les coffres arrivés entrent au trésor
-    _apply_commerce    → les marchandises circulent entre cellules voisines
+    biens.avancer      → des provinces font leur mois : produire, user, refaire leurs prix
+    negoce.avancer     → les marchands portent ce qui vaut plus cher chez la voisine
+    _apply_commerce    → le grain circule entre cellules voisines
     _apply_consumption → on mange ; ce qui manque devient une dette en kg
     _update_hunger     → la faim suit la pénurie du tick, pas le stock restant
     _apply_mortality   → on meurt de la dette, proportionnellement
@@ -34,6 +35,7 @@ from sim import flux as _flux
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import batiments as _batiments
+from sim import biens as _biens
 from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
@@ -60,7 +62,6 @@ import sim.routes_interieures as routes
 from sim import plan as _plan
 from sim.model import (
     Cell,
-    autres_marchandises,
     cellule_vers_dict,
     contenus_des_paniers,
     copier_panier,
@@ -71,7 +72,6 @@ from sim.model import (
     lire_ouvriers_des_lieux,
     lire_ouvriers_du_jour,
     lire_stock_marchandise,
-    ne_porte_que,
     verser_aux_paniers,
 )
 
@@ -411,54 +411,15 @@ def _extraction_du_tick_kg(cell: Cell, carte: dict) -> dict[str, float]:
     return par_ressource
 
 
-def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
-    """Noms des matières premières à façonner, ordre stable ; le minerai d'argent et d'or attend la frappe."""
-    return sorted(autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE, _constantes.MARCHANDISE_OBJET,
-                                      *_constantes.MARCHANDISES_MONNAYEES))
-
-
-def _apply_fabrication(cell: Cell) -> None:
-    """
-    Maillon 0 — Façonnage des matières premières en objet, sur le panier
-    d'ouverture de tick (avant extraction du jour).
-    """
-    if ne_porte_que(cell, _constantes.MARCHANDISE_NOURRITURE):
-        # Rien que de la nourriture : ni matière à façonner, ni objet à accorder.
-        return
-    objet = _constantes.MARCHANDISE_OBJET
-    matieres = _matieres_premieres_du_panier(cell)
-    if not matieres:
-        # Sans matière première, ni façonnage ni budget artisanal n'ont rien à prendre.
-        _lieux.accorder_fabrication(cell)
-        return
-    for marchandise in matieres:
-        stock = lire_stock_marchandise(cell, marchandise)
-        if stock <= 0:
-            continue
-        consomme, produit = _constantes.fabrication_kg(stock)
-        ecrire_stock_marchandise(cell, marchandise, stock - consomme)
-        objet_actuel = lire_stock_marchandise(cell, objet)
-        base_objet = objet_actuel if objet_actuel >= 0 else 0.0
-        ecrire_stock_marchandise(cell, objet, base_objet + produit)
-
-    metiers = lire_habitants_par_metier(cell)
-    budget = _constantes.budget_artisanal_kg(metiers.get(_constantes.METIER_ARTISANS, 0) if metiers != -1 else 0)
-    if budget <= 0:
-        _lieux.accorder_fabrication(cell)
-        return
-    for marchandise in matieres:
-        stock = lire_stock_marchandise(cell, marchandise)
-        if budget <= 0 or stock <= 0:
-            continue
-        consomme, produit = _constantes.faconnage_artisanal_kg(stock, budget)
-        ecrire_stock_marchandise(cell, marchandise, stock - consomme)
-        ecrire_stock_marchandise(cell, objet, max(0.0, lire_stock_marchandise(cell, objet)) + produit)
-        budget -= consomme
-    _lieux.accorder_fabrication(cell)
-
 def _apply_extraction(cell: Cell, carte: dict) -> None:
-    """Maillon 0 — Extraction minière depuis la carte vers le panier de la cellule."""
+    """
+    Maillon 0 — Extraction minière depuis la carte vers le panier de la cellule : l'argent et l'or, que la frappe attend.
+
+    Le fer, le sel, le cuivre et l'alun se comptent au mois, avec les autres biens (`sim.productions`).
+    """
     for ressource, quantite in _extraction_du_tick_kg(cell, carte).items():
+        if ressource not in _constantes.MARCHANDISES_MONNAYEES:
+            continue
         actuel = lire_stock_marchandise(cell, ressource)
         base = actuel if actuel >= 0 else 0.0
         ecrire_stock_marchandise(cell, ressource, base + quantite)
@@ -1669,6 +1630,7 @@ def _apply_commerce(
         total_transported[0] += transfer
         consomme_par_arête[cle] += transfer
     _flux.noter_commerce(world, final_transfers)
+    _negoce.noter_le_grain(world, final_transfers)
     _marche.payer_le_grain(world, final_transfers)
 
     for cle, qty in consomme_par_arête.items():
@@ -2362,27 +2324,27 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                        assauts, travaux devant les places
            Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
-        5. Fabrication (_apply_fabrication)  — pour chaque cellule
-        6. Extraction  (_apply_extraction)   — pour chaque cellule (si carte)
-        7. Production  (_apply_production)   — pour chaque cellule
+        5. Extraction  (_apply_extraction)   — pour chaque cellule (si carte) : l'argent et l'or
+        6. Production  (_apply_production)   — pour chaque cellule
            Siège       (guerre.prendre_la_recolte) — la récolte du bourg assiégé à l'assiégeant
-        8. Prélèvement (prelevement.prelever) — perte, arrivée puis départ de la récolte
+        7. Prélèvement (prelevement.prelever) — perte, arrivée puis départ de la récolte
            Trésor      (monnaie.avancer) — les coffres arrivés, et la part du suzerain qui repart
-           Négoce      (negoce.avancer) — les courants dont c'est le jour : leur route, leurs péages
+           Biens       (biens.avancer) — les provinces dont c'est le jour de marché font leur mois
+           Négoce      (negoce.avancer) — les provinces voisines dont c'est le jour échangent
            Terres      (foncier.avancer) — les gages dont le délai est passé
            Marché      (marche.avancer) — un jour par mois, le prix du grain et les greniers des princes
-        9. Chemins intérieurs (_remplir_chemins_interieurs) — capacités avec les routes achevées
+        8. Chemins intérieurs (_remplir_chemins_interieurs) — capacités avec les routes achevées
            Commerce    (_apply_commerce)     — sur le monde entier (snapshot)
-        10. Consommation (_apply_consumption) — pour chaque cellule ; les chemins
-            d'une ville affamée portent le rayon (_chemins_des_villes_affamees)
-        11. Faim        (_update_hunger)      — pour chaque cellule
-        12. Mortalité   (_apply_mortality)    — pour chaque cellule
-        13. Natalité   (_apply_natalite)     — pour chaque cellule
+        9. Consommation (_apply_consumption) — pour chaque cellule ; les chemins
+           d'une ville affamée portent le rayon (_chemins_des_villes_affamees)
+        10. Faim        (_update_hunger)      — pour chaque cellule
+        11. Mortalité   (_apply_mortality)    — pour chaque cellule
+        12. Natalité   (_apply_natalite)     — pour chaque cellule
             Fuite       (guerre.fuir_la_faim) — des habitants quittent les bourgs assiégés qui ont faim
             Famine      (evenements.poser_les_famines) — pose ou prolonge, sur les lieux qui ont faim
-        14. Migration  (_apply_migration)    — sur le monde entier (snapshot)
-        15. Départs    (departs.appliquer_departs) — mieux-vivre sur une nouvelle photo
-        16. Compteur   (_avancer_compteur_ticks) — après tous les maillons
+        13. Migration  (_apply_migration)    — sur le monde entier (snapshot)
+        14. Départs    (departs.appliquer_departs) — mieux-vivre sur une nouvelle photo
+        15. Compteur   (_avancer_compteur_ticks) — après tous les maillons
 
     rng : instance de random.Random initialisée par l'appelant —
           jamais d'aléa global non contrôlé.
@@ -2446,9 +2408,6 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     for cell in world.cells.values():
         _lieux.repartir_sur_les_lieux(cell)
     total_transported = [0.0]
-    for cell in world.cells.values():
-        _apply_fabrication(cell)
-        _lieux.accorder_fabrication(cell)
     carte = world.carte if getattr(world, "carte", None) else None
     if carte is not None:
         for cell in world.cells.values():
@@ -2470,8 +2429,10 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pesee.noter(_livre.RECOLTE)
     prelevement.prelever(world, recoltes)
     pesee.noter(_livre.LEVEES)
-    # Les coffres du jour entrent au trésor, puis les marchands partent : des pièces, hors des paniers et du livre du grain.
+    # Les coffres du jour entrent au trésor, des provinces font leur mois, puis les marchands passent de l'une à l'autre : des
+    # pièces et des biens hors des paniers et du livre du grain.
     _monnaie.avancer(world)
+    _biens.avancer(world)
     _negoce.avancer(world)
     _foncier.avancer(world)
     # Le grain qu'un prince vend ou achète change de panier : il se pèse avec le commerce.

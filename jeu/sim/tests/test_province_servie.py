@@ -292,22 +292,26 @@ def figer():
 
 
 def test_une_specialite_dit_ou_elle_se_vendrait_et_ce_qu_elle_rapporterait(joue, noms):
-    from sim import monnaie as O, negoce as N
+    from sim import biens as BI, marchandises as MS, monnaie as O, negoce as N
     monde, types = _riche(copy.deepcopy(joue)), B.charger_types()
 
     def ventes(cell_id=CHAMBERY, maison=SAVOIE):
         return {b["nature"]: b["vente"] for b in _lire(monde, noms, cell_id, maison)["batiments"]}
 
-    lues, jour = ventes(), N.Jour(monde, N.charger_regles())
-    offertes = {n for n, t in types.items() if t.courant is not None and B.manque_a_la_terre(monde, t, CHAMBERY) is None}
-    assert offertes and {n for n, vente in lues.items() if vente is not None} == offertes
-    for nature in offertes:
-        marche, florins = N.debouche(jour, CHAMBERY, types[nature].courant)
-        assert (lues[nature]["marche"], lues[nature]["florins_par_an"]) == (N.charger_regles().par_terre[marche].nom, florins) and florins > 0
+    def place(cell_id):
+        grande = N.charger_regles().par_terre.get(cell_id)
+        return next(e["nom"] for e in noms[cell_id]["lieux"] if e["rang"] == 0) if grande is None else grande.nom
+
+    lues, marche = ventes(), MS.Marchandises(monde)
+    rapports = {n: marche.rapport(CHAMBERY, t) for n, t in types.items() if t.produits and B.manque_a_la_terre(monde, t, CHAMBERY) is None}
+    assert len(rapports) > 3 and {n for n, vente in lues.items() if vente is not None} == {n for n, rapport in rapports.items() if rapport.florins > 0} == set(rapports)
+    for nature, rapport in rapports.items():
+        assert (lues[nature]["marche"], lues[nature]["florins_par_an"]) == (place(rapport.ou), rapport.florins)
+        assert next(b["bien"] for b in _lire(monde, noms, CHAMBERY)["batiments"] if b["nature"] == nature) == BI.charger_regles().biens[rapport.k].nom
     # Chez un autre, ou sans maison, rien ne se propose.
     france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
     assert not any(ventes(france).values()) and not any(ventes(CHAMBERY, None).values())
-    # Le trésor n'en touche que l'impôt : rien sans impôt, moins du double quand il double, jamais plus que ce que les vendeurs gardent.
+    # Le trésor n'en touche que l'impôt : rien sans impôt, moins du double quand il double, jamais plus que ce que le bien laisse.
     niveaux, au_tresor = O.charger_regles().niveaux, {}
     for niveau in niveaux.values():
         monde.monnaie.impots[SAVOIE] = niveau.id
@@ -316,14 +320,14 @@ def test_une_specialite_dit_ou_elle_se_vendrait_et_ce_qu_elle_rapporterait(joue,
     leger = min(taux for taux in au_tresor if taux)
     assert set(au_tresor[0].values()) == {0} and 2 * leger in au_tresor
     for nature, florins in au_tresor[leger].items():
-        assert 0 < florins < au_tresor[2 * leger][nature] < 2 * florins < lues[nature]["florins_par_an"] * (1 - N.charger_regles().commerce["retour"])
+        assert 0 < florins < au_tresor[2 * leger][nature] < 2 * florins < lues[nature]["florins_par_an"]
     # Chez un vassal, l'impôt est à lui, et le prince en a sa part ; un étranger n'en a rien.
     maitre = monde.cells[TERRE_DE_GENEVE].lieux[0].maitre
     assert maitre != SAVOIE
     rente = {maison: O.impot_d_une_rente(monde, maison, TERRE_DE_GENEVE, 0, 1000) for maison in (maitre, SAVOIE, "grande-3")}
     assert rente[maitre] > 0 == rente["grande-3"]
     assert rente[SAVOIE] == pytest.approx(rente[maitre] * O.charger_regles().impot["part_due_au_suzerain"])
-    # Bâtie, elle dit ce qu'elle vend ; les autres, que la province ne peut plus avoir, ne disent plus rien.
+    # Bâtie, elle dit ce qu'elle rapporte ; les autres, que la province ne peut plus avoir, ne disent plus rien.
     promis = lues["vignoble"]
     _achever(monde, CHAMBERY, "vignoble")
     lues = ventes()

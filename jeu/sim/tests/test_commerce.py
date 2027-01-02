@@ -3520,7 +3520,7 @@ def test_departs_tick_modele():
         for ligne in attendues:
             assert f'`{ligne}`' in section
     controler(texte)
-    for ancien, nouveau in (('15. **Départs**', '15. **Autre étape**'),
+    for ancien, nouveau in (('14. **Départs**', '14. **Autre étape**'),
             *((ligne, ligne.rsplit(' = ', 1)[0] + ' = 9') for ligne in attendues)):
         with pytest.raises(AssertionError): controler(texte.replace(ancien, nouveau))
 

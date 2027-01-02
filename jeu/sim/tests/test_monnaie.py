@@ -61,7 +61,7 @@ def deux_mois(depart):
 def _ecart(monde):
     """Ce que le monde porte de pièces en trop, ou en moins, de ce que ses comptes disent."""
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
 def _maison(monde, identifiant):
@@ -197,16 +197,6 @@ def test_le_minerai_du_mois_devient_des_pieces_dont_le_maitre_a_sa_part(monde, r
     assert [(m, l, p) for coffres in etat.en_route.values() for (m, l), p in coffres.items()] == [
         (maitre, MO.MINES, pytest.approx(pieces * part))]
     assert all(lire_stock_marchandise(entite, "argent") == 0.0 for entite in (cellule, *cellule.lieux))
-
-
-def test_le_minerai_a_frapper_ne_se_faconne_pas_en_objet(monde):
-    cellule = monde.cells[next(iter(monde.cells))]
-    for marchandise in ("argent", "or", "fer"):
-        ecrire_stock_marchandise(cellule, marchandise, 100.0)
-        accorder_marchandise(cellule, marchandise)
-    engine._apply_fabrication(cellule)
-    assert lire_stock_marchandise(cellule, "argent") == lire_stock_marchandise(cellule, "or") == 100.0
-    assert lire_stock_marchandise(cellule, "fer") < 100.0, "le fer ne s'est pas façonné : l'épreuve ne juge rien"
 
 
 def test_l_impot_entame_chaque_bourse_et_voyage_jusqu_au_tresor(monde, regles):

@@ -25,8 +25,7 @@ JOUR_DU_MARCHE = 15
 VENDRE, ACHETER = 1, -1
 
 _SECTIONS = {
-    "prix": ("florins_par_tonne", "jours_ordinaires", "elasticite", "au_moins", "au_plus", "charroi_par_jour",
-             "mer_par_jour"),
+    "prix": ("florins_par_tonne", "jours_ordinaires", "elasticite", "au_moins", "au_plus"),
     "commerce": ("part_des_pieces_par_jour",),
     "grenier": ("par_defaut", "marge", "part_des_pieces", "part_du_tresor", "part_du_grain", "ordres"),
     "ia": ("cher", "mois_au_plus_bas"),
@@ -130,7 +129,7 @@ def etablir_les_prix(monde, regles=None) -> None:
     from sim import negoce
     from sim.guerre import places_assiegees
     regles = charger_regles() if regles is None else regles
-    fermees, par_jour = places_assiegees(monde), (regles.prix["charroi_par_jour"], regles.prix["mer_par_jour"])
+    fermees = places_assiegees(monde)
     prix = {cid: prix_du_grain_d_ici(cellule, regles) for cid, cellule in sorted(monde.cells.items())}
     reseau = negoce.reseau_des_routes(monde, negoce.charger_regles())
     file = [(florins, cid) for cid, florins in prix.items() if cid not in fermees]
@@ -139,11 +138,11 @@ def etablir_les_prix(monde, regles=None) -> None:
         florins, ici = heapq.heappop(file)
         if florins > prix[ici]:
             continue
-        for voisine, _cout, jours, par_mer in reseau.get(ici, ()):
-            rendu = florins + jours * par_jour[par_mer]
-            if voisine not in fermees and rendu < prix[voisine]:
-                prix[voisine] = rendu
-                heapq.heappush(file, (rendu, voisine))
+        for voie in reseau.get(ici, ()):
+            rendu = florins + voie.fret * KG_PAR_TONNE
+            if voie.vers not in fermees and rendu < prix[voie.vers]:
+                prix[voie.vers] = rendu
+                heapq.heappush(file, (rendu, voie.vers))
     marche_de(monde).prix = prix
 
 

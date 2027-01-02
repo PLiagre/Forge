@@ -12,6 +12,8 @@ reserve_jours = 30
 vivres_jours = 7
 # Un prêt à rendre dans tant de jours, quand le trésor n'y suffit pas.
 echeance_jours = 180
+# Un bien qui vaut au pays tant de centièmes de son prix d'habitude.
+cherte_centiemes = 150
 
 # Un fait d'un jour reste signalé tant de jours.
 [jours]
@@ -27,7 +29,6 @@ naissance = 10
 rupture = 30
 cadeau = 10
 conseil = 30
-route = 30
 intrigue = 30
 titre = 30
 empereur = 30
@@ -159,8 +160,8 @@ gravite = "attention"
 nom = "Chantier arrêté"
 gravite = "attention"
 
-[sortes.route_perdue]
-nom = "Des marchands vous évitent"
+[sortes.cherte]
+nom = "Marchandise hors de prix"
 gravite = "attention"
 
 [sortes.pacte]
@@ -221,10 +222,6 @@ gravite = "bonne"
 
 [sortes.naissance]
 nom = "Naissance"
-gravite = "bonne"
-
-[sortes.route_gagnee]
-nom = "Des marchands viennent"
 gravite = "bonne"
 
 [sortes.victoire]
