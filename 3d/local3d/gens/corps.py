@@ -315,14 +315,15 @@ def normales(v, t):
 
 
 def ranger(tab):
-    """Un niveau tel que le jeu le lit : des sommets sans doublon, et leurs triangles dans le sens d'Unity."""
-    nor = normales(tab["v"], tab["t"])
+    """Un niveau tel que le jeu le lit : des sommets sans doublon, et leurs triangles dans le sens d'Unity. `n`, s'il en a, dit sa
+    normale en chaque coin ; sinon elle est lisse partout."""
     s, uv = tab["t"].ravel(), tab["uv"][tab["b"].ravel()]
-    cles = np.column_stack([s, np.round(uv * 16384)]).astype(np.int64)
+    n = tab["n"].reshape(-1, 3) if "n" in tab else normales(tab["v"], tab["t"])[s]
+    cles = np.column_stack([s, np.round(uv * 16384), *([np.round(n * 64)] if "n" in tab else [])]).astype(np.int64)
     _, premier, rang = np.unique(cles, axis=0, return_index=True, return_inverse=True)
     rang = rang.ravel()
-    s, uv, t = s[premier], uv[premier], rang.reshape(-1, 3)
-    v, n = tab["v"][s], nor[s]
+    s, uv, n, t = s[premier], uv[premier], n[premier], rang.reshape(-1, 3)
+    v = tab["v"][s]
     # Les tangentes suivent l'atlas : une par coin, puis la moyenne des triangles qui s'y touchent.
     e1, e2 = v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]
     d1, d2 = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]

@@ -472,7 +472,8 @@ chacune :
 2. les gens dans les rues, qui vont vraiment à ce travail-là (**livrée**) ;
 3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir
    (**livrée**) ;
-4. les corps des habitants ; le premier, hors de git, attend l'avis du propriétaire ;
+4. les corps des habitants : huit adultes, un par état, du paysan à la dame du Château, et un guet
+   aux portes (**livrée**) ; l'enfant garde son mannequin ;
 5. le plan compte : l'eau, le feu, la foule, la maladie, les distances (**livrée**) ;
 6. la finition, en petites parties, une PR chacune : a) les retouches du plan (**livrée**) ; b) la
    nuit, et les étals selon les stocks ; c) les bêtes au fil des saisons (elles sont là, selon le

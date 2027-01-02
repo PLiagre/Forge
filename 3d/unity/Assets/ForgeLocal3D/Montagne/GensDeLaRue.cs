@@ -6,8 +6,8 @@ using Random = Unity.Mathematics.Random;
 
 namespace Forge.Montagne
 {
-    // Ceux qui font vivre la rue sans y tenir boutique : les paysannes qui vendent à même le sol, les farceurs et leur public, et tous ceux
-    // qui bêchent, étendent, fendent et nourrissent dans les jardins et les cours. Le monde ne les compte pas : ce sont des gens de ses
+    // Ceux qui font vivre la rue sans y tenir boutique : les paysannes qui vendent à même le sol, le guet aux portes, les dames et les frères en
+    // ville, les farceurs et leur public, et tous ceux qui bêchent, étendent, fendent et nourrissent dans les jardins et les cours. Le monde ne les compte pas : ce sont des gens de ses
     // foyers, chacun avec son logis et son métier, à ce que chacun fait de ses heures.
     public sealed partial class PeupleDeLaCite
     {
@@ -26,15 +26,60 @@ namespace Forge.Montagne
             }
         }
 
+        internal const string GUET = "guet", SERVICE = "service"; // de garde à une porte ; au service d'une maison noble
+
+        // Les habitants gardent leurs portes à tour de rôle : à chacune deux hommes du voisinage, l'un devant, l'autre derrière, relevés à midi.
+        void Guet()
+        {
+            foreach (var h in lieux.Guets)
+                foreach (var (de, a) in new[] { (6.25f, 12.3f), (12.4f, 18.9f) })
+                {
+                    var r = new Random(Hash((int)(h.ou.x * 10), (int)(h.ou.z * 10), 72 + (int)de));
+                    foreach (var f in foyers.Where(f => f.metier == PAYSANS && f.atelier < 0 && !f.Oisif && !f.pris[0]).OrderBy(f => math.distancesq(f.porte, h.abord)).ThenBy(f => f.lot).ThenBy(f => f.rang).Take(8).ToList())
+                    {
+                        var p = Naitre(f, 0, null, true); p.corps = SOLDAT; p.poste = GUET; Armer(p, ref r); var j = new Journal(this, p); if (Veiller(j, h, A(de) + r.NextFloat(0, 25), A(a) - r.NextFloat(0, 8), ref r)) { j.Clore(); break; } f.pris[0] = false;
+                    }
+                }
+        }
+        // De sa porte à son poste ; il y regarde d'un côté puis de l'autre, et dit un mot à qui passe.
+        bool Veiller(Journal j, Halte h, float arrive, float jusqu, ref Random r)
+        {
+            var c = chemins.Depuis(j.p.lot, h); if (c == null) return false; float va = j.Duree(c, MARCHE.geste), depart = math.max(A(6.02f), arrive - va); arrive = depart + va; if (arrive > jusqu - 200 || jusqu + va > JOUR - 5 || !Prendre(h, arrive, jusqu)) return false;
+            string dit = "Garde la " + char.ToLowerInvariant(h.nom[0]) + h.nom.Substring(1); j.Attendre(depart); j.Marcher(c, false, new Acte("marche", null, "Va prendre sa garde"), true);
+            while (j.t < jusqu - 1) { j.Tenir(h, math.min(jusqu - j.t, r.NextFloat(18, 60)), new Acte("debout", null, dit), false, false, r.NextFloat(-0.7f, 0.7f)); if (j.t < jusqu - 1 && r.NextFloat() < 0.4f) j.Tenir(h, math.min(jusqu - j.t, r.NextFloat(6, 14)), new Acte("parler", null, dit), false, false, r.NextFloat(-0.5f, 0.5f)); }
+            j.Marcher(c, true, new Acte("marche", null, "Rentre de sa garde"), false, true); j.Rentrer(); return true;
+        }
+
+        // Une dame sort les mains vides : à la messe, chez le marchand, à l'étal du drapier ; sa servante porte le reste.
+        void Dames()
+        {
+            float part = froid ? 0.35f : 0.55f; foreach (var f in foyers.Where(f => f.noble && !f.pris[1]).ToList())
+            {
+                var r = Tirage(f, 73); if (r.NextFloat() >= part) continue; var p = Naitre(f, 1); var j = new Journal(this, p); if (r.NextFloat() < 0.4f) Prier(j, A(r.NextBool() ? 6.1f : 11.3f), f.porte, ref r);
+                float depart = A(Entre(ref r, 7.5f, 16.5f)); if (r.NextFloat() < 0.5f) Acheter(j, depart, ref r, true); else Proche(j, depart, boutiques, f.porte, 9, r.NextFloat(40, 110), new Acte("marche", null, "Va à la boutique"), new Acte("parler", null, "Choisit une étoffe"), RENTRE, ref r);
+                if (j.Sorti) j.Clore(); else f.pris[1] = false;
+            }
+        }
+
+        // Les frères disent l'office, puis quêtent leur pain de boutique en boutique.
+        void Freres()
+        {
+            foreach (var f in foyers.Where(f => f.freres).ToList()) foreach (int membre in new[] { 0, 2 })
+            {
+                var r = Tirage(f, 74 + membre); if (f.pris[membre] || r.NextFloat() < 0.35f) continue; var p = Naitre(f, membre); p.poste = "quête"; var j = new Journal(this, p); if (r.NextFloat() < 0.5f) Prier(j, A(r.NextBool() ? 6.1f : 11.3f), f.porte, ref r);
+                Proche(j, A(Entre(ref r, 7.5f, 16.5f)), boutiques, f.porte, 9, r.NextFloat(40, 110), new Acte("panier", "panier", "Va quêter son pain"), new Acte("parler", "panier", "Quête son pain"), new Acte("panier", "panier plein", "Rapporte sa quête"), ref r); if (j.Sorti) j.Clore(); else f.pris[membre] = false;
+            }
+        }
+
         // Les hommes que rien n'occupe ce jour-là, plus nombreux quand la terre dort : au marché, devant une boutique, un sac sur l'épaule
-        // au retour. Une ville qui a faim n'a plus grand-chose à y chercher.
+        // au retour ; un gentilhomme, souvent, et les mains vides. Une ville qui a faim n'a plus grand-chose à y chercher.
         void Flaneurs()
         {
             float part = (froid ? 0.14f : 0.09f) * (1 - 0.6f * Faim);
             foreach (var f in foyers.Where(f => !f.pris[0]).OrderBy(f => Hash(f.lot, f.rang, 64)).ToList())
             {
-                var r = Tirage(f, 68); if (r.NextFloat() >= part) continue; var p = Naitre(f, 0); var j = new Journal(this, p); float depart = A(Entre(ref r, 6.8f, 16.4f));
-                if (r.NextFloat() < 0.7f) Acheter(j, depart, ref r, true); if (!j.Sorti) Proche(j, depart, boutiques, f.porte, 9, r.NextFloat(25, 80), Pas(ref r, "Va à la boutique"), new Acte("parler", null, "Marchande à la boutique"), r.NextFloat() < 0.35f ? new Acte("porter", "sac", "Revient de la boutique") : RENTRE, ref r);
+                var r = Tirage(f, 68); if (r.NextFloat() >= (f.noble ? 4 : 1) * part) continue; var p = Naitre(f, 0); var j = new Journal(this, p); float depart = A(Entre(ref r, 6.8f, 16.4f));
+                if (r.NextFloat() < 0.7f) Acheter(j, depart, ref r, true); if (!j.Sorti) Proche(j, depart, boutiques, f.porte, 9, r.NextFloat(25, 80), Pas(ref r, "Va à la boutique"), new Acte("parler", null, "Marchande à la boutique"), r.NextFloat() < 0.35f && !f.Oisif ? new Acte("porter", "sac", "Revient de la boutique") : RENTRE, ref r);
                 if (j.Sorti) j.Clore(); else f.pris[0] = false;
             }
         }
@@ -90,7 +135,7 @@ namespace Forge.Montagne
                     if (r.NextFloat() > part) continue; bool venu = false; float depart = A(r.NextFloat(de, de + 1.8f)), jusqu = math.min(A(a) - r.NextFloat(0, 60), depart + r.NextFloat(380, 900));
                     foreach (int membre in (tache.metier == null ? new[] { tache.membre, tache.membre == 0 ? 2 : 1 } : new[] { tache.membre, 2, 0, 1, 4 }).Distinct()) // l'atelier a déjà pris les bras qu'il lui faut
                     {
-                        foreach (var f in Voisins(h.abord, membre, f => (tache.metier == null || f.metier == tache.metier && f.arret == null) && (membre != 4 || Ancien(f)), tache.loin ? METIER : VOISINAGE).Take(4)) { var p = Naitre(f, membre); p.poste = "cour"; var j = new Journal(this, p); if (Besogner(j, depart, h, jusqu, tache, ref r)) { j.Clore(); venu = true; break; } f.pris[membre] = false; }
+                        foreach (var f in Voisins(h.abord, membre, f => (tache.metier == null || f.metier == tache.metier && f.arret == null) && (membre != 4 || Ancien(f)), tache.loin ? METIER : VOISINAGE).Take(4)) { var p = Naitre(f, membre, null, true); p.poste = "cour"; var j = new Journal(this, p); if (Besogner(j, depart, h, jusqu, tache, ref r)) { j.Clore(); venu = true; break; } f.pris[membre] = false; }
                         if (venu) break;
                     }
                 }
