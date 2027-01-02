@@ -18,7 +18,7 @@ d'origine ; `cell_id` reste la seule clé spatiale.
 
 Le bourg d'une place assiégée se rationne, des habitants le fuient vers les lieux
 ouverts, et le monde tient le compte du siège (`Siege`) jusqu'à sa levée ou la
-chute.
+chute, où une part des fuyards rentre.
 """
 from dataclasses import dataclass, replace
 import functools
@@ -46,7 +46,7 @@ _SECTIONS = {
     "marche": {"km_par_jour", "relief"},
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
-              "fuite_par_jour_de_faim"},
+              "fuite_par_jour_de_faim", "retour_des_fuyards"},
     "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix",
            "rapport_pour_secourir"},
 }
@@ -93,6 +93,7 @@ class Regles:
     fuite_a_l_arrivee: float
     fuite_par_jour_de_faim: float
     ia_rapport_pour_secourir: float
+    retour_des_fuyards: float
 
 
 @dataclass(frozen=True)
@@ -250,7 +251,8 @@ def lire_regles(document, types=None) -> Regles:
         _nombre(document["siege"]["dette_maximale_rations"], "siege.dette_maximale_rations", 0),
         _nombre(document["siege"]["fuite_a_l_arrivee"], "siege.fuite_a_l_arrivee", 0, 1, strict=False),
         _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False),
-        _nombre(document["ia"]["rapport_pour_secourir"], "ia.rapport_pour_secourir", 0))
+        _nombre(document["ia"]["rapport_pour_secourir"], "ia.rapport_pour_secourir", 0),
+        _nombre(document["siege"]["retour_des_fuyards"], "siege.retour_des_fuyards", 0, 1, strict=False))
 
 
 def charger_regles(chemin=None) -> Regles:
@@ -661,8 +663,8 @@ def assieger(monde, identifiant, regles=None):
     armee = next(a for a in monde.armees if a.identifiant == identifiant)
     cid = armee.cell_id
     _remplacer(monde, replace(armee, siege=cid))
-    # Les sièges levés plus tôt dans le jour se ferment avant que la fuite cherche ses refuges.
-    _clore_les_sieges_leves(monde)
+    # Les sièges levés plus tôt dans le jour se ferment, leurs fuyards rentrés, avant que la fuite cherche ses refuges.
+    _clore_les_sieges_leves(monde, regles)
     if cid in monde.sieges:
         return
     bourg = _bourg(monde.cells[cid])
@@ -722,11 +724,47 @@ def places_assiegees(monde) -> set:
     return {a.siege for a in getattr(monde, "armees", ()) if a.siege is not None}
 
 
-def _clore_les_sieges_leves(monde):
-    """Le compte d'une place qu'aucune armée n'assiège plus s'efface."""
+def _rendre_les_fuyards(monde, siege, regles=None):
+    """Le siège fini, la part `retour_des_fuyards` de ses fuyards rentre au bourg, refuge par refuge, au plus les
+    habitants qui restent dans ce lieu ; un refuge dont la cellule est assiégée garde les siens. Aucun kilo ne bouge."""
+    if not siege.refuges:
+        return
+    from sim import engine
+    regles = charger_regles() if regles is None else regles
+    tenues = places_assiegees(monde)
+    bourg = _bourg(monde.cells[siege.cell_id])
+    partis, ailleurs = {}, {}
+    for cid, rang, personnes in siege.refuges:
+        if cid in tenues:
+            continue
+        lieu = monde.cells[cid].lieux[rang]
+        rentrants = min(math.floor(regles.retour_des_fuyards * personnes), lieu.population)
+        if not rentrants:
+            continue
+        lieu.population -= rentrants
+        partis[cid, rang] = rentrants
+        if cid != siege.cell_id:
+            ailleurs[cid] = rentrants
+    if not partis:
+        return
+    rentres = sum(partis.values())
+    bourg.population += rentres
+    # Les métiers ne bougent qu'avec ceux qui changent de cellule.
+    for voisine, personnes in ailleurs.items():
+        engine._retirer_par_les_foyers(monde.cells[voisine], personnes)
+    if ailleurs:
+        engine._ajouter_par_les_foyers(monde.cells[siege.cell_id], sum(ailleurs.values()))
+    _flux.noter_personnes(monde, partis, {(siege.cell_id, bourg.rang): rentres})
+
+
+def _clore_les_sieges_leves(monde, regles=None):
+    """Le compte d'une place qu'aucune armée n'assiège plus s'efface, et ses fuyards rentrent, place par place."""
     if getattr(monde, "sieges", None):
         tenues = places_assiegees(monde)
+        leves = [siege for cid, siege in sorted(monde.sieges.items()) if cid not in tenues]
         monde.sieges = {cid: siege for cid, siege in monde.sieges.items() if cid in tenues}
+        for siege in leves:
+            _rendre_les_fuyards(monde, siege, regles)
 
 
 def _compter_les_leves(monde, cell_id, rang, hommes):
@@ -984,8 +1022,9 @@ def transmettre(monde, cell_id, ancien, maison, rangs=None) -> list:
     return rangs
 
 
-def tomber(monde, armee):
-    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant, avec son butin."""
+def tomber(monde, armee, regles=None):
+    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant, avec son butin ;
+    son compte fermé entre dans la prise, puis ses fuyards rentrent."""
     cid = armee.siege
     defenseur = _bourg(monde.cells[cid]).maitre
     siegeait = any(m.id == defenseur and m.cell_id == cid for m in monde.maisons)
@@ -996,6 +1035,8 @@ def tomber(monde, armee):
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs,
                                     "siege": None if siege is None else _siege_servi(monde, siege)}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]
+    if siege is not None:
+        _rendre_les_fuyards(monde, siege, regles)
     from sim import diplomatie
     diplomatie.la_place_est_prise(monde, cid, defenseur, armee.maison)
 
@@ -1009,7 +1050,7 @@ def avancer(monde, regles=None) -> None:
     le bourg est vide, tombe. Le compte d'un siège levé s'efface ; sans armée, rien d'autre n'est lu ni écrit.
     """
     if not getattr(monde, "armees", None):
-        _clore_les_sieges_leves(monde)
+        _clore_les_sieges_leves(monde, regles)
         return
     assauts = getattr(monde, "assauts_ordonnes", None)
     if assauts:
@@ -1031,7 +1072,7 @@ def avancer(monde, regles=None) -> None:
         if armee.siege is not None:
             bourg = _bourg(monde.cells[armee.siege])
             if bourg.population == 0 or bourg.duree_faim_ticks >= jours_de_faim_avant_la_chute(monde, armee.siege, regles):
-                tomber(monde, armee)
+                tomber(monde, armee, regles)
                 armee = next(a for a in monde.armees if a.identifiant == identifiant)
         ennemies = ()
         if par_id is not None and armee.destination is not None:
@@ -1046,7 +1087,7 @@ def avancer(monde, regles=None) -> None:
             _dissoudre(monde, armee)
     if par_id is not None and len(monde.armees) > 1:
         rencontres.chercher(monde, regles, par_id, arrivees, marcheuses)
-    _clore_les_sieges_leves(monde)
+    _clore_les_sieges_leves(monde, regles)
     if getattr(monde, "sieges", None):
         from sim import siege
         if assauts:

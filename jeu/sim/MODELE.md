@@ -1297,6 +1297,23 @@ bourg de Paris ou de Gand vers ses champs et masquait sa disette. Gardés au bou
 vont plus au grain : c'est le grain des champs qui monte vers eux, par les chemins
 intérieurs qu'élargit le rayon d'une ville affamée (« La distribution à l'intérieur de la
 cellule »). Ni le taux ni le plafond n'en dépendent.
+**Un lieu n'accueille pas plus qu'il ne peut loger** (niveau 2 : il faut des maisons et de la
+terre pour s'établir). Le mieux-vivre se fait en deux temps, sur la même photo. D'abord, chaque
+lieu dont des gens partiraient prend sa destination et ses partants bruts du jour, `habitants ×
+part_du_jour × facteur`, sans le report. Puis, par destination, quand leur somme dépasse ce
+qu'elle accueille ce jour, chaque part est réduite dans le même rapport, avant le report et les
+foyers entiers :
+
+```
+accueil_du_jour = habitants de la destination × accueil_annuel / (CALENDAR_DAYS_PER_YEAR / TICK_DURATION_DAYS)
+part_du_jour    = part_du_jour × min(1, accueil_du_jour / somme des partants bruts vers elle)
+```
+
+`accueil_annuel = 0.03` (`jeu/data/departs.toml`, un nombre de 0 à 1) vaut pour toute
+destination, voisine ou de la même cellule. Le mieux-vivre ne fait donc grandir un lieu que de
+trois pour cent par an, jour après jour (3,05 % au plus composés, aux reports près), si
+nombreux que soient ceux qu'il attire. La migration de famine n'est pas bornée.
+
 Destination : le lieu de la cellule qui attire le plus, sinon le bourg habité voisin
 qui attire le plus ; égalités par `(cell_id, rang)`. Le bourg d'une place assiégée sort de la photo :
 il ne part ni ne reçoit, et son report de départ retombe à zéro. Les soldes s'appliquent simultanément,
@@ -6648,6 +6665,7 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `siege.dette_maximale_rations` | 0,5 | la dette de faim du bourg assiégé au plus, en rations d'un jour par habitant : 0,5 % de morts par jour |
 | `siege.fuite_a_l_arrivee` | 0,10 | la part des habitants du bourg qui fuit quand le siège se pose |
 | `siege.fuite_par_jour_de_faim` | 0,005 | la part qui fuit chaque jour où le bourg assiégé a faim |
+| `siege.retour_des_fuyards` | 0,9 | la part des fuyards qui rentre au bourg, le siège fini |
 | `ia.jours_de_marche_max` | 25 | la portée de l'IA, en jours de marche depuis sa capitale |
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
@@ -6655,7 +6673,7 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `ia.rapport_pour_secourir` | 0,8 | la part de la force des assiégeants que l'IA veut réunir pour secourir une place |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
-bornes (les deux parts de fuite dans [0, 1], la dette maximale strictement
+bornes (les deux parts de fuite et celle du retour dans [0, 1], la dette maximale strictement
 positive), un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
 bâtiment absent de `data/batiments.toml`.
 
@@ -6848,6 +6866,15 @@ partagent à proportion de leur nourriture (`partager`, refuges triés par
 change de cellule quitte les métiers de l'une et rejoint ceux de l'autre ; le
 flux du jour note le mouvement ; aucun kilo ne bouge.
 
+**Les réfugiés rentrent** (niveau 2). Quand le compte d'un siège s'achève, à la chute
+(`guerre.tomber`, une fois le compte noté dans la prise) ou quand plus aucune armée
+n'assiège la place (`guerre._clore_les_sieges_leves`, place par place), la part
+`siege.retour_des_fuyards` des fuyards du compte rentre au bourg, refuge par refuge dans
+leur ordre : `floor(part × personnes)`, au plus les habitants qui restent dans ce lieu. Un
+refuge dont la cellule est elle-même assiégée garde les siens. Qui change de cellule quitte
+les métiers de l'une et rejoint ceux de l'autre ; le flux du jour note le mouvement ;
+aucun kilo ne bouge. Les autres restent où ils ont trouvé refuge.
+
 **Le compte du siège** (`World.sieges`, `cell_id` → `guerre.Siege`) porte
 `assiegeant` (le premier), `defenseur`, `debut`, `habitants` (ceux du bourg
 avant la première fuite), `morts` et `naissances` du bourg, `leves` (ses hommes
@@ -6855,7 +6882,7 @@ partis sous les armes moins ceux rentrés pendant le siège), `refuges`
 (`(cell_id, rang, personnes)`, cumulés) et `reste_fuite`. Chaque jour de siège,
 exactement : `habitants + naissances − morts − leves − fuyards` = population du
 bourg, `fuyards` étant la somme des refuges. Il s'efface quand plus aucune armée
-n'assiège la place, et à la chute.
+n'assiège la place, et à la chute, et ses fuyards rentrent.
 
 Le bourg mange ce qu'il garde, puis a faim. Mesuré sur la graine 0, sur la
 voisine que Milan assiège, réduite à dix jours de ration : elle tombe vingt et un
@@ -6872,7 +6899,7 @@ bâtiments et chantiers de province de l'ancien maître dans la cellule passent
 au nouveau ; la prise est notée dans `World.prises` (`tick`, `cell_id`, `de`,
 `a`, `armee`, `rangs`, `siege`) et tous les sièges de la cellule s'achèvent.
 `siege` est le document du compte, fermé, avec `restent`, les habitants du bourg
-à la chute ; `null` si la place tombe sans compte. Une
+à la chute, avant le retour des réfugiés ; `null` si la place tombe sans compte. Une
 capitale prise garde son siège au registre : la levée de son ancienne maison
 se ferme.
 
@@ -7363,7 +7390,7 @@ secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus fort
 en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), le retour des réfugiés après le siège, ce qu'un allié
+au renvoi (le jour même), le chemin des réfugiés qui rentrent après le siège (le jour même), ce qu'un allié
 gagnerait à la paix, les conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
 La solde, la désertion et le butin en pièces : « La monnaie et le trésor ».
 

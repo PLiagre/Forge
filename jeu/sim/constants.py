@@ -802,6 +802,7 @@ ECART_DE_DEPART_JOURS = 30
 _CHEMIN_DEPARTS = Path(__file__).parents[1] / "data" / "departs.toml"
 _CLE_TAUX_ANNUEL_DE_DEPART = "taux_annuel_par_tranche"
 _CLE_PLAFOND_ANNUEL_DE_DEPART = "plafond_annuel"
+_CLE_ACCUEIL_ANNUEL_DE_DEPART = "accueil_annuel"
 _CLE_ABONDANCE_JOURS = "abondance_jours"
 
 
@@ -881,6 +882,18 @@ def plafond_annuel_de_depart(chemin=None):
     nombre hors de [0, 1].
     """
     return _part_de_departs(_CLE_PLAFOND_ANNUEL_DE_DEPART, chemin)
+
+
+def accueil_annuel_de_depart(chemin=None):
+    """
+    Part de ses habitants qu'un lieu peut accueillir en un an, de tous les lieux qui viennent à lui.
+
+    Relit `jeu/data/departs.toml` à chaque appel, une seule fois dans
+    `une_lecture_des_departs`. Refuse, en nommant la clé et
+    le fichier, un fichier ou une clé absents, un booléen, une chaîne et un
+    nombre hors de [0, 1]. 0 ferme tout accueil.
+    """
+    return _part_de_departs(_CLE_ACCUEIL_ANNUEL_DE_DEPART, chemin)
 
 
 def abondance_jours(chemin=None):

@@ -17,6 +17,13 @@ taux_annuel_par_tranche = 0.005
 # un an. Un nombre de 0 à 1.
 plafond_annuel = 0.03
 
+# Part de ses habitants qu'un lieu peut accueillir en un an par le mieux-vivre,
+# tous les lieux qui viennent à lui pris ensemble. Au-delà, les départs vers lui
+# sont réduits à proportion.
+# Niveau 2 : il faut des maisons et de la terre pour s'établir. Un nombre de 0 à
+# 1 ; 0 ferme tout accueil.
+accueil_annuel = 0.03
+
 # La réserve, en jours de ration, au-delà de laquelle plus de grain n'attire ni
 # ne retient plus personne.
 # Niveau 2 : qui a devant soi un an de pain, jusqu'à la moisson suivante, ne
