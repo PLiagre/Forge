@@ -1030,8 +1030,8 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
 def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=None):
     """Chaque jour, pour chaque armée de la maison, au plus un geste : rentrer, secourir, assiéger ou marcher.
 
-    1. la place qu'elle a prise : elle s'y tient tant qu'une guerre l'engage, qu'il lui reste des vivres et qu'elle
-       n'est pas battue ; ensuite elle rentre (`place_prise`) ;
+    1. la place qu'elle a prise : elle s'y tient tant qu'une guerre l'engage, qu'il lui reste des vivres, qu'elle
+       n'est pas battue et que nul n'assiège sa capitale ; ensuite elle rentre (`place_prise`) ;
     2. sans vivres et endettée : elle rentre (`armee_affamee`) ;
     3. vaincue ou dérobée à son dernier engagement : elle rentre (`armee_battue`) ;
     4. repoussée d'une place dont la garnison dépasse ceux qui restent devant : elle lève le camp et rentre
@@ -1059,7 +1059,8 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
         prises = [p for p in monde.prises if p['armee'] == armee.identifiant]
         # Le vainqueur garde la place qu'il vient de prendre.
         if (prises and prises[-1]['cell_id'] == armee.cell_id and armee.vivres_kg > 0
-                and _en_campagne(monde, cle, par_id) and not rencontres.battue(monde, armee.identifiant)):
+                and _en_campagne(monde, cle, par_id) and not rencontres.battue(monde, armee.identifiant)
+                and maison.cell_id not in ennemies.assiegees()):
             continue
         if prises:
             propositions.append(_proposition(maison, renvoi, {'regle': 'place_prise', **base,

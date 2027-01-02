@@ -716,7 +716,7 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
     manque = max(0.0, 1.0 - grenier / reserve_kg) if reserve_kg > 0 else 0.0
     raisons = [
         _raison("guerre_en_cours", "La guerre est ouverte : y renoncer coûte.", ouverte, regles.guerre_en_cours),
-        _raison("sans_avancer", f"Aucune place prise depuis {ecrire(immobile)} jour{'s' if immobile > 1 else ''}.", immobile,
+        _raison("sans_avancer", f"Aucune place neuve prise depuis {ecrire(immobile)} jour{'s' if immobile > 1 else ''}.", immobile,
                 regles.sans_avancer_par_an * immobile / _constantes.CALENDAR_DAYS_PER_YEAR),
         _raison("hommes", f"Sous les armes, ce camp peut tenir {ecrire(miens)} hommes, l'adversaire "
                           f"{ecrire(siens)} hommes.", {"miens": miens, "siens": siens}, regles.hommes * ecart),

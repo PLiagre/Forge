@@ -378,7 +378,7 @@ opinion_qui_retient = 10
 rapport_pour_attaquer = 1.1
 # Un pays seul, tant de fois plus faible qu'elle : elle attend moins longtemps en paix.
 rapport_d_une_proie = 2.0
-annees_de_paix_d_une_proie = 3
+annees_de_paix_d_une_proie = 1
 # Elle ne rompt la paix de l'Empire qu'avec au moins ce Droit.
 droit_pour_rompre_la_paix = 50
 # Elle rompt une alliance quand elle pense de son allié moins que cela.

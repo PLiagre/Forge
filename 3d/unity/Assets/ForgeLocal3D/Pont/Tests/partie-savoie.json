@@ -28283,7 +28283,7 @@
      "nom": "Aucune place prise",
      "points": 0.3424657534246575,
      "regle": "sans_avancer",
-     "texte": "Aucune place prise depuis 5 jours.",
+     "texte": "Aucune place neuve prise depuis 5 jours.",
      "valeur": 5
     },
     {
@@ -28347,7 +28347,7 @@
      "nom": "Aucune place prise",
      "points": 0.3424657534246575,
      "regle": "sans_avancer",
-     "texte": "Aucune place prise depuis 5 jours.",
+     "texte": "Aucune place neuve prise depuis 5 jours.",
      "valeur": 5
     },
     {
