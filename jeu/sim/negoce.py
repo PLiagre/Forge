@@ -159,13 +159,15 @@ class Negoce:
     """`trafics` : (province, province) → leur dernier marché. `recettes` : pays → ce que les péages et les droits de sortie lui
     ont rapporté à chaque jour du mois. `peages` : pays → son niveau, seulement s'il diffère du défaut. `sorties` : pays →
     (bien, pays visé, ou « » pour tous) → (niveau, tick où il l'a réglé, nul pour celles d'avant 1400), pour celles qui ne sont
-    pas libres. `foires` : cell_id du bourg → le tick où la foire a ouvert."""
+    pas libres. `foires` : cell_id du bourg → le tick où la foire a ouvert. `grain` : (province, province), la plus petite
+    d'abord → les kilos de grain passés entre elles depuis leur dernier marché."""
 
     trafics: dict = field(default_factory=dict)
     recettes: dict = field(default_factory=dict)
     peages: dict = field(default_factory=dict)
     sorties: dict = field(default_factory=dict)
     foires: dict = field(default_factory=dict)
+    grain: dict = field(default_factory=dict)
 
     def en_document(self) -> dict:
         return {"trafics": [[de, a, *t.florins, *t.peages, *t.droits, t.le] for (de, a), t in sorted(self.trafics.items())],
@@ -596,9 +598,7 @@ class _Marches:
         mois, place = _constantes.FENETRE_FLUX_TICKS, voie.kilos
         if voie.par_terre:
             place += _capacite_transport_arete_kg(self.monde, lien.de, lien.a, self.aretes)
-        grain = math.fsum(jour.commerce.get(sens, 0.0) for jour in self.monde.flux.jours.values()
-                          for sens in ((lien.de, lien.a), (lien.a, lien.de)))
-        return max(0.0, place * mois - grain)
+        return max(0.0, place * mois - negoce_de(self.monde).grain.get(_paire(lien.de, lien.a), 0.0))
 
     def _offres(self, lien, aller, retour, sorties) -> tuple:
         """Ce qui partirait dans chaque sens si rien ne manquait : `(gain du kilo, rang du bien, kilos)`. `sorties` : les droits
@@ -716,6 +716,20 @@ def _noter_les_recettes(etat, jour_du_mois, peages) -> None:
         lignes[jour_du_mois] = lignes.get(jour_du_mois, 0.0) + florins
 
 
+def _paire(une, autre) -> tuple:
+    return (une, autre) if une < autre else (autre, une)
+
+
+def noter_le_grain(monde, transferts) -> None:
+    """Retient le grain qui vient de passer d'une province à l'autre : leur prochain marché n'a que la place qu'il laisse."""
+    etat = negoce_de(monde)
+    if etat is None:
+        return
+    for source, receveur, kilos, _arete in transferts:
+        paire = _paire(source, receveur)
+        etat.grain[paire] = etat.grain.get(paire, 0.0) + kilos
+
+
 def avancer(monde) -> None:
     """Les provinces dont c'est le jour de marché échangent avec leur voisine, sur les prix du jour."""
     etat = negoce_de(monde)
@@ -726,6 +740,7 @@ def avancer(monde) -> None:
     marches, peages = _Marches(monde, Jour(monde, regles)), []
     for lien in liens_du_monde(monde, regles)[jour_du_mois::mois]:
         trafic = etat.trafics[lien.de, lien.a] = marches.echanger(lien)
+        etat.grain.pop(_paire(lien.de, lien.a), None)
         for cid, florins in zip((lien.a, lien.de, lien.de, lien.a), (*trafic.peages, *trafic.droits)):
             if florins > 0:
                 peages.append((marches.jour.tenants[cid], florins))

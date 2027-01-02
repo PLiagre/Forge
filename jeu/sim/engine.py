@@ -1630,6 +1630,7 @@ def _apply_commerce(
         total_transported[0] += transfer
         consomme_par_arête[cle] += transfer
     _flux.noter_commerce(world, final_transfers)
+    _negoce.noter_le_grain(world, final_transfers)
     _marche.payer_le_grain(world, final_transfers)
 
     for cle, qty in consomme_par_arête.items():

@@ -9,13 +9,13 @@
 import copy
 from dataclasses import replace
 import math
+import random
 import tomllib
 
 import pytest
 
 import sim.constants as c
-from sim import biens as B, diplomatie as D, guerre as G, intentions as I, modificateurs as M, monnaie as MO, negoce as N, peste as P
-from sim.flux import JourDeFlux
+from sim import biens as B, diplomatie as D, engine, guerre as G, intentions as I, modificateurs as M, monnaie as MO, negoce as N, peste as P
 from sim.noms import noms_depuis_monde
 from sim.world import World
 
@@ -351,11 +351,27 @@ def test_le_grain_passe_d_abord(monde, regles):
 
     def avec_du_grain(kilos):
         essai = copy.deepcopy(monde)
-        essai.flux.jours[DEPART] = JourDeFlux(DEPART, commerce={(lien.a, lien.de): kilos})
+        for sens in ((lien.a, lien.de), (lien.de, lien.a)):
+            N.noter_le_grain(essai, [(*sens, kilos / 2, None)])
         return _un_marche(essai, regles, lien, riches=True).kilos
     assert avec_du_grain(plein) == {}
     serre = avec_du_grain(plein * 0.999)
     assert 0 < math.fsum(serre.values()) <= plein * 0.001 * 1.0001
+
+
+def test_le_grain_d_une_route_se_compte_depuis_son_dernier_marche(monde, regles):
+    """Le marché tient son propre compte : il retrouve celui du journal, et repart de zéro chaque fois que la route a servi."""
+    rng, depart = random.Random(0), monde.ticks_ecoules
+    for _jour in range(5):
+        engine.tick(monde, rng, monde.ticks_ecoules)
+    joues, attendu = range(depart, monde.ticks_ecoules), {}
+    for rang, lien in enumerate(N.liens_du_monde(monde, regles)):
+        marches = [tick for tick in joues if tick % c.FENETRE_FLUX_TICKS == rang % c.FENETRE_FLUX_TICKS]
+        passes = [monde.flux.jours[tick].commerce.get(sens) for tick in joues if not marches or tick > marches[-1]
+                  for sens in ((lien.de, lien.a), (lien.a, lien.de)) if tick in monde.flux.jours]
+        if any(passes):
+            attendu[min(lien.de, lien.a), max(lien.de, lien.a)] = math.fsum(filter(None, passes))
+    assert len(attendu) > 5 and monde.negoce.grain == pytest.approx(attendu)
 
 
 def test_des_marchands_portent_d_abord_ce_qui_rapporte_le_plus(monde, regles):

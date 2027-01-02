@@ -3334,8 +3334,8 @@ marchand compte ce que vaut la charge là-bas, moins ce qu'elle vaut ici et ce q
   lui coûte.
 
 Il porte ce qu'il faut pour que l'écart des deux prix redevienne ce que coûte la route, pas plus (`ce_qui_part`). **Le
-pain passe d'abord** : la place d'une route est ce que le grain du mois en a laissé ; s'il en manque, ce qui rapporte le
-plus au kilo part le premier. Une place assiégée, une province fermée contre la peste ou deux pays en guerre
+pain passe d'abord** : la place d'une route est ce que le grain en a laissé depuis son dernier marché
+(`Negoce.grain`) ; s'il en manque, ce qui rapporte le plus au kilo part le premier. Une place assiégée, une province fermée contre la peste ou deux pays en guerre
 n'échangent rien.
 
 **Qui paie qui.** La province qui achète ne met pas plus de 35 % de ses pièces par mois au loin ; elle paie la charge à
