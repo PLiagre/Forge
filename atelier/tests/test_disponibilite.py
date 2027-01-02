@@ -1,14 +1,15 @@
-"""La fenêtre de disponibilité du PC (`pc/disponibilite.py`) : ce qu'elle lit,
+"""La fenêtre des chaînes et du PC (`pc/disponibilite.py`) : ce qu'elle lit,
 sans Windows. La fenêtre elle-même et les appels système ne se jouent pas ici.
 
 Ce que ces tests gardent : un nom de service ou un état que `sc` écrit dans la
-langue de Windows se lit pareil, une variable absente laisse travailler le PC,
-et le lanceur nomme un fichier qui existe.
+langue de Windows se lit pareil, chaque chaîne d'atelier.toml a son bouton, une
+variable absente laisse travailler, et le lanceur nomme un fichier qui existe.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 
 import pytest
@@ -112,24 +113,56 @@ def test_une_seule_elevation_commande_tous_les_services_et_rien_d_autre():
     assert d.arguments_de_cmd("stop", [PREMIER, "Spooler", f"{SECOND} & del x"]) == f"/c sc stop {PREMIER}"
 
 
-@pytest.mark.parametrize("code, sortie, erreur, attendu", [
-    (0, "non\n", "", "non"),
-    (0, "NON", "", "non"),
-    (0, "oui\n", "", "oui"),
-    (0, "", "", "oui"),                                  # une valeur vide ne met pas en pause
-    (1, "", "gh: Not Found (HTTP 404)", "oui"),          # variable pas encore créée
-    (1, "", "gh: Resource not accessible (HTTP 403)", None),
-    (127, "", "gh : introuvable", None),
+def variables(**valeurs) -> str:
+    return json.dumps({"total_count": len(valeurs), "variables": [{"name": n, "value": v} for n, v in valeurs.items()]})
+
+
+@pytest.mark.parametrize("code, sortie, vps, pc", [
+    (0, variables(VPS_ACTIF="non", PC_ACTIF="oui"), "non", "oui"),
+    (0, variables(VPS_ACTIF=" NON\n", PC_ACTIF=""), "non", "oui"),   # une valeur vide ne met pas en pause
+    (0, variables(PC_ACTIF="non", AUTRE="non"), "oui", "non"),       # variable pas encore créée
+    (0, variables(), "oui", "oui"),
+    (1, variables(VPS_ACTIF="non"), None, None),                     # gh a échoué : rien ne se croit
+    (127, "", None, None),
+    (0, "pas du JSON", None, None),
+    (0, '{"message": "Not Found"}', None, None),
 ])
-def test_la_variable_absente_laisse_travailler_le_pc_et_l_illisible_ne_dit_rien(code, sortie, erreur, attendu):
-    assert disponibilite.valeur_de_la_variable(code, sortie, erreur) == attendu
+def test_une_variable_absente_laisse_travailler_et_l_illisible_ne_dit_rien(code, sortie, vps, pc):
+    assert disponibilite.lire_les_interrupteurs(code, sortie) == {"VPS_ACTIF": vps, "PC_ACTIF": pc}
 
 
-def test_le_depot_est_celui_d_atelier_toml_et_la_variable_celle_de_la_chaine():
-    VARIABLE_PC = charger(RACINE)["chaines"]["ville"]["interrupteur"]
-
+def test_chaque_chaine_d_atelier_toml_a_son_bouton_et_aucun_ne_commande_dans_le_vide():
+    reglages = charger(RACINE)
+    lus = {c["interrupteur"] for c in reglages["chaines"].values()} | {reglages["feuille"]["interrupteur"]}
+    assert len(lus) >= 2
+    assert set(disponibilite.INTERRUPTEURS) == lus
+    assert disponibilite.VARIABLE_PC == reglages["chaines"]["ville"]["interrupteur"]
     assert disponibilite.depot_du_projet(RACINE) == "PLiagre/Forge"
-    assert disponibilite.VARIABLE == VARIABLE_PC
+
+
+@pytest.mark.parametrize("vps, pc, a_arreter, a_relancer", [
+    ("oui", "oui", ["VPS_ACTIF", "PC_ACTIF"], []),
+    ("non", "non", [], ["VPS_ACTIF", "PC_ACTIF"]),
+    ("oui", "non", ["VPS_ACTIF"], ["PC_ACTIF"]),
+    # Ce qu'on n'a pas su lire se pose quand même : rien ne reste en marche par erreur.
+    (None, "non", ["VPS_ACTIF"], ["VPS_ACTIF", "PC_ACTIF"]),
+])
+def test_tout_arreter_et_tout_relancer_ne_posent_que_ce_qui_change(vps, pc, a_arreter, a_relancer):
+    etats = {"VPS_ACTIF": vps, "PC_ACTIF": pc}
+    assert disponibilite.a_basculer(etats, "non") == a_arreter
+    assert disponibilite.a_basculer(etats, "oui") == a_relancer
+
+
+def test_une_chaine_du_pc_relancee_sans_runner_le_dit():
+    dire = disponibilite.dire_la_chaine
+    arretes, un_seul = {PREMIER: "STOPPED", SECOND: "STOPPED"}, {PREMIER: "STOPPED", SECOND: "RUNNING"}
+    assert "rien ne partira" in dire("PC_ACTIF", "oui", arretes)
+    assert "rien ne partira" in dire("PC_ACTIF", "oui", {})
+    assert dire("PC_ACTIF", "oui", un_seul).startswith("en marche")
+    assert dire("PC_ACTIF", "oui", None).startswith("en marche")       # pas encore relevés : rien ne s'affirme
+    assert dire("VPS_ACTIF", "oui", arretes).startswith("en marche")   # le VPS ne dépend pas des runners du PC
+    assert dire("PC_ACTIF", "non", arretes).startswith("en pause")
+    assert dire("VPS_ACTIF", None, arretes).startswith("état illisible")
 
 
 def test_un_depot_sans_toml_retombe_sur_le_depot_par_defaut(tmp_path):
