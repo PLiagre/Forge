@@ -68,14 +68,8 @@ def _photographier(world, ration):
             for lieu in lieux:
                 if lieu.population <= 0 and lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
-        if entrees and (S4['bourg'] or S4['borne']):
-            gens = sum(e[2] for e in entrees)
-            if S4['bourg'] and entrees[0][0] == 0 and not entrees[0][1].duree_faim_ticks:
-                de_la_terre = sum(e[3] * e[2] for e in entrees) / gens
-                if de_la_terre > entrees[0][3]:
-                    entrees[0] = (*entrees[0][:3], de_la_terre)
-            if S4['borne']:
-                entrees = [(*e[:3], min(e[3], S4['borne'])) for e in entrees]
+        if entrees and S4['borne']:
+            entrees = [(*e[:3], min(e[3], S4['borne'])) for e in entrees]
         if entrees:
             lieux_par_cellule[cid] = entrees
             premiers[cid] = _le_meilleur(entrees)
@@ -172,6 +166,10 @@ def appliquer_departs(world) -> int:
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
             rang, lieu, population, reserve = entree
+            if S4['bourg'] and rang == 0 and not lieu.duree_faim_ticks:
+                cellule = world.cells[cid]
+                nette = cellule.stocks.get(_constantes.MARCHANDISE_NOURRITURE, 0.0) - max(0.0, cellule.food_deficit_kg)
+                reserve = max(reserve, min(S4['borne'], nette / (cellule.population * ration)))
             seuil = reserve + ecart_de_depart
             # Aucun autre lieu de la cellule n'est mieux nourri que le premier : lui ne part qu'au-dehors.
             if reserve_du_premier > seuil:

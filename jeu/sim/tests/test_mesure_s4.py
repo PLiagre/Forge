@@ -9,10 +9,9 @@ from sim.tests.mesure_des_annees import MesureDesAnnees
 
 SORTIES = pathlib.Path(__file__).resolve().parents[2] / "mesures"
 VARIANTES = {
-    "borne": {"bourg": False, "borne": 365, "perte": 0.0, "appel": False},
-    "bourg-borne": {"bourg": True, "borne": 365, "perte": 0.0, "appel": False},
-    "bourg-borne-perte": {"bourg": True, "borne": 365, "perte": 0.3, "appel": False},
-    "bourg-borne-perte-appel": {"bourg": True, "borne": 365, "perte": 0.3, "appel": True},
+    "reste": {"bourg": True, "borne": 365, "perte": 0.0, "appel": False},
+    "reste-perte": {"bourg": True, "borne": 365, "perte": 0.3, "appel": False},
+    "reste-sans-borne": {"bourg": True, "borne": 1e9, "perte": 0.3, "appel": False},
 }
 
 
