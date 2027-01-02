@@ -17,13 +17,15 @@ proposition_jours = 30
 [epuisement]
 # Une guerre où personne n'avance (ni place prise, ni siège posé, ni bataille
 # livrée) depuis tant de jours s'éteint seule, et une trêve de tant d'années la suit.
-jours_sans_avancer = 730
+# Trois ans : le temps de mener un siège après l'autre avant que l'on se lasse.
+jours_sans_avancer = 1095
 treve_annees = 3
 
 [poids]
 # En points : une maison accepte une paix qui pèse au moins 0.
-# Ce que coûte de renoncer à une guerre ouverte.
-guerre_en_cours = -40
+# Ce que coûte de renoncer à une guerre ouverte : une guerre ne se solde pas le mois
+# de la première place prise.
+guerre_en_cours = -75
 # Par année sans place prise dans cette guerre.
 sans_avancer_par_an = 25
 # Par place perdue dans cette guerre, qui presse de traiter, et par place prise, qui
@@ -41,14 +43,21 @@ hommes = 10
 # Fois la part de la réserve voulue qui manque au grenier.
 grenier = 15
 # Par terre cédée ou reçue, plus `part_du_pays` fois la part des habitants du
-# pays qui y vivent.
+# pays qui y vivent. Céder une grande part de son pays pèse lourd, sans interdire
+# toute cession à un petit pays.
 terre = 5
-part_du_pays = 200
-# Fois les réserves voulues que le grain vaut, `grain_maximum` points au plus.
+part_du_pays = 120
+# Fois les réserves voulues que le grain vaut, `grain_maximum` points au plus : le
+# grain seul n'achète pas la fin d'une guerre.
 grain = 30
-grain_maximum = 40
+grain_maximum = 25
 # Un hommage reçu ou prêté.
-hommage = 50
+hommage = 35
+# Pour l'agresseur, des termes qui lui donnent ce pour quoi il a déclaré la guerre :
+# la terre en cause, ou l'hommage de l'adversaire.
+cause = 30
+# La capitale assiégée par l'autre camp, ou son bourg entre ses mains, presse de traiter.
+capitale = 40
 
 [noms]
 # Chaque raison en deux ou trois mots, pour une liste ; sa phrase entière est au code.
@@ -67,14 +76,18 @@ grain_recu = "Grain reçu"
 grain_verse = "Grain versé"
 hommage_recu = "Hommage reçu"
 hommage_rendu = "Hommage prêté"
+cause_obtenue = "Cause obtenue"
+capitale_perdue = "Capitale en péril"
 
 [ia]
-# La trêve que propose l'IA, dans les bornes d'un traité.
-treve_annees = 5
+# La trêve que propose l'IA, dans les bornes d'un traité : assez courte pour qu'une
+# querelle se rouvre dans la même génération.
+treve_annees = 3
 # Après une proposition refusée ou caduque, les jours avant d'en refaire une.
 jours_entre_propositions = 90
 # Les parts d'un grenier qu'elle demande ou offre en grain, décroissantes.
 parts_du_grenier = [0.5, 0.25, 0.1]
 # L'hommage ne se demande ni ne s'offre qu'à un suzerain qui peut tenir tant de
-# fois les hommes du vassal.
-hommage_rapport_des_hommes = 4
+# fois les hommes du vassal. Qui fait la guerre pour une revendication sans terre
+# réclame l'hommage dès qu'il peut tenir plus d'hommes que l'autre.
+hommage_rapport_des_hommes = 2

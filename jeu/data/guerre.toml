@@ -64,7 +64,11 @@ jours_de_siege_voulus = 30
 hommes_minimum = 200
 # Hors de toute guerre, elle n'en cherche une neuve qu'après tant d'années de paix ;
 # une revendication de 1400 est mûre dès l'ouverture.
-annees_de_paix = 8
+annees_de_paix = 3
+# Ce que le caractère de qui gouverne la maison fait à ces années, un facteur par
+# trait (data/famille.toml), multipliés entre eux : l'ambitieux et le vaillant
+# reprennent les armes plus tôt, le craintif plus tard. Niveau 2.
+annees_de_paix_du_caractere = { ambitieux = 0.5, vaillant = 0.7, craintif = 1.5 }
 # Une place de son pays assiégée à portée se secourt avant toute place à prendre
 # quand la force qu'elle y mènerait vaut au moins tant de fois celle des
 # assiégeants, comptée comme le capitaine la compte (data/bataille.toml).

@@ -12,6 +12,7 @@ import math
 import random
 import re
 import tomllib
+from types import SimpleNamespace
 
 import pytest
 
@@ -744,10 +745,13 @@ def test_les_defenseurs_et_les_forces_retiennent(monde):
     lecture = D.Lecture(monde)
     seuil = lecture.regles.ia["rapport_pour_attaquer"]
     assert "forces" in _regles_des_retenues(monde, SAVOIE, FRANCE) and lecture.hommes(SAVOIE) < lecture.hommes(FRANCE)
-    # Milan, plus fort que la Savoie seule, ne l'est plus assez contre elle et la Bourgogne, qui viendrait.
-    assert lecture.hommes(MILAN) > seuil * lecture.hommes(SAVOIE)
-    assert lecture.hommes(MILAN) < seuil * (lecture.hommes(SAVOIE) + lecture.hommes(BOURGOGNE))
-    assert _regles_des_retenues(monde, MILAN, SAVOIE)["defenseurs"] == [BOURGOGNE]
+    # Milan, plus fort que la Savoie seule, l'est encore assez contre elle et la Bourgogne, qui viendrait ; il ne l'est
+    # plus quand Gênes viendrait aussi.
+    assert lecture.hommes(MILAN) > seuil * (lecture.hommes(SAVOIE) + lecture.hommes(BOURGOGNE))
+    assert "defenseurs" not in _regles_des_retenues(monde, MILAN, SAVOIE)
+    _allier(monde, SAVOIE, GENES)
+    assert lecture.hommes(MILAN) < seuil * sum(map(lecture.hommes, (SAVOIE, BOURGOGNE, GENES)))
+    assert _regles_des_retenues(monde, MILAN, SAVOIE)["defenseurs"] == [BOURGOGNE, GENES]
     monde.alliances = []
     assert "defenseurs" not in _regles_des_retenues(monde, MILAN, SAVOIE)
 
@@ -772,11 +776,15 @@ def test_un_membre_de_l_empire_sans_droit_n_en_rompt_pas_la_paix(monde, regles):
         assert "droit" not in _regles_des_retenues(monde, SAVOIE, SALUCES)
 
 
-def test_une_proie_seule_fait_attendre_moins_longtemps(monde, regles):
+def test_une_proie_seule_fait_attendre_moins_longtemps(monde, regles, monkeypatch):
     """La France contre la Savoie seule : elle a deux fois ses hommes. Avec un défenseur qui viendrait, ou une cible plus
-    forte, la paix entière compte."""
-    longue, courte = G.charger_regles().ia_annees_de_paix, regles.ia["annees_de_paix_d_une_proie"]
-    assert courte < longue
+    forte, la paix entière compte. Les données livrées donnent à la proie les mêmes années qu'aux autres : un délai de
+    proie d'un an, posé ici, montre qu'il raccourcit l'attente."""
+    longue = G.charger_regles().ia_annees_de_paix
+    assert regles.ia["annees_de_paix_d_une_proie"] <= longue
+    courte = 1
+    proie = SimpleNamespace(**{**vars(regles), "ia": {**regles.ia, "annees_de_paix_d_une_proie": courte}})
+    monkeypatch.setattr(D, "charger_regles", lambda: proie)
     monde.alliances = []
     monde.ticks_ecoules = 20 * AN
 

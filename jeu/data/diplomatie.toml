@@ -373,8 +373,9 @@ sans_pieces = -20
 [ia]
 # Elle n'attaque pas un pays dont elle pense au moins cela.
 opinion_qui_retient = 10
-# Les hommes de son camp pour un homme de l'autre, avant de déclarer une guerre.
-rapport_pour_attaquer = 1.3
+# Les hommes de son camp pour un homme de l'autre, avant de déclarer une guerre : un
+# faible avantage suffit à tenter sa chance. Niveau 2.
+rapport_pour_attaquer = 1.1
 # Un pays seul, tant de fois plus faible qu'elle : elle attend moins longtemps en paix.
 rapport_d_une_proie = 2.0
 annees_de_paix_d_une_proie = 3

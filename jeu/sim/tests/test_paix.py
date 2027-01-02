@@ -557,19 +557,19 @@ def test_la_guerre_s_epuise_au_jour_dit_et_pas_la_veille(depart):
     avancees = P.avancees_des_guerres(monde)
     attendues = {(g.agresseur, g.defenseur): {PORTUGAL: 400, MILAN: 500}.get(g.agresseur, 0) for g in monde.guerres}
     assert {(g.agresseur, g.defenseur): avancees[g.identifiant]["derniere_avancee"] for g in monde.guerres} == attendues
-    assert all(avancees[g.identifiant]["s_epuise_le"] == c.date_de_tick(attendues[g.agresseur, g.defenseur] + 730)
+    assert all(avancees[g.identifiant]["s_epuise_le"] == c.date_de_tick(attendues[g.agresseur, g.defenseur] + 1095)
                for g in monde.guerres)
-    assert _au_jour(monde, 729) == toutes
-    assert _au_jour(monde, 730) == {(PORTUGAL, CASTILLE), (MILAN, FLORENCE)}
+    assert _au_jour(monde, 1094) == toutes
+    assert _au_jour(monde, 1095) == {(PORTUGAL, CASTILLE), (MILAN, FLORENCE)}
     assert [(p["issue"], p["tick"], p["proposition"], p["terres"]) for p in monde.paix] == [
-        ("epuisement", 730, None, [])] * (len(toutes) - 2)
+        ("epuisement", 1095, None, [])] * (len(toutes) - 2)
     treve = monde.treves[-1]
-    assert (treve.fin, treve.raison.regle) == (730 + 3 * c.CALENDAR_DAYS_PER_YEAR, "guerre_epuisee")
+    assert (treve.fin, treve.raison.regle) == (1095 + 3 * c.CALENDAR_DAYS_PER_YEAR, "guerre_epuisee")
     assert not _illisible(treve.raison.texte) and monde.paix[-1]["treve"] == treve.en_document()
-    assert (PORTUGAL, CASTILLE) in _au_jour(monde, 1129)
-    assert _au_jour(monde, 1130) == {(MILAN, FLORENCE)}
-    assert _au_jour(monde, 1229) == {(MILAN, FLORENCE)}
-    assert _au_jour(monde, 1230) == set()
+    assert (PORTUGAL, CASTILLE) in _au_jour(monde, 1494)
+    assert _au_jour(monde, 1495) == {(MILAN, FLORENCE)}
+    assert _au_jour(monde, 1594) == {(MILAN, FLORENCE)}
+    assert _au_jour(monde, 1595) == set()
     assert len({t.identifiant for t in monde.treves}) == len(monde.treves)
     # Le numéro d'une guerre finie ne se reprend pas.
     neuve = copy.deepcopy(monde)
@@ -579,9 +579,33 @@ def test_la_guerre_s_epuise_au_jour_dit_et_pas_la_veille(depart):
     assert G.declarer(neuve, MOREE, VENISE).identifiant == 0
 
 
+def test_une_place_reprise_n_avance_personne(depart):
+    monde = _vieillie(depart, 800)
+    guerre = monde.guerres[0]
+
+    def avancee(*prises):
+        monde.prises = [_prise(monde, *prise) for prise in prises]
+        immobile = next(r for r in P.lire_la_balance(monde, guerre, PORTUGAL).raisons if r["regle"] == "sans_avancer")
+        derniere = P.avancees_des_guerres(monde)[guerre.identifiant]["derniere_avancee"]
+        assert immobile["valeur"] == monde.ticks_ecoules - derniere
+        return derniere
+
+    prise = (100, CASTILLE, PORTUGAL)
+    assert avancee(prise) == 100
+    # Reprise puis reprise encore, la même place ne repousse pas l'épuisement.
+    disputee = (prise, (400, PORTUGAL, CASTILLE), (700, CASTILLE, PORTUGAL))
+    assert avancee(*disputee) == 100
+    # Contre-épreuve : une autre place, prise pour la première fois, avance la guerre.
+    assert avancee(*disputee, (750, CASTILLE, PORTUGAL, SANS_BOURG)) == 750
+    avancee(*disputee)
+    monde.ticks_ecoules = 100 + P.charger_regles().epuisement_jours_sans_avancer
+    P.avancer(monde)
+    assert monde.guerres == [] and monde.paix[-1]["issue"] == "epuisement"
+
+
 def test_le_tick_eteint_la_guerre_epuisee(depart):
     monde = copy.deepcopy(depart)
-    monde.ticks_ecoules = 729
+    monde.ticks_ecoules = 1094
     engine.tick(monde, random.Random(0), monde.ticks_ecoules)
     assert len(monde.guerres) == len(depart.guerres) and monde.paix == []
     engine.tick(monde, random.Random(0), monde.ticks_ecoules)
@@ -658,6 +682,9 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
         for regle, prete, signe in (("hommage_recu", hommage_recu, 1), ("hommage_rendu", hommage_rendu, -1)):
             if prete:
                 points[regle] = signe * poids["hommage"]
+        # Le Portugal a déclaré cette guerre, sans terre en cause : l'hommage reçu lui donne ce qu'il voulait.
+        if hommage_recu:
+            points["cause_obtenue"] = poids["cause"]
         return points
 
     def lu(termes):
@@ -697,6 +724,70 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
     assert lu(_lus())[1]["places_perdues"] == poids["places_maximum"] * poids["place_perdue"]
 
 
+def _assieger_la_capitale(monde, maison, par):
+    """Le siège de `par` devant le bourg de la capitale de `maison`, sans armée."""
+    cid = _maison_ia(monde, maison).cell_id
+    bourg = monde.cells[cid].lieux[0]
+    monde.sieges = {cid: G.Siege(cid, par, bourg.maitre, monde.ticks_ecoules, bourg.population)}
+    return cid
+
+
+def test_la_capitale_en_peril_presse_de_traiter(depart):
+    poids = P.charger_regles().capitale
+    neuf = _vieillie(depart, 100)
+    capitale = R.index_des_maisons(neuf)[CASTILLE].cell_id
+    assert R.index_des_maisons(neuf)[CASTILLE].rang == 0
+
+    def pese(monde, maison=CASTILLE):
+        return {r["regle"]: r["points"] for r in P.lire_la_balance(monde, monde.guerres[0], maison).raisons}.get(
+            "capitale_perdue")
+
+    assert pese(neuf) is None and pese(neuf, PORTUGAL) is None
+    assiegee = copy.deepcopy(neuf)
+    _assieger_la_capitale(assiegee, CASTILLE, PORTUGAL)
+    assert (pese(assiegee), pese(assiegee, PORTUGAL)) == (poids, None)
+    raisons = P.peser(assiegee, assiegee.guerres[0], CASTILLE, _lus())["raisons"]
+    assert not [r["texte"] for r in raisons if _illisible(r["texte"], PORTUGAL, CASTILLE)]
+    prise = copy.deepcopy(neuf)
+    ecrire_maitre(prise.cells[capitale].lieux[0], PORTUGAL)
+    assert (pese(prise), pese(prise, PORTUGAL)) == (poids, None)
+    # Contre-épreuves : un siège ou un maître hors de cette guerre ne la menace pas.
+    ailleurs = copy.deepcopy(neuf)
+    _assieger_la_capitale(ailleurs, CASTILLE, MILAN)
+    assert pese(ailleurs) is None
+    ecrire_maitre(ailleurs.cells[capitale].lieux[0], MILAN)
+    assert pese(ailleurs) is None
+    # Qui siège hors du bourg ne le perd pas comme sa capitale ; un siège devant sa terre pèse de même.
+    for monde, attendu in ((prise, None), (assiegee, poids)):
+        monde.maisons = type(monde.maisons)(replace(m, rang=1) if m.id == CASTILLE else m for m in monde.maisons)
+        assert pese(monde) == attendu
+
+
+def test_la_cause_obtenue_pese_pour_l_agresseur_seul(depart):
+    poids = P.charger_regles().cause
+    monde = _vieillie(depart, 100)
+
+    def cause(raison, maison=PORTUGAL, **termes):
+        monde.guerres = [replace(monde.guerres[0], raison=raison)]
+        pesee = P.peser(monde, monde.guerres[0], maison, _lus(**termes))
+        assert not [r["texte"] for r in pesee["raisons"] if _illisible(r["texte"], PORTUGAL, CASTILLE)]
+        return [r["points"] for r in pesee["raisons"] if r["regle"] == "cause_obtenue"]
+
+    pour_une_terre = R.Raison("terre_disputee", "Une terre.", cell_id=TERRE)
+    assert cause(pour_une_terre, recoit=_part([TERRE])) == [poids]
+    assert cause(pour_une_terre, recoit=_part(hommage=True)) == [poids]
+    assert cause(pour_une_terre, recoit=_part([TERRE], hommage=True)) == [poids]
+    sans_terre = R.Raison("revendication", "Un hommage.")
+    assert cause(sans_terre, recoit=_part(hommage=True)) == [poids]
+    # Contre-épreuves : une autre terre, du grain, sans raison de guerre, ce qu'il cède, et le défenseur.
+    assert cause(pour_une_terre, recoit=_part([SANS_BOURG], grain=10)) == []
+    assert cause(sans_terre, recoit=_part([TERRE])) == []
+    assert cause(None, recoit=_part([TERRE], hommage=True)) == []
+    assert cause(pour_une_terre, donne=_part([TERRE], hommage=True)) == []
+    assert cause(pour_une_terre, CASTILLE, recoit=_part(hommage=True)) == []
+    assert cause(R.Raison("terre_disputee", "Une terre.", cell_id=PORTUGAISE), CASTILLE, recoit=_part([PORTUGAISE])) == []
+
+
 # --- Les batailles livrées ---------------------------------------------------------
 
 def _apres_une_bataille(depart, hommes=(1000, 700), tick=100):
@@ -732,6 +823,12 @@ def test_une_bataille_livree_presse_le_vaincu_et_contente_le_vainqueur(depart):
     plusieurs.batailles = [replace(bataille, identifiant=n) for n in range(poids["batailles_maximum"] + 2)]
     assert _des_batailles(plusieurs, perd) == {"batailles_perdues": (
         poids["batailles_maximum"] + 2, poids["batailles_maximum"] * poids["bataille_perdue"])}
+    # Un assaut pèse par la place qu'il prend, pas comme une bataille ; il reste une avancée.
+    assaut = copy.deepcopy(monde)
+    assaut.batailles = [replace(bataille, assaut=SimpleNamespace())]
+    assert _des_batailles(assaut, PORTUGAL) == _des_batailles(assaut, CASTILLE) == {}
+    numero = assaut.guerres[0].identifiant
+    assert P.avancees_des_guerres(assaut)[numero]["derniere_avancee"] == bataille.tick
     # Contre-épreuves : une bataille d'avant la guerre et une dérobade ne pèsent pas.
     avant = copy.deepcopy(monde)
     avant.guerres = [replace(avant.guerres[0], debut=bataille.tick + 1)]
@@ -764,11 +861,15 @@ def test_la_paix_proposee_dit_la_bataille_qui_pese_le_plus(depart, gagnant, regl
     monde.armees = []
     monde.batailles = [replace(bataille, identifiant=n) for n in range(P.charger_regles().batailles_maximum)]
     maison = PORTUGAL if gagnant else CASTILLE
-    # Six mois sans place : trois batailles pèsent encore plus que l'immobilité, et le grain de la Castille
-    # suffit à faire accepter les deux côtés.
-    monde.ticks_ecoules = _jour(maison, 180)
-    monde.greniers[PORTUGAL][NOURRITURE] = _reserve_lue(monde, PORTUGAL)
-    monde.greniers[CASTILLE][NOURRITURE] = 1.9 * _reserve_lue(monde, CASTILLE)
+    # Trois batailles pèsent encore plus que l'immobilité. La capitale de la Castille est assiégée et le Portugal
+    # fait la guerre pour une terre : cette terre et du grain font accepter les deux côtés. La victoire ne se dit
+    # qu'à un vainqueur qui n'a rien de plus lourd : six mois sans place et son grenier plein ; le vaincu attend un an.
+    jours, grenier = (180, _reserve_lue(monde, PORTUGAL)) if gagnant else (365, 0.0)
+    monde.ticks_ecoules = _jour(maison, jours)
+    monde.greniers[PORTUGAL][NOURRITURE] = grenier
+    monde.greniers[CASTILLE][NOURRITURE] = 6 * _reserve_lue(monde, CASTILLE)
+    monde.guerres = [replace(monde.guerres[0], raison=R.Raison("terre_disputee", "Une terre.", cell_id=TERRE))]
+    _assieger_la_capitale(monde, CASTILLE, PORTUGAL)
     (proposee,) = [p for p in _decider(monde) if p["intention"]["maison"] == maison]
     assert proposee["raison"]["regle"] == regle
     # Contre-épreuve : sans bataille, ce n'est pas elle qu'on dit.
@@ -870,7 +971,7 @@ def test_la_photographie_porte_la_paix_et_se_tait_sans_elle(depart, monkeypatch)
 # --- L'IA fait la paix par les gestes du joueur --------------------------------------
 
 # Un jour où la guerre de 1400 entre le Portugal et la Castille, sans place prise, pèse assez pour les deux.
-VIEILLE = 600
+VIEILLE = 1000
 GESTES_DE_PAIX = ("proposer_paix", "accepter_paix", "refuser_paix")
 BLANCHE = _termes()
 
@@ -989,8 +1090,8 @@ def test_l_ia_refuse_des_termes_qui_ne_tiennent_plus_grain_du_jour_compte(depart
         (reponse,) = _decider(monde, du_jour)
         return reponse["intention"]["type"], reponse["raison"]["regle"]
 
-    # La rançon pèse trop pour elle tant que la guerre presse peu ; la guerre assez vieille, elle l'accepte.
-    monde.ticks_ecoules = 729
+    # La guerre assez vieille, elle accepte la rançon.
+    monde.ticks_ecoules = 1094
     assert regle() == ("accepter_paix", "la_paix_pese_assez")
     # Le même jour, ses vivres de campagne ont déjà engagé ce grain : le dépôt refuserait.
     levee = {"intention": {"type": "lever_armee", "maison": CASTILLE, "lieux": [], "vivres_kg": 500.0}, "raison": {}}
@@ -1027,7 +1128,7 @@ def test_l_ia_attend_apres_un_refus_ou_un_silence(depart):
     tick = _jour(PORTUGAL, VIEILLE - 200)
     for refuser in (True, False):
         monde = _vieillie(depart, tick, joueur=CASTILLE)
-        monde.ticks_ecoules = _jour(PORTUGAL, VIEILLE - 100)
+        monde.ticks_ecoules = _jour(PORTUGAL, VIEILLE - 50)
         debut = monde.ticks_ecoules
         (proposee,) = _decider(monde)
         _jouer(monde, proposee["intention"])
@@ -1090,7 +1191,9 @@ def _choix_lu(monde, maison, autre):
     grenier = {m: monde.greniers[m].get(NOURRITURE, 0.0) for m in (maison, autre)}
     leur_grain, mon_grain = ([p * grenier[m] for p in regles.ia_parts_du_grenier if grenier[m] > 0]
                              for m in (autre, maison))
-    suzerain = miens >= regles.ia_hommage_rapport_des_hommes * siens
+    reclame = (guerre.agresseur == maison and guerre.raison is not None
+               and (guerre.raison.regle, guerre.raison.cell_id) == ("revendication", None))
+    suzerain = miens >= regles.ia_hommage_rapport_des_hommes * siens or reclame and miens > siens
     a_terre = [] if terre is None else [terre]
     demandes = ([_part(a_terre)] if a_terre else []) + ([_part(hommage=True)] if suzerain else [])
     demandes += [_part(grain=kg) for kg in leur_grain]
@@ -1103,8 +1206,9 @@ def _choix_lu(monde, maison, autre):
     offres += [_part([prises[-1]])] if prises else []
     offres += [_part(hommage=True)] if siens >= regles.ia_hommage_rapport_des_hommes * miens else []
     choix = None
-    for termes in [_termes(annees=regles.ia_treve_annees), *(_termes(recoit=p) for p in demandes),
-                   *(_termes(donne=p) for p in offres)]:
+    annees = regles.ia_treve_annees
+    for termes in [_termes(annees=annees), *(_termes(recoit=p, annees=annees) for p in demandes),
+                   *(_termes(donne=p, annees=annees) for p in offres)]:
         lus = P.lire_termes(termes)[1]
         mien = P.peser(monde, guerre, maison, lus)
         sien = P.peser(monde, guerre, autre, lus.inverses())
@@ -1112,6 +1216,49 @@ def _choix_lu(monde, maison, autre):
                 and (choix is None or mien["total"] > choix[0])):
             choix = mien["total"], termes
     return None if choix is None else choix[1]
+
+
+def test_une_revendication_sans_terre_reclame_l_hommage_sans_attendre_le_rapport(depart):
+    """La Castille tient plus d'hommes que le Portugal, sans en tenir assez de fois plus pour demander son hommage."""
+    regles = P.charger_regles()
+    monde = _vieillie(depart, VIEILLE)
+    par_id = R.index_des_maisons(monde)
+    regles_de_guerre = G.charger_regles()
+    forte, faible = (_borne_lue(monde, m, regles_de_guerre) for m in (CASTILLE, PORTUGAL))
+    assert faible < forte < regles.ia_hommage_rapport_des_hommes * faible
+
+    def demande_l_hommage(agresseur, raison, maison=CASTILLE):
+        autre = PORTUGAL if maison == CASTILLE else CASTILLE
+        defenseur = PORTUGAL if agresseur == CASTILLE else CASTILLE
+        guerre = replace(monde.guerres[0], agresseur=agresseur, defenseur=defenseur, raison=raison)
+        monde.guerres = [guerre]
+        balance = P.lire_la_balance(monde, guerre, maison)
+        candidats = paix_ia._candidats(monde, guerre, maison, autre, par_id, balance,
+                                       lambda m: grain_libre(monde, m))
+        return P.Part(hommage=True) in [termes.recoit for termes in candidats]
+
+    sans_terre = R.Raison("revendication", "Un hommage.")
+    assert demande_l_hommage(CASTILLE, sans_terre)
+    # Contre-épreuves : une revendication d'une terre, une autre raison, aucune, le défenseur et le plus faible.
+    assert not demande_l_hommage(CASTILLE, R.Raison("revendication", "Une terre.", cell_id=PORTUGAISE))
+    assert not demande_l_hommage(CASTILLE, R.Raison("guerre_de_1400", "Une guerre."))
+    assert not demande_l_hommage(CASTILLE, None)
+    assert not demande_l_hommage(PORTUGAL, sans_terre)
+    assert not demande_l_hommage(PORTUGAL, sans_terre, PORTUGAL)
+
+
+def test_une_capitale_assiegee_n_attend_pas_le_jour_du_mois(depart):
+    jours = {_jour(m, VIEILLE) for m in (PORTUGAL, CASTILLE)}
+    tick = next(t for t in range(VIEILLE, VIEILLE + c.FENETRE_FLUX_TICKS) if t not in jours)
+    monde = _vieillie(depart, tick, joueur=PORTUGAL)
+    assert _decider(monde) == []
+    _assieger_la_capitale(monde, CASTILLE, PORTUGAL)
+    (proposee,) = _decider(monde)
+    assert _gestes([proposee]) == [("proposer_paix", CASTILLE)]
+    # Contre-épreuve : les mêmes conditions tiennent, dont les jours après une proposition refusée.
+    _jouer(monde, proposee["intention"])
+    _jouer(monde, _refuser(maison=PORTUGAL))
+    assert monde.propositions[0].etat == "refusee" and _decider(monde) == []
 
 
 def _prend(monde, maison, cid):
@@ -1123,30 +1270,36 @@ def _prend(monde, maison, cid):
 
 def test_les_termes_choisis_sont_ceux_d_une_enumeration_independante(depart):
     sortes = set()
-    for greniers, places, tick in (
-            ({}, (), VIEILLE),
-            ({CASTILLE: 2e6}, (), VIEILLE),
-            ({PORTUGAL: 3e7, CASTILLE: 1e5}, (), 450),
-            ({}, ((PORTUGAL, PLACE),), 700),
-            ({}, ((PORTUGAL, PLACE),), 450),
-            ({PORTUGAL: 5e6, CASTILLE: 5e6}, ((CASTILLE, PORTUGAISE),), 500),
-            ({PORTUGAL: 1e6, CASTILLE: 1e6}, (), VIEILLE)):
+    for greniers, places, assiegee, tick in (
+            ({}, (), None, VIEILLE),
+            ({CASTILLE: 2e6}, (), None, VIEILLE),
+            ({PORTUGAL: 3e7, CASTILLE: 1e5}, (), None, 450),
+            ({}, ((PORTUGAL, PLACE),), None, 850),
+            ({}, ((PORTUGAL, PLACE),), None, VIEILLE),
+            ({PORTUGAL: 5e6, CASTILLE: 5e6}, ((CASTILLE, PORTUGAISE),), None, VIEILLE),
+            ({PORTUGAL: 1e6, CASTILLE: 1e6}, ((PORTUGAL, PLACE),), None, VIEILLE),
+            ({PORTUGAL: 3e7, CASTILLE: 3e7}, (), PORTUGAL, 850)):
         monde = _vieillie(depart, 10)
         for maison, cid in places:
             _prend(monde, maison, cid)
         for maison, kg in greniers.items():
             monde.greniers[maison][NOURRITURE] = kg
+        if assiegee is not None:
+            _assieger_la_capitale(monde, assiegee, CASTILLE if assiegee == PORTUGAL else PORTUGAL)
         for maison, autre in ((PORTUGAL, CASTILLE), (CASTILLE, PORTUGAL)):
+            # Assiégée, une capitale propose chaque jour et avant l'autre : seuls ses termes se lisent alors.
+            if assiegee not in (None, maison):
+                continue
             monde.ticks_ecoules = _jour(maison, tick)
             attendu = _choix_lu(monde, maison, autre)
             proposees = [p for p in _decider(monde) if p["intention"]["maison"] == maison]
             assert [p["intention"]["termes"] for p in proposees] == ([] if attendu is None else [attendu]), (
-                greniers, places, tick, maison)
+                greniers, places, assiegee, tick, maison)
             if attendu is not None:
                 sortes |= {(cote, champ) for cote in ("donne", "recoit") for champ, v in attendu[cote].items() if v}
                 sortes |= {()} if attendu["donne"] == attendu["recoit"] else set()
     # L'échantillon couvre la paix blanche, ce qu'elle demande et ce qu'elle offre.
-    assert {(), ("recoit", "grain_kg")} < sortes and any(s and s[0] == "donne" for s in sortes), sortes
+    assert {(), ("recoit", "grain_kg"), ("recoit", "terres")} < sortes and any(s and s[0] == "donne" for s in sortes), sortes
 
 
 def test_la_paix_est_mure_des_annees_apres_la_derniere_guerre_finie(depart):

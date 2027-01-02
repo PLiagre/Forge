@@ -20,7 +20,7 @@ namespace Forge.Pont.Tests
         {
             var a = Lire(); var b = O(Figees["guerres"]);
             Assert.AreEqual((L(b["guerres"]).Count, L(b["treves"]).Count, L(b["sieges"]).Count, L(b["batailles"]).Count), (a.Guerres.Count, a.Treves.Count, a.Sieges.Count, a.Batailles.Count));
-            var mienne = a.Guerres.Single(g => g.Adversaire(SAVOIE) != null); Assert.AreEqual((FRANCE, SAVOIE), (mienne.Adversaire(SAVOIE), mienne.Adversaire(FRANCE))); Assert.IsNull(mienne.Cause, "une guerre déclarée en jeu n'a pas de nom"); Assert.IsNotEmpty(mienne.Texte); Assert.AreEqual(1402L, mienne.Epuisement.Annee);
+            var mienne = a.Guerres.Single(g => g.Adversaire(SAVOIE) != null); Assert.AreEqual((FRANCE, SAVOIE), (mienne.Adversaire(SAVOIE), mienne.Adversaire(FRANCE))); Assert.IsNull(mienne.Cause, "une guerre déclarée en jeu n'a pas de nom"); Assert.IsNotEmpty(mienne.Texte); Assert.AreEqual(1403L, mienne.Epuisement.Annee);
             var posees = a.Guerres.Where(g => g.Identifiant < mienne.Identifiant).ToList(); Assert.AreEqual(5, posees.Count); Assert.IsTrue(posees.All(g => g.Cause != null && g.Texte != null)); var sansRaison = a.Guerres.Single(g => g.Identifiant > mienne.Identifiant); Assert.AreEqual(((string)null, (string)null), (sansRaison.Cause, sansRaison.Texte), "une guerre sans raison n'en invente pas");
             Assert.AreEqual((10434L, FRANCE, "plausible-10434-0"), (a.Sieges[0].CellId, a.Sieges[0].Assiegeant, a.Sieges[0].Defenseur));
             Assert.AreEqual((FRANCE, 1426L), (a.Treves[0].Avec("grande-1"), a.Treves[0].Fin.Annee)); Assert.IsNull(a.Treves[0].Avec(SAVOIE));

@@ -14,11 +14,12 @@ from sim.intentions import (
     TYPE_ACCEPTER_PAIX, TYPE_PROPOSER_PAIX, TYPE_REFUSER_PAIX, grain_libre_de, propositions_en_attente,
     reponses_en_attente,
 )
-from sim.raisons import index_des_maisons, tete_du_pays
+from sim.raisons import REGLE_REVENDICATION, index_des_maisons, tete_du_pays
 
 # La raison d'une proposition : ce qui presse le plus la maison de traiter, hors des termes.
 _REGLES_DE_PROPOSITION = {"places_perdues": "des_places_perdues", "places_prises": "un_gain_a_garder",
-                          "batailles_perdues": "d_une_bataille_perdue", "batailles_gagnees": "d_un_gain"}
+                          "batailles_perdues": "d_une_bataille_perdue", "batailles_gagnees": "d_un_gain",
+                          "capitale_perdue": "une_capitale_en_peril"}
 
 
 def _grain_engage(du_jour) -> dict:
@@ -97,7 +98,10 @@ def _candidats(monde, guerre, maison, autre, par_id, balance, disponible) -> lis
         return [part * kg for part in regles.ia_parts_du_grenier] if kg > 0 else []
 
     terre = _terre_demandee(monde, guerre, maison, autre, par_id, balance)
-    hommage = miens > 0 and miens >= rapport * siens
+    # Qui a déclaré la guerre pour une revendication sans terre réclame l'hommage dès qu'il tient plus d'hommes.
+    reclame = (maison == guerre.agresseur and guerre.raison is not None and guerre.raison.cell_id is None
+               and guerre.raison.regle == REGLE_REVENDICATION)
+    hommage = miens > 0 and miens >= rapport * siens or reclame and miens > siens
     leur_grain = parts(_paix._grenier(monde, autre))
     demandes = []
     if terre is not None:
@@ -161,7 +165,8 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
     """Les gestes de paix du jour, guerre par guerre dans l'ordre des identifiants.
 
     Une proposition en attente reçoit sa réponse dès le lendemain de son entrée. Sans proposition en attente
-    ni déposée, l'agresseur puis le défenseur, chacun au jour du mois de sa part, peut en faire une.
+    ni déposée, l'agresseur puis le défenseur, chacun au jour du mois de sa part, ou chaque jour quand sa capitale
+    est assiégée, peut en faire une.
     `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au relevé ; `joueur` : la
     maison choisie ou None ; `du_jour` : les propositions déjà décidées, dont le grain est engagé.
     """
@@ -200,7 +205,8 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
         if attente or any(set(couple) == set(camps) for couple in deposees):
             continue
         for maison in camps:
-            if (maison == joueur or not _jour_de_la_part(maison, monde.ticks_ecoules)
+            presse = par_id[maison].cell_id in monde.sieges
+            if (maison == joueur or not (presse or _jour_de_la_part(maison, monde.ticks_ecoules))
                     or (maison, TYPE_PROPOSER_PAIX) in faits or _trop_tot(monde, maison, guerre, regles)):
                 continue
             proposee = _proposer(monde, guerre, maison, par_id, regles, engage, deposees)

@@ -30,6 +30,7 @@ from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim import foyers
 from sim.model import ecrire_habitants_par_metier, lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
+from sim.tests.test_famille_vie import _changer
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
@@ -130,7 +131,8 @@ def test_les_regles_viennent_des_donnees(regles):
                               brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
                               brut["ia"]["annees_de_paix"], brut["siege"]["dette_maximale_rations"],
                               brut["siege"]["fuite_a_l_arrivee"], brut["siege"]["fuite_par_jour_de_faim"],
-                              brut["ia"]["rapport_pour_secourir"], brut["siege"]["retour_des_fuyards"])
+                              brut["ia"]["rapport_pour_secourir"], brut["siege"]["retour_des_fuyards"],
+                              brut["ia"]["annees_de_paix_du_caractere"])
     caserne = B.charger_types()[regles.batiment_de_levee]
     assert caserne.modificateurs == () and caserne.pieces > 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
@@ -159,6 +161,10 @@ def test_les_regles_viennent_des_donnees(regles):
     (("ia", "hommes_minimum"), True, "entier au moins égal à 1"),
     (("ia", "annees_de_paix"), 0, "entier au moins égal à 1"),
     (("ia", "rapport_pour_secourir"), 0, "rapport_pour_secourir"),
+    (("ia", "annees_de_paix_du_caractere"), 2, "table attendue"),
+    (("ia", "annees_de_paix_du_caractere"), {"glouton": 1.0}, "trait inconnu : glouton"),
+    (("ia", "annees_de_paix_du_caractere"), {"ambitieux": 0}, "annees_de_paix_du_caractere.ambitieux"),
+    (("ia", "annees_de_paix_du_caractere"), {"craintif": -1.5}, "annees_de_paix_du_caractere.craintif"),
     (("levee", "part_du_pays"), 0, "part_du_pays"),
     (("levee", "part_du_pays"), 1.5, "part_du_pays"),
     (("levee", "hommes_maximum"), 0.5, "entier au moins égal à 1"),
@@ -1621,6 +1627,38 @@ def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
     assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", LORRAINE)
 
 
+@pytest.mark.parametrize("traits", ((), ("lettre",), ("ambitieux",), ("vaillant",), ("craintif",),
+                                    ("ambitieux", "vaillant"), ("craintif", "ambitieux")))
+def test_le_caractere_de_qui_gouverne_allonge_ou_raccourcit_ses_annees_de_paix(depart, regles, traits):
+    """La Poméranie, dont le prince n'a que les traits posés ici : chaque trait de la donnée multiplie ses années de
+    paix, avant sa première guerre comme après la dernière ; un monde sans famille n'a pas de prince."""
+    from sim import ia
+    facteur = math.prod(regles.ia_annees_de_paix_du_caractere.get(trait, 1) for trait in traits)
+    base = copy.deepcopy(depart)
+    prince = F.gouvernant(base, POMERANIE)
+    _changer(base, prince.id, traits=traits)
+    assert F.gouvernant(base, POMERANIE).traits == traits
+    par_id = R.index_des_maisons(base)
+
+    def mure(tick, paix=(), famille=True):
+        monde = copy.deepcopy(base)
+        monde.ticks_ecoules, monde.paix = tick, list(paix)
+        if not famille:
+            monde.famille = None
+        return ia._paix_assez_longue(monde, POMERANIE, regles, par_id)
+
+    # Sans guerre finie : le jour dérivé de son identifiant, avancé ou reculé d'autant.
+    jour = math.floor(_jour_de_paix(POMERANIE, regles) * facteur)
+    assert (mure(jour - 1), mure(jour)) == (False, True)
+    # Après une guerre : tant d'années, fois le caractère.
+    finie = [{"tick": 0, "guerre": G.Guerre(90, POMERANIE, MILAN, 0).en_document()}]
+    delai = math.ceil(regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR * facteur)
+    assert (mure(delai - 1, finie), mure(delai, finie)) == (False, True)
+    # Contre-épreuve : sans famille, les traits ne comptent pas.
+    entier = regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR
+    assert (mure(entier - 1, finie, famille=False), mure(entier, finie, famille=False)) == (False, True)
+
+
 def test_l_ia_en_guerre_leve_sans_declarer_pour_la_raison_de_sa_campagne(depart, regles):
     monde = _prete(depart, PORTUGAL)
     (levee,) = _guerre_proposee(monde, PORTUGAL, regles)
@@ -1830,7 +1868,7 @@ def test_le_joueur_qui_rejoue_les_gestes_de_l_ia_obtient_le_meme_monde(guerre_de
     assert egaux and joueur.armees
 
 
-def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia, regles):
+def test_l_ia_garde_la_place_prise_puis_rentre_et_rentre_affamee(guerre_de_l_ia, regles, monkeypatch):
     from sim import ia
     cle, _regle, _prepare, _alea, _releve, monde, _lectures = guerre_de_l_ia
     maison = _maison_ia(monde, cle)
@@ -1844,9 +1882,27 @@ def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia,
     recevoir_intention(affamee, renvoi["intention"])
     prise = copy.deepcopy(monde)
     G.tomber(prise, next(a for a in prise.armees if a.maison == cle))
-    (renvoi,) = ia._propositions_des_armees(prise, maison, cle, regles)
-    assert (renvoi["raison"]["regle"], renvoi["raison"]["place"]) == ("place_prise", armee.siege)
-    recevoir_intention(prise, renvoi["intention"])
+    # La guerre l'engage, elle a des vivres et n'est pas battue : elle garde la place qu'elle vient de prendre.
+    assert ia._propositions_des_armees(prise, maison, cle, regles) == []
+    assert _lire_armee(prise, cle, armee.identifiant, regles) is None
+
+    def renvoyee(monde_):
+        (renvoi,) = ia._propositions_des_armees(monde_, maison, cle, regles)
+        assert (renvoi["intention"]["type"], renvoi["raison"]["regle"], renvoi["raison"]["place"]) == (
+            "renvoyer_armee", "place_prise", armee.siege)
+        return renvoi
+
+    # Contre-épreuves : la guerre finie, les vivres mangés, la place quittée ou l'armée battue, elle rentre.
+    finie, sans_vivres, partie = (copy.deepcopy(prise) for _ in range(3))
+    finie.guerres = []
+    G._remplacer(sans_vivres, G.replace(next(a for a in sans_vivres.armees if a.maison == cle), vivres_kg=0.0))
+    G._remplacer(partie, G.replace(next(a for a in partie.armees if a.maison == cle), cell_id=maison.cell_id))
+    for autre in (finie, sans_vivres, partie):
+        assert _lire_armee(autre, cle, armee.identifiant, regles)[1] == renvoyee(autre)["raison"]
+    with monkeypatch.context() as m:
+        m.setattr(rencontres, "battue", lambda _monde, _identifiant: True)
+        renvoyee(prise)
+    recevoir_intention(finie, renvoyee(finie)["intention"])
     # Contre-épreuve : le siège levé, sans prise ni faim, devant la place ennemie, elle l'assiège de nouveau.
     levee = copy.deepcopy(monde)
     G._remplacer(levee, G.replace(armee, siege=None))
@@ -2083,6 +2139,11 @@ def _lire_armee(monde, cle, identifiant, regles):
             "vivres_kg": armee.vivres_kg, "dette_kg": armee.dette_kg}
     prises = [p for p in monde.prises if p["armee"] == identifiant]
     if prises:
+        chaine = set(R.chaine(monde, R.index_des_maisons(monde), cle))
+        engagee = any(chaine & set(cote) for guerre in monde.guerres for cote in R.camps(guerre))
+        if (armee.cell_id == prises[-1]["cell_id"] and armee.vivres_kg > 0 and engagee
+                and not _battue_lue(monde, identifiant)):
+            return None
         return "renvoyer_armee", {"regle": "place_prise", **base, "place": prises[-1]["cell_id"]}
     if armee.vivres_kg <= 0 and armee.dette_kg > 0:
         return "renvoyer_armee", {"regle": "armee_affamee", **base}

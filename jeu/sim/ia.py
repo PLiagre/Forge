@@ -406,12 +406,22 @@ def _en_campagne(monde, cle, par_id):
     return any(m in chaine for g in monde.guerres for cote in raisons.camps(g) for m in cote)
 
 
+def _facteur_du_prince(monde, cle, regles):
+    """Ce que le caractère de qui gouverne la maison multiplie à ses années de paix : les facteurs de ses traits,
+    multipliés entre eux ; 1 sans famille."""
+    from sim import famille
+    prince = None if famille.famille_de(monde) is None else famille.gouvernant(monde, cle)
+    if prince is None:
+        return 1
+    return math.prod(regles.ia_annees_de_paix_du_caractere.get(trait, 1) for trait in prince.traits)
+
+
 def _paix_assez_longue(monde, cle, regles, par_id, annees=None):
     """La paix a assez duré `annees` années (`annees_de_paix` des règles de la guerre, sans elles) après la dernière
     guerre finie qui engageait la maison ou un de ses suzerains. Sans guerre finie au monde, à un jour dérivé de son
     identifiant, sans tirage, et d'autant plus tôt que `annees` est court : les maisons ne se réveillent pas toutes la
-    même année."""
-    annees = regles.ia_annees_de_paix if annees is None else annees
+    même année. Le caractère de qui gouverne la maison allonge ou raccourcit ces années."""
+    annees = (regles.ia_annees_de_paix if annees is None else annees) * _facteur_du_prince(monde, cle, regles)
     delai = annees * _constantes.CALENDAR_DAYS_PER_YEAR
     finies = []
     if getattr(monde, 'paix', None):
@@ -1021,7 +1031,8 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
 def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=None):
     """Chaque jour, pour chaque armée de la maison, au plus un geste : rentrer, secourir, assiéger ou marcher.
 
-    1. la place qu'elle a prise : elle rentre (`place_prise`) ;
+    1. la place qu'elle a prise : elle s'y tient tant qu'une guerre l'engage, qu'il lui reste des vivres et qu'elle
+       n'est pas battue ; ensuite elle rentre (`place_prise`) ;
     2. sans vivres et endettée : elle rentre (`armee_affamee`) ;
     3. vaincue ou dérobée à son dernier engagement : elle rentre (`armee_battue`) ;
     4. repoussée d'une place dont la garnison dépasse ceux qui restent devant : elle lève le camp et rentre
@@ -1047,6 +1058,10 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=N
                 'vivres_kg': armee.vivres_kg, 'dette_kg': armee.dette_kg}
         renvoi = {'type': TYPE_RENVOYER_ARMEE, 'maison': cle, 'armee': armee.identifiant}
         prises = [p for p in monde.prises if p['armee'] == armee.identifiant]
+        # Le vainqueur garde la place qu'il vient de prendre.
+        if (prises and prises[-1]['cell_id'] == armee.cell_id and armee.vivres_kg > 0
+                and _en_campagne(monde, cle, par_id) and not rencontres.battue(monde, armee.identifiant)):
+            continue
         if prises:
             propositions.append(_proposition(maison, renvoi, {'regle': 'place_prise', **base,
                                                               'place': prises[-1]['cell_id']}))

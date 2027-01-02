@@ -48,7 +48,7 @@ _SECTIONS = {
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
               "fuite_par_jour_de_faim", "retour_des_fuyards"},
     "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix",
-           "rapport_pour_secourir"},
+           "annees_de_paix_du_caractere", "rapport_pour_secourir"},
 }
 _CHAMPS_D_UNE_LEVEE = ("cell", "rang", "hommes")
 # Le séparateur des milliers des textes du monde, celui de l'écran (`TexteDuMonde` côté Unity).
@@ -94,6 +94,8 @@ class Regles:
     fuite_par_jour_de_faim: float
     ia_rapport_pour_secourir: float
     retour_des_fuyards: float
+    # trait → ce qu'il multiplie aux années de paix de qui gouverne une maison de l'IA.
+    ia_annees_de_paix_du_caractere: dict
 
 
 @dataclass(frozen=True)
@@ -211,6 +213,17 @@ def _lire_le_relief(brute) -> dict:
     return {relief: _nombre(brute[relief], f"marche.relief.{relief}", 0, 1) for relief in sorted(brute)}
 
 
+def _lire_le_caractere(brute) -> dict:
+    """trait → facteur au-dessus de 0 : des traits de la famille, eux seuls."""
+    from sim import famille
+    ou = "ia.annees_de_paix_du_caractere"
+    if not isinstance(brute, dict):
+        raise GuerreInvalide(f"{ou} : table attendue")
+    for trait in sorted(set(brute) - set(famille.regles_de_la_famille()["traits"])):
+        raise GuerreInvalide(f"{ou} : trait inconnu : {trait}")
+    return {trait: _nombre(brute[trait], f"{ou}.{trait}", 0) for trait in sorted(brute)}
+
+
 def lire_regles(document, types=None) -> Regles:
     """Valide un document déjà lu ; le bâtiment de la levée existe dans les bâtiments de province."""
     if not isinstance(document, dict):
@@ -252,7 +265,8 @@ def lire_regles(document, types=None) -> Regles:
         _nombre(document["siege"]["fuite_a_l_arrivee"], "siege.fuite_a_l_arrivee", 0, 1, strict=False),
         _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False),
         _nombre(document["ia"]["rapport_pour_secourir"], "ia.rapport_pour_secourir", 0),
-        _nombre(document["siege"]["retour_des_fuyards"], "siege.retour_des_fuyards", 0, 1, strict=False))
+        _nombre(document["siege"]["retour_des_fuyards"], "siege.retour_des_fuyards", 0, 1, strict=False),
+        _lire_le_caractere(document["ia"]["annees_de_paix_du_caractere"]))
 
 
 def charger_regles(chemin=None) -> Regles:

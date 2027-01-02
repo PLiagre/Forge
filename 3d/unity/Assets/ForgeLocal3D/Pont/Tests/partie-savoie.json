@@ -3586,7 +3586,7 @@
      "texte": "Le sultan Bayezid bloque Constantinople et veut la ville ; l'empereur Manuel II est parti chercher du secours en Occident."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 1
     }
    },
@@ -3606,7 +3606,7 @@
      "texte": "Le duc de Milan veut la Toscane : malgré la trêve de Pavie, Pise, Sienne et Pérouse passent sous sa main et encerclent Florence."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 1
     }
    },
@@ -3626,7 +3626,7 @@
      "texte": "Le judicat d'Arborée a repris les armes pour chasser les Aragonais de Sardaigne ; aucune paix n'a suivi."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 1
     }
    },
@@ -3646,7 +3646,7 @@
      "texte": "Le roi de Portugal a pris Badajoz ; le roi de Castille ne reconnaît pas la maison d'Aviz."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 1
     }
    },
@@ -3666,7 +3666,7 @@
      "texte": "Le sultan veut soumettre la Valachie ; revenu au pouvoir, le voïvode Mircea a arrêté son armée et tient tête sur le Danube."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 1
     }
    },
@@ -3686,7 +3686,7 @@
      "texte": "Des lieux de la même terre obéissent aux deux pays."
     },
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 56
     }
    },
@@ -3699,7 +3699,7 @@
     "identifiant": 91,
     "raison": null,
     "s_epuise_le": {
-     "annee": 1402,
+     "annee": 1403,
      "jour_de_l_annee": 59
     }
    }
@@ -4257,7 +4257,7 @@
         {
          "libelle": "S'éteint si rien n'avance",
          "ton": "normal",
-         "valeur": "25 février 1402"
+         "valeur": "25 février 1403"
         }
        ],
        "phrase": "Des lieux de la même terre obéissent aux deux pays.",
@@ -28696,7 +28696,7 @@
    "raisons": [
     {
      "nom": "Guerre ouverte",
-     "points": -40.0,
+     "points": -75.0,
      "regle": "guerre_en_cours",
      "texte": "La guerre est ouverte : y renoncer coûte.",
      "valeur": 5
@@ -28729,7 +28729,7 @@
      }
     }
    ],
-   "total": -32.936563630115074
+   "total": -67.93656363011507
   },
   "cible": "grande-3",
   "date": {
@@ -28760,7 +28760,7 @@
    "raisons": [
     {
      "nom": "Guerre ouverte",
-     "points": -40.0,
+     "points": -75.0,
      "regle": "guerre_en_cours",
      "texte": "La guerre est ouverte : y renoncer coûte.",
      "valeur": 5
@@ -28793,7 +28793,7 @@
      }
     }
    ],
-   "total": -31.37850486303561
+   "total": -66.3785048630356
   },
   "maison": "grande-12",
   "refus": null,

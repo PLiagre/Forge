@@ -4694,7 +4694,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
   la guerre, avec leur raison) que rien ne la retient d'attaquer
   (`diplomatie_ia.rivaux_sans_retenue`, « L'opinion et les alliances »), sous la
   raison `guerre_pour_une_raison`. Sa paix est mûre `ia.annees_de_paix` années
-  après sa dernière guerre, trois contre une proie que nul ne défendrait : la dernière
+  après sa dernière guerre, `annees_de_paix_d_une_proie` au plus contre une proie
+  que nul ne défendrait, le tout multiplié par les facteurs des traits de qui
+  gouverne la maison (`famille.gouvernant`, `ia.annees_de_paix_du_caractere` ; un
+  monde sans famille n'en a pas) : la dernière
   guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
   monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
   l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
@@ -4749,7 +4752,10 @@ bâtirait dans ses autres provinces, puis dans ses villes dessinées : le jour o
 `maitre_de_la_place`, `place`, `jours_de_marche`, `habitants_de_la_place`,
 `hommes`, `grenier_nourriture_kg`, `reserve_voulue_kg`, `vivres_kg` et, pour une
 guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
-plus un geste, la première règle qui tient : elle rentre si elle a pris une
+plus un geste, la première règle qui tient. **Le vainqueur garde la place** :
+l'armée qui vient de prendre une place et s'y tient y reste, sans autre geste,
+tant qu'une guerre l'engage, qu'il lui reste des vivres et qu'elle n'est pas
+battue. Ensuite elle rentre si elle a pris une
 place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
 si elle a été vaincue ou s'est dérobée à son dernier engagement
 (`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
@@ -6669,13 +6675,15 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `ia.jours_de_marche_max` | 25 | la portée de l'IA, en jours de marche depuis sa capitale |
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
-| `ia.annees_de_paix` | 8 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
+| `ia.annees_de_paix` | 3 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
+| `ia.annees_de_paix_du_caractere` | ambitieux 0,5, vaillant 0,7, craintif 1,5 | ce que chaque trait de qui gouverne la maison multiplie à ces années |
 | `ia.rapport_pour_secourir` | 0,8 | la part de la force des assiégeants que l'IA veut réunir pour secourir une place |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
 bornes (les deux parts de fuite et celle du retour dans [0, 1], la dette maximale strictement
-positive), un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
-bâtiment absent de `data/batiments.toml`.
+positive), un nombre de jours ou d'hommes qui n'est pas un entier positif, un
+bâtiment absent de `data/batiments.toml`, un trait absent de `data/famille.toml`
+et un facteur de caractère nul ou négatif.
 
 **La table de 1400** (`data/guerres-1400.json`, niveau 1). Elle pose des faits,
 jamais leur issue, entre les puissances de `data/puissances-1400.json`, chaque
@@ -7269,7 +7277,9 @@ proposition, il ne lit ni n'écrit rien :
   côtés, vassaux compris (`raisons.chaine`), ne tient plus aucun lieu finit,
   issue `conquete`, sans trêve ni proposition ;
 - **l'épuisement** : la dernière avancée d'une guerre est le plus tardif de son
-  début, de la dernière place prise entre les deux camps, du début d'un siège en
+  début, de la dernière place neuve prise entre les deux camps (la dernière fois
+  qu'une place a changé de camp pour la première fois dans cette guerre : une place
+  reprise encore et encore n'avance personne), du début d'un siège en
   cours entre eux et de leur dernière bataille livrée (une dérobade n'en est pas
   une). Un camp rassemble les maisons dont la chaîne contient
   l'agresseur, ou le défenseur. Après `jours_sans_avancer` jours, la guerre finit,
@@ -7286,15 +7296,17 @@ de termes qu'on veut.
 | raison | points |
 |---|---|
 | `guerre_en_cours` | `guerre_en_cours` |
-| `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
+| `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place neuve prise dans cette guerre, au sens de l'épuisement, ou son début (les sièges ne comptent pas) / 365 |
 | `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque camp, alliés compris, peut tenir sous les armes |
 | `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
 | `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
 | `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
-| `batailles_perdues`, `batailles_gagnees` | `bataille_perdue` ou `bataille_gagnee` × min(batailles, `batailles_maximum`) : une bataille perdue presse, une gagnée contente un peu. Comptent les batailles livrées (`finie`) entre les deux camps depuis le début de la guerre, jamais les dérobades ; elles ne remettent pas `sans_avancer` à zéro, qui parle de places |
+| `capitale_perdue` | `capitale` : la capitale de la maison (la cellule de son siège) est assiégée par l'autre camp, ou, quand la maison siège au bourg (rang 0), ce bourg obéit à l'autre camp |
+| `batailles_perdues`, `batailles_gagnees` | `bataille_perdue` ou `bataille_gagnee` × min(batailles, `batailles_maximum`) : une bataille perdue presse, une gagnée contente un peu. Comptent les batailles livrées (`finie`) en rase campagne entre les deux camps depuis le début de la guerre, jamais les dérobades ni les assauts, qui pèsent par la place qu'ils prennent ; elles ne remettent pas `sans_avancer` à zéro, qui parle de places |
 | `places_rendues` (−) | ce que `places_prises` perd quand les termes rendent des places que la maison a prises dans cette guerre |
 | `grain_recu` (+), `grain_verse` (−) | min(`grain` × kg / réserve voulue de la maison, `grain_maximum`) |
 | `hommage_recu` (+), `hommage_rendu` (−) | `hommage` |
+| `cause_obtenue` (+) | `cause`, pour l'agresseur seul : les termes lui donnent la terre en cause de la raison de la guerre (`raison.cell_id`) ou l'hommage de l'adversaire |
 
 **Les données** (niveau 2, plausibles, jamais sourcées) :
 
@@ -7302,19 +7314,20 @@ de termes qu'on veut.
 |---|---|
 | `traite.treve_annees_minimum`, `traite.treve_annees_maximum` | 1 et 20 |
 | `traite.proposition_jours` | 30 |
-| `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 730 et 3 |
-| `poids.guerre_en_cours` | −40 |
+| `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 1095 et 3 |
+| `poids.guerre_en_cours` | −75 |
 | `poids.sans_avancer_par_an` | 25 |
 | `poids.place_perdue`, `poids.place_prise`, `poids.places_maximum` | 25, 10 et 3 |
 | `poids.bataille_perdue`, `poids.bataille_gagnee`, `poids.batailles_maximum` | 20, 5 et 3 |
 | `poids.hommes`, `poids.grenier` | 10 et 15 |
-| `poids.terre`, `poids.part_du_pays` | 5 et 200 |
-| `poids.grain`, `poids.grain_maximum` | 30 et 40 |
-| `poids.hommage` | 50 |
-| `ia.treve_annees` | 5 |
+| `poids.terre`, `poids.part_du_pays` | 5 et 120 |
+| `poids.grain`, `poids.grain_maximum` | 30 et 25 |
+| `poids.hommage` | 35 |
+| `poids.cause`, `poids.capitale` | 30 et 40 |
+| `ia.treve_annees` | 3 |
 | `ia.jours_entre_propositions` | 90 |
 | `ia.parts_du_grenier` | 0,5, 0,25 et 0,1 |
-| `ia.hommage_rapport_des_hommes` | 4 |
+| `ia.hommage_rapport_des_hommes` | 2 |
 
 `paix.lire_regles` refuse une section ou un champ inconnu, une année, un jour ou
 un nombre de places qui n'est pas un entier positif, un poids négatif (et un
@@ -7339,7 +7352,8 @@ le lendemain.
   `refuser_paix`. La raison : `{regle, cible, guerre, proposition, total,
   raisons}`, `regle` valant `la_paix_pese_assez`, `la_paix_ne_pese_pas_assez` ou
   `les_termes_ne_tiennent_plus`.
-- **Proposer.** Au jour du mois de sa part, l'agresseur puis le défenseur d'une
+- **Proposer.** Au jour du mois de sa part, ou chaque jour quand sa capitale est
+  assiégée, l'agresseur puis le défenseur d'une
   guerre sans proposition en attente ni déposée, et pas moins de
   `jours_entre_propositions` jours après sa dernière proposition refusée ou
   caduque de cette guerre. Elle essaie une liste fermée de termes, tous avec la
@@ -7352,7 +7366,9 @@ le lendemain.
   la raison de guerre, sinon la place adverse la plus proche de sa capitale à
   `jours_de_marche_max` ; jamais celle de la capitale adverse. L'hommage ne se
   demande ni ne s'offre que si les hommes que peut tenir le suzerain valent au
-  moins `hommage_rapport_des_hommes` fois ceux du vassal.
+  moins `hommage_rapport_des_hommes` fois ceux du vassal. Un agresseur dont la
+  raison de guerre est une `revendication` sans terre (l'hommage de l'Écosse, la
+  couronne de Naples) le demande dès qu'il peut tenir plus d'hommes que l'autre.
 - Elle garde les termes que le dépôt accepterait et qui pèsent au moins 0 **pour
   les deux** (`lire_la_balance` une fois par côté), et propose ceux qui pèsent le
   plus pour elle, les premiers de la liste à égalité ; sans aucun, elle se tait.
@@ -7361,7 +7377,8 @@ le lendemain.
   raisons}}` ; `regle` vient de sa raison positive la plus lourde hors des
   termes : `places_perdues` donne `des_places_perdues`, `places_prises`
   `un_gain_a_garder`, `batailles_perdues` `d_une_bataille_perdue`,
-  `batailles_gagnees` `d_un_gain`, toute autre `la_guerre_n_avance_plus`.
+  `batailles_gagnees` `d_un_gain`, `capitale_perdue` `une_capitale_en_peril`,
+  toute autre `la_guerre_n_avance_plus`.
 
 Mesuré sur le VPS, graine 0 : une proposition coûte environ 25 ms (85 au plus) à
 la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 ms.
@@ -7386,7 +7403,8 @@ place de son camp ou contre un ennemi, tient le siège d'un vassal révolté qua
 vassaux »), ou, après des années de paix, déclare la
 guerre à un pays contre qui elle a une raison et que rien ne la retient d'attaquer
 (`diplomatie_ia.retenues`, « L'opinion et les alliances ») ; chaque jour, ses armées
-secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
+secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte,
+et gardent la place qu'elles prennent ;
 en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
@@ -7541,10 +7559,10 @@ viendraient :
 | `guerre` | il fait déjà une guerre |
 | `distance` | aucune place de l'autre n'est à moins de 25 jours de marche |
 | `opinion` | il pense au moins 10 de l'autre |
-| `forces` | ses hommes et ceux des alliés qui viendraient ne font pas 1,3 fois ceux de l'autre |
-| `defenseurs` | ni 1,3 fois ceux de l'autre et de ceux qui viendraient le défendre |
+| `forces` | ses hommes et ceux des alliés qui viendraient ne font pas 1,1 fois ceux de l'autre |
+| `defenseurs` | ni 1,1 fois ceux de l'autre et de ceux qui viendraient le défendre |
 | `droit` | tous deux sont du même ensemble, et son Droit est sous 50 |
-| `paix` | sa dernière guerre est trop récente : `ia.annees_de_paix` (« La guerre »), trois ans contre un pays que nul ne défendrait et deux fois plus faible ; une revendication n'attend pas |
+| `paix` | sa dernière guerre est trop récente : `ia.annees_de_paix` (« La guerre »), `annees_de_paix_d_une_proie` au plus contre un pays que nul ne défendrait et deux fois plus faible, multiplié par le caractère de qui gouverne (`ia.annees_de_paix_du_caractere` : l'ambitieux et le vaillant attendent moins, le craintif plus) ; une revendication n'attend pas |
 
 **L'IA** (`diplomatie_ia.decider`) parcourt les pays qui traitent, jamais celui du joueur. Le lendemain
 d'une demande, un pays accepte ce qui pèse au moins 0. En guerre, il appelle un allié par jour, s'il
@@ -7554,13 +7572,6 @@ garantir un voisin plus faible que menace le même pays que lui ; proposer une a
 que tous deux voudraient (trois au plus) ; envoyer un cadeau, avec ce qui dépasse sa réserve, à celui dont
 il ne manque que l'estime, pour une alliance ou pour la paix. Il ne propose rien au joueur moins de six
 mois après sa dernière demande.
-
-**Mesuré** (dix ans avec l'IA, graines 0 et 1) : les 7 alliances de 1400 sont 19 ou 20 dix ans plus tard,
-avec 9 à 11 garanties ; aucun pays n'a plus de deux alliés, le plus grand groupe en compte trois, et nul
-n'est lié aux deux camps d'une guerre. Aux 5 guerres de 1400 s'en ajoutent 10 ou 11, une demi-douzaine
-d'alliés y entrent. La Savoie qui ne fait rien garde ses 31 terres tant que la Bourgogne est son alliée ;
-sans elle, la France l'attaque en novembre 1403, la Castille la suit, 8 terres tombent en 1404 et la guerre
-s'épuise en 1406. L'IA prend 22 à 29 ms par jour, contre 14 à 18 sans la diplomatie.
 
 **Niveau 3**, pas simulé : les clauses secrètes, les otages, les ambassades en route (un cadeau fait plaisir
 dès son départ), la part de butin d'un allié, l'arbitrage d'un tiers. Les mariages viennent avec la dynastie.

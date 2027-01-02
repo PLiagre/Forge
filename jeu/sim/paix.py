@@ -33,11 +33,11 @@ _SECTIONS = {
     "epuisement": ("jours_sans_avancer", "treve_annees"),
     "poids": ("guerre_en_cours", "sans_avancer_par_an", "place_perdue", "place_prise", "places_maximum",
               "bataille_perdue", "bataille_gagnee", "batailles_maximum", "hommes", "grenier", "terre",
-              "part_du_pays", "grain", "grain_maximum", "hommage"),
+              "part_du_pays", "grain", "grain_maximum", "hommage", "cause", "capitale"),
     "ia": ("treve_annees", "jours_entre_propositions", "parts_du_grenier", "hommage_rapport_des_hommes"),
     "noms": ("guerre_en_cours", "sans_avancer", "hommes", "grenier", "places_perdues", "places_prises", "batailles_perdues",
              "batailles_gagnees", "terres_recues", "terres_cedees", "places_rendues", "grain_recu", "grain_verse",
-             "hommage_recu", "hommage_rendu"),
+             "hommage_recu", "hommage_rendu", "cause_obtenue", "capitale_perdue"),
 }
 # La section des noms des raisons, la seule dont les données sont des mots.
 _NOMS = "noms"
@@ -82,6 +82,8 @@ class Regles:
     grain: float
     grain_maximum: float
     hommage: float
+    cause: float
+    capitale: float
     ia_treve_annees: int
     ia_jours_entre_propositions: int
     ia_parts_du_grenier: tuple
@@ -143,7 +145,8 @@ class Balance(_NoBadSpatialField):
 
     `raisons` : celles que les termes ne changent pas. `terres` : maison → {cell_id → habitants des
     lieux de son pays}, pour les deux côtés. `places_prises` : les cellules qu'elle a prises à l'autre
-    dans cette guerre et qu'elle tient encore.
+    dans cette guerre et qu'elle tient encore. `cause` : la raison pour laquelle elle a déclaré cette
+    guerre ; None pour le défenseur ou une guerre sans raison.
     """
 
     maison: str
@@ -154,6 +157,7 @@ class Balance(_NoBadSpatialField):
     reserve_kg: float
     terres: dict
     places_prises: frozenset = frozenset()
+    cause: Raison | None = None
 
 
 # --- Les données ------------------------------------------------------------------
@@ -279,7 +283,12 @@ def _prises_de_la_guerre(monde, guerre, camp):
 
 
 def _derniere_prise(monde, guerre, camp) -> int:
-    return max([guerre.debut, *(prise["tick"] for prise, _de, _a in _prises_de_la_guerre(monde, guerre, camp))])
+    """La dernière fois qu'une place a changé de camp pour la première fois dans cette guerre, ou son début :
+    une place reprise encore et encore n'avance personne."""
+    premieres = {}
+    for prise, _de, _a in _prises_de_la_guerre(monde, guerre, camp):
+        premieres.setdefault(prise["cell_id"], prise["tick"])
+    return max([guerre.debut, *premieres.values()])
 
 
 def _batailles_de_la_guerre(monde, guerre, camp):
@@ -295,7 +304,7 @@ def _batailles_de_la_guerre(monde, guerre, camp):
 
 
 def derniere_avancee(monde, par_id, guerre) -> int:
-    """Le plus tardif du début de la guerre, de la dernière place prise entre les deux camps, du début
+    """Le plus tardif du début de la guerre, de la dernière place neuve prise entre les deux camps, du début
     d'un siège en cours entre eux et de leur dernière bataille livrée."""
     if not monde.prises and not monde.sieges and not monde.batailles:
         return guerre.debut
@@ -675,10 +684,25 @@ def _raison(regle, texte, valeur, points) -> dict:
     return {"regle": regle, "texte": texte, "valeur": valeur, "points": points}
 
 
+def _capitale_en_peril(monde, par_id, camp, maison, autre) -> bool:
+    """La capitale de la maison est assiégée par l'autre camp, ou son bourg lui obéit quand la maison y siège."""
+    fiche = par_id[maison]
+    cellule = monde.cells.get(fiche.cell_id)
+    if cellule is None:
+        return False
+    siege = monde.sieges.get(fiche.cell_id)
+    if siege is not None and camp(siege.assiegeant) == autre:
+        return True
+    if fiche.rang != 0:
+        return False
+    maitre = _guerre._bourg(cellule).maitre
+    return maitre is not None and camp(maitre) == autre
+
+
 def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg) -> tuple:
     """`(raisons, places prises)` : ce qui pèse quels que soient les termes (la guerre, son immobilité, les
-    forces, le grenier, les places passées d'un camp à l'autre et les batailles livrées), et les cellules que
-    `maison` a prises."""
+    forces, le grenier, les places passées d'un camp à l'autre, la capitale en péril et les batailles livrées en
+    rase campagne), et les cellules que `maison` a prises."""
     from sim.province_servie import ecrire_masse
     ecrire = _guerre.ecrire_nombre
     camp = _camps(monde, par_id, guerre)
@@ -709,7 +733,11 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
                     and camp(_guerre._bourg(monde.cells[prise["cell_id"]]).maitre) == preneur}
         if cellules:
             raisons.append(_raison(regle, texte, len(cellules), poids * min(len(cellules), regles.places_maximum)))
-    livrees = list(_batailles_de_la_guerre(monde, guerre, camp))
+    if _capitale_en_peril(monde, par_id, camp, maison, autre):
+        raisons.append(_raison("capitale_perdue", "La capitale, assiégée ou aux mains de l'ennemi, presse de traiter.",
+                               1, regles.capitale))
+    # Un assaut qui prend une place y pèse déjà par la place prise : seule la rase campagne compte ici.
+    livrees = [livree for livree in _batailles_de_la_guerre(monde, guerre, camp) if livree[0].assaut is None]
     for regle, texte, compte, poids in (
             ("batailles_perdues", "Des batailles perdues dans cette guerre pressent de traiter.",
              sum(perd == maison for _b, _gagne, perd in livrees), regles.bataille_perdue),
@@ -734,7 +762,8 @@ def lire_la_balance(monde, guerre, maison, regles=None) -> Balance:
     terres = {pays: {cid: habitants for cid, (_rangs, habitants) in siennes.items()}
               for pays, siennes in terres_des_pays(monde, par_id, (maison, autre)).items()}
     raisons, prises = _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg)
-    return Balance(maison, autre, regles, raisons, sum(terres[maison].values()), reserve_kg, terres, prises)
+    cause = guerre.raison if maison == guerre.agresseur else None
+    return Balance(maison, autre, regles, raisons, sum(terres[maison].values()), reserve_kg, terres, prises, cause)
 
 
 def _raisons_des_termes(balance, termes) -> list:
@@ -767,6 +796,9 @@ def _raisons_des_termes(balance, termes) -> list:
     for regle, texte, part, signe in (("hommage_recu", "Un hommage reçu.", termes.recoit, 1),
                                       ("hommage_rendu", "Un hommage à prêter.", termes.donne, -1)):
         raisons.append(_raison(regle, texte, part.hommage, signe * regles.hommage if part.hommage else 0.0))
+    cause = balance.cause
+    if cause is not None and (cause.cell_id in termes.recoit.terres or termes.recoit.hommage):
+        raisons.append(_raison("cause_obtenue", "Ce pour quoi la guerre fut déclarée serait obtenu.", 1, regles.cause))
     return [r for r in raisons if r["points"]]
 
 
