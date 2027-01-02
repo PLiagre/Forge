@@ -429,7 +429,8 @@ def _paix_assez_longue(monde, cle, regles, par_id, annees=None):
                                *(allie['maison'] for allie in p['guerre']['allies'])}]
     if finies:
         return (monde.ticks_ecoules - max(finies)) * _constantes.TICK_DURATION_DAYS >= delai
-    jour = zlib.crc32(cle.encode('utf-8')) % (regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR)
+    etale = S4['premiere'] or regles.ia_annees_de_paix
+    jour = zlib.crc32(cle.encode('utf-8')) % (etale * _constantes.CALENDAR_DAYS_PER_YEAR)
     jour = int(jour * annees // regles.ia_annees_de_paix)
     return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
 

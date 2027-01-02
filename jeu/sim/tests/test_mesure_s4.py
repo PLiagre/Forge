@@ -20,8 +20,8 @@ V = P3 | {"vendre": 2, "accueil": 0.03, "retour": 0.9, "garde": True, "neuves": 
           "paix": POIDS | {"epuisement_jours_sans_avancer": 1095}}
 T3 = V | {"paix": V["paix"] | {"ia_treve_annees": 3}}
 VARIANTES = {
-    "a-g75": T3,
-    "b-g85": T3 | {"guerre_en_cours": -85.0},
+    "a-etale8": T3 | {"premiere": 8},
+    "b-etale8-p2": T3 | {"premiere": 8, "annees": 2},
 }
 
 

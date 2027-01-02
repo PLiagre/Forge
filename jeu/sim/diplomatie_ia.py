@@ -301,7 +301,7 @@ def _faire_un_present(lecture, maison, comptes, pris=0):
     de ce qui dépasse sa réserve."""
     import zlib
     mois = lecture.tick // _constantes.FENETRE_FLUX_TICKS
-    if mois % 12 != zlib.crc32(f"present:{maison}".encode("utf-8")) % 12:
+    if mois % 6 != zlib.crc32(f"present:{maison}".encode("utf-8")) % 6:
         return None
     pieces = _pieces_au_dela_de_la_reserve(lecture.monde, maison, comptes)
     if pieces is None or pieces - pris <= 0:
