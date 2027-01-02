@@ -25,7 +25,7 @@ import pytest
 
 import sim.constants as c
 from sim import bataille as BA, conseil, famille as F, jauges as J, lois, rencontres, siege
-from sim import batiments as B, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
+from sim import batiments as B, diplomatie as D, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -1573,6 +1573,38 @@ def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, r
     tot.revendications = (R.Revendication(POMERANIE, raison["cible"], depart.revendications[0].raison),)
     declaration = _guerre_proposee(tot, POMERANIE, regles)[0]
     assert declaration["raison"]["raison_de_la_guerre"] == depart.revendications[0].raison.en_document()
+
+
+GENES = "institution-16"
+
+
+def test_une_institution_menacee_batit_sa_caserne_puis_peut_lever(depart, regles):
+    from sim import ia
+    monde = copy.deepcopy(depart)
+    monde.greniers[GENES][NOURRITURE], monde.monnaie.tresors[GENES] = 1e8, 1e7
+    cid, types = _capitale(monde, GENES), B.charger_types()
+
+    def proposee(monde):
+        par_id = R.index_des_maisons(monde)
+        guerre_ = (regles, par_id, D.Lecture(monde, par_id, regles_de_guerre=regles))
+        return ia._proposition_de_batiment(monde, _maison_ia(monde, GENES), GENES, {"caserne": types["caserne"]}, guerre_)
+
+    assert D.Lecture(monde).menaces(GENES) == (MILAN,)
+    assert "aucune caserne achevée" in G.raison_levee_fermee(monde, GENES, regles)
+    geste = proposee(monde)
+    assert (geste["raison"]["regle"], geste["raison"]["cible"]) == ("caserne_contre_une_menace", MILAN)
+    # Contre-épreuve : Milan dépeuplé ne menace plus, et rien ne se bâtit.
+    calme = copy.deepcopy(monde)
+    milan = R.pays_du_registre(R.index_des_maisons(calme), MILAN)
+    for lieu in (l for cellule in calme.cells.values() for l in cellule.lieux if l.maitre in milan):
+        lieu.population //= 20
+    assert D.Lecture(calme).menaces(GENES) == () and proposee(calme) is None
+    recevoir_intention(monde, geste["intention"])
+    _appliquer(monde)
+    monde.batiments_de_province = [replace(b, travail_fourni=b.travail_requis, en_chantier=False)
+                                   if b.maison == GENES else b for b in monde.batiments_de_province]
+    assert G.raison_levee_fermee(monde, GENES, regles) is None
+    recevoir_intention(monde, _levee(cid, {0: 10}, maison=GENES))
 
 
 # --- L'IA fait la guerre par les gestes du joueur ----------------------------------------

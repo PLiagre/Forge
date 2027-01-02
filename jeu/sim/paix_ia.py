@@ -176,7 +176,7 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
 
     def noter(maison, intention, raison):
         faits.add((maison, intention["type"]))
-        # Une institution n'est pas une maison de l'IA : sa fiche du registre la nomme.
+        # Un vassal n'est pas une maison de l'IA : sa fiche du registre le nomme.
         fiche = fiches.get(maison) or {"sorte": par_id[maison].sorte, "id": maison}
         gestes.append({"maison": dict(fiche), "intention": intention, "raison": raison})
 
