@@ -1,0 +1,162 @@
+"""Des années du monde entier menées par l'IA seule, et ce qu'on en note : la mesure dont se juge un monde qui dure.
+
+Chaque année : les habitants de chaque grande région, les plus gros bourgs, les greniers et les pays qui tiennent encore une
+terre. Chaque jour : les guerres en cours, les famines, qui entre dans les grands bourgs et qui en sort, et le dernier geste
+de chaque maison. À la fin : chaque guerre avec son issue, chaque bataille, chaque place tombée.
+"""
+import collections
+import json
+import random
+
+import sim.constants as c
+from sim import engine, ia, jauges, monnaie, raisons, regions
+from sim.capitales import cle_du_registre, toutes_les_maisons_de_l_ia
+from sim.evenements import IDENTIFIANT_FAMINE
+from sim.noms import noms_depuis_monde
+from sim.world import World
+
+SAVOIE = "grande-12"
+GRANDS_BOURGS = 20
+BOURGS_SUIVIS = 60
+
+
+def bourgs(monde) -> list:
+    """`(cell_id, habitants)` de chaque bourg, le plus gros d'abord."""
+    return sorted(((cid, lieu.population) for cid, cellule in monde.cells.items() for lieu in cellule.lieux if lieu.rang == 0),
+                  key=lambda b: (-b[1], b[0]))
+
+
+class MesureDesAnnees:
+    """Le monde au bout de `annees` ans, et ce qu'on en a noté en chemin."""
+
+    def __init__(self, graine, annees, dire=None):
+        self.graine, self.annees, self.dire = graine, annees, dire or (lambda _texte: None)
+        self.monde = monde = World.charger(rng_seed=graine)
+        self.regions_des_lieux = regions.regions_des_lieux(monde)
+        self.noms = {cid: nom for cid, nom in noms_depuis_monde(monde).items()}
+        self.maisons = toutes_les_maisons_de_l_ia(monde)
+        self.suivis = [cid for cid, _h in bourgs(monde)[:BOURGS_SUIVIS]]
+        self.par_an = []
+        self.guerres_par_jour, self.guerres, self.sieges_poses = [], {}, 0
+        # (an, région) → lieux-jours de famine ; (an, cellule) → jours où son bourg la porte.
+        self.famines, self.famines_des_bourgs = collections.Counter(), collections.Counter()
+        # (an, cellule) → partis, arrivés, jours de faim, jours de siège du bourg.
+        self.mouvements = collections.defaultdict(collections.Counter)
+        self.gestes = collections.Counter()
+        self.gestes_de_savoie, self.refus = [], collections.Counter()
+        self.dernier_geste = {cle_du_registre(m): 0 for m in self.maisons}
+        self.silences = collections.Counter()
+        self._noter_l_annee(0)
+        self._jouer()
+
+    def _jouer(self):
+        monde, rng = self.monde, random.Random(self.graine)
+        for jour in range(self.annees * c.CALENDAR_DAYS_PER_YEAR):
+            releve, an = [], jour // c.CALENDAR_DAYS_PER_YEAR
+            jauges.avant_le_tick(monde)
+            ia.jouer_ia(monde, releve, self.maisons)
+            engine.tick(monde, rng, monde.ticks_ecoules)
+            self._noter_les_gestes(an, jour, releve)
+            self._noter_le_jour(an, jour)
+            if (jour + 1) % c.CALENDAR_DAYS_PER_YEAR == 0:
+                self._noter_l_annee(an + 1)
+                self.dire(json.dumps({"graine": self.graine, **self.par_an[-1]}, ensure_ascii=False))
+
+    def _noter_les_gestes(self, an, jour, releve):
+        for entree in releve:
+            intention = entree["intention"]
+            maison, sorte = intention.get("maison"), intention["type"]
+            if "refus" in entree:
+                self.refus[sorte, entree["refus"]] += 1
+                continue
+            self.gestes[an, sorte] += 1
+            if maison == SAVOIE:
+                self.gestes_de_savoie.append([jour, sorte, entree["raison"].get("regle"),
+                                              intention.get("nature") or intention.get("cible") or intention.get("ouvrage")
+                                              or intention.get("choix") or intention.get("cell")])
+            if maison in self.dernier_geste and sorte not in ia._GESTES_DE_FAMILLE and "syndics" not in entree:
+                self.silences[maison] = max(self.silences[maison], jour - self.dernier_geste[maison])
+                self.dernier_geste[maison] = jour
+
+    def _noter_le_jour(self, an, jour):
+        monde = self.monde
+        self.guerres_par_jour.append(len(monde.guerres))
+        for guerre in monde.guerres:
+            self.guerres.setdefault(guerre.identifiant, {
+                "debut": guerre.debut, "agresseur": guerre.agresseur, "defenseur": guerre.defenseur,
+                "raison": None if guerre.raison is None else guerre.raison.regle,
+                "source": None if guerre.raison is None else str(guerre.raison.source)[:40]})
+        self.sieges_poses += sum(s.debut == jour for s in monde.sieges.values())
+        for pose in monde.modificateurs:
+            if pose.identifiant == IDENTIFIANT_FAMINE:
+                _sorte, cid, rang = pose.cible
+                self.famines[an, self.regions_des_lieux[cid, rang]] += 1
+                if rang == 0:
+                    self.famines_des_bourgs[an, cid] += 1
+        flux = monde.flux.jours[jour]
+        for cid in self.suivis:
+            compte, cle = self.mouvements[an, cid], (cid, 0)
+            compte["partis"] += flux.partis.get(cle, 0)
+            compte["arrives"] += flux.arrives.get(cle, 0)
+            compte["faim"] += cle in flux.affames
+            compte["siege"] += cid in monde.sieges
+
+    def _noter_l_annee(self, an):
+        monde = self.monde
+        par_region = collections.Counter()
+        for cid, cellule in monde.cells.items():
+            for lieu in cellule.lieux:
+                par_region[self.regions_des_lieux[cid, lieu.rang]] += lieu.population
+        par_id = raisons.index_des_maisons(monde)
+        terres = collections.Counter(raisons.tete_du_pays(par_id, lieu.maitre) for cellule in monde.cells.values()
+                                     for lieu in cellule.lieux if lieu.rang == 0 and lieu.maitre in par_id)
+        greniers = {}
+        for maison in self.maisons:
+            cle = cle_du_registre(maison)
+            if cle in monde.greniers and cle in monde.routes_des_lieux.noms:
+                lieux = ia._lieux_de_la_maison(monde, cle)
+                greniers[cle] = [round(monde.greniers[cle].get(c.MARCHANDISE_NOURRITURE, 0) / 1000),
+                                 round(ia._reserve_voulue(monde, lieux)["reserve_voulue_kg"] / 1000), monde.parts[cle],
+                                 round(monnaie.tresor_de(monde, cle))]
+        tous = dict(bourgs(monde))
+        self.par_an.append({
+            "an": an, "regions": dict(sorted(par_region.items())), "habitants": sum(par_region.values()),
+            "sous_les_armes": sum(a.hommes for a in monde.armees), "morts_des_armees": monde.morts_des_armees,
+            "bourgs": [[cid, h] for cid, h in bourgs(monde)[:GRANDS_BOURGS]],
+            "suivis": {cid: tous[cid] for cid in self.suivis},
+            "reserves": {cid: round(next(l for l in monde.cells[cid].lieux if l.rang == 0).stocks.get(c.MARCHANDISE_NOURRITURE, 0)
+                                    / max(1, tous[cid]) / 0.75) for cid in self.suivis},
+            "reserves_des_champs": {cid: max((round(l.stocks.get(c.MARCHANDISE_NOURRITURE, 0) / l.population / 0.75)
+                                              for l in monde.cells[cid].lieux if l.rang and l.population), default=None)
+                                    for cid in self.suivis},
+            "pays": dict(sorted(terres.items())), "greniers": greniers,
+            "guerres": [[g.identifiant, g.agresseur, g.defenseur, g.debut] for g in monde.guerres],
+            "prises": len(monde.prises), "alliances": len(monde.alliances)})
+
+    def document(self) -> dict:
+        monde = self.monde
+        fin = self.annees * c.CALENDAR_DAYS_PER_YEAR
+        for maison, jour in self.dernier_geste.items():
+            self.silences[maison] = max(self.silences[maison], fin - jour)
+        paix = []
+        for p in monde.paix:
+            guerre = p["guerre"]
+            paix.append({"tick": p["tick"], "issue": p["issue"], "guerre": guerre["identifiant"], "debut": guerre["debut"],
+                         "agresseur": guerre["agresseur"], "defenseur": guerre["defenseur"],
+                         "termes": None if not p.get("proposition") else p["proposition"]})
+        return {
+            "graine": self.graine, "noms_des_maisons": {m.id: m.nom for m in monde.maisons if m.suzerain is None or m.id in self.dernier_geste},
+            "noms": {str(cid): self.noms[cid]["lieux"][0]["nom"] for cid in set(self.suivis) | {b[0] for an in self.par_an for b in an["bourgs"]}},
+            "par_an": self.par_an, "guerres_par_jour": self.guerres_par_jour[::15],
+            "guerres_min_max": [[min(t), max(t)] for a in range(self.annees)
+                                for t in [self.guerres_par_jour[a * 365:(a + 1) * 365]]],
+            "guerres": self.guerres, "paix": paix, "sieges_poses": self.sieges_poses,
+            "batailles": [{"tick": b.tick, "cell_id": b.cell_id, "etat": b.etat, "guerre": b.guerre,
+                           "assaut": b.assaut is not None} for b in monde.batailles],
+            "prises": [{k: p[k] for k in ("tick", "cell_id", "de", "a")} for p in monde.prises],
+            "famines": [[*cle, n] for cle, n in sorted(self.famines.items())],
+            "famines_des_bourgs": [[*cle, n] for cle, n in sorted(self.famines_des_bourgs.items())],
+            "mouvements": [[*cle, dict(n)] for cle, n in sorted(self.mouvements.items())],
+            "silences": dict(self.silences.most_common(25)),
+            "gestes": [[*cle, n] for cle, n in sorted(self.gestes.items())],
+            "savoie": self.gestes_de_savoie, "refus": [[*cle, n] for cle, n in self.refus.most_common(30)]}
