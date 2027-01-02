@@ -52,7 +52,7 @@ id = "vigne"
 nom = "Vignes"
 bien = "vin"
 sorte = "terre"
-rend = { champs = 12000 }
+rend = { champs = 9800 }
 climat = { ete_c = [17, 20], moyenne_c = [8.5, 11], pluie_mm = [250, 450] }
 cultes = { musulmane = 0.12 }
 au_plus_par_habitant = 400
@@ -72,20 +72,20 @@ id = "laitage"
 nom = "Laitages"
 bien = "fromages"
 sorte = "terre"
-rend = { champs = 60, pres = 380 }
+rend = { champs = 60, pres = 480 }
 climat = { moyenne_c = [-1, 4], eau_mm = [200, 600] }
 relief = { montagne = 1.6, haute_montagne = 2.4 }
 au_plus_par_habitant = 25
 # Le sel de la pâte, et celui que lèchent les vaches.
-emploie = { sel = 0.15 }
+emploie = { sel = 0.30 }
 
 [[facons]]
 id = "peche"
 nom = "Pêche"
 bien = "poisson"
 sorte = "terre"
-cote = 1300
-surface = 10
+cote = 900
+surface = 28
 emploie = { sel = 0.12 }
 
 [[facons]]
@@ -111,7 +111,7 @@ id = "chaudiere"
 nom = "Salines"
 bien = "sel"
 sorte = "terre"
-emploie = { bois = 3.0 }
+emploie = { bois = 2.2 }
 
 [[facons]]
 id = "mine_de_sel"
@@ -125,16 +125,16 @@ nom = "Coupes de bois"
 bien = "bois"
 sorte = "terre"
 rend = { bois = 150000, landes = 8000 }
-au_plus_par_habitant = 2500
+au_plus_par_habitant = 950
 
 [[facons]]
 id = "troupeau"
 nom = "Moutons"
 bien = "laine"
 sorte = "terre"
-rend = { champs = 22, pres = 62, landes = 18 }
+rend = { champs = 17, pres = 48, landes = 14 }
 climat = { moyenne_c = [1, 6], pluie_mm = [150, 400] }
-au_plus_par_habitant = 5
+au_plus_par_habitant = 11
 
 [[facons]]
 id = "liniere"
@@ -142,7 +142,7 @@ nom = "Lin et chanvre"
 bien = "lin"
 sorte = "terre"
 rend = { champs = 380 }
-climat = { eau_mm = [350, 650], moyenne_c = [17, 11] }
+climat = { eau_mm = [350, 650], moyenne_c = [24, 13] }
 au_plus_par_habitant = 8
 
 [[facons]]
@@ -159,8 +159,8 @@ id = "forge"
 nom = "Mines et forges"
 bien = "fer"
 sorte = "terre"
-par_habitant = 0.04
-relief_par_habitant = { colline = 0.10, montagne = 0.10, haute_montagne = 0.10 }
+par_habitant = 0.06
+relief_par_habitant = { colline = 0.14, montagne = 0.14, haute_montagne = 0.14 }
 # Le charbon de bois qui fond le minerai.
 emploie = { bois = 6.0 }
 
@@ -217,7 +217,7 @@ id = "fer_ouvre"
 nom = "Forgerons et armuriers"
 bien = "outils"
 sorte = "metier"
-par_habitant = 0.20
+par_habitant = 0.25
 emploie = { fer = 1.15, bois = 4.0 }
 
 [[facons]]

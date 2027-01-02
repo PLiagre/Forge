@@ -83,6 +83,48 @@ nom = "Écrasant"
 part = 0.055
 concorde = -0.10
 
+# Ce qu'un prince fait d'un bien qui quitte son pays : la part de sa valeur qu'il en prend, ou rien ne sort. Il le règle
+# bien par bien, pour tous les pays ou contre un seul.
+[sorties]
+
+[[sorties.niveaux]]
+id = "libre"
+nom = "Libre"
+part = 0.0
+
+[[sorties.niveaux]]
+id = "taxee"
+nom = "Taxée"
+part = 0.10
+
+[[sorties.niveaux]]
+id = "lourde"
+nom = "Lourdement taxée"
+part = 0.30
+
+[[sorties.niveaux]]
+id = "gabelle"
+nom = "Gabelle"
+part = 1.0
+
+[[sorties.niveaux]]
+id = "interdite"
+nom = "Interdite"
+
+# Le premier jour, le roi de France, le comte de Provence et le pape lèvent la gabelle sur le sel de leurs marais.
+[[sorties.tenues]]
+maison = "grande-3"
+bien = "sel"
+niveau = "gabelle"
+[[sorties.tenues]]
+maison = "grande-33"
+bien = "sel"
+niveau = "gabelle"
+[[sorties.tenues]]
+maison = "institution-17"
+bien = "sel"
+niveau = "gabelle"
+
 # Une foire : le marchand y trouve à vendre et à acheter, et fait un détour pour
 # elle. Le prince l'ouvre en payant les halles et les gardes, puis la tient chaque
 # mois ; ce qu'il y met va aux gens du bourg, comme ce que les marchands y laissent.
@@ -149,6 +191,11 @@ constantinople = { nom = "Constantinople", cell_id = 10374 }
 caffa = { nom = "Caffa", cell_id = 10415 }
 alexandrie = { nom = "Alexandrie", cell_id = 10168 }
 tunis = { nom = "Tunis", cell_id = 10143 }
+nantes = { nom = "Nantes et la Baie", cell_id = 10191 }
+bergen = { nom = "Bergen", cell_id = 10104 }
+stockholm = { nom = "Stockholm", cell_id = 9939 }
+phocee = { nom = "Phocée", cell_id = 10012 }
+skanor = { nom = "Skanör", cell_id = 9909 }
 
 # Une place que la carte ne porte pas, et que le pays de sa province ne tient pas : Venise vit sur sa
 # lagune, Caffa est aux Génois. C'est lui qui y lève le péage.
@@ -262,6 +309,51 @@ au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [39.0, 19.7]
 entre = ["constantinople", "caffa"]
 jours = 10
 au_large = [[41.4, 29.3], [43.0, 31.5], [44.5, 34.4]]
+
+[[lignes_de_mer]]
+entre = ["nantes", "bruges"]
+jours = 9
+au_large = [[47.0, -2.6], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
+[[lignes_de_mer]]
+entre = ["nantes", "londres"]
+jours = 9
+au_large = [[47.0, -2.6], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.5, 0.3], [51.1, 1.6], [51.45, 1.6], [51.6, 1.0]]
+[[lignes_de_mer]]
+entre = ["nantes", "dantzig"]
+jours = 24
+au_large = [[47.0, -2.6], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.5, 3.0], [53.3, 4.3], [55.5, 7.2], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [56.15, 12.4], [56.03, 12.65], [55.7, 12.75], [55.3, 12.85], [55.0, 14.2], [55.0, 17.5], [54.85, 18.7], [54.6, 18.95]]
+[[lignes_de_mer]]
+entre = ["nantes", "riga"]
+jours = 28
+au_large = [[47.0, -2.6], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.5, 3.0], [53.3, 4.3], [55.5, 7.2], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [56.15, 12.4], [56.03, 12.65], [55.7, 12.75], [55.3, 12.85], [55.0, 14.2], [55.7, 16.8], [57.0, 20.2], [57.9, 21.8], [57.6, 23.2]]
+[[lignes_de_mer]]
+entre = ["bruges", "dantzig"]
+jours = 16
+au_large = [[51.5, 3.0], [53.3, 4.3], [55.5, 7.2], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [56.15, 12.4], [56.03, 12.65], [55.7, 12.75], [55.3, 12.85], [55.0, 14.2], [55.0, 17.5], [54.85, 18.7], [54.6, 18.95]]
+[[lignes_de_mer]]
+entre = ["bergen", "lubeck"]
+jours = 10
+au_large = [[60.3, 4.7], [59.0, 4.9], [57.9, 6.3], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [55.5, 11.0], [55.0, 10.98], [54.6, 10.9], [54.15, 11.0]]
+[[lignes_de_mer]]
+entre = ["stockholm", "lubeck"]
+jours = 8
+au_large = [[59.25, 19.0], [58.6, 18.2], [57.3, 17.5], [56.0, 16.9], [55.0, 14.6], [54.75, 12.4], [54.15, 11.1]]
+[[lignes_de_mer]]
+entre = ["skanor", "lubeck"]
+jours = 2
+au_large = [[55.3, 12.6], [54.9, 12.2], [54.3, 11.6], [54.1, 11.1]]
+[[lignes_de_mer]]
+entre = ["genes", "phocee"]
+jours = 28
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 13.0], [38.6, 15.3], [38.2, 15.62], [37.8, 15.8], [37.2, 17.0], [36.6, 20.5], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [38.35, 25.5], [38.65, 26.4]]
+[[lignes_de_mer]]
+entre = ["genes", "bruges"]
+jours = 34
+au_large = [[43.5, 8.0], [42.2, 5.5], [40.3, 1.9], [38.7, 0.7], [37.3, -0.4], [36.5, -2.4], [36.0, -4.8], [35.9, -5.8], [36.5, -6.9], [36.7, -8.9], [37.4, -9.3], [38.5, -9.6], [41.0, -9.5], [43.4, -9.9], [46.0, -7.6], [48.6, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
+[[lignes_de_mer]]
+entre = ["venise", "bruges"]
+jours = 44
+au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [38.4, 17.6], [36.4, 15.4], [36.45, 14.4], [37.2, 12.0], [37.45, 11.5], [37.8, 9.5], [38.0, 5.0], [37.0, 0.0], [36.5, -2.4], [36.0, -4.8], [35.9, -5.8], [36.5, -6.9], [36.7, -8.9], [37.4, -9.3], [38.5, -9.6], [41.0, -9.5], [43.4, -9.9], [46.0, -7.6], [48.6, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
 
 # Les foires qui se tiennent le premier jour : celles du pays qui tient le bourg.
 [[foires.tenues]]

@@ -141,12 +141,12 @@ nom = "Sel"
 du = "du sel"
 le = "le sel"
 famille = "table"
-prix = 12
+prix = 15
 besoin = 6
 elasticite = 0.25
 richesse = 0
 perte = 0.001
-reserve = 6
+reserve = 9
 encombrement = 1
 
 [[biens]]

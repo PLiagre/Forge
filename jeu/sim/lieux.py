@@ -8,8 +8,8 @@ from operator import attrgetter, itemgetter, sub
 
 import sim.constants as _constantes
 from sim.model import (
-    _NoBadSpatialField, autres_marchandises, contenus_des_paniers, copier_panier,
-    creer_etat_de_lieu, lire_habitants_par_metier, ne_porte_que, remplacer_panier,
+    _NoBadSpatialField, contenus_des_paniers, copier_panier,
+    creer_etat_de_lieu, lire_habitants_par_metier, remplacer_panier,
     lire_stock_marchandise, ecrire_stock_marchandise,
     lieux_deja_accordes,
 )
@@ -363,7 +363,7 @@ def lieu_du_monde(world, cell_id, rang) -> Lieu:
 
 
 def accorder_marchandise(cellule, marchandise) -> None:
-    """Fabrication et extraction : accord ciblé à proportion du contenu."""
+    """Extraction : accord ciblé à proportion du contenu."""
     total = lire_stock_marchandise(cellule, marchandise)
     if not cellule.lieux or total < 0:
         return
@@ -379,11 +379,3 @@ def corriger_residu_au_bourg(cellule, marchandise) -> None:
     total = lire_stock_marchandise(cellule, marchandise)
     autres = sum(contenus_des_paniers(lieux[1:], marchandise))
     ecrire_stock_marchandise(lieux[0], marchandise, total - autres)
-
-
-def accorder_fabrication(cellule) -> None:
-    """Clôt le maillon de fabrication sans redistribuer la nourriture."""
-    if not cellule.lieux or ne_porte_que(cellule, _constantes.MARCHANDISE_NOURRITURE):
-        return
-    for nom in autres_marchandises(cellule, _constantes.MARCHANDISE_NOURRITURE):
-        accorder_marchandise(cellule, nom)

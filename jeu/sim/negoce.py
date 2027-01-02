@@ -1,15 +1,15 @@
-"""Le négoce : ce que les marchands portent d'une province à sa voisine, les péages et les foires.
+"""Le négoce : ce que les marchands portent d'une province à sa voisine, les péages, les sorties taxées ou interdites, les foires.
 
 Un marchand achète un bien là où il est bon marché et le vend là où il est cher, tant que l'écart paie la route : les
-journées de mule, de barque ou de nef, la garde, un péage à l'entrée de chaque pays, ce qu'il craint d'une armée ou de la
-peste, moins ce qu'il gagne à passer par une foire. Il en porte ce qu'il faut pour que l'écart redevienne le prix de la
+journées de mule, de barque ou de nef, la garde, le droit de sortie du pays qu'il quitte, le péage de celui où il entre, ce
+qu'il craint d'une armée ou de la peste, moins ce qu'il gagne à passer par une foire. Il en porte ce qu'il faut pour que l'écart redevienne le prix de la
 route, et pas plus. Deux provinces que joint une route échangent une fois par mois, à leur jour ; nulle part une grande
 route n'est écrite : un bien va de proche en proche jusqu'où il paie son chemin.
 
 Le pain passe d'abord : les marchands ont la place que le grain du mois a laissée sur la route.
 
 Les pièces changent de mains, aucune ne naît : les gens de la province qui achète paient ceux de la province qui vend, les
-voituriers des deux, les halles de la foire et le péage du pays où l'on entre.
+voituriers des deux, les halles de la foire, le droit de sortie et le péage.
 
 Les prix et les stocks vivent dans `sim.biens` ; les chiffres d'ici dans `data/negoce.toml` (niveau 2).
 """
@@ -43,10 +43,15 @@ _CHAMPS_D_UNE_VOIE = ("km_par_jour", "fret", "par_jour", "tonnes_par_jour")
 _SECTIONS = {
     "voyage": ("relief", "jours_au_port", "armee", "peste", "part_du_stock"),
     "peage": ("par_defaut", "niveaux"),
+    "sorties": ("niveaux", "tenues"),
     "foires": ("attrait", "ventes", "ouverture_florins", "par_mois_florins", "surcout_par_foire", "tenues"),
     "ia": ("gain_pour_changer", "annees_pour_une_foire", "detour_par_centieme"),
 }
+_CHAMPS_LUS_A_PART = ("relief", "par_defaut", "niveaux", "tenues")
 _LISTES = ("places", "tenues_par", "lignes_de_mer", "voies")
+LIBRE, INTERDITE = "libre", "interdite"
+# Une sortie réglée pour tous les pays à la fois.
+POUR_TOUS = ""
 _PARTS = {("voyage", "armee"), ("voyage", "peste"), ("voyage", "part_du_stock"), ("foires", "attrait"), ("foires", "ventes")}
 
 
@@ -87,9 +92,19 @@ class Peage:
 
 
 @dataclass(frozen=True)
+class Sortie:
+    """Ce qu'un prince fait d'un bien qui quitte son pays : la part de sa valeur qu'il en prend, None s'il ne sort pas."""
+
+    id: str
+    nom: str
+    part: float | None
+
+
+@dataclass(frozen=True)
 class Regles:
     voyage: dict
     peage: dict
+    sorties: dict     # « niveaux » : identifiant → `Sortie`, de la plus libre à la plus dure ; « tenues » : celles du premier jour
     foires: dict
     ia: dict
     voies: dict       # sorte de voie → ses chiffres
@@ -128,28 +143,34 @@ class Lien(NamedTuple):
 class Trafic:
     """Ce qui est passé entre deux provinces à leur dernier marché. `kilos` : rang du bien → kilos, négatifs quand ils vont de
     la seconde à la première. `florins` : ce que valait ce qui est allé à la seconde, puis à la première ; `peages` : ce que
-    chaque entrée a laissé au prince. `le` : le tick de ce marché."""
+    chaque entrée a laissé au prince, et `droits` : ce que chaque sortie lui a laissé, dans le même ordre. `le` : le tick de
+    ce marché."""
 
     kilos: dict
     florins: tuple
     peages: tuple
+    droits: tuple
     le: int
 
 
 @dataclass
 class Negoce:
-    """`trafics` : (province, province) → leur dernier marché. `recettes` : pays → ce que les péages lui ont rapporté à chaque
-    jour du mois. `peages` : pays → son niveau, seulement s'il diffère du défaut. `foires` : cell_id du bourg → le tick où la
-    foire a ouvert."""
+    """`trafics` : (province, province) → leur dernier marché. `recettes` : pays → ce que les péages et les droits de sortie lui
+    ont rapporté à chaque jour du mois. `peages` : pays → son niveau, seulement s'il diffère du défaut. `sorties` : pays →
+    (bien, pays visé, ou « » pour tous) → (niveau, tick où il l'a réglé), pour celles qui ne sont pas libres. `foires` :
+    cell_id du bourg → le tick où la foire a ouvert."""
 
     trafics: dict = field(default_factory=dict)
     recettes: dict = field(default_factory=dict)
     peages: dict = field(default_factory=dict)
+    sorties: dict = field(default_factory=dict)
     foires: dict = field(default_factory=dict)
 
     def en_document(self) -> dict:
-        return {"trafics": [[de, a, *t.florins, *t.peages, t.le] for (de, a), t in sorted(self.trafics.items())],
+        return {"trafics": [[de, a, *t.florins, *t.peages, *t.droits, t.le] for (de, a), t in sorted(self.trafics.items())],
                 "peages": dict(sorted(self.peages.items())),
+                "sorties": {pays: [[bien, vers, *reglee] for (bien, vers), reglee in sorted(reglees.items())]
+                            for pays, reglees in sorted(self.sorties.items())},
                 "foires": {str(cid): depuis for cid, depuis in sorted(self.foires.items())}}
 
 
@@ -212,12 +233,34 @@ def _lire_une_voie(sorte, brut) -> dict:
     return brut
 
 
+def _lire_les_sorties(brutes) -> dict:
+    niveaux = {}
+    for brut in brutes["niveaux"]:
+        brut = {"part": None, **brut} if isinstance(brut, dict) else brut
+        _champs(brut, ("id", "nom", "part"), "sorties.niveaux")
+        if (brut["id"] == INTERDITE) != (brut["part"] is None):
+            _refuser(f"sorties.niveaux.{brut['id']}", f"une part, sauf pour « {INTERDITE} »", brut["part"])
+        if brut["part"] is not None:
+            _nombre(brut["part"], f"sorties.niveaux.{brut['id']}")
+        niveaux[_texte(brut["id"], "sorties.niveaux")] = Sortie(brut["id"], _texte(brut["nom"], "sorties.niveaux.nom"), brut["part"])
+    parts = [math.inf if niveau.part is None else niveau.part for niveau in niveaux.values()]
+    if LIBRE not in niveaux or niveaux[LIBRE].part != 0 or INTERDITE not in niveaux or parts != sorted(parts):
+        _refuser("sorties.niveaux", f"de « {LIBRE} », à 0, à « {INTERDITE} »", list(niveaux))
+    tenues, biens = [], _biens.charger_regles().rang
+    for brut in brutes["tenues"]:
+        _champs(brut, ("maison", "bien", "niveau"), "sorties.tenues")
+        if brut["bien"] not in biens or brut["niveau"] not in niveaux:
+            _refuser("sorties.tenues", "un bien et un niveau connus", brut)
+        tenues.append((_texte(brut["maison"], "sorties.tenues.maison"), brut["bien"], brut["niveau"]))
+    return {"niveaux": niveaux, "tenues": tuple(tenues)}
+
+
 def lire_regles(document) -> Regles:
-    """Valide un document déjà lu : sections et champs exacts, places connues."""
+    """Valide un document déjà lu : sections et champs exacts, places et biens connus."""
     _champs(document, (*_SECTIONS, *_LISTES), "negoce")
     for section, champs in _SECTIONS.items():
         for champ, valeur in _champs(document[section], champs, section).items():
-            if champ not in ("relief", "par_defaut", "niveaux", "tenues"):
+            if champ not in _CHAMPS_LUS_A_PART:
                 _nombre(valeur, f"{section}.{champ}", 1 if (section, champ) in _PARTS else math.inf)
     voies = {sorte: _lire_une_voie(sorte, brut) for sorte, brut in _champs(document["voies"], SORTES_DE_VOIE, "voies").items()}
     relief = _champs(document["voyage"]["relief"], _constantes.facteurs_transport_par_relief(), "voyage.relief")
@@ -247,7 +290,8 @@ def lire_regles(document) -> Regles:
         lignes.append(LigneDeMer(une, autre, _nombre(ligne["jours"], "lignes_de_mer.jours"), _au_large(ligne["au_large"])))
     tenues = tuple(_place(places, _champs(f, ("place",), "foires.tenues")["place"], "foires.tenues")
                    for f in document["foires"]["tenues"])
-    return Regles(**{section: document[section] for section in _SECTIONS}, voies=voies, niveaux=niveaux, places=places,
+    sections = {**{section: document[section] for section in _SECTIONS}, "sorties": _lire_les_sorties(document["sorties"])}
+    return Regles(**sections, voies=voies, niveaux=niveaux, places=places,
                   par_terre=par_terre, tenues_par=tenues_par, lignes_de_mer=tuple(lignes), foires_du_premier_jour=tenues)
 
 
@@ -375,6 +419,9 @@ def jours_de_route(monde, depart, regles=None) -> dict:
     return reseau.jours[depart]
 
 
+_RIEN = {}
+
+
 class Route(NamedTuple):
     """Ce qu'une route coûte ce jour-là au marchand. `fret` : florins du kilo d'un bien ordinaire ; `part` : ce qu'il compte de
     la valeur de sa charge, craintes et attrait de la foire compris ; `gens` : ce qu'il en paie aux voituriers ; `halles` : aux
@@ -467,6 +514,26 @@ class Jour:
         un, autre = self.tenants.get(de), self.tenants.get(a)
         return un == autre or autre not in self._ennemis.get(un, ())
 
+    @functools.cached_property
+    def sorties(self) -> dict:
+        """pays → pays visé, ou « » pour tous → {rang du bien → la part que prend le prince, sans fin quand il ne sort pas}."""
+        rangs, niveaux, reglees = _biens.charger_regles().rang, self.regles.sorties["niveaux"], {}
+        for pays, sorties in negoce_de(self.monde).sorties.items():
+            for (bien, vers), (niveau, _le) in sorties.items():
+                if bien in rangs:
+                    part = niveaux[niveau].part
+                    reglees.setdefault(pays, {}).setdefault(vers, {})[rangs[bien]] = math.inf if part is None else part
+        return reglees
+
+    def droits(self, de, a) -> dict:
+        """rang du bien → la part que le pays qu'il quitte prend sur lui entre ces deux provinces ; vide le plus souvent."""
+        quitte, entre = self.tenants.get(de), self.tenants.get(a)
+        reglees = self.sorties.get(quitte)
+        if reglees is None or quitte == entre:
+            return _RIEN
+        pour_tous, pour_lui = reglees.get(POUR_TOUS, _RIEN), reglees.get(entre, _RIEN)
+        return pour_tous if not pour_lui else {k: max(pour_tous.get(k, 0.0), pour_lui.get(k, 0.0)) for k in sorted({*pour_tous, *pour_lui})}
+
     def route(self, voie, de) -> Route:
         """Ce qu'il en coûte d'aller de `de` au bout de cette voie. Une halle au départ trouve des acheteurs plus loin : elle
         divise ce que la route coûte à ses marchands, pas ce qu'ils y paient."""
@@ -504,6 +571,10 @@ def ce_qui_part(vend, achete, reserve, autre_reserve, ordinaire, autre_ordinaire
     return part
 
 
+# La valeur, le péage et le droit de sortie d'un sens où rien n'est passé.
+_RIEN_NE_PASSE = (0.0, 0.0, 0.0)
+
+
 class _Marches:
     """Les marchés d'un jour : chaque lien échange, puis les bourses et les coffres se règlent."""
 
@@ -530,18 +601,20 @@ class _Marches:
         from sim.engine import _index_aretes
         return _index_aretes(self.monde)
 
-    def _offres(self, lien, aller, retour) -> tuple:
-        """Ce qui partirait dans chaque sens si rien ne manquait : `(gain du kilo, rang du bien, kilos)`."""
+    def _offres(self, lien, aller, retour, sorties) -> tuple:
+        """Ce qui partirait dans chaque sens si rien ne manquait : `(gain du kilo, rang du bien, kilos)`. `sorties` : les droits
+        que prennent les deux pays à la sortie, dans chaque sens."""
         un, autre, part_du_stock = self.etals[lien.de], self.etals[lien.a], self.jour.regles.voyage["part_du_stock"]
+        taxes_aller, taxes_retour = sorties
         vers, depuis = [], []
         for k, (ici, la_bas) in enumerate(zip(un.prix, autre.prix)):
             if la_bas > ici:
                 vend, achete, route, offres = un, autre, aller, vers
-                cout = route.fret * self.encombrements[k] + ici * route.part
+                cout = route.fret * self.encombrements[k] + ici * (route.part + taxes_aller.get(k, 0.0))
                 gain = la_bas - ici - cout
             else:
                 vend, achete, route, offres = autre, un, retour, depuis
-                cout = route.fret * self.encombrements[k] + la_bas * route.part
+                cout = route.fret * self.encombrements[k] + la_bas * (route.part + taxes_retour.get(k, 0.0))
                 gain = ici - la_bas - cout
             if gain > 0:
                 kilos = ce_qui_part(vend.stocks[k], achete.stocks[k], vend.reserves[k], achete.reserves[k], self.communs[k] * vend.abondance,
@@ -562,15 +635,16 @@ class _Marches:
                 charge.append((gain, k, pris))
         return charge
 
-    def _livrer(self, de, a, route, charge, kilos_du_jour) -> tuple:
+    def _livrer(self, de, a, route, charge, taxes, kilos_du_jour) -> tuple:
         """Les gens de `a` paient la marchandise et la route, sur ce qu'ils peuvent y mettre ce mois-ci ; rend la valeur de ce
-        qui est passé et le péage."""
+        qui est passé, le péage et le droit de sortie."""
         vend, achete = self.etals[de], self.etals[a]
         valeur = math.fsum(kilos * vend.prix[k] for _gain, k, kilos in charge)
         au_poids = math.fsum(kilos * self.encombrements[k] for _gain, k, kilos in charge) * route.fret
-        facture = valeur * (1 + route.gens + route.halles + route.peage) + au_poids
+        droits = math.fsum(kilos * vend.prix[k] * taxes[k] for _gain, k, kilos in charge if k in taxes) if taxes else 0.0
+        facture = valeur * (1 + route.gens + route.halles + route.peage) + au_poids + droits
         if facture <= 0 or achete.achats <= 0:
-            return 0.0, 0.0
+            return _RIEN_NE_PASSE
         permis = min(1.0, achete.achats / facture)
         valeur, route_payee, facture = valeur * permis, (valeur * route.gens + au_poids) * permis, facture * permis
         for _gain, k, kilos in charge:
@@ -587,18 +661,21 @@ class _Marches:
         self.soldes[de] = self.soldes.get(de, 0.0) + valeur + moitie
         if route.halles:
             self.aux_halles[a] = self.aux_halles.get(a, 0.0) + valeur * route.halles
-        return valeur, valeur * route.peage
+        return valeur, valeur * route.peage, droits * permis
 
     def echanger(self, lien) -> Trafic:
         """Un marché entre les deux provinces du lien."""
         de, a, kilos, tick = lien.de, lien.a, {}, self.monde.ticks_ecoules
         if not self.jour.ouverte(de, a):
-            return Trafic({}, (0.0, 0.0), (0.0, 0.0), tick)
+            return Trafic({}, (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), tick)
         aller, retour = self.jour.route(lien.aller, de), self.jour.route(lien.retour, a)
-        vers, depuis = self._offres(lien, aller, retour)
+        sorties = self.jour.droits(de, a), self.jour.droits(a, de)
+        vers, depuis = self._offres(lien, aller, retour, sorties)
         partis, revenus = {}, {}
-        valeur_aller, peage_aller = self._livrer(de, a, aller, self._charger(vers, self._place(lien, lien.aller)), partis) if vers else (0.0, 0.0)
-        valeur_retour, peage_retour = self._livrer(a, de, retour, self._charger(depuis, self._place(lien, lien.retour)), revenus) if depuis else (0.0, 0.0)
+        valeur_aller, peage_aller, droit_aller = (
+            self._livrer(de, a, aller, self._charger(vers, self._place(lien, lien.aller)), sorties[0], partis) if vers else _RIEN_NE_PASSE)
+        valeur_retour, peage_retour, droit_retour = (
+            self._livrer(a, de, retour, self._charger(depuis, self._place(lien, lien.retour)), sorties[-1], revenus) if depuis else _RIEN_NE_PASSE)
         for k, poids in partis.items():
             kilos[k] = poids
         for k, poids in revenus.items():
@@ -607,12 +684,12 @@ class _Marches:
             etal = self.etals[cid]
             for k in kilos:
                 etal.prix[k] = self.communs[k] * etal.abondance * _biens.rarete(etal.reserves[k], etal.stocks[k], *self.bornes)
-        for cid, peage in ((a, peage_aller), (de, peage_retour)):
-            if peage > 0:
+        for cid, florins in ((a, peage_aller + droit_retour), (de, peage_retour + droit_aller)):
+            if florins > 0:
                 pays = self.jour.tenants[cid]
                 arrivee = tick + self.monde.routes_des_lieux.par_cellule[cid][1][0]
-                self.coffres[arrivee, pays] = self.coffres.get((arrivee, pays), 0.0) + peage
-        return Trafic(kilos, (valeur_aller, valeur_retour), (peage_aller, peage_retour), tick)
+                self.coffres[arrivee, pays] = self.coffres.get((arrivee, pays), 0.0) + florins
+        return Trafic(kilos, (valeur_aller, valeur_retour), (peage_aller, peage_retour), (droit_aller, droit_retour), tick)
 
     def regler(self) -> None:
         """Ce que le jour a fait aux bourses : chaque lieu y a part selon la sienne, et les halles d'une foire ont leur dû."""
@@ -650,7 +727,7 @@ def avancer(monde) -> None:
     marches, peages = _Marches(monde, Jour(monde, regles)), []
     for lien in liens_du_monde(monde, regles)[jour_du_mois::mois]:
         trafic = etat.trafics[lien.de, lien.a] = marches.echanger(lien)
-        for cid, florins in zip((lien.a, lien.de), trafic.peages):
+        for cid, florins in zip((lien.a, lien.de, lien.de, lien.a), (*trafic.peages, *trafic.droits)):
             if florins > 0:
                 peages.append((marches.jour.tenants[cid], florins))
     marches.regler()
@@ -658,12 +735,15 @@ def avancer(monde) -> None:
 
 
 def installer(monde, regles=None) -> None:
-    """Les foires du premier jour, et aucun marché encore tenu."""
+    """Les foires et les sorties du premier jour, et aucun marché encore tenu."""
     regles = charger_regles() if regles is None else regles
     for cid, place in regles.par_terre.items():
         if cid in monde.cells and place.rang >= len(monde.cells[cid].lieux):
             _refuser(f"places.{place.id}.rang", f"un des {len(monde.cells[cid].lieux)} lieux de la province", place.rang)
-    monde.negoce = Negoce(foires={cid: 0 for cid in regles.foires_du_premier_jour})
+    sorties = {}
+    for maison, bien, niveau in regles.sorties["tenues"]:
+        sorties.setdefault(maison, {})[bien, POUR_TOUS] = (niveau, 0)
+    monde.negoce = Negoce(foires={cid: 0 for cid in regles.foires_du_premier_jour}, sorties=sorties)
 
 
 def tenir_les_foires(monde, engagees) -> None:
