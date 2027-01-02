@@ -24,11 +24,10 @@
 # `littoral`, une `insolation_min` (MJ/m² par an), un bourg d'au moins
 # `habitants_du_bourg` habitants, un `batiment` déjà bâti.
 #
-# `courant` : achevé, il ouvre un courant de marchands (data/negoce.toml) qui
-# part du bourg avec son bien, `florins_par_millier` par an et par millier
-# d'habitants de la province ce jour-là, vers le marché du bien où il en coûte le
-# moins d'arriver : une des places de `marches`, sinon une de celles qui
-# reçoivent déjà ce bien.
+# `produits` : achevé, il donne à sa province une façon de produire de plus
+# (data/productions.toml) : `kg_par_millier` kilos par an et par millier
+# d'habitants quand le bien s'y paie. Le premier de la liste dont la terre
+# remplit le `si`, une condition comme celles d'`exige`.
 #
 # Ce fichier se modifie sans toucher au code (`jeu/sim/batiments.py`, MODELE.md
 # « Les bâtiments de province »). Valeurs de niveau 2.
@@ -167,7 +166,7 @@ un_par_cellule = true
 faute = "il faut une terre de montagne"
 exige = [{ relief = ["montagne", "haute_montagne"] }]
 
-# --- Les spécialités : une seule par province, un courant de marchands qui en part. ---
+# --- Les spécialités : une seule par province, un bien de plus à vendre. ---
 
 [batiments.vignoble]
 nom = "Vignoble"
@@ -181,7 +180,7 @@ un_par_cellule = true
 groupe = "specialite"
 faute = "il faut du soleil, et ni marais ni haute montagne"
 exige = [{ insolation_min = 9000, relief = ["plaine", "colline", "montagne"] }]
-courant = { sorte = "vin", florins_par_millier = 145 }
+produits = [{ facon = "vigne", kg_par_millier = 7200 }]
 
 [batiments.alpage]
 nom = "Alpage"
@@ -195,7 +194,7 @@ un_par_cellule = true
 groupe = "specialite"
 faute = "il faut une terre de montagne"
 exige = [{ relief = ["montagne", "haute_montagne"] }]
-courant = { sorte = "fromages", florins_par_millier = 120, marches = ["geneve", "lyon", "milan", "genes", "venise", "avignon", "paris", "bruges"] }
+produits = [{ facon = "laitage", kg_par_millier = 3400 }]
 
 [batiments.bergerie]
 nom = "Bergerie"
@@ -210,7 +209,7 @@ un_par_cellule = true
 groupe = "specialite"
 faute = "il faut une terre ferme, hors de la haute montagne"
 exige = [{ relief = ["plaine", "colline", "montagne"] }]
-courant = { sorte = "laine", florins_par_millier = 105 }
+produits = [{ facon = "troupeau", kg_par_millier = 700 }]
 
 [batiments.saline]
 nom = "Saline"
@@ -226,11 +225,14 @@ groupe = "specialite"
 faute = "il faut une source salée, une mine de sel ou une côte chaude"
 # Les sources salées de Salins, près de Moûtiers, étaient aux comtes de Savoie.
 exige = [{ gisements = ["sel"] }, { terres = [10433] }, { littoral = true, insolation_min = 9400 }]
-courant = { sorte = "sel", florins_par_millier = 150 }
+produits = [
+  { facon = "marais_salant", kg_par_millier = 12500, si = { littoral = true, insolation_min = 9400 } },
+  { facon = "chaudiere", kg_par_millier = 12500 },
+]
 
 [batiments.mine]
 nom = "Mine"
-dit = "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin"
+dit = "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin"
 genre = "f"
 journees = 4000
 bras_par_jour = 40
@@ -242,7 +244,11 @@ groupe = "specialite"
 faute = "il faut un gisement de métal"
 # Les mines des Hurtières, en Maurienne, et celles de Cogne, en vallée d'Aoste.
 exige = [{ gisements = ["alun", "argent", "cuivre", "etain", "fer", "mercure", "or", "plomb"] }, { terres = [10433, 10444] }]
-courant = { sorte = "metaux", florins_par_millier = 175 }
+produits = [
+  { facon = "mine_de_cuivre", kg_par_millier = 920, si = { gisements = ["cuivre", "etain"] } },
+  { facon = "alun_et_pastel", kg_par_millier = 2200, si = { gisements = ["alun"] } },
+  { facon = "forge", kg_par_millier = 3900 },
+]
 
 [batiments.draperie]
 nom = "Draperie"
@@ -257,4 +263,4 @@ un_par_cellule = true
 groupe = "specialite"
 faute = "il faut une halle aux marchands et un bourg de 10 000 habitants"
 exige = [{ batiment = "halle", habitants_du_bourg = 10000 }]
-courant = { sorte = "draps", florins_par_millier = 210 }
+produits = [{ facon = "draperie", kg_par_millier = 350 }]

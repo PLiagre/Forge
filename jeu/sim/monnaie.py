@@ -2,8 +2,8 @@
 
 Une pièce est à un seul endroit : la bourse des gens d'un lieu, le trésor d'une maison, ou un coffre en
 route vers un trésor. Elle naît du minerai d'argent ou d'or que les mines ont sorti (`_frapper`) et ne se
-perd que par l'usure : à tout instant, ce que le monde porte vaut ce qu'il portait le premier jour, plus ce
-qui a été frappé, moins ce qui s'est perdu. Les pièces ne sont pas une marchandise : elles n'entrent dans
+perd que par l'usure et chez les marchands d'Orient : à tout instant, ce que le monde porte vaut ce qu'il
+portait le premier jour, plus ce qui a été frappé, moins ce qui s'est perdu et ce que l'Orient a emporté. Les pièces ne sont pas une marchandise : elles n'entrent dans
 aucun panier (`Cell.stocks`), et aucun convoi de grain ne les porte.
 
 Une fois par mois, hors du tick (`jauges.avant_le_tick`), `au_mois` fait les comptes : la frappe, l'usure et
@@ -128,8 +128,8 @@ class Monnaie:
 
     `bourses` : cell_id → les pièces des gens de chaque lieu, par rang. `tresors` : maison → les siennes.
     `en_route` : tick d'arrivée → {(maison, ligne) → pièces}. `depart`, `frappe`, `perdu` : ce que le monde
-    portait le premier jour, ce que les mines y ont ajouté, ce que l'usure en a ôté ; `fondu_kg` : le minerai
-    passé à la frappe. `impots`, `cours` : maison → le niveau, le train choisi, seulement s'il diffère du défaut.
+    portait le premier jour, ce que les mines y ont ajouté, ce que l'usure en a ôté ; `en_orient` : ce que les
+    marchands d'Orient en ont emporté de plus qu'ils n'y ont laissé ; `fondu_kg` : le minerai passé à la frappe. `impots`, `cours` : maison → le niveau, le train choisi, seulement s'il diffère du défaut.
     `comptes` : maison → {"mois", "clos"} → ligne → pièces. `compte_le` : le tick des derniers comptes.
     """
 
@@ -139,6 +139,7 @@ class Monnaie:
     depart: float = 0.0
     frappe: float = 0.0
     perdu: float = 0.0
+    en_orient: float = 0.0
     fondu_kg: float = 0.0
     impots: dict = field(default_factory=dict)
     cours: dict = field(default_factory=dict)
@@ -151,7 +152,7 @@ class Monnaie:
             "tresors": {maison: pieces for maison, pieces in sorted(self.tresors.items()) if pieces},
             "en_route": [[arrivee, maison, ligne, pieces] for arrivee, coffres in sorted(self.en_route.items())
                          for (maison, ligne), pieces in sorted(coffres.items())],
-            "depart": self.depart, "frappe": self.frappe, "perdu": self.perdu, "fondu_kg": self.fondu_kg,
+            "depart": self.depart, "frappe": self.frappe, "perdu": self.perdu, "en_orient": self.en_orient, "fondu_kg": self.fondu_kg,
             "impots": dict(sorted(self.impots.items())), "cours": dict(sorted(self.cours.items())),
             "comptes": {maison: {quand: dict(sorted(lignes.items())) for quand, lignes in sorted(compte.items())}
                         for maison, compte in sorted(self.comptes.items())},
@@ -304,6 +305,20 @@ def encaisser(etat, maison, ligne, pieces) -> None:
     """Des pièces déjà prises à une bourse entrent sur-le-champ au trésor de la maison."""
     etat.tresors[maison] = etat.tresors.get(maison, 0.0) + pieces
     _noter(etat, maison, ligne, pieces)
+
+
+def solder_avec_l_orient(monde, cell_id, pieces) -> None:
+    """Ce que les marchands d'Orient laissent aux gens d'une province, ou, sous zéro, ce qu'ils en emportent : des pièces
+    qui entrent dans le monde ou qui en sortent, dont le compte se garde (`Monnaie.en_orient`)."""
+    etat = monnaie_de(monde)
+    bourses = etat.bourses[cell_id]
+    fortune = math.fsum(bourses)
+    if fortune <= 0:
+        return
+    pieces = max(-fortune, pieces)
+    part = (fortune + pieces) / fortune
+    etat.bourses[cell_id] = [pieces_du_lieu * part for pieces_du_lieu in bourses]
+    etat.en_orient -= pieces
 
 
 def offrir(monde, maison, beneficiaire, pieces, ligne=CADEAUX) -> None:

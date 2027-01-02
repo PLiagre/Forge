@@ -279,9 +279,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 385.255405,
-     "florins_par_an": 12920.43615,
-     "marche": "Berne"
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
+     "marche": "Gap"
     }
    },
    {
@@ -299,9 +299,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 349.258613,
-     "florins_par_an": 11713.2,
-     "marche": "Genève"
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
+     "marche": "Chambéry"
     }
    },
    {
@@ -319,9 +319,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 246.882931,
-     "florins_par_an": 8279.793379,
-     "marche": "Milan"
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
+     "marche": "Genève"
     }
    },
    {
@@ -339,15 +339,15 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 436.573266,
-     "florins_par_an": 14641.5,
-     "marche": "Genève"
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
+     "marche": "Chambéry"
     }
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 2747,
@@ -359,9 +359,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 509.335477,
-     "florins_par_an": 17081.75,
-     "marche": "Genève"
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
+     "marche": "Turin"
     }
    },
    {
@@ -876,9 +876,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 385.255405,
-     "florins_par_an": 12920.43615,
-     "marche": "Berne"
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
+     "marche": "Gap"
     }
    },
    {
@@ -896,9 +896,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 349.258613,
-     "florins_par_an": 11713.2,
-     "marche": "Genève"
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
+     "marche": "Montélimar"
     }
    },
    {
@@ -916,9 +916,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 246.882931,
-     "florins_par_an": 8279.793379,
-     "marche": "Milan"
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
+     "marche": "Genève"
     }
    },
    {
@@ -936,15 +936,15 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 436.573266,
-     "florins_par_an": 14641.5,
-     "marche": "Genève"
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
+     "marche": "Chambéry"
     }
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 2747,
@@ -956,9 +956,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 509.335477,
-     "florins_par_an": 17081.75,
-     "marche": "Genève"
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
+     "marche": "Turin"
     }
    },
    {
@@ -1464,9 +1464,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 385.255405,
-     "florins_par_an": 12920.43615,
-     "marche": "Berne"
+     "au_tresor": 1041.481106,
+     "florins_par_an": 8732.122875,
+     "marche": "Chambéry"
     }
    },
    {
@@ -1484,9 +1484,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 349.258613,
-     "florins_par_an": 11713.2,
-     "marche": "Genève"
+     "au_tresor": 871.273489,
+     "florins_par_an": 7305.045788,
+     "marche": "Chambéry"
     }
    },
    {
@@ -1504,9 +1504,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 246.882931,
-     "florins_par_an": 8279.793379,
-     "marche": "Milan"
+     "au_tresor": 1103.401202,
+     "florins_par_an": 9251.281491,
+     "marche": "Chambéry"
     }
    },
    {
@@ -1524,15 +1524,15 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 436.573266,
-     "florins_par_an": 14641.5,
-     "marche": "Genève"
+     "au_tresor": 4585.805993,
+     "florins_par_an": 38448.917775,
+     "marche": "Chambéry"
     }
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 2747,
@@ -1544,9 +1544,9 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
-     "au_tresor": 509.335477,
-     "florins_par_an": 17081.75,
-     "marche": "Genève"
+     "au_tresor": 801.354401,
+     "florins_par_an": 6718.820973,
+     "marche": "Chambéry"
     }
    },
    {
@@ -2125,9 +2125,9 @@
     "vente": null
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 6651,
@@ -2591,9 +2591,9 @@
     "vente": null
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 4662,
@@ -3071,9 +3071,9 @@
     "vente": null
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": null,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": null,
@@ -3605,9 +3605,9 @@
     "travail_fourni": 2500,
     "travail_requis": 2500,
     "vente": {
-     "au_tresor": 76.129107,
-     "florins_par_an": 10212.666782,
-     "marche": "Lyon"
+     "au_tresor": 203.073034,
+     "florins_par_an": 6810.526564,
+     "marche": "Genève"
     }
    },
    {
@@ -3643,9 +3643,9 @@
     "vente": null
    },
    {
-    "bien": "Métaux",
+    "bien": "Fer",
     "cout_kg": 12000,
-    "dit": "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin",
+    "dit": "des galeries et des fourneaux : le fer, le cuivre ou l'alun de la province partent au loin",
     "effets": [],
     "etat": "absent",
     "florins": 2625,

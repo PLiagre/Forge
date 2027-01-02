@@ -289,6 +289,7 @@ def test_en_un_an_chaque_geste_d_argent_se_depose_et_aucune_piece_ne_nait(depart
         engine.tick(monde, rng, monde.ticks_ecoules)
     argent = [e for e in releve if e["intention"]["type"] in GE.CHAMPS]
     sortes = Counter(e["intention"]["type"] for e in argent)
-    assert sortes[GE.FIXER_PEAGE] and sortes[GE.REGLER_LE_GRAIN], sortes
+    # Son péage de coutume est celui qui rapporte le plus sans fâcher ses gens : elle n'en change qu'à court.
+    assert sortes[GE.TENIR_UNE_FOIRE] and sortes[GE.REGLER_LE_GRAIN], sortes
     assert not [e for e in argent if "refus" in e] and not [e for e in argent if e["intention"]["maison"] == SAVOIE]
     assert abs(_ecart(monde)) < 1 and monde.negoce.foires

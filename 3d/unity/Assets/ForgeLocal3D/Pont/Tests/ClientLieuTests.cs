@@ -143,6 +143,9 @@ namespace Forge.Pont.Tests
         private static double Reference(string texte, params string[] cles)
         { object v = LecteurJson.LireObjet(texte); foreach (string cle in cles) v = ((Dictionary<string, object>)v)[cle]; return (double)v; }
         private static string Nombre(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+        // La réponse, une marchandise de plus dans chacun de ses paniers.
+        private static string Avec(string texte, string marchandise, double kilos)
+            => texte.Replace("\"stocks\":{", "\"stocks\":{\"" + marchandise + "\":" + Nombre(kilos) + ",");
 
         [Test]
         public void UnLieuServiEstReluExactement()
@@ -163,18 +166,19 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(population > 0 && lieu.Population == population, "population " + lieu.Population);
             Assert.IsTrue(lieu.HungerTicks == 0);
             Assert.IsTrue(lieu.FoodDeficitKg == 0.0, "0.0 est une mesure et se garde");
-            CollectionAssert.AreEquivalent(new[] { "fer", "nourriture", "objet" }, lieu.Stocks.Keys.ToArray());
+            CollectionAssert.AreEquivalent(new[] { "nourriture" }, lieu.Stocks.Keys.ToArray());
             foreach (string marchandise in lieu.Stocks.Keys)
             {
                 double servi = Reference(texte, "stocks", marchandise);
                 Assert.IsTrue(servi > 0 && lieu.Stocks[marchandise] == servi, marchandise + " " + lieu.Stocks[marchandise]);
             }
 
-            // Contre-épreuve : un habitant de plus et un kilo de plus dans la réponse se lisent, jamais les anciennes valeurs.
-            double fer = Reference(texte, "stocks", "fer");
+            // Contre-épreuve : un habitant de plus et un kilo de plus dans la réponse se lisent, jamais les anciennes valeurs ; l'argent
+            // d'une mine se lit à côté du grain.
+            double grain = Reference(texte, "stocks", "nourriture");
             Fermer();
-            Lieu change = Servi(Ecrire(Ecrire(texte, Nombre(population + 1), "population"), Nombre(fer + 1), "stocks", "fer"));
-            Assert.IsTrue(change.Population == population + 1 && change.Stocks["fer"] == fer + 1 && change.Stocks["nourriture"] == lieu.Stocks["nourriture"]);
+            Lieu change = Servi(Ecrire(Ecrire(Avec(texte, "argent", 12.5), Nombre(population + 1), "population"), Nombre(grain + 1), "stocks", "nourriture"));
+            Assert.IsTrue(change.Population == population + 1 && change.Stocks["nourriture"] == grain + 1 && change.Stocks["argent"] == 12.5 && change.Stocks.Count == 2);
         }
 
         [Test]
@@ -196,15 +200,15 @@ namespace Forge.Pont.Tests
         public void UneMarchandiseNouvellePasseEtUneAbsenteNEstPasInventee()
         {
             string texte = TexteFige("lieu-graine0-tick3.json");
-            string autre = Retirer(texte, "stocks", "fer").Replace("\"stocks\":{", "\"stocks\":{\"zinc_du_test\":0.0,");
+            string autre = Avec(texte, "zinc_du_test", 0.0);
             Servir(200, autre);
 
             LectureLieu lecture = Lire(CellFigee);
 
             Assert.IsTrue(lecture.Presente, lecture.Absence);
-            Assert.IsFalse(lecture.Lieu.Stocks.ContainsKey("fer"), "une marchandise absente n'est jamais inventée à 0");
+            Assert.IsFalse(lecture.Lieu.Stocks.ContainsKey("argent"), "une marchandise absente n'est jamais inventée à 0");
             Assert.IsTrue(lecture.Lieu.Stocks["zinc_du_test"] == 0.0, "0.0 reçu est une mesure");
-            CollectionAssert.AreEquivalent(new[] { "zinc_du_test", "nourriture", "objet" }, lecture.Lieu.Stocks.Keys.ToArray());
+            CollectionAssert.AreEquivalent(new[] { "zinc_du_test", "nourriture" }, lecture.Lieu.Stocks.Keys.ToArray());
         }
 
         [Test]
@@ -248,9 +252,9 @@ namespace Forge.Pont.Tests
         [Test]
         public void UnTypeInattenduRendUneAbsenceQuiNommeLaCle()
         {
-            Servir(200, Ecrire(TexteFige("lieu-graine0-tick3.json"), "\"beaucoup\"", "stocks", "fer"));
+            Servir(200, Ecrire(TexteFige("lieu-graine0-tick3.json"), "\"beaucoup\"", "stocks", "nourriture"));
 
-            StringAssert.Contains("stocks.fer", Absence(CellFigee).Absence);
+            StringAssert.Contains("stocks.nourriture", Absence(CellFigee).Absence);
         }
 
         [Test]

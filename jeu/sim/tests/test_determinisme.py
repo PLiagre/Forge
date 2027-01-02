@@ -603,13 +603,6 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
 # Renom d'un prince, et le Renom porte son commerce.
 _REFERENCE_TICK_331 = {
     "engine": '''
-def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
-    """Noms des matières premières présentes dans le panier, ordre stable ; le minerai à monnayer attend la frappe."""
-    panier = cellule_vers_dict(cell).get("stocks") or {}
-    nourriture = _constantes.MARCHANDISE_NOURRITURE
-    objet = _constantes.MARCHANDISE_OBJET
-    return sorted(m for m in panier if m not in (nourriture, objet, *_constantes.MARCHANDISES_MONNAYEES))
-
 def _arete_adjacence(world, a_id: int, b_id: int) -> dict | None:
     """Entrée d'adjacence appariée aux deux cell_id, sans recalcul."""
     for edge in world.adjacency:

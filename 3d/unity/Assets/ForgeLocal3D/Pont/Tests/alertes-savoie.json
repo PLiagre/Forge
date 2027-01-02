@@ -36,7 +36,7 @@
   "grenier",
   "reserve",
   "chantier",
-  "route_perdue",
+  "cherte",
   "pacte",
   "terre",
   "offre",
@@ -50,7 +50,6 @@
   "alliance",
   "cadeau",
   "naissance",
-  "route_gagnee",
   "victoire",
   "prise",
   "acheve",
@@ -542,6 +541,28 @@
     "nom": "Chantier arrêté",
     "nombre": 2,
     "sorte": "chantier"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "cherte:sel",
+      "depuis": null,
+      "dit": "Le sel, +100 % : votre guerre contre la France ferme la route",
+      "lieu": "Sel",
+      "mesure": "+100 %",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "commerce",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Marchandise hors de prix",
+    "nombre": 1,
+    "sorte": "cherte"
    },
    {
     "cas": [

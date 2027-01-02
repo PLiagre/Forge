@@ -13,7 +13,7 @@
 - L'IA bâtit par le même chemin, et le joueur qui fait le même geste obtient
   le même monde.
 - Une province ne porte qu'un nombre de bâtiments et qu'une spécialité, que sa
-  terre permet ; la spécialité achevée ouvre un courant de marchands. Le prince
+  terre permet ; la spécialité achevée fait un bien de plus, que les marchands emportent. Le prince
   bâtit chez ses vassaux ; ce qui est bâti suit le bourg quand il change de main.
 """
 import copy
@@ -540,8 +540,8 @@ def test_les_donnees_des_batiments_ordinaires_et_des_specialites():
     ordinaires = {"arsenal", "canal", "caserne", "chatellenie", "forteresse", "grange", "halle", "hospice", "hotel_dieu", "marche", "moulin"}
     specialites = {"alpage", "bergerie", "draperie", "mine", "saline", "vignoble"}
     assert set(types) == ordinaires | specialites
-    assert {n for n, t in types.items() if t.groupe is not None} == {n for n, t in types.items() if t.courant is not None} == specialites
-    # Une spécialité ne pose aucun modificateur : elle ouvre un courant. Les autres changent un taux, sauf la caserne, qui
+    assert {n for n, t in types.items() if t.groupe is not None} == {n for n, t in types.items() if t.produits} == specialites
+    # Une spécialité ne pose aucun modificateur : elle fait un bien. Les autres changent un taux, sauf la caserne, qui
     # ouvre la levée (sim/guerre.py).
     assert {n for n, t in types.items() if not t.modificateurs} == specialites | {"caserne"}
     assert all(types[n].un_par_cellule for n in types) and all(types[n].exige and types[n].faute for n in specialites)
@@ -1050,9 +1050,11 @@ def test_chaque_condition_d_une_terre_est_lue_sur_la_carte(depart):
     ({"exige": []}, "vont ensemble"),
     ({"faute": ""}, "vont ensemble"),
     ({"groupe": ""}, "groupe"),
-    ({"courant": {"sorte": "vin"}}, "florins_par_millier"),
-    ({"courant": {"sorte": "neige", "florins_par_millier": 10}}, "sorte"),
-    ({"courant": {"sorte": "vin", "florins_par_millier": 10, "marches": ["atlantide"]}}, "marches"),
+    ({"produits": [{"facon": "vigne"}]}, "kg_par_millier"),
+    ({"produits": [{"facon": "vigne", "kg_par_millier": -1}]}, "kg_par_millier"),
+    ({"produits": [{"facon": "neige", "kg_par_millier": 10}]}, "facon"),
+    ({"produits": [{"facon": "vigne", "kg_par_millier": 10, "marches": ["milan"]}]}, "facon, kg_par_millier, si attendus"),
+    ({"produits": [{"facon": "vigne", "kg_par_millier": 10, "si": {"relief": "plaine"}}]}, "liste non vide"),
 ])
 def test_une_specialite_mal_ecrite_est_refusee(champs, motif):
     with open(B._CHEMIN, "rb") as fichier:
@@ -1096,57 +1098,67 @@ def test_le_prince_batit_chez_son_vassal_a_ses_frais(depart):
     assert [b.maison for b in monde.batiments_de_province] == [MILAN]
 
 
-def test_une_specialite_achevee_ouvre_un_courant_de_marchands(depart):
-    from sim import monnaie as MO, negoce as N
-    monde = _comble(copy.deepcopy(depart))
-    regles = N.charger_regles()
-    B.poser(monde, SAVOIE, CHAMBERY, "vignoble")
-    assert monde.negoce.ouverts == ()
-    _achever(monde, CHAMBERY)
-    [courant] = monde.negoce.ouverts
-    [batiment] = monde.batiments_de_province
-    vin = B.charger_types()["vignoble"].courant
-    assert (courant.id, courant.sorte, courant.de) == (batiment.source, "vin", CHAMBERY)
-    assert courant.a in {c.a for c in regles.courants if c.sorte == "vin"} - {CHAMBERY}
-    # Le marché le moins cher à atteindre parmi ceux du vin.
-    jour = N.Jour(monde, regles)
-    couts, _ = jour.arbre(CHAMBERY, jour.fermees - {CHAMBERY})
-    assert couts[courant.a] == min(couts[c.a] for c in regles.courants if c.sorte == "vin" and c.a != CHAMBERY and c.a in couts)
-    # Un mois de départs : le vin se vend, l'acheteur paie, la province encaisse, aucune pièce ne naît.
-    par_mois = vin.florins_par_millier * monde.cells[CHAMBERY].population / B.MILLIER * c.FENETRE_FLUX_TICKS / c.CALENDAR_DAYS_PER_YEAR
-    assert N.valeur_du_mois(monde, regles, courant, 0.0) == pytest.approx(par_mois, rel=1e-6)
-    assert courant.id in monde.negoce.passages and courant in N.courants_du_monde(monde, regles)
-    avant = MO.total(monde.monnaie)
-    for _jour in range(c.FENETRE_FLUX_TICKS):
-        N.avancer(monde)
+def _un_mois_de_marche(monde, mois=1):
+    """Le marché seul : chaque mois, chaque province produit, use et échange une fois."""
+    from sim import biens, negoce
+    for _jour in range(c.FENETRE_FLUX_TICKS * mois):
+        biens.avancer(monde)
+        negoce.avancer(monde)
         monde.ticks_ecoules += 1
-    passage = monde.negoce.passages[courant.id]
-    assert passage.florins > 0 and passage.chemin[0] == CHAMBERY and passage.chemin[-1] == courant.a
-    assert MO.total(monde.monnaie) == pytest.approx(avant, abs=1e-3)
 
 
-def test_le_bourg_vend_la_specialite_de_sa_province_meme_quand_la_grande_place_est_ailleurs(depart):
-    from sim import negoce as N
-    monde, regles, province = _comble(copy.deepcopy(depart)), N.charger_regles(), 10434
-    place = regles.par_terre[province].rang
-    assert place != 0, "échantillon changé : la place de Genève est au bourg de sa province"
-    B.poser(monde, SAVOIE, province, "alpage")
-    _achever(monde, province)
-    [courant] = monde.negoce.ouverts
-    avant = list(monde.monnaie.bourses[province])
-    N._livrer(N.Jour(monde, regles), courant, monde.negoce.passages[courant.id])
-    gagne = [apres - pieces for apres, pieces in zip(monde.monnaie.bourses[province], avant)]
-    assert gagne[0] > 0 == gagne[place]
-    # Les courants des données partent de leur place.
-    assert {c.rang for c in regles.courants if c.de == province} == {place}
+def _vendu(monde, cid, k):
+    """Les kilos de ce bien qui ont quitté la province à son dernier marché avec chaque voisine, moins ceux qui y sont entrés."""
+    return sum((kilos if de == cid else -kilos) for (de, a), trafic in monde.negoce.trafics.items() if cid in (de, a)
+               for bien, kilos in trafic.kilos.items() if bien == k)
 
 
-def test_un_batiment_ordinaire_n_ouvre_aucun_courant(depart):
+def test_une_specialite_achevee_fait_un_bien_de_plus_que_les_marchands_emportent(depart):
+    from sim import biens as BI, marchandises as MS, monnaie as MO, productions as PR
+    sans, avec = _comble(copy.deepcopy(depart)), _comble(copy.deepcopy(depart))
+    k, saline = BI.charger_regles().rang["sel"], B.charger_types()["saline"]
+    B.poser(avec, SAVOIE, CHAMBERY, "saline")
+    assert B.produits_par_province(avec) == {}, "un chantier ne fait rien"
+    _achever(avec, CHAMBERY)
+    assert B.produits_par_province(avec) == {CHAMBERY: [saline.produits[-1]]}
+    attendu, pieces = MS.Marchandises(avec).rapport(CHAMBERY, saline), MO.total(avec.monnaie)
+    assert attendu.k == k and attendu.florins > 0
+    for monde in (sans, avec):
+        _un_mois_de_marche(monde)
+    faits = [monde.biens.etals[CHAMBERY].mois.produits[k] for monde in (sans, avec)]
+    # Ce que son rapport promettait au prix du jour, à peu de chose près : le prix a bougé d'ici là.
+    assert faits[1] - faits[0] == pytest.approx(attendu.kilos * PR.part_du_mois(), rel=0.1)
+    # Chambéry achetait son sel : la sienne faite, il en entre moins, puis il en part ; il baisse ; aucune pièce ne naît.
+    assert _vendu(sans, CHAMBERY, k) < 0
+    for monde in (sans, avec):
+        _un_mois_de_marche(monde, 5)
+    assert _vendu(avec, CHAMBERY, k) > _vendu(sans, CHAMBERY, k) + attendu.kilos * PR.part_du_mois() / 3
+    assert avec.biens.etals[CHAMBERY].prix[k] < sans.biens.etals[CHAMBERY].prix[k]
+    assert MO.total(avec.monnaie) + avec.monnaie.en_orient == pytest.approx(pieces, abs=1e-3)
+
+
+def test_une_specialite_fait_ce_que_sa_terre_porte(depart):
+    """La mine donne du cuivre là où il y en a, de l'alun là où il y en a, et du fer ailleurs ; la saline, du sel de mer au soleil des
+    côtes, du sel cuit ailleurs."""
+    types, ici = B.charger_types(), {cid: {g["ressource"] for g in terrain.get("gisements") or ()} for cid, terrain in depart.carte.items()}
+
+    def faites(nature):
+        type_ = types[nature]
+        return {cid: B.produit_ici(depart, type_, cid).facon for cid in sorted(depart.cells) if B.manque_a_la_terre(depart, type_, cid) is None}
+
+    mines, salines = faites("mine"), faites("saline")
+    assert set(mines.values()) == {"mine_de_cuivre", "alun_et_pastel", "forge"} and set(salines.values()) == {"marais_salant", "chaudiere"}
+    for cid, facon in mines.items():
+        assert facon == ("mine_de_cuivre" if ici[cid] & {"cuivre", "etain"} else "alun_et_pastel" if "alun" in ici[cid] else "forge"), cid
+    assert salines[CHAMBERY] == "chaudiere"
+
+
+def test_un_batiment_ordinaire_ne_fait_aucun_bien(depart):
     monde = _comble(copy.deepcopy(depart))
     B.poser(monde, SAVOIE, CHAMBERY, "halle")
     _achever(monde, CHAMBERY)
     [batiment] = monde.batiments_de_province
-    assert monde.negoce.ouverts == ()
+    assert B.produits_par_province(monde) == {}
     assert [(p.identifiant, p.cible) for p in monde.modificateurs if p.source == batiment.source] == [("halle", ("cellule", CHAMBERY))]
 
 
@@ -1165,7 +1177,7 @@ def test_la_tete_d_un_pays_batit_dans_ses_provinces_quand_son_tresor_le_paie(dep
     premiere = proposee(1e7)
     assert premiere["raison"]["regle"] == "specialite_pour_vendre_au_loin" and premiere["raison"]["florins_par_an"] > 0
     nature, cid = premiere["intention"]["nature"], premiere["intention"]["cell"]
-    assert types[nature].courant is not None and B.verifier(monde, SAVOIE, cid, nature, types) is None
+    assert types[nature].produits and B.verifier(monde, SAVOIE, cid, nature, types) is None
     # Il lui faut deux fois le prix : au florin près, elle renonce à celle-là.
     prix = B.cout_pieces(monde, types[nature], cid)
     assert proposee(ia._FOIS_LE_PRIX * prix) is not None

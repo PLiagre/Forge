@@ -27,7 +27,7 @@ from sim import succession as _succession
 from sim import dette as _dette, empire as _empire, empire_servi, evenements as _evenements, foncier as _foncier, gages as _gages
 from sim import guerre as _guerre
 from sim import intrigue as _intrigue, intrigue_servie
-from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
+from sim import marchandises as _marchandises, missions as _missions, monnaie as _monnaie, ordres as _ordres
 from sim import paix as _paix, papes as _papes, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim import requetes as _requetes, vassalite as _vassalite
 from sim.chantiers import salaire_journee_kg
@@ -50,7 +50,7 @@ GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER = "guerre", "perte", "defaite
 RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix", "hommage"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
-DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_perdue", "route_gagnee", "mission"
+DETTE, TERRE, CHERTE, MISSION = "dette", "terre", "cherte", "mission"
 REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
 SANS_HERITIER, MARIAGE, MALADIE, CONSEIL = "sans_heritier", "mariage", "maladie", "conseil"
 DEUIL, NAISSANCE = "deuil", "naissance"
@@ -58,13 +58,12 @@ AGENT, INTRIGUE = "agent", "intrigue"
 COMPLOT = "complot"
 EXCOMMUNIE, ELECTION, TITRE, EMPEREUR, CONCILE = "excommunie", "election", "titre", "empereur", "concile"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, COMPLOT, MARIAGE,
-          MALADIE, SANS_HERITIER, MENACE, AGENT, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
-          CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE, EXCOMMUNIE, ELECTION, TITRE,
+          MALADIE, SANS_HERITIER, MENACE, AGENT, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, CHERTE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
+          CONSEIL, INTRIGUE, MISSION, ALLIANCE, CADEAU, NAISSANCE, VICTOIRE, PRISE, ACHEVE, EXCOMMUNIE, ELECTION, TITRE,
           EMPEREUR, CONCILE)
-_SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
-# La route qui vient et celle qui part se signalent aussi longtemps.
-_ROUTE = "route"
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE, INTRIGUE,
+_SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours", "cherte_centiemes")
+_CENTIEMES = 100
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, CONSEIL, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, INTRIGUE,
                     TITRE, EMPEREUR, CONCILE)
 # Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
 _A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
@@ -650,17 +649,31 @@ def _dettes(r):
                               ou, _delai(reste), pret.cell_id, 0, pret.debut, (1, reste), vers=vers(UNE_PAGE, "dettes"))
 
 
-def _routes_des_marchands(r):
-    """Les courants qui ont quitté le pays ou qui y sont venus. Un seigneur, qui ne règle aucun péage, n'en sait rien."""
-    if getattr(r.monde, "negoce", None) is None or r.chaine != {r.maison}:
+def _dire_le_frein(r, freins) -> str:
+    """Ce qui retient un bien trop cher chez ses voisins, le pire seul. Une taxe de toujours n'explique pas un prix qui monte :
+    à défaut d'une raison neuve, il en reste peu."""
+    if not freins or freins[0].ancien:
+        return "il en reste peu"
+    sorte, pays = freins[0].sorte, r.nom(freins[0].pays)
+    if sorte == _marchandises.EN_GUERRE:
+        return f"votre guerre contre {le(pays)} ferme la route"
+    if sorte == _marchandises.FERMEE:
+        return f"la route {de(pays)} est fermée"
+    return f"{le(pays)} {accorde(pays, 'en interdit', 'en interdisent') if sorte == _marchandises.INTERDITE else accorde(pays, 'en taxe', 'en taxent')} la sortie"
+
+
+def _chertes(r):
+    """Ce que le pays paie bien plus cher que d'habitude, et ce qui le retient. Un seigneur, qui ne règle aucune frontière, n'en sait rien."""
+    marche = _marchandises.marchandises_du_monde(r.monde, r.lecture)
+    if marche is None or r.chaine != {r.maison}:
         return
-    venues, parties = negoce_servi.routes_deplacees(r.monde, r.maison, r.regles.jours[_ROUTE])
-    for sorte, routes, fait in ((ROUTE_PERDUE, parties, "ne passe plus chez vous"), (ROUTE_GAGNEE, venues, "passe désormais chez vous")):
-        for courant, passage in routes:
-            jours, ou = r.il_y_a(passage.change_le), negoce_servi.dire_le_trajet(r, courant)
-            nom = negoce_servi.nommer_le_courant(r, courant)
-            yield sorte, _cas(f"{sorte}:{courant.id}:{passage.change_le}", f"{nom}, {ou} : {fait}", nom, ou,
-                              *r.siege(r.maison), passage.change_le, jours, vers=vers(UNE_PAGE, "commerce"))
+    for k, bien in enumerate(marche.regles.biens):
+        centiemes = round(marche.cherte(r.maison, k) * _CENTIEMES)
+        if centiemes < r.regles.seuils["cherte_centiemes"]:
+            continue
+        plus = f"+{_guerre.ecrire_nombre(centiemes - _CENTIEMES, 0)} %"
+        dit = f"{en_tete(bien.le)}, {plus} : {_dire_le_frein(r, marche.freins(r.maison, k))}"
+        yield CHERTE, _cas(f"{CHERTE}:{bien.id}", dit, bien.nom, plus, *r.siege(r.maison), tri=-centiemes, vers=vers(UNE_PAGE, "commerce"))
 
 
 def _missions_a_prendre(r):
@@ -752,7 +765,7 @@ def _deuils_et_naissances(r):
 
 
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _complots, _requete, _intrigues,
-             _l_empire, _l_eglise, _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
+             _l_empire, _l_eglise, _menaces, _ruptures, _cadeaux, _dettes, _chertes, _grenier_et_vivres, _chantiers_arretes, _offres,
              _missions_a_prendre, _acheves, _mariages_demandes, _maladies, _sans_heritier, _charges_vides,
              _deuils_et_naissances)
 

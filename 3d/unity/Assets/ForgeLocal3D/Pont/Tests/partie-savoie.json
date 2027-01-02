@@ -345,11 +345,11 @@
     "cas": [
      {
       "cell_id": 10433,
-      "cle": "route_perdue:alun-constantinople-genes:56",
-      "depuis": 56,
-      "dit": "Alun et soies du Levant, Constantinople – Gênes : ne passe plus chez vous",
-      "lieu": "Alun et soies du Levant",
-      "mesure": "Constantinople – Gênes",
+      "cle": "cherte:sel",
+      "depuis": null,
+      "dit": "Le sel, +100 % : votre guerre contre la France ferme la route",
+      "lieu": "Sel",
+      "mesure": "+100 %",
       "rang": 0,
       "vers": {
        "ou": "page",
@@ -359,9 +359,9 @@
      }
     ],
     "gravite": "attention",
-    "nom": "Des marchands vous évitent",
+    "nom": "Marchandise hors de prix",
     "nombre": 1,
-    "sorte": "route_perdue"
+    "sorte": "cherte"
    },
    {
     "cas": [
@@ -465,28 +465,6 @@
     "nom": "Conseil",
     "nombre": 2,
     "sorte": "conseil"
-   },
-   {
-    "cas": [
-     {
-      "cell_id": 10433,
-      "cle": "route_gagnee:armures-milan-paris:56",
-      "depuis": 56,
-      "dit": "Armures de Milan, Milan – Paris : passe désormais chez vous",
-      "lieu": "Armures de Milan",
-      "mesure": "Milan – Paris",
-      "rang": 0,
-      "vers": {
-       "ou": "page",
-       "quoi": "commerce",
-       "sujet": null
-      }
-     }
-    ],
-    "gravite": "bonne",
-    "nom": "Des marchands viennent",
-    "nombre": 1,
-    "sorte": "route_gagnee"
    }
   ],
   "date": {
@@ -2235,7 +2213,7 @@
       "cases": [
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−6 659",
+        "texte": "−5 873",
         "ton": "mauvais"
        },
        {
@@ -2255,7 +2233,7 @@
          {
           "libelle": "Au siège du pape",
           "ton": "normal",
-          "valeur": "6 659 florins"
+          "valeur": "5 873 florins"
          },
          {
           "libelle": "Votre Renom",
@@ -3407,7 +3385,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "30 291",
+        "texte": "26 361",
         "ton": "attention"
        }
       ],
@@ -5181,7 +5159,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 881"
+         "valeur": "−2 018"
         },
         {
          "libelle": "Prochains comptes",
@@ -5200,7 +5178,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 881",
+        "texte": "−2 018",
         "ton": "mauvais"
        }
       ],
@@ -5248,19 +5226,19 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Péages d'un mois",
+         "libelle": "Péages et droits d'un mois",
          "ton": "titre",
-         "valeur": "560"
+         "valeur": "298"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Entre au pays, par mois",
          "ton": "normal",
-         "valeur": "14"
+         "valeur": "14 925 florins"
         },
         {
-         "libelle": "Marchandises par mois",
+         "libelle": "En sort, par mois",
          "ton": "normal",
-         "valeur": "27 999 florins"
+         "valeur": "14 337 florins"
         }
        ],
        "phrase": null,
@@ -5269,7 +5247,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins de péage par mois, 14 routes",
+        "texte": "florins de péages et de droits par mois",
         "ton": "sourd"
        }
       ],
@@ -5278,7 +5256,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Commerce/balance",
-      "nom": "560",
+      "nom": "298",
       "part": null,
       "place": null,
       "ton": "titre",
@@ -5308,9 +5286,9 @@
           "valeur": "0 %"
          },
          {
-          "libelle": "Routes chez vous",
+          "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "2"
+          "valeur": "16 716 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5342,9 +5320,9 @@
          "valeur": "0 %"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "2"
+         "valeur": "16 716 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5385,7 +5363,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+28 florins"
+          "valeur": "+158 florins"
          },
          {
           "libelle": "Prend au marchand",
@@ -5393,9 +5371,9 @@
           "valeur": "1 %"
          },
          {
-          "libelle": "Routes chez vous",
+          "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "2"
+          "valeur": "15 820 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5419,7 +5397,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+28 florins"
+         "valeur": "+158 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5427,9 +5405,9 @@
          "valeur": "1 %"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "2"
+         "valeur": "15 820 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5448,7 +5426,7 @@
        },
        {
         "icone": null,
-        "texte": "+28",
+        "texte": "+158",
         "ton": "bon"
        }
       ],
@@ -5470,7 +5448,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+30 florins"
+         "valeur": "+298 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5478,9 +5456,9 @@
          "valeur": "2 %"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "1"
+         "valeur": "14 925 florins"
         }
        ],
        "phrase": null,
@@ -5489,7 +5467,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+30",
+        "texte": "+298",
         "ton": "bon"
        }
       ],
@@ -5510,8 +5488,8 @@
         "lignes": [
          {
           "libelle": "Par mois",
-          "ton": "sourd",
-          "valeur": "0 florins"
+          "ton": "bon",
+          "valeur": "+475 florins"
          },
          {
           "libelle": "Prend au marchand",
@@ -5519,9 +5497,9 @@
           "valeur": "3,5 %"
          },
          {
-          "libelle": "Routes chez vous",
+          "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "0"
+          "valeur": "13 581 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5544,8 +5522,8 @@
        "lignes": [
         {
          "libelle": "Par mois",
-         "ton": "sourd",
-         "valeur": "0 florins"
+         "ton": "bon",
+         "valeur": "+475 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5553,9 +5531,9 @@
          "valeur": "3,5 %"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "0"
+         "valeur": "13 581 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5574,8 +5552,8 @@
        },
        {
         "icone": null,
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "+475",
+        "ton": "bon"
        }
       ],
       "choisie": false,
@@ -5595,8 +5573,8 @@
         "lignes": [
          {
           "libelle": "Par mois",
-          "ton": "sourd",
-          "valeur": "0 florins"
+          "ton": "bon",
+          "valeur": "+648 florins"
          },
          {
           "libelle": "Prend au marchand",
@@ -5604,9 +5582,9 @@
           "valeur": "5,5 %"
          },
          {
-          "libelle": "Routes chez vous",
+          "libelle": "Marchandises qui entrent",
           "ton": "normal",
-          "valeur": "0"
+          "valeur": "11 790 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -5629,8 +5607,8 @@
        "lignes": [
         {
          "libelle": "Par mois",
-         "ton": "sourd",
-         "valeur": "0 florins"
+         "ton": "bon",
+         "valeur": "+648 florins"
         },
         {
          "libelle": "Prend au marchand",
@@ -5638,9 +5616,9 @@
          "valeur": "5,5 %"
         },
         {
-         "libelle": "Routes chez vous",
+         "libelle": "Marchandises qui entrent",
          "ton": "normal",
-         "valeur": "0"
+         "valeur": "11 790 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -5659,8 +5637,8 @@
        },
        {
         "icone": null,
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "+648",
+        "ton": "bon"
        }
       ],
       "choisie": false,
@@ -5688,9 +5666,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "À ses gens, par mois",
+         "libelle": "À ses halles, par mois",
          "ton": "bon",
-         "valeur": "+97"
+         "valeur": "+87"
         },
         {
          "libelle": "Au trésor, par mois",
@@ -5698,9 +5676,9 @@
          "valeur": "−60"
         },
         {
-         "libelle": "Routes qui s'y arrêtent",
+         "libelle": "Marchandises par mois",
          "ton": "normal",
-         "valeur": "5"
+         "valeur": "5 813 florins"
         }
        ],
        "phrase": null,
@@ -5709,7 +5687,7 @@
       "cases": [
        {
         "icone": "ModesDeCarte/population",
-        "texte": "+97",
+        "texte": "+87",
         "ton": "bon"
        },
        {
@@ -5726,9 +5704,9 @@
         "bulle": {
          "lignes": [
           {
-           "libelle": "À ses gens, par mois",
+           "libelle": "À ses halles, par mois",
            "ton": "bon",
-           "valeur": "+97"
+           "valeur": "+87"
           },
           {
            "libelle": "Au trésor, par mois",
@@ -5736,9 +5714,9 @@
            "valeur": "−60"
           },
           {
-           "libelle": "Routes qui s'y arrêtent",
+           "libelle": "Marchandises par mois",
            "ton": "normal",
-           "valeur": "5"
+           "valeur": "5 813 florins"
           }
          ],
          "phrase": null,
@@ -5770,13 +5748,13 @@
        "lignes": [
         {
          "libelle": "Péages, par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "bon",
+         "valeur": "+17"
         },
         {
-         "libelle": "À ses gens, par mois",
+         "libelle": "À ses halles, par mois",
          "ton": "bon",
-         "valeur": "+69"
+         "valeur": "+92"
         },
         {
          "libelle": "Au trésor, par mois",
@@ -5784,110 +5762,9 @@
          "valeur": "−60"
         },
         {
-         "libelle": "Routes gagnées",
-         "ton": "sourd",
-         "valeur": "0"
-        },
-        {
-         "libelle": "Coûte",
-         "ton": "normal",
-         "valeur": "8 000 florins"
-        }
-       ],
-       "phrase": null,
-       "titre": "Une foire, Turin"
-      },
-      "cases": [
-       {
-        "icone": "ModesDeCarte/population",
-        "texte": "+69",
-        "ton": "bon"
-       },
-       {
-        "icone": null,
-        "texte": "−60",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "ouvrir:10446",
-      "ecu": null,
-      "gestes": [
-       {
-        "bulle": {
-         "lignes": [
-          {
-           "libelle": "Péages, par mois",
-           "ton": "sourd",
-           "valeur": "0"
-          },
-          {
-           "libelle": "À ses gens, par mois",
-           "ton": "bon",
-           "valeur": "+69"
-          },
-          {
-           "libelle": "Au trésor, par mois",
-           "ton": "mauvais",
-           "valeur": "−60"
-          },
-          {
-           "libelle": "Routes gagnées",
-           "ton": "sourd",
-           "valeur": "0"
-          },
-          {
-           "libelle": "Coûte",
-           "ton": "normal",
-           "valeur": "8 000 florins"
-          }
-         ],
-         "phrase": null,
-         "titre": "Ouvrir une foire"
-        },
-        "engage": false,
-        "icone": "Commerce/foire",
-        "intention": "{\"type\":\"tenir_une_foire\",\"maison\":\"grande-12\",\"cell\":10446,\"ouvre\":true}",
-        "libelle": "8 000",
-        "nom": "Ouvrir une foire à Turin",
-        "refus": null,
-        "vers": null
-       }
-      ],
-      "icone": "Cabinet/bourg",
-      "nom": "Turin",
-      "part": null,
-      "place": null,
-      "ton": "sourd",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10446",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Péages, par mois",
+         "libelle": "Marchandises gagnées",
          "ton": "bon",
-         "valeur": "+3"
-        },
-        {
-         "libelle": "À ses gens, par mois",
-         "ton": "bon",
-         "valeur": "+36"
-        },
-        {
-         "libelle": "Au trésor, par mois",
-         "ton": "mauvais",
-         "valeur": "−60"
-        },
-        {
-         "libelle": "Routes gagnées",
-         "ton": "sourd",
-         "valeur": "0"
+         "valeur": "936 florins"
         },
         {
          "libelle": "Coûte",
@@ -5901,12 +5778,12 @@
       "cases": [
        {
         "icone": "ModesDeCarte/population",
-        "texte": "+36",
+        "texte": "+92",
         "ton": "bon"
        },
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−43",
         "ton": "mauvais"
        }
       ],
@@ -5920,12 +5797,12 @@
           {
            "libelle": "Péages, par mois",
            "ton": "bon",
-           "valeur": "+3"
+           "valeur": "+17"
           },
           {
-           "libelle": "À ses gens, par mois",
+           "libelle": "À ses halles, par mois",
            "ton": "bon",
-           "valeur": "+36"
+           "valeur": "+92"
           },
           {
            "libelle": "Au trésor, par mois",
@@ -5933,9 +5810,9 @@
            "valeur": "−60"
           },
           {
-           "libelle": "Routes gagnées",
-           "ton": "sourd",
-           "valeur": "0"
+           "libelle": "Marchandises gagnées",
+           "ton": "bon",
+           "valeur": "936 florins"
           },
           {
            "libelle": "Coûte",
@@ -5965,13 +5842,114 @@
        "quoi": "10444",
        "sujet": null
       }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Péages, par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "À ses halles, par mois",
+         "ton": "bon",
+         "valeur": "+72"
+        },
+        {
+         "libelle": "Au trésor, par mois",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Marchandises gagnées",
+         "ton": "bon",
+         "valeur": "733 florins"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "8 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Une foire, Turin"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+72",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "−60",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "ouvrir:10446",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Péages, par mois",
+           "ton": "sourd",
+           "valeur": "0"
+          },
+          {
+           "libelle": "À ses halles, par mois",
+           "ton": "bon",
+           "valeur": "+72"
+          },
+          {
+           "libelle": "Au trésor, par mois",
+           "ton": "mauvais",
+           "valeur": "−60"
+          },
+          {
+           "libelle": "Marchandises gagnées",
+           "ton": "bon",
+           "valeur": "733 florins"
+          },
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "8 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Ouvrir une foire"
+        },
+        "engage": false,
+        "icone": "Commerce/foire",
+        "intention": "{\"type\":\"tenir_une_foire\",\"maison\":\"grande-12\",\"cell\":10446,\"ouvre\":true}",
+        "libelle": "8 000",
+        "nom": "Ouvrir une foire à Turin",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/bourg",
+      "nom": "Turin",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10446",
+       "sujet": null
+      }
      }
     ],
     "titre": "Foires",
     "vide": null
    },
    {
-    "droite": "péage par mois",
+    "droite": "florins par mois",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -5980,53 +5958,93 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Dijon – Milan",
-         "ton": "normal",
-         "valeur": "32 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
+         "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "54 florins"
+         "valeur": "3 121 florins"
         },
         {
-         "libelle": "Marchandises par mois",
+         "libelle": "Soieries",
          "ton": "normal",
-         "valeur": "2 738 florins"
+         "valeur": "68 kg"
         },
         {
-         "libelle": "Traverse",
+         "libelle": "Lin et chanvre",
          "ton": "normal",
-         "valeur": "Savoie, Milan"
+         "valeur": "11 t"
+        },
+        {
+         "libelle": "Outils et armes",
+         "ton": "normal",
+         "valeur": "3,6 t"
+        },
+        {
+         "libelle": "Laine",
+         "ton": "normal",
+         "valeur": "2,6 t"
+        },
+        {
+         "libelle": "Poisson salé",
+         "ton": "normal",
+         "valeur": "8,4 t"
+        },
+        {
+         "libelle": "Vous vendez, par mois",
+         "ton": "titre",
+         "valeur": "8 256 florins"
+        },
+        {
+         "libelle": "Toiles",
+         "ton": "normal",
+         "valeur": "20,8 t"
+        },
+        {
+         "libelle": "Fer",
+         "ton": "normal",
+         "valeur": "41,5 t"
+        },
+        {
+         "libelle": "Draps",
+         "ton": "normal",
+         "valeur": "2,1 t"
+        },
+        {
+         "libelle": "Fromages",
+         "ton": "normal",
+         "valeur": "28,9 t"
+        },
+        {
+         "libelle": "Viande et bétail",
+         "ton": "normal",
+         "valeur": "16,7 t"
         }
        ],
        "phrase": null,
-       "titre": "Laine de Bourgogne"
+       "titre": "Commerce avec France"
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "Dijon – Milan",
-        "ton": "sourd"
+        "icone": "Cabinet/recevoir",
+        "texte": "3 121",
+        "ton": "normal"
        },
        {
-        "icone": null,
-        "texte": "55",
-        "ton": "titre"
+        "icone": "Cabinet/ceder",
+        "texte": "8 256",
+        "ton": "normal"
        }
       ],
       "choisie": false,
-      "cle": "route:laine-dijon-milan",
-      "ecu": null,
+      "cle": "voisin:grande-3",
+      "ecu": "puissance-3",
       "gestes": [],
-      "icone": "Matieres/laine",
-      "nom": "Laine de Bourgogne",
+      "icone": null,
+      "nom": "France",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
-       "quoi": "10434",
+       "quoi": "10322",
        "sujet": null
       }
      },
@@ -6035,53 +6053,88 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Venise – Paris",
-         "ton": "normal",
-         "valeur": "45 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
+         "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "52 florins"
+         "valeur": "4 830 florins"
         },
         {
-         "libelle": "Marchandises par mois",
+         "libelle": "Draps",
          "ton": "normal",
-         "valeur": "2 623 florins"
+         "valeur": "7,8 t"
         },
         {
-         "libelle": "Traverse",
+         "libelle": "Vin",
          "ton": "normal",
-         "valeur": "Milan, Savoie, Bourgogne, France"
+         "valeur": "27,9 t"
+        },
+        {
+         "libelle": "Toiles",
+         "ton": "normal",
+         "valeur": "1,8 t"
+        },
+        {
+         "libelle": "Cuivre et étain",
+         "ton": "normal",
+         "valeur": "96 kg"
+        },
+        {
+         "libelle": "Vous vendez, par mois",
+         "ton": "titre",
+         "valeur": "3 181 florins"
+        },
+        {
+         "libelle": "Laine",
+         "ton": "normal",
+         "valeur": "8,9 t"
+        },
+        {
+         "libelle": "Poisson salé",
+         "ton": "normal",
+         "valeur": "17,9 t"
+        },
+        {
+         "libelle": "Soieries",
+         "ton": "normal",
+         "valeur": "39 kg"
+        },
+        {
+         "libelle": "Huile",
+         "ton": "normal",
+         "valeur": "4,1 t"
+        },
+        {
+         "libelle": "Épices",
+         "ton": "normal",
+         "valeur": "201 kg"
         }
        ],
        "phrase": null,
-       "titre": "Épices de Venise"
+       "titre": "Commerce avec Confédération des cantons suisses"
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "Venise – Paris",
-        "ton": "sourd"
+        "icone": "Cabinet/recevoir",
+        "texte": "4 830",
+        "ton": "normal"
        },
        {
-        "icone": null,
-        "texte": "52",
-        "ton": "titre"
+        "icone": "Cabinet/ceder",
+        "texte": "3 182",
+        "ton": "normal"
        }
       ],
       "choisie": false,
-      "cle": "route:epices-venise-paris",
-      "ecu": null,
+      "cle": "voisin:institution-12",
+      "ecu": "puissance-12",
       "gestes": [],
-      "icone": "Commerce/epices",
-      "nom": "Épices de Venise",
+      "icone": null,
+      "nom": "Confédération des cantons suisses",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
-       "quoi": "10444",
+       "quoi": "10457",
        "sujet": null
       }
      },
@@ -6090,58 +6143,83 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Milan – Paris",
-         "ton": "normal",
-         "valeur": "40 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
+         "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "51 florins"
+         "valeur": "3 398 florins"
         },
         {
-         "libelle": "Passe chez vous depuis",
-         "ton": "bon",
-         "valeur": "26 février 1400"
-        },
-        {
-         "libelle": "Marchandises par mois",
+         "libelle": "Sel",
          "ton": "normal",
-         "valeur": "2 559 florins"
+         "valeur": "134,4 t"
         },
         {
-         "libelle": "Traverse",
+         "libelle": "Lin et chanvre",
          "ton": "normal",
-         "valeur": "Savoie, Bourgogne, France"
+         "valeur": "20,5 t"
+        },
+        {
+         "libelle": "Cuivre et étain",
+         "ton": "normal",
+         "valeur": "247 kg"
+        },
+        {
+         "libelle": "Vous vendez, par mois",
+         "ton": "titre",
+         "valeur": "2 554 florins"
+        },
+        {
+         "libelle": "Toiles",
+         "ton": "normal",
+         "valeur": "4,7 t"
+        },
+        {
+         "libelle": "Soieries",
+         "ton": "normal",
+         "valeur": "39 kg"
+        },
+        {
+         "libelle": "Draps",
+         "ton": "normal",
+         "valeur": "534 kg"
+        },
+        {
+         "libelle": "Poisson salé",
+         "ton": "normal",
+         "valeur": "5,2 t"
+        },
+        {
+         "libelle": "Viande et bétail",
+         "ton": "normal",
+         "valeur": "6,6 t"
         }
        ],
        "phrase": null,
-       "titre": "Armures de Milan"
+       "titre": "Commerce avec Bourgogne"
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "Milan – Paris",
-        "ton": "sourd"
+        "icone": "Cabinet/recevoir",
+        "texte": "3 399",
+        "ton": "normal"
        },
        {
-        "icone": null,
-        "texte": "51",
-        "ton": "bon"
+        "icone": "Cabinet/ceder",
+        "texte": "2 554",
+        "ton": "normal"
        }
       ],
       "choisie": false,
-      "cle": "route:armures-milan-paris",
-      "ecu": null,
+      "cle": "voisin:grande-27",
+      "ecu": "puissance-40",
       "gestes": [],
-      "icone": "Matieres/fer",
-      "nom": "Armures de Milan",
+      "icone": null,
+      "nom": "Bourgogne",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
-       "quoi": "10444",
+       "quoi": "10420",
        "sujet": null
       }
      },
@@ -6150,53 +6228,83 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Gênes – Genève",
-         "ton": "normal",
-         "valeur": "18 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
+         "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "48 florins"
+         "valeur": "1 756 florins"
         },
         {
-         "libelle": "Marchandises par mois",
+         "libelle": "Soieries",
          "ton": "normal",
-         "valeur": "2 428 florins"
+         "valeur": "41 kg"
         },
         {
-         "libelle": "Traverse",
+         "libelle": "Poisson salé",
          "ton": "normal",
-         "valeur": "États de l'Église, France, Savoie"
+         "valeur": "10,2 t"
+        },
+        {
+         "libelle": "Huile",
+         "ton": "normal",
+         "valeur": "6,8 t"
+        },
+        {
+         "libelle": "Épices",
+         "ton": "normal",
+         "valeur": "267 kg"
+        },
+        {
+         "libelle": "Laine",
+         "ton": "normal",
+         "valeur": "1,2 t"
+        },
+        {
+         "libelle": "Vous vendez, par mois",
+         "ton": "titre",
+         "valeur": "328 florins"
+        },
+        {
+         "libelle": "Toiles",
+         "ton": "normal",
+         "valeur": "668 kg"
+        },
+        {
+         "libelle": "Draps",
+         "ton": "normal",
+         "valeur": "219 kg"
+        },
+        {
+         "libelle": "Fer",
+         "ton": "normal",
+         "valeur": "2,4 t"
         }
        ],
        "phrase": null,
-       "titre": "Épices et soies de Gênes"
+       "titre": "Commerce avec Marquisat de Montferrat"
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "Gênes – Genève",
-        "ton": "sourd"
+        "icone": "Cabinet/recevoir",
+        "texte": "1 756",
+        "ton": "normal"
        },
        {
-        "icone": null,
-        "texte": "49",
-        "ton": "titre"
+        "icone": "Cabinet/ceder",
+        "texte": "328",
+        "ton": "normal"
        }
       ],
       "choisie": false,
-      "cle": "route:epices-genes-geneve",
-      "ecu": null,
+      "cle": "voisin:grande-73",
+      "ecu": "puissance-103",
       "gestes": [],
-      "icone": "Commerce/epices",
-      "nom": "Épices et soies de Gênes",
+      "icone": null,
+      "nom": "Marquisat de Montferrat",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
-       "quoi": "10434",
+       "quoi": "10446",
        "sujet": null
       }
      },
@@ -6205,609 +6313,79 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Bruges – Milan",
-         "ton": "normal",
-         "valeur": "49 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
+         "libelle": "Vous achetez, par mois",
          "ton": "titre",
-         "valeur": "48 florins"
+         "valeur": "1 819 florins"
         },
         {
-         "libelle": "Marchandises par mois",
+         "libelle": "Soieries",
          "ton": "normal",
-         "valeur": "2 412 florins"
+         "valeur": "46 kg"
         },
         {
-         "libelle": "Traverse",
+         "libelle": "Draps",
          "ton": "normal",
-         "valeur": "France, Bourgogne, Savoie, Milan"
+         "valeur": "877 kg"
+        },
+        {
+         "libelle": "Sel",
+         "ton": "normal",
+         "valeur": "19,2 t"
+        },
+        {
+         "libelle": "Épices",
+         "ton": "normal",
+         "valeur": "299 kg"
+        },
+        {
+         "libelle": "Huile",
+         "ton": "normal",
+         "valeur": "2,3 t"
+        },
+        {
+         "libelle": "Vous vendez, par mois",
+         "ton": "titre",
+         "valeur": "17 florins"
+        },
+        {
+         "libelle": "Viande et bétail",
+         "ton": "normal",
+         "valeur": "562 kg"
         }
        ],
        "phrase": null,
-       "titre": "Draps de Flandre"
+       "titre": "Commerce avec Milan"
       },
       "cases": [
        {
-        "icone": null,
-        "texte": "Bruges – Milan",
-        "ton": "sourd"
+        "icone": "Cabinet/recevoir",
+        "texte": "1 819",
+        "ton": "normal"
        },
        {
-        "icone": null,
-        "texte": "48",
-        "ton": "titre"
+        "icone": "Cabinet/ceder",
+        "texte": "17",
+        "ton": "normal"
        }
       ],
       "choisie": false,
-      "cle": "route:draps-bruges-milan",
-      "ecu": null,
+      "cle": "voisin:grande-10",
+      "ecu": "puissance-14",
       "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Draps de Flandre",
+      "icone": null,
+      "nom": "Milan",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Milan – Genève",
-         "ton": "normal",
-         "valeur": "23 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "41 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "2 098 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Savoie"
-        }
-       ],
-       "phrase": null,
-       "titre": "Futaines et soies de Milan"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Milan – Genève",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "42",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:futaines-milan-geneve",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Futaines et soies de Milan",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10444",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Barcelone – Genève",
-         "ton": "normal",
-         "valeur": "18 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "40 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "2 023 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "États de l'Église, France, Savoie"
-        }
-       ],
-       "phrase": null,
-       "titre": "Cuirs et safran de Catalogne"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Barcelone – Genève",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "40",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:cuirs-barcelone-geneve",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/cuir",
-      "nom": "Cuirs et safran de Catalogne",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Paris – Gênes",
-         "ton": "normal",
-         "valeur": "38 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "39 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 975 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Bourgogne, Savoie, Marquisat de Montferrat, Gênes"
-        }
-       ],
-       "phrase": null,
-       "titre": "Toiles de France"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Paris – Gênes",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "40",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:draps-paris-genes",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Toiles de France",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Milan – Lyon",
-         "ton": "normal",
-         "valeur": "27 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "38 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 912 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Savoie, France"
-        }
-       ],
-       "phrase": null,
-       "titre": "Futaines de Milan"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Milan – Lyon",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "38",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:futaines-milan-lyon",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Futaines de Milan",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10444",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Nuremberg – Genève",
-         "ton": "normal",
-         "valeur": "28 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "35 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 799 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Archevêché de Mayence, Palatinat, Lorraine, Bourgogne, Savoie"
-        }
-       ],
-       "phrase": null,
-       "titre": "Cuivre de Nuremberg"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Nuremberg – Genève",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "36",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:metaux-nuremberg-geneve",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/fer",
-      "nom": "Cuivre de Nuremberg",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Berne – Avignon",
-         "ton": "normal",
-         "valeur": "20 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "31 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 589 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Savoie, France, États de l'Église"
-        }
-       ],
-       "phrase": null,
-       "titre": "Draps de Fribourg"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Berne – Avignon",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "32",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:draps-berne-avignon",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Draps de Fribourg",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Avignon – Genève",
-         "ton": "normal",
-         "valeur": "13 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "26 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 321 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "France, Savoie"
-        }
-       ],
-       "phrase": null,
-       "titre": "Sel de Provence"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Avignon – Genève",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "26",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:sel-avignon-geneve",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Commerce/sel",
-      "nom": "Sel de Provence",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Lyon – Turin",
-         "ton": "normal",
-         "valeur": "18 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "25 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 277 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Savoie, Marquisat de Montferrat"
-        }
-       ],
-       "phrase": null,
-       "titre": "Mercerie de Lyon"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Lyon – Turin",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "26",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:mercerie-lyon-turin",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Matieres/drap",
-      "nom": "Mercerie de Lyon",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10434",
-       "sujet": null
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Turin – Lyon",
-         "ton": "normal",
-         "valeur": "18 jours"
-        },
-        {
-         "libelle": "Vous laisse par mois",
-         "ton": "titre",
-         "valeur": "24 florins"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "1 240 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Savoie, France"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bétail et riz du Piémont"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Turin – Lyon",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "25",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "route:betail-turin-lyon",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Commerce/betail",
-      "nom": "Bétail et riz du Piémont",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "terre",
-       "quoi": "10444",
+       "quoi": "10466",
        "sujet": null
       }
      }
     ],
-    "titre": "Les routes chez vous",
-    "vide": "Aucun marchand ne traverse vos terres."
-   },
-   {
-    "droite": "depuis un an",
-    "forme": "liste",
-    "gestes": [],
-    "rangees": [
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Constantinople – Gênes",
-         "ton": "normal",
-         "valeur": "32 jours"
-        },
-        {
-         "libelle": "Vous évite depuis",
-         "ton": "normal",
-         "valeur": "26 février 1400"
-        },
-        {
-         "libelle": "Marchandises par mois",
-         "ton": "normal",
-         "valeur": "3 452 florins"
-        },
-        {
-         "libelle": "Traverse",
-         "ton": "normal",
-         "valeur": "Gênes"
-        }
-       ],
-       "phrase": null,
-       "titre": "Alun et soies du Levant"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "Constantinople – Gênes",
-        "ton": "sourd"
-       }
-      ],
-      "choisie": false,
-      "cle": "partie:alun-constantinople-genes",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Commerce/epices",
-      "nom": "Alun et soies du Levant",
-      "part": null,
-      "place": null,
-      "ton": "sourd",
-      "vers": null
-     }
-    ],
-    "titre": "Celles qui vous évitent",
-    "vide": null
+    "titre": "Vos voisins",
+    "vide": "Aucune marchandise n'a encore passé vos frontières."
    },
    {
     "droite": "florins par mois",
@@ -7086,7 +6664,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−90"
+         "valeur": "−79"
         },
         {
          "libelle": "Clergé",
@@ -7155,7 +6733,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−90",
+        "texte": "−79",
         "ton": "mauvais"
        }
       ],
@@ -7210,7 +6788,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−111"
+          "valeur": "−98"
          },
          {
           "libelle": "Villes",
@@ -7274,7 +6852,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−111"
+         "valeur": "−98"
         },
         {
          "libelle": "Villes",
@@ -7333,7 +6911,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−111",
+        "texte": "−98",
         "ton": "mauvais"
        }
       ],
@@ -7360,7 +6938,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−54"
+          "valeur": "−48"
          },
          {
           "libelle": "Clergé",
@@ -7429,7 +7007,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−54"
+         "valeur": "−48"
         },
         {
          "libelle": "Clergé",
@@ -7488,7 +7066,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−54",
+        "texte": "−48",
         "ton": "mauvais"
        }
       ],
@@ -7515,7 +7093,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−54"
+          "valeur": "−48"
          },
          {
           "libelle": "L'humeur du seigneur d'Aoste",
@@ -7564,7 +7142,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−54"
+         "valeur": "−48"
         },
         {
          "libelle": "L'humeur du seigneur d'Aoste",
@@ -7603,7 +7181,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−54",
+        "texte": "−48",
         "ton": "mauvais"
        }
       ],
@@ -7630,7 +7208,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−40"
+          "valeur": "−35"
          },
          {
           "libelle": "L'humeur du seigneur d'Ivrée",
@@ -7679,7 +7257,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−40"
+         "valeur": "−35"
         },
         {
          "libelle": "L'humeur du seigneur d'Ivrée",
@@ -7718,7 +7296,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−40",
+        "texte": "−35",
         "ton": "mauvais"
        }
       ],
@@ -7745,7 +7323,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−42"
+          "valeur": "−37"
          },
          {
           "libelle": "Clergé",
@@ -7819,7 +7397,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−42"
+         "valeur": "−37"
         },
         {
          "libelle": "Clergé",
@@ -7883,7 +7461,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−42",
+        "texte": "−37",
         "ton": "mauvais"
        }
       ],
@@ -7910,7 +7488,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−18"
+          "valeur": "−16"
          },
          {
           "libelle": "Noblesse",
@@ -7969,7 +7547,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−16"
         },
         {
          "libelle": "Noblesse",
@@ -8023,7 +7601,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−18",
+        "texte": "−16",
         "ton": "mauvais"
        }
       ],
@@ -8050,7 +7628,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−18"
+          "valeur": "−16"
          },
          {
           "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
@@ -8099,7 +7677,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−16"
         },
         {
          "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
@@ -8138,7 +7716,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−18",
+        "texte": "−16",
         "ton": "mauvais"
        }
       ],
@@ -8324,7 +7902,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−90"
+          "valeur": "−79"
          },
          {
           "libelle": "Noblesse",
@@ -8388,7 +7966,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−90"
+         "valeur": "−79"
         },
         {
          "libelle": "Noblesse",
@@ -8447,7 +8025,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−90",
+        "texte": "−79",
         "ton": "mauvais"
        }
       ],
@@ -8474,7 +8052,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−40"
+          "valeur": "−35"
          },
          {
           "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
@@ -8523,7 +8101,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−40"
+         "valeur": "−35"
         },
         {
          "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
@@ -8562,7 +8140,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−40",
+        "texte": "−35",
         "ton": "mauvais"
        }
       ],
@@ -8589,7 +8167,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−28"
+          "valeur": "−24"
          },
          {
           "libelle": "L'humeur du seigneur d'Aoste",
@@ -8638,7 +8216,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−28"
+         "valeur": "−24"
         },
         {
          "libelle": "L'humeur du seigneur d'Aoste",
@@ -8677,7 +8255,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−28",
+        "texte": "−24",
         "ton": "mauvais"
        }
       ],
@@ -8704,7 +8282,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−28"
+          "valeur": "−24"
          },
          {
           "libelle": "Villes",
@@ -8768,7 +8346,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−28"
+         "valeur": "−24"
         },
         {
          "libelle": "Villes",
@@ -8827,7 +8405,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−28",
+        "texte": "−24",
         "ton": "mauvais"
        }
       ],
@@ -8854,7 +8432,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−10"
+          "valeur": "−9"
          },
          {
           "libelle": "Noblesse",
@@ -8918,7 +8496,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−10"
+         "valeur": "−9"
         },
         {
          "libelle": "Noblesse",
@@ -8977,7 +8555,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−10",
+        "texte": "−9",
         "ton": "mauvais"
        }
       ],
@@ -9259,7 +8837,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−2"
+          "valeur": "−1"
          },
          {
           "libelle": "Clergé",
@@ -9333,7 +8911,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−2"
+         "valeur": "−1"
         },
         {
          "libelle": "Clergé",
@@ -9397,7 +8975,7 @@
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−2",
+        "texte": "−1",
         "ton": "mauvais"
        }
       ],
@@ -9448,12 +9026,12 @@
         {
          "libelle": "On vous prêterait encore",
          "ton": "normal",
-         "valeur": "30 291 florins"
+         "valeur": "26 361 florins"
         },
         {
          "libelle": "Intérêt d'un prêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         }
        ],
        "phrase": null,
@@ -9657,7 +9235,7 @@
     "vide": null
    },
    {
-    "droite": "à 8,5 % par an",
+    "droite": "à 8,6 % par an",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -9668,17 +9246,17 @@
         {
          "libelle": "Prêtent au plus",
          "ton": "normal",
-         "valeur": "27 783 florins"
+         "valeur": "26 361 florins"
         },
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "19 jours"
+         "valeur": "14 jours"
         }
        ],
        "phrase": null,
@@ -9687,7 +9265,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "19 jours",
+        "texte": "14 jours",
         "ton": "sourd"
        }
       ],
@@ -9706,7 +9284,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−91"
+           "valeur": "−92"
           },
           {
            "libelle": "À rendre dans",
@@ -9731,12 +9309,12 @@
           {
            "libelle": "Trésor",
            "ton": "bon",
-           "valeur": "+27 000"
+           "valeur": "+26 000"
           },
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−190"
+           "valeur": "−184"
           },
           {
            "libelle": "À rendre dans",
@@ -9749,8 +9327,8 @@
         },
         "engage": false,
         "icone": "Commerce/pret",
-        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10466,\"florins\":27000}",
-        "libelle": "27 000",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10466,\"florins\":26000}",
+        "libelle": "26 000",
         "nom": "Emprunt, Milan",
         "refus": null,
         "vers": null
@@ -9779,12 +9357,12 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "24 jours"
+         "valeur": "13 jours"
         }
        ],
        "phrase": null,
@@ -9793,7 +9371,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "24 jours",
+        "texte": "13 jours",
         "ton": "sourd"
        }
       ],
@@ -9812,7 +9390,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−84"
+           "valeur": "−85"
           },
           {
            "libelle": "À rendre dans",
@@ -9842,7 +9420,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−168"
+           "valeur": "−170"
           },
           {
            "libelle": "À rendre dans",
@@ -9885,12 +9463,12 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "24 jours"
+         "valeur": "16 jours"
         }
        ],
        "phrase": null,
@@ -9899,7 +9477,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "24 jours",
+        "texte": "16 jours",
         "ton": "sourd"
        }
       ],
@@ -9918,7 +9496,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−77"
+           "valeur": "−78"
           },
           {
            "libelle": "À rendre dans",
@@ -9948,7 +9526,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−154"
+           "valeur": "−156"
           },
           {
            "libelle": "À rendre dans",
@@ -9991,12 +9569,12 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "14 jours"
+         "valeur": "12 jours"
         }
        ],
        "phrase": null,
@@ -10005,7 +9583,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "14 jours",
+        "texte": "12 jours",
         "ton": "sourd"
        }
       ],
@@ -10024,7 +9602,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−70"
+           "valeur": "−71"
           },
           {
            "libelle": "À rendre dans",
@@ -10054,7 +9632,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−147"
+           "valeur": "−149"
           },
           {
            "libelle": "À rendre dans",
@@ -10097,12 +9675,12 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "28 jours"
+         "valeur": "22 jours"
         }
        ],
        "phrase": null,
@@ -10111,7 +9689,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "28 jours",
+        "texte": "22 jours",
         "ton": "sourd"
        }
       ],
@@ -10130,7 +9708,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−63"
+           "valeur": "−64"
           },
           {
            "libelle": "À rendre dans",
@@ -10160,7 +9738,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−126"
+           "valeur": "−127"
           },
           {
            "libelle": "À rendre dans",
@@ -10203,12 +9781,12 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,5 %"
+         "valeur": "8,6 %"
         },
         {
          "libelle": "Les pièces arrivent en",
          "ton": "normal",
-         "valeur": "14 jours"
+         "valeur": "12 jours"
         }
        ],
        "phrase": null,
@@ -10217,7 +9795,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "14 jours",
+        "texte": "12 jours",
         "ton": "sourd"
        }
       ],
@@ -10236,7 +9814,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−60"
+           "valeur": "−61"
           },
           {
            "libelle": "À rendre dans",
@@ -10266,7 +9844,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−119"
+           "valeur": "−120"
           },
           {
            "libelle": "À rendre dans",
@@ -10483,7 +10061,7 @@
         {
          "libelle": "Au siège du pape",
          "ton": "normal",
-         "valeur": "6 659 florins"
+         "valeur": "5 873 florins"
         },
         {
          "libelle": "Votre Renom",
@@ -11360,7 +10938,7 @@
         {
          "libelle": "À qui l'accorde",
          "ton": "normal",
-         "valeur": "26 634 florins"
+         "valeur": "23 490 florins"
         },
         {
          "libelle": "Renom",
@@ -11570,7 +11148,7 @@
       "cases": [
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "−26 634",
+        "texte": "−23 490",
         "ton": "mauvais"
        },
        {
@@ -13387,7 +12965,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−66"
+         "valeur": "−58"
         },
         {
          "libelle": "Découverte d'ici là",
@@ -13406,7 +12984,7 @@
        },
        {
         "icone": null,
-        "texte": "−66",
+        "texte": "−58",
         "ton": "mauvais"
        }
       ],
@@ -13502,7 +13080,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−20"
         },
         {
          "libelle": "Surpris dans l'année",
@@ -13521,7 +13099,7 @@
        },
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−20",
         "ton": "mauvais"
        }
       ],
@@ -14297,7 +13875,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−20"
         },
         {
          "libelle": "Surpris dans l'année",
@@ -14316,7 +13894,7 @@
        },
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−20",
         "ton": "mauvais"
        }
       ],
@@ -14445,7 +14023,7 @@
     "vide": null
    },
    {
-    "droite": "19 mois · 67 par mois · 11 %",
+    "droite": "19 mois · 59 par mois · 11 %",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -14461,7 +14039,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−67"
+          "valeur": "−59"
          },
          {
           "libelle": "Dure",
@@ -14515,7 +14093,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−67"
+         "valeur": "−59"
         },
         {
          "libelle": "Dure",
@@ -14581,7 +14159,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−67"
+          "valeur": "−59"
          },
          {
           "libelle": "Dure",
@@ -14635,7 +14213,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−67"
+         "valeur": "−59"
         },
         {
          "libelle": "Dure",
@@ -14701,7 +14279,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−67"
+          "valeur": "−59"
          },
          {
           "libelle": "Dure",
@@ -14755,7 +14333,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−67"
+         "valeur": "−59"
         },
         {
          "libelle": "Dure",
@@ -14814,7 +14392,7 @@
     "vide": null
    },
    {
-    "droite": "9 mois · 134 par mois · 8 %",
+    "droite": "9 mois · 118 par mois · 8 %",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -14830,7 +14408,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−134"
+          "valeur": "−118"
          },
          {
           "libelle": "Dure",
@@ -14899,7 +14477,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−134"
+         "valeur": "−118"
         },
         {
          "libelle": "Dure",
@@ -14985,7 +14563,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−134"
+          "valeur": "−118"
          },
          {
           "libelle": "Dure",
@@ -15054,7 +14632,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−134"
+         "valeur": "−118"
         },
         {
          "libelle": "Dure",
@@ -15140,7 +14718,7 @@
          {
           "libelle": "Florins par mois",
           "ton": "mauvais",
-          "valeur": "−134"
+          "valeur": "−118"
          },
          {
           "libelle": "Dure",
@@ -15209,7 +14787,7 @@
         {
          "libelle": "Florins par mois",
          "ton": "mauvais",
-         "valeur": "−134"
+         "valeur": "−118"
         },
         {
          "libelle": "Dure",
@@ -17275,7 +16853,7 @@
         {
          "libelle": "Péages par mois",
          "ton": "mauvais",
-         "valeur": "559 sur 700 florins"
+         "valeur": "298 sur 450 florins"
         },
         {
          "libelle": "Récompense",
@@ -17303,7 +16881,7 @@
       "gestes": [],
       "icone": "Missions/cols",
       "nom": "Maîtres des cols",
-      "part": 0.7999916675225703,
+      "part": 0.6622222222222223,
       "place": {
        "apres": [],
        "colonne": 1,
@@ -25172,7 +24750,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 881"
+         "valeur": "−2 018"
         },
         {
          "libelle": "Prochains comptes",
@@ -25186,7 +24764,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 881 par mois",
+        "texte": "florins, −2 018 par mois",
         "ton": "mauvais"
        }
       ],
@@ -25263,7 +24841,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "bon",
-         "valeur": "+560 florins"
+         "valeur": "+298 florins"
         }
        ],
        "phrase": null,
@@ -25277,7 +24855,7 @@
        },
        {
         "icone": null,
-        "texte": "+560",
+        "texte": "+298",
         "ton": "bon"
        }
       ],
@@ -25386,7 +24964,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 043 florins"
+         "valeur": "−938 florins"
         }
        ],
        "phrase": null,
@@ -25400,7 +24978,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 043",
+        "texte": "−938",
         "ton": "mauvais"
        }
       ],
@@ -25427,7 +25005,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−90 florins"
+         "valeur": "−79 florins"
         }
        ],
        "phrase": null,
@@ -25441,7 +25019,7 @@
        },
        {
         "icone": null,
-        "texte": "−90",
+        "texte": "−79",
         "ton": "mauvais"
        }
       ],
@@ -25550,7 +25128,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−88 florins"
+         "valeur": "−78 florins"
         }
        ],
        "phrase": null,
@@ -25564,7 +25142,7 @@
        },
        {
         "icone": null,
-        "texte": "−88",
+        "texte": "−78",
         "ton": "mauvais"
        }
       ],
@@ -25591,7 +25169,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 881 florins"
+         "valeur": "−2 018 florins"
         }
        ],
        "phrase": null,
@@ -25605,7 +25183,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 881",
+        "texte": "−2 018",
         "ton": "mauvais"
        }
       ],
@@ -25996,7 +25574,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−632 florins"
+          "valeur": "−567 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -26020,7 +25598,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−632 florins"
+         "valeur": "−567 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -26039,7 +25617,7 @@
        },
        {
         "icone": null,
-        "texte": "−632",
+        "texte": "−567",
         "ton": "mauvais"
        }
       ],
@@ -26061,7 +25639,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 043 florins"
+         "valeur": "−938 florins"
         }
        ],
        "phrase": null,
@@ -26070,7 +25648,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−1 043",
+        "texte": "−938",
         "ton": "mauvais"
        }
       ],
@@ -26092,7 +25670,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−1 753 florins"
+          "valeur": "−1 583 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -26116,7 +25694,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 753 florins"
+         "valeur": "−1 583 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -26135,7 +25713,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 753",
+        "texte": "−1 583",
         "ton": "mauvais"
        }
       ],

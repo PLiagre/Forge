@@ -7,7 +7,8 @@ changent, dits au joueur sans identifiant et avec leurs unités.
 import math
 
 import sim.constants as _constantes
-from sim import batiments as _batiments, guerre as _guerre, jauges as _jauges, modificateurs as _modificateurs, peste as _peste
+from sim import batiments as _batiments, biens as _biens, guerre as _guerre, jauges as _jauges, marchandises as _marchandises
+from sim import modificateurs as _modificateurs, peste as _peste, productions as _productions
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.flux import _jours_de_fenetre, flux_de_lieu
 from sim.model import lire_stock_marchandise
@@ -107,7 +108,7 @@ def _refus_du_batiment(droit, devis) -> str | None:
     return devis["refus"]
 
 
-def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
+def _document_des_batiments(monde, maison, cell_id, tenue, donnees, bourgs) -> list:
     """Chaque bâtiment que le monde connaît, dans l'ordre de ses données : son état ici, et, s'il manque, son prix et son
     refus du jour.
 
@@ -117,8 +118,9 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
     ici = {b.nature: b for b in getattr(monde, "batiments_de_province", ()) if b.cell_id == cell_id}
     commandes = {nature for cid, nature in batiments_engages(monde, maison) if cid == cell_id}
     droit = _refus_de_commander(monde, maison, cell_id, tenue)
-    libre = not any(types[nature].courant is not None for nature in {*ici, *commandes} if nature in types)
-    jour, documents = None, []
+    libre = not any(types[nature].produits for nature in {*ici, *commandes} if nature in types)
+    marche = _marchandises.marchandises_du_monde(monde) if any(type_.produits for type_ in types.values()) else None
+    documents = []
     for nature, type_ in sorted(types.items(), key=lambda paire: paire[1].rang):
         bati = ici.get(nature)
         if bati is not None:
@@ -131,8 +133,8 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             "travail_requis": None if bati is None else bati.travail_requis,
             "travail_fourni": None if bati is None else bati.travail_fourni,
             "cout_kg": None, "florins": None, "jours": None, "refus": None,
-            "groupe": type_.groupe, "bien": None if type_.courant is None else _negoce.NOMS_DES_BIENS[type_.courant.sorte],
-            "vente": None if bati is None else _vente_en_cours(monde, maison, bati),
+            "groupe": type_.groupe, "bien": _bien_fait_ici(monde, type_, cell_id),
+            "vente": None if bati is None or bati.en_chantier else _vente(marche, maison, cell_id, type_, bourgs),
         }
         if etat == ABSENT and maison is not None:
             devis = _batiments.devis(monde, maison, cell_id, nature, types)
@@ -140,32 +142,32 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             document |= {"cout_kg": devis["cout_kg"], "florins": devis["florins"],
                          "jours": -(-devis["journees"] // devis["bras_par_jour"]),
                          "refus": _refus_du_batiment(droit, devis)}
-            if (type_.courant is not None and droit is None and libre and _negoce.negoce_de(monde) is not None
-                    and _batiments.manque_a_la_terre(monde, type_, cell_id) is None):
-                jour = _negoce.Jour(monde, _negoce.charger_regles()) if jour is None else jour
-                document["vente"] = _vente(monde, maison, cell_id, *(_negoce.debouche(jour, cell_id, type_.courant) or (None, 0.0)))
+            if type_.produits and droit is None and libre and _batiments.manque_a_la_terre(monde, type_, cell_id) is None:
+                document["vente"] = _vente(marche, maison, cell_id, type_, bourgs)
         documents.append(document)
     return documents
 
 
-def _vente(monde, maison, cell_id, marche, florins_par_an) -> dict | None:
-    """Où une spécialité se vend, pour combien, et ce que l'impôt en porterait en un an au trésor de la maison, sur la part
-    que les vendeurs gardent ; `None` sans marché."""
-    if marche is None:
+def _bien_fait_ici(monde, type_, cell_id) -> str | None:
+    """Le nom du bien qu'une spécialité fait, ou ferait, dans cette province ; celui qu'elle fait d'ordinaire là où la terre ne
+    la permet pas ; None pour un autre bâtiment."""
+    if not type_.produits:
         return None
-    regles = _negoce.charger_regles()
-    gardes = florins_par_an * (1 - regles.commerce["retour"])
-    return {"marche": next(p.nom for p in regles.places.values() if p.cell_id == marche), "florins_par_an": florins_par_an,
-            "au_tresor": _monnaie.impot_d_une_rente(monde, maison, cell_id, 0, gardes)}
+    regles = _productions.charger_regles()
+    produit = _batiments.produit_ici(monde, type_, cell_id) or type_.produits[-1]
+    return _biens.charger_regles().biens[regles.facons[regles.rang[produit.facon]].bien].nom
 
 
-def _vente_en_cours(monde, maison, batiment) -> dict | None:
-    """Ce que vend une spécialité achevée, au dernier départ de ses marchands ; `None` d'un autre bâtiment ou d'un chantier."""
-    etat = _negoce.negoce_de(monde)
-    courant = None if etat is None else next((c for c in etat.ouverts if c.id == batiment.source), None)
-    if courant is None:
+def _vente(marche, maison, cell_id, type_, bourgs) -> dict | None:
+    """Où le bien d'une spécialité se vend, ce qu'il laisse en un an aux gens de la province au prix du jour, et ce que l'impôt en
+    porterait au trésor de la maison ; `None` quand elle ne fait aucun bien ici. `bourgs` : cell_id → les noms servis."""
+    rapport = None if marche is None else marche.rapport(cell_id, type_)
+    if rapport is None or rapport.florins <= 0:
         return None
-    return _vente(monde, maison, courant.de, courant.a, etat.passages[courant.id].florins / _monnaie.part_du_mois())
+    place = _negoce.charger_regles().par_terre.get(rapport.ou)
+    bourg = next(entree["nom"] for entree in bourgs[rapport.ou]["lieux"] if entree["rang"] == 0) if place is None else place.nom
+    return {"marche": bourg, "florins_par_an": rapport.florins,
+            "au_tresor": _monnaie.impot_d_une_rente(marche.monde, maison, cell_id, 0, rapport.florins)}
 
 
 def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:
@@ -254,11 +256,13 @@ def _batiments_engages(monde, maison) -> tuple:
     return () if maison is None else batiments_engages(monde, maison)
 
 
-def document_de_la_province(monde, cell_id, noms, maison=None) -> dict:
+def document_de_la_province(monde, cell_id, noms, maison=None, bourgs=None) -> dict:
     """`/province` : la province `cell_id` telle que `maison` la voit au tick courant.
 
-    `noms` : les noms servis de ses lieux et de ses maisons (`sim.noms`). Sans `maison`, la province se lit sans
-    aucun geste : `amelioration` et `declaration` valent `None`, et aucun bâtiment n'a de prix."""
+    `noms` : les noms servis de ses lieux et de ses maisons (`sim.noms`) ; `bourgs` : ceux de toutes les terres, lus sur le
+    monde quand ils ne sont pas donnés. Sans `maison`, la province se lit sans aucun geste : `amelioration` et
+    `declaration` valent `None`, et aucun bâtiment n'a de prix."""
+    from sim.noms import noms_depuis_monde
     cellule, donnees = monde.cells[cell_id], _modificateurs.charger_donnees()
     par_id = _guerre.index_des_maisons(monde)
     tenue = tenue_du_bourg(monde, maison, cell_id, par_id)
@@ -279,7 +283,7 @@ def document_de_la_province(monde, cell_id, noms, maison=None) -> dict:
         "habitants": cellule.population, "surface_km2": cellule.area_km2, "lieux": lieux,
         "grain": _grain(monde, cellule),
         "modificateurs": _modificateurs_de_la_province(monde, cellule, donnees),
-        "batiments": _document_des_batiments(monde, maison, cell_id, tenue, donnees),
+        "batiments": _document_des_batiments(monde, maison, cell_id, tenue, donnees, noms_depuis_monde(monde) if bourgs is None else bourgs),
         "places": dict(zip(("prises", "toutes"), _batiments.places_de_la_province(monde, cell_id, _batiments_engages(monde, maison)))),
         "amelioration": None if maison is None else _amelioration(monde, maison, cell_id, tenue, donnees),
         "peste": _document_de_la_peste(monde, maison, cell_id, tenue),

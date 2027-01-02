@@ -19,8 +19,8 @@ le moulin récolte vraiment 10 % de grain en plus.
 
 Une province ne porte qu'un nombre de bâtiments, qui grandit quand on l'améliore,
 et qu'une spécialité : la vigne, l'alpage, la bergerie, la saline, la mine ou la
-draperie. Achevée, la spécialité ouvre un courant de marchands
-(`sim.negoce.ouvrir_un_courant`) qui porte le bien de la province au loin.
+draperie. Achevée, la spécialité donne chaque mois à sa province des kilos de plus d'un
+bien (`sim.productions`), que ses gens usent ou que les marchands emportent.
 """
 from dataclasses import dataclass, replace
 import functools
@@ -38,7 +38,7 @@ from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, ecrire
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "batiments.toml"
 _CHAMPS = {"nom", "dit", "journees", "bras_par_jour", "pieces", "pieces_par_millier", "modificateurs",
-           "un_par_cellule", "genre", "groupe", "exige", "faute", "courant"}
+           "un_par_cellule", "genre", "groupe", "exige", "faute", "produits"}
 _CONDITIONS = {"relief", "gisements", "terres", "littoral", "insolation_min", "habitants_du_bourg", "batiment"}
 _PLACES = ("de_base", "par_amelioration", "au_plus")
 SOURCE = "batiment"
@@ -50,13 +50,14 @@ class BatimentInvalide(ValueError):
 
 
 @dataclass(frozen=True)
-class CourantOuvert:
-    """Le courant qu'un bâtiment achevé ouvre : son bien, ses florins par an et par millier d'habitants, et les places où
-    il peut se vendre (vide : celles qui reçoivent déjà ce bien)."""
+class Produit:
+    """Ce qu'une spécialité achevée fait de plus dans sa province : une façon de produire (`data/productions.toml`), ses kilos
+    par an et par millier d'habitants quand le bien se paie, et la condition de la terre qui la fait choisir (vide : toute
+    terre)."""
 
-    sorte: str
-    florins_par_millier: float
-    marches: tuple = ()
+    facon: str
+    kg_par_millier: float
+    si: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,7 @@ class TypeDeBatiment:
     groupe: str | None = None
     exige: tuple = ()   # des conditions dont une au moins tient toute entière ; vide, toute terre convient
     faute: str = ""     # ce qui manque à une terre où aucune ne tient
-    courant: CourantOuvert | None = None
+    produits: tuple = ()  # les `Produit` d'une spécialité ; la province a le premier que sa terre permet
     rang: int = 0       # sa place dans le fichier, l'ordre où une page les range
 
 
@@ -154,22 +155,15 @@ def _lire_condition(brute, ou, natures) -> tuple:
     return tuple(sorted(lues.items()))
 
 
-def _lire_courant(brute, ou) -> CourantOuvert | None:
-    if brute is None:
-        return None
-    from sim import negoce
-    if not isinstance(brute, dict) or set(brute) - {"sorte", "florins_par_millier", "marches"}:
-        raise BatimentInvalide(f"{ou} : sorte, florins_par_millier, marches attendus ; reçu {brute!r}")
-    if brute.get("sorte") not in negoce.SORTES:
-        raise BatimentInvalide(f"{ou}.sorte : une de {', '.join(negoce.SORTES)} attendue ; reçu {brute.get('sorte')!r}")
-    marches, places = brute.get("marches", []), negoce.charger_regles().places
-    inconnues = [nom for nom in marches if nom not in places]
-    if not isinstance(marches, list) or inconnues:
-        raise BatimentInvalide(f"{ou}.marches : des places du négoce attendues ; reçu {inconnues or marches!r}")
-    if not marches and not any(c.sorte == brute["sorte"] for c in negoce.charger_regles().courants):
-        raise BatimentInvalide(f"{ou}.marches : aucune place ne reçoit encore {brute['sorte']!r}, dites-en une")
-    return CourantOuvert(brute["sorte"], _positif(brute.get("florins_par_millier"), f"{ou}.florins_par_millier"),
-                         tuple(marches))
+def _lire_produit(brute, ou, natures) -> Produit:
+    from sim import productions
+    if not isinstance(brute, dict) or set(brute) - {"facon", "kg_par_millier", "si"}:
+        raise BatimentInvalide(f"{ou} : facon, kg_par_millier, si attendus ; reçu {brute!r}")
+    connues = productions.charger_regles().rang
+    if brute.get("facon") not in connues:
+        raise BatimentInvalide(f"{ou}.facon : une de {', '.join(connues)} attendue ; reçu {brute.get('facon')!r}")
+    return Produit(brute["facon"], _positif(brute.get("kg_par_millier"), f"{ou}.kg_par_millier"),
+                   _lire_condition(brute["si"], f"{ou}.si", natures) if "si" in brute else ())
 
 
 def lire_places(document) -> Places:
@@ -221,7 +215,8 @@ def lire_types(document, modificateurs=None) -> dict:
             _entier(brute.get("pieces"), f"batiments.{identifiant}.pieces", 0),
             _positif(brute.get("pieces_par_millier"), f"batiments.{identifiant}.pieces_par_millier"),
             tuple(noms), un_par_cellule, genre, groupe, exige, faute,
-            _lire_courant(brute.get("courant"), f"batiments.{identifiant}.courant"), rangs[identifiant])
+            tuple(_lire_produit(produit, f"batiments.{identifiant}.produits", document["batiments"]) for produit in brute.get("produits", [])),
+            rangs[identifiant])
     return types
 
 
@@ -470,7 +465,7 @@ def avancer(monde, types=None):
         return
     types = charger_types() if types is None else types
     donnees = _modificateurs.charger_donnees()
-    nouveaux, ouverts = {b.identifiant: b for b in monde.batiments_de_province}, []
+    nouveaux = {b.identifiant: b for b in monde.batiments_de_province}
     from sim.guerre import places_assiegees
     assiegees = places_assiegees(monde)
     for batiment in sorted(chantiers, key=lambda b: b.identifiant):
@@ -489,14 +484,8 @@ def avancer(monde, types=None):
             for identifiant in types[batiment.nature].modificateurs:
                 _modificateurs.poser(monde, identifiant, nouveaux[batiment.identifiant].source,
                                      {"cellule": batiment.cell_id}, donnees)
-            if types[batiment.nature].courant is not None:
-                ouverts.append((nouveaux[batiment.identifiant], types[batiment.nature]))
             _s_en_souvenir(monde, batiment)
     monde.batiments_de_province = [nouveaux[i] for i in sorted(nouveaux)]
-    if ouverts:
-        from sim import negoce
-        for batiment, type_ in ouverts:
-            negoce.ouvrir_un_courant(monde, batiment.source, type_.courant, batiment.cell_id)
 
 
 def _s_en_souvenir(monde, batiment) -> None:
@@ -514,7 +503,25 @@ def specialite_de_la_province(monde, cell_id, types=None):
     types = charger_types() if types is None else types
     return next((b for b in getattr(monde, "batiments_de_province", ())
                  if b.cell_id == cell_id and not b.en_chantier and b.nature in types
-                 and types[b.nature].courant is not None), None)
+                 and types[b.nature].produits), None)
+
+
+def produit_ici(monde, type_, cell_id) -> Produit | None:
+    """Ce que cette spécialité ferait dans cette province : le premier de ses produits que la terre permet."""
+    return next((produit for produit in type_.produits if all(_tient(monde, cell_id, nom, valeur) for nom, valeur in produit.si)), None)
+
+
+def produits_par_province(monde, types=None) -> dict:
+    """cell_id → les produits de ses spécialités achevées."""
+    types, produits = charger_types() if types is None else types, {}
+    for batiment in getattr(monde, "batiments_de_province", ()):
+        type_ = types.get(batiment.nature)
+        if type_ is None or not type_.produits or batiment.en_chantier:
+            continue
+        produit = produit_ici(monde, type_, batiment.cell_id)
+        if produit is not None:
+            produits.setdefault(batiment.cell_id, []).append(produit)
+    return produits
 
 
 def journees_restantes(monde, maison) -> dict:

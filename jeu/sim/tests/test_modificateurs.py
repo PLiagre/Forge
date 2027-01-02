@@ -134,8 +134,8 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # eux 343 greniers, les convois, le marché, la monnaie, le négoce, la ville dessinée et le cumul mangé. La population passe
 # de 65 267 294 à 65 271 928.
 EMPREINTES_365 = {
-    "linux": ("bac34b2ebfe46cca777bad2cbf30b7346a4e644787937a2a3f60d5b894f7b9cc",
-              "d161cef9fceceddd643489291ac1c64e3f9dd2c345d9cbc46b067c5322967f2a"),
+    "linux": ("5bee33fe81eaa1a95da5f6ecc7741c793d07e9cb2533dc100bd1b2da0936dde7",
+              "b4f528211ae63b061bbe408e116966b8512b7e9204ff8cf88fd96b99f149faf5"),
 }
 
 

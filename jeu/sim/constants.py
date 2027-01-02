@@ -80,32 +80,13 @@ ECART_MIN_BRISE_M = 100.0
 # Première marchandise du panier ; seule entrée réellement simulée pour l'instant.
 MARCHANDISE_NOURRITURE = "nourriture"
 
-# Marchandise générique issue de la façonnage des matières premières ; niveau 2.
-MARCHANDISE_OBJET = "objet"
-
-# Les minerais que la frappe attend : ils ne se façonnent pas en objet (sim/monnaie.py).
+# Les minerais que la frappe attend (sim/monnaie.py) : les seuls qui passent par le panier d'une cellule.
 MARCHANDISES_MONNAYEES = ("argent", "or")
-
-# Part du stock de matière première façonnée par tick ; niveau 2.
-TAUX_FABRICATION_PAR_TICK = 0.05
-
-# Kilogrammes d'objet produits par kilogramme de matière consommée ; niveau 2.
-RENDEMENT_FABRICATION = 0.6
 
 # Part du stock alimentaire d'un grenier perdue en un an, par rongeurs et moisissure.
 # Niveau 2, plausible, jamais sourcé. La part d'un tick se relit dans greniers.py.
 PERTE_GRENIER_PAR_AN = 0.25
 
-
-def fabrication_kg(stock_brut_kg: float) -> tuple[float, float]:
-    """
-    Consommation et production d'un tick de façonnage pour un stock brut.
-
-    Relit TAUX_FABRICATION_PAR_TICK et RENDEMENT_FABRICATION à chaque appel.
-    """
-    consomme = stock_brut_kg * TAUX_FABRICATION_PAR_TICK
-    produit = consomme * RENDEMENT_FABRICATION
-    return consomme, produit
 
 # --- Base de temps unique ---
 
@@ -327,7 +308,6 @@ METIER_AUTOCONSTRUCTEURS = "autoconstructeurs"
 MAISONS_OUVERTES_PAR_JOUR = 1  # Par bourg, niveau 2.
 SURFACE_M2_PAR_FOYER_LOGE = 40  # Logement des artisans, niveau 2.
 SURFACE_M2_PAR_FOYER_ARTISAN = 40  # Emploi par emprise, niveau 2.
-FABRICATION_KG_PAR_ARTISAN_PAR_TICK = 5  # Matière façonnée par personne, niveau 2.
 
 SALAIRE_JOURNEE_KG = 3  # Niveau 2, plausible : grain par personne et journée de chantier.
 # Déblai, nivellement et fossés d'une route en terre battue ; niveau 2.
@@ -1066,12 +1046,3 @@ PAS_GRILLE_VILLE_1400_M = 40
 
 # Rue sans foyer : elle quitte tout de même la place, pour garder un segment, niveau 2.
 LONGUEUR_MIN_RUE_1400_M = 1
-
-def budget_artisanal_kg(artisans):
-    """Budget commun de matière consommable, relu à chaque appel."""
-    return artisans * FABRICATION_KG_PAR_ARTISAN_PAR_TICK
-
-def faconnage_artisanal_kg(stock, budget):
-    """Consommation bornée et objet produit avec le rendement courant."""
-    consomme = min(stock, budget)
-    return consomme, consomme * RENDEMENT_FABRICATION

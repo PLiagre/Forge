@@ -3,7 +3,7 @@
 #
 # Une terre qui a du grain pour longtemps le vend peu cher, une terre qui en
 # manque le paie cher ; le grain d'une voisine y vient à son prix, charroi
-# compris. Le commerce entre provinces se paie à ce prix.
+# compris (data/negoce.toml, « voies »). Le commerce entre provinces se paie à ce prix.
 #
 # Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : l'ordre de
 # grandeur d'un setier de blé à Paris vers 1420, plausible, jamais sourcé ici.
@@ -17,9 +17,6 @@ jours_ordinaires = 180
 elasticite = 0.5
 au_moins = 0.5
 au_plus = 4.0
-# Ce que coûte une journée de charroi, puis de mer, pour une tonne.
-charroi_par_jour = 0.8
-mer_par_jour = 0.2
 
 [commerce]
 # Une province ne met pas plus de cette part de ses pièces en un jour dans le grain

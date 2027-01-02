@@ -46,7 +46,7 @@ def _document():
 
 def _ecart(monde):
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
 def _donner(monde, maison, florins):
