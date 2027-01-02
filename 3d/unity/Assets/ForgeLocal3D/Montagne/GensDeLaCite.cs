@@ -45,12 +45,15 @@ namespace Forge.Montagne
             {
                 if (b.maison == null || b.passager || b.objet == null || !b.objet.activeSelf) continue; string nom = b.objet.name; bool maison = b.ouvrage == ClientCite.MAISON, commun = b.ouvrage == null && communs.Contains(nom);
                 if (b.ouvrage == null && !commun && nom.IndexOf("errasse", StringComparison.Ordinal) < 0) continue;
-                var t = b.objet.transform; r.batis.Add(new BatiPose { maison = b.maison, ou = t.position, lacet = t.eulerAngles.y, etire = t.localScale.x, lot = maison ? b.lot : -1, nom = commun ? nom : null });
+                var t = b.objet.transform; r.batis.Add(new BatiPose { maison = b.maison, ou = t.position, lacet = t.eulerAngles.y, etire = t.localScale.x, lot = maison ? b.lot : -1, nom = commun ? nom : null, porte = NomDeLaPorte(b) });
             }
             // L'ennemi devant ses murs, nul n'en sort, même par une porte brisée.
             if (Etat.Siege != null) foreach (var q in portes) if (q.Etat == EtatDePorte.Brisee && q.ouvrage == ClientCite.ENCEINTE) { var t = q.corps.objet.transform; r.batis.Add(new BatiPose { maison = Ouvrages.Vantaux(ville.Kit, q.graine, EtatDePorte.Close), ou = t.position, lacet = t.eulerAngles.y, etire = 1, lot = -1 }); }
             r.puits.AddRange(Creuses()); r.sentiers.AddRange(scenes.Sentiers.Traces); r.details.AddRange(Restent()); r.scenes.AddRange(Rangement.Scenes); r.etablis.AddRange(Rangement.Postes); foreach (var o in ouverts.Values) if (!o.acheve && o.places != null) r.chantiers.Add(Relever(o)); return r;
         }
+
+        // Le nom d'une porte debout, telle que la ville la dit ; nul pour tout autre bâtiment.
+        string NomDeLaPorte(Batiment b) { var q = portes.Find(x => x.corps == b); return q == null ? null : q.ouvrage == ClientCite.FORTERESSE ? "Porte du château" : q.nom; }
 
         ChantierDresse Relever(Ouvert o)
         {

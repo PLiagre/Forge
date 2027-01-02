@@ -9,8 +9,8 @@ using Random = Unity.Mathematics.Random;
 namespace Forge.Montagne
 {
     // Un bâtiment tel qu'il est posé : ce que les passants contournent, et ce qu'ils y trouvent. `lot` : celui d'une maison, −1 sinon ;
-    // `nom` : celui d'un bâtiment commun, nul sinon.
-    public struct BatiPose { public MaisonComposee maison; public float3 ou; public float lacet, etire; public int lot; public string nom; }
+    // `nom` : celui d'un bâtiment commun, nul sinon ; `porte` : celui d'une porte de ville ou de château, nul sinon.
+    public struct BatiPose { public MaisonComposee maison; public float3 ou; public float lacet, etire; public int lot; public string nom, porte; }
 
     // La porte d'une maison : le chemin du dedans au pied de ses marches, et le premier pas dehors.
     public sealed class Seuil { public float2 pied; public float3[] sortie, entree; }
@@ -47,7 +47,7 @@ namespace Forge.Montagne
         public readonly VoiesDeLaCite Voies;
         public readonly Dictionary<int, Seuil> Seuils = new Dictionary<int, Seuil>(); public readonly Dictionary<int, Halte> Portes = new Dictionary<int, Halte>(); // par lot : d'où l'on sort de chez soi ; la même porte, pour qui vient d'ailleurs
         public readonly Dictionary<int, Halte> Comptoirs = new Dictionary<int, Halte>(), Devantures = new Dictionary<int, Halte>(), Etablis = new Dictionary<int, Halte>(); // par lot : derrière l'étal d'une échoppe ; devant lui, le chaland ; à l'ouvrage devant un atelier
-        public readonly List<Halte> Puits = new List<Halte>(), Etals = new List<Halte>(), Chalands = new List<Halte>(), Halle = new List<Halte>(), Eglises = new List<Halte>(), Sorties = new List<Halte>(), Champs = new List<Halte>(), Bancs = new List<Halte>(), Causettes = new List<Halte>(), Jeux = new List<Halte>(), Aumones = new List<Halte>();
+        public readonly List<Halte> Puits = new List<Halte>(), Etals = new List<Halte>(), Chalands = new List<Halte>(), Halle = new List<Halte>(), Eglises = new List<Halte>(), Sorties = new List<Halte>(), Champs = new List<Halte>(), Bancs = new List<Halte>(), Causettes = new List<Halte>(), Jeux = new List<Halte>(), Aumones = new List<Halte>(), Guets = new List<Halte>();
         public readonly Dictionary<string, List<Halte>> Communs = new Dictionary<string, List<Halte>>(); // par nom : où l'on travaille au moulin, au four, au grenier
         public readonly List<ChantierVu> Chantiers = new List<ChantierVu>();
 
@@ -99,6 +99,8 @@ namespace Forge.Montagne
             var portes = new List<(float2 seuil, float2 dehors)>(); var parvis = new List<Emprise>(); var sentes = LesChamps(); foreach (var t in traces) for (int i = 0; i + 1 < t.Length; i++) sentes.Add((t[i].ou, t[i + 1].ou));
             foreach (var c in Chantiers) foreach (var a in c.aires) { parvis.Add(a); Desservir(a, sentes); }
             foreach (var s in cours.Concat((scenes ?? Enumerable.Empty<Scene>()).Where(s => s.sorte == ScenesDeLaCite.TOURNANT))) parvis.Add(Ouverte(s)); foreach (var d in objets.Where(EstUnCamp)) { parvis.Add(LAire(d)); Desservir(LAire(d), sentes); } foreach (var e in descentes) sentes.Add((e.haut - e.vers * Descente.PALIER, e.haut + e.vers * (e.Longueur + 0.6f)));
+            // De part et d'autre d'une porte, de quoi se tenir à côté de la voie.
+            foreach (var b in poses) if (b.porte != null) foreach (var (de, a) in new[] { (-AU_GUET, 0f), (Ouvrages.PORTE_PROFONDE, Ouvrages.PORTE_PROFONDE + AU_GUET) }) parvis.Add(Emprise.De(b.ou.xz, b.lacet, new float2(0, de), new float2(Ouvrages.PORTE_LARGE, a)));
             foreach (var b in poses)
             {
                 // Devant un bâtiment commun, un parvis, et de quoi y venir de la rue la plus proche : le four et le grenier n'ont pas de porte.
@@ -132,8 +134,9 @@ namespace Forge.Montagne
             foreach (var e in etablis) if (Voies.Approcher(e.ou, 1.9f, out var abord)) Etablis[e.lot] = new Halte { sorte = "établi", abord = abord, ou = Au(e.ou), cap = e.cap, lot = e.lot, entree = new[] { Au(e.ou) } };
             foreach (var c in communs) LeCommun(c, kit, poses.FirstOrDefault(b => b.nom == c.Nom));
             foreach (var d in objets) LObjet(d, kit);
+            foreach (var b in poses) if (b.porte != null) LaPorte(b);
             LesRoutes(); SurLaPlace(); DansLesRues(); foreach (var s in cours) { LaCour(s, kit); Gambader(s); }
-            foreach (var l in new[] { Puits, Lavoirs, Etals, Etalages, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones, Planches, Public, Besognes }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
+            foreach (var l in new[] { Puits, Lavoirs, Etals, Etalages, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones, Guets, Planches, Public, Besognes }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
             foreach (var c in Chantiers) if (c.debout && Portes.TryGetValue(c.lot, out var porte)) AutourDeLaMaison(c, porte);
             foreach (var c in Chantiers)
             {
@@ -222,6 +225,15 @@ namespace Forge.Montagne
                 etals++;
             }
             else if (d.piece == "banc" || d.piece == "banc_de_pierre") { float2 abord = r.Ou(0, -0.8f); foreach (float x in new[] { -0.36f, 0.36f }) Bancs.Add(new Halte { sorte = "banc", abord = r.Ou(x, -0.8f), ou = new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y), cap = Cap(-r.z), entree = new[] { new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y) } }); }
+        }
+
+        // Aux deux bouts d'un passage, contre un piédroit et hors de la voie des charrettes : l'un surveille la route, l'autre voit qui entre en ville.
+        const float AU_GUET = 2;
+        void LaPorte(BatiPose b)
+        {
+            const float PIEDROIT = 0.75f, DEVANT = 0.9f; var r = new Repere(b.ou, b.lacet); const float GAUCHE = PIEDROIT, DROITE = Ouvrages.PORTE_LARGE - PIEDROIT;
+            void Veiller(float z, float vers, params float[] cotes) { foreach (float x in cotes) { var h = Tenir("guet", b.porte, r.Ou(x, z), r.Ou(x, z + vers)); if (h == null) continue; Guets.Add(h); return; } }
+            Veiller(-DEVANT, -1, GAUCHE, DROITE); Veiller(Ouvrages.PORTE_PROFONDE + DEVANT, 1, DROITE, GAUCHE);
         }
 
         // Une route s'en va : le dernier point d'où l'on nous voit encore.

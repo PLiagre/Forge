@@ -101,8 +101,8 @@ namespace Forge.Montagne
     {
         public const float JOUR = 2520, HEURE = 180, LEVER = 6;  // quatorze heures, de trois minutes chacune ; à ses deux bouts, chacun est chez soi
         public const string PAYSANS = "paysans", MARCHANDS = "marchands", PAIN = "pain", AU_LOGIS = "Au logis";
-        public static readonly string[] CORPS = { "homme", "ouvrier", "femme", "enfant" };
-        internal const int HOMME = 0, OUVRIER = 1, FEMME = 2, ENFANT = 3, MEMBRES = 5;
+        public static readonly string[] CORPS = { "homme", "ouvrier", "femme", "enfant", "marchand", "moine", "noble", "dame", "soldat" };
+        internal const int HOMME = 0, OUVRIER = 1, FEMME = 2, ENFANT = 3, MARCHAND = 4, MOINE = 5, NOBLE = 6, DAME = 7, SOLDAT = 8, MEMBRES = 5;
         public const float CHARGE_KG = 40;                       // ce qu'un porteur prend sur l'épaule
         const float VOISINAGE = 80, METIER = 190;                // jusqu'où l'on va s'asseoir, causer ou jouer ; jusqu'où l'on va à une cour de son métier, ou au camp des marchands
 
@@ -115,8 +115,9 @@ namespace Forge.Montagne
         public readonly float Faim;                              // de 0, chacun a sa part, à 1
 
         // Un foyer du monde : cinq personnes. 0 l'homme, 1 la femme, 2 le grand fils ou la grande fille, 3 l'enfant, 4 l'ancien ou le nourrisson.
-        // `prete` : des paysans que la ville envoie à un atelier qui n'est pas le leur.
-        sealed class Foyer { public int lot, rang, niveau, atelier = -1; public bool prete; public string metier = PAYSANS, arret; public float2 porte; public readonly bool[] pris = new bool[MEMBRES]; }
+        // `prete` : des paysans que la ville envoie à un atelier qui n'est pas le leur. `noble`, `freres` : sans métier au quartier des nobles ; à celui
+        // des clercs, une maison de religieux.
+        sealed class Foyer { public int lot, rang, niveau, atelier = -1; public bool prete, noble, freres; public bool Oisif => noble || freres; public string metier = PAYSANS, arret; public float2 porte; public readonly bool[] pris = new bool[MEMBRES]; }
 
         readonly Itineraires chemins; readonly LieuxDeLaCite lieux; readonly MetiersLus monde; readonly IReadOnlyList<IReadOnlyDictionary<string, float>> vitesses; readonly bool froid;
         readonly List<Foyer> foyers = new List<Foyer>(); readonly Dictionary<int, List<Foyer>> maisons = new Dictionary<int, List<Foyer>>(); readonly Dictionary<Halte, List<float2>> pris = new Dictionary<Halte, List<float2>>(); readonly Dictionary<int, float2> tenus = new Dictionary<int, float2>();
@@ -126,7 +127,7 @@ namespace Forge.Montagne
         {
             this.chemins = chemins; lieux = chemins.Lieux; this.monde = monde; this.vitesses = vitesses; froid = Froid(monde.Date);
             Faim = math.max(math.saturate((float)monde.Vivres.DetteJours / 10), monde.Vivres.FaimJours > 0 ? 0.15f : 0);
-            Loger(); Charrois(); Ateliers(); Boutiques(); Chantiers(); Malades(); Maraichers(); Paysans(); Farceurs(); Besogneux(); Menages(); Flaneurs(); Enfants(); Anciens(); Causeurs(); Mendiants();
+            Loger(); Charrois(); Ateliers(); Boutiques(); Chantiers(); Malades(); Guet(); Maraichers(); Paysans(); Farceurs(); Besogneux(); Menages(); Dames(); Freres(); Flaneurs(); Enfants(); Anciens(); Causeurs(); Mendiants();
             foreach (var p in Gens) p.empreinte = Signer(p); Ecarter(); chemins.Alleger();
         }
 
@@ -233,6 +234,8 @@ namespace Forge.Montagne
             // Puis ceux que la ville prête : les paysans qui ont le moins de chemin à faire. Ils gardent leur logis et leur métier.
             for (int k = 0; k < monde.Ateliers.Count; k++) if (monde.Ateliers[k].Renfort > 0 && Entree(monde.Ateliers[k]) is Halte ou)
                 foreach (var f in foyers.Where(f => f.atelier < 0).OrderBy(f => math.distance(f.porte, ou.abord)).ThenBy(f => f.lot).ThenBy(f => f.rang).Where(f => f.lot == ou.lot || chemins.Depuis(f.lot, ou) != null).Take((int)monde.Ateliers[k].Renfort).ToList()) { f.atelier = k; f.prete = true; }
+            // Le site dit qui vit dans un quartier : ses foyers sans métier y sont de ce monde-là. Une maison de frères n'a ni femme ni enfant.
+            foreach (var f in foyers) if (f.metier == PAYSANS && f.atelier < 0) { string classe = lieux.Classe(f.lot); f.noble = classe == "nobles"; f.freres = classe == "clercs" && Hash(f.lot, f.rang, 71) % 3 == 0; if (f.freres) f.pris[1] = f.pris[3] = true; }
         }
         // Par où l'on entre dans un atelier quand on n'y loge pas : sa porte, ou la place d'un four banal ; nulle si le décor ne le montre pas encore.
         Halte Entree(AtelierLu a)
@@ -241,12 +244,18 @@ namespace Forge.Montagne
         }
 
         static readonly HashSet<string> EN_TABLIER = new HashSet<string> { "forgerons", "tanneurs", "boulangers", "scieurs", "meuniers" };
-        Personne Naitre(Foyer f, int membre, bool? fille = null)
+        // Le corps que donnent l'âge, le métier et la maison. `peine` : il part à un ouvrage de force, où l'on ne met ni robe longue, ni pourpoint.
+        static int Corps(Foyer f, int membre, bool elle, bool peine)
         {
-            f.pris[membre] = true; var r = Tirage(f, 10 + membre); bool elle = membre == 1 || membre != 0 && r.NextBool(); elle = fille ?? elle;
+            if (membre == 3) return ENFANT; if (!peine && f.noble) return elle ? DAME : NOBLE; if (!peine && f.freres) return MOINE; if (elle) return FEMME;
+            return membre == 2 || EN_TABLIER.Contains(f.metier) && f.arret == null ? OUVRIER : f.metier == MARCHANDS && !peine ? MARCHAND : HOMME;
+        }
+        Personne Naitre(Foyer f, int membre, bool? fille = null, bool peine = false)
+        {
+            f.pris[membre] = true; var r = Tirage(f, 10 + membre); bool elle = membre == 1 || membre != 0 && r.NextBool(); elle = fille ?? elle && !f.freres;
             var p = new Personne { lot = f.lot, foyer = f.rang, membre = membre, metier = f.metier, ouvrage = f.atelier, ecart = r.NextFloat(0.12f, 1.15f), phase = r.NextFloat(0, 9) };
             p.role = membre == 0 ? "homme" : membre == 1 ? "femme" : membre == 2 ? elle ? "grande fille" : "grand fils" : membre == 3 ? "enfant" : elle ? "ancienne" : "ancien";
-            p.corps = membre == 3 ? ENFANT : elle ? FEMME : membre == 2 || EN_TABLIER.Contains(f.metier) && f.arret == null ? OUVRIER : HOMME;
+            p.corps = Corps(f, membre, elle, peine);
             p.taille = membre == 3 ? r.NextFloat(0.82f, 1.1f) : r.NextFloat(0.95f, 1.045f) * (membre == 2 ? 0.96f : membre == 4 ? 0.965f : 1); Vetir(p, f, ref r);
             p.maigreur = Faim * (f.metier == MARCHANDS ? 0.35f : r.NextFloat(0.65f, 1)); return p;
         }
@@ -403,7 +412,7 @@ namespace Forge.Montagne
                 var postes = c.postes.Where(h => c.part >= h.du && c.part < h.au).ToList(); var tas = c.tas.ToList(); if (c.bras == 0 || postes.Count + tas.Count == 0) continue;
                 int equipes = (c.bras + EQUIPE - 1) / EQUIPE; var places = postes.Count > 0 ? postes : tas; var centres = new List<float2> { places[0].abord };
                 while (centres.Count < equipes) { float2 loin = centres[0]; float d = -1; foreach (var h in places) { float e = float.MaxValue; foreach (var q in centres) e = math.min(e, math.distancesq(q, h.abord)); if (e > d) { d = e; loin = h.abord; } } centres.Add(loin); }
-                var eux = new Queue<Foyer>(foyers.Where(f => f.metier == PAYSANS || f.arret != null).OrderBy(f => f.pris[0]).ThenBy(f => Hash(f.lot, f.rang, c.lot + 50)));
+                var eux = new Queue<Foyer>(foyers.Where(f => f.metier == PAYSANS || f.arret != null).OrderBy(f => f.Oisif).ThenBy(f => f.pris[0]).ThenBy(f => Hash(f.lot, f.rang, c.lot + 50)));
                 for (int k = 0; k < equipes; k++)
                 {
                     int bras = c.bras / equipes + (k < c.bras % equipes ? 1 : 0); var leurs = Prendre(tas, centres[k], (int)(bras * PORTENT)); var siens = Prendre(postes, centres[k], bras - leurs.Count); if (siens.Count + leurs.Count < bras) siens.AddRange(Prendre(postes, centres[k], bras - siens.Count - leurs.Count, true)); if (siens.Count + leurs.Count < bras) leurs.AddRange(Prendre(tas, centres[k], bras - siens.Count - leurs.Count, true));
@@ -423,7 +432,7 @@ namespace Forge.Montagne
         {
             const int TOURS = 5; int membre = !f.pris[0] ? 0 : !f.pris[2] ? 2 : -1, n = postes.Count, places = n + tas.Count; if (membre < 0) return false; var r = Tirage(f, 24); Halte Place(int tour) { if (i >= places) return null; int rang = (i + tour * 7) % math.min(bras, places); return rang < n ? postes[rang] : tas[rang - n]; }
             var depart = Place(0); var premier = depart == null ? null : chemins.Depuis(f.lot, depart); if (depart != null && (premier == null || premier.Longueur > route)) return false; bool pris = f.pris[membre];
-            var p = Naitre(f, membre, false); p.poste = "chantier"; p.chantier = c; p.corps = OUVRIER; p.boue = 0.9f; var j = new Journal(this, p); Halte ici = null; bool haut = false, cache = false; float loin = 0; for (int tour = 0; tour < TOURS; tour++) if (Place(tour) is Halte q && chemins.Depuis(f.lot, q) is Chemin vers) loin = math.max(loin, j.Duree(vers, "marche"));
+            var p = Naitre(f, membre, false, true); p.poste = "chantier"; p.chantier = c; p.corps = OUVRIER; p.boue = 0.9f; var j = new Journal(this, p); Halte ici = null; bool haut = false, cache = false; float loin = 0; for (int tour = 0; tour < TOURS; tour++) if (Place(tour) is Halte q && chemins.Depuis(f.lot, q) is Chemin vers) loin = math.max(loin, j.Duree(vers, "marche"));
             float matin = A(6.05f) + r.NextFloat(0, 95), soir = math.min(A(17.6f), JOUR - 30 - loin); // il pose l'outil à temps pour être chez lui avant la nuit, d'où qu'il parte
             for (int tour = 0; tour < TOURS && premier != null && j.t < soir; tour++)
             {
@@ -470,20 +479,21 @@ namespace Forge.Montagne
 
         static readonly Acte OUTIL = new Acte("outil", "houe à l'épaule", "En chemin vers les champs"), OUTIL_RETOUR = new Acte("outil", "houe à l'épaule", "Rentre des champs");
         // Les hommes des autres foyers : aux champs qu'on voit de la ville, à ceux qui sont trop loin pour qu'on les voie, ou chez eux.
+        const float A_LA_JOURNEE = 900; // plus loin, l'aller et le retour mangent le jour : ce champ est à un voisin
         void Paysans()
         {
             var champs = new Queue<Halte>(lieux.Champs.OrderBy(h => Hash((int)h.ou.x, (int)h.ou.z, 25))); int places = (int)(champs.Count * (froid ? 0.35f : 0.75f)); int loin = foyers.Count / (froid ? 60 : 32);
-            foreach (var f in foyers.Where(f => !f.pris[0] && (f.metier == PAYSANS || f.arret != null)).OrderBy(f => Hash(f.lot, f.rang, 26)))
+            foreach (var f in foyers.Where(f => !f.pris[0] && (f.metier == PAYSANS || f.arret != null)).OrderBy(f => f.Oisif).ThenBy(f => Hash(f.lot, f.rang, 26)))
             {
                 var r = Tirage(f, 27);
                 if (places > 0 && champs.Count > 0)
                 {
-                    var h = champs.Dequeue(); var c = chemins.Depuis(f.lot, h); if (c == null) continue; var p = Naitre(f, 0); p.poste = "champ"; p.boue = 1; var j = new Journal(this, p); float soir = math.min(A(17.2f) + r.NextFloat(-60, 130), JOUR - 10 - j.Duree(c, "outil"));
+                    var h = champs.Dequeue(); var c = chemins.Depuis(f.lot, h); if (c == null) continue; if (c.Longueur > A_LA_JOURNEE) { champs.Enqueue(h); continue; } var p = Naitre(f, 0, null, true); p.poste = "champ"; p.boue = 1; var j = new Journal(this, p); float soir = math.min(A(17.2f) + r.NextFloat(-60, 130), JOUR - 10 - j.Duree(c, "outil"));
                     j.Attendre(A(6.05f) + r.NextFloat(0, 200)); j.Marcher(c, false, OUTIL, true); while (j.t < soir - 1) { j.Tenir(h, math.min(soir - j.t, r.NextFloat(28, 70)), new Acte("piocher", "houe", "Bêche un champ"), false, false, r.NextFloat(-0.2f, 0.2f)); if (j.t < soir - 1) j.Tenir(h, math.min(soir - j.t, r.NextFloat(5, 14)), POSE); } j.Marcher(c, true, OUTIL_RETOUR, false, true); j.Rentrer(); j.Clore(); places--;
                 }
                 else if (loin > 0 && lieux.Sorties.Count > 0)
                 {
-                    var h = lieux.Sorties[r.NextInt(lieux.Sorties.Count)]; var c = chemins.Depuis(f.lot, h); if (c == null) continue; bool bois = r.NextFloat() < 0.4f; var p = Naitre(f, 0); p.poste = "route"; p.boue = 1; var j = new Journal(this, p);
+                    var h = lieux.Sorties[r.NextInt(lieux.Sorties.Count)]; var c = chemins.Depuis(f.lot, h); if (c == null) continue; bool bois = r.NextFloat() < 0.4f; var p = Naitre(f, 0, null, true); p.poste = "route"; p.boue = 1; var j = new Journal(this, p);
                     if (Aller(j, A(6.05f) + r.NextFloat(0, 620), h, r.NextFloat(150, 420), bois ? MARCHE : OUTIL, new Acte(null, null, bois ? "Au bois, hors de vue" : "Aux champs, hors de vue"), bois ? new Acte("porter", "fagot", "Rapporte du bois") : OUTIL_RETOUR)) { j.Clore(); loin--; } else f.pris[0] = false;
                 }
                 else break;
@@ -495,7 +505,7 @@ namespace Forge.Montagne
         Acte Pas(ref Random r, string dit) => new Acte(r.NextFloat() < Faim * 0.85f ? "trainer" : "marche", null, dit); // qui a faim traîne le pas
 
         readonly List<Halte> boutiques = new List<Halte>(); // devant celles qui sont ouvertes
-        // Une femme par foyer, ou sa grande fille si elle travaille : l'eau, le marché, le pain, la messe, le pas de sa porte.
+        // Une femme par foyer, ou sa grande fille si elle travaille : l'eau, le marché, le pain, la messe, le pas de sa porte. Une maison noble y envoie sa servante.
         void Menages()
         {
             var boulangeries = new List<Halte>(); foreach (var a in monde.Ateliers) if (a.Ouvert && lieux.Devantures.TryGetValue(a.Lot, out var h)) (a.Usage == "four" ? boulangeries : boutiques).Add(h);
@@ -503,11 +513,11 @@ namespace Forge.Montagne
             float pain = 0; foreach (var b in monde.Biens) if (b.Bien == PAIN) pain = (float)math.max(0, b.Couverture);
             foreach (var f in foyers.OrderBy(f => Hash(f.lot, f.rang, 28)))
             {
-                int membre = !f.pris[1] ? 1 : !f.pris[2] ? 2 : -1; if (membre < 0) continue; var r = Tirage(f, 29); var courses = new List<(float heure, int quoi)>(); float marche = 0.27f * (1 - 0.7f * Faim);
+                int membre = f.freres ? -1 : !f.pris[1] && !f.noble ? 1 : !f.pris[2] ? 2 : -1; if (membre < 0) continue; var r = Tirage(f, 29); var courses = new List<(float heure, int quoi)>(); float marche = 0.27f * (1 - 0.7f * Faim);
                 if (r.NextFloat() < 0.36f) courses.Add((r.NextFloat() < 0.6f ? Entre(ref r, 6.1f, 11) : Entre(ref r, 13, 18.6f), 0)); if (r.NextFloat() < marche) courses.Add((Entre(ref r, 6.9f, 15.6f), 1)); if (r.NextFloat() < 0.5f * pain) courses.Add((Entre(ref r, 6.4f, 16), 2));
                 if (r.NextFloat() < 0.10f * (1 - 0.5f * Faim)) courses.Add((Entre(ref r, 8, 17), 3)); if (r.NextFloat() < 0.09f) courses.Add((new[] { 6.1f, 11.3f, 16.9f }[r.NextInt(3)], 4)); if (r.NextFloat() < 0.10f) courses.Add((r.NextFloat() < 0.7f ? r.NextFloat(6.6f, 10) : r.NextFloat(14, 18), 5));
                 if (lieux.Lavoirs.Count > 0 && math.distance(f.porte, lieux.Lavoirs[0].abord) < 420 && Tirage(f, 65).NextFloat() < (froid ? 0.09f : 0.16f)) courses.Add((Entre(ref r, 7.2f, 17), 6));
-                if (courses.Count == 0) continue; courses.Sort((a, b) => a.heure.CompareTo(b.heure)); bool avant = f.pris[membre]; var p = Naitre(f, membre, true); var j = new Journal(this, p);
+                if (courses.Count == 0) continue; courses.Sort((a, b) => a.heure.CompareTo(b.heure)); bool avant = f.pris[membre]; var p = Naitre(f, membre, true, true); if (f.noble) p.poste = SERVICE; var j = new Journal(this, p);
                 foreach (var (heure, quoi) in courses)
                     switch (quoi)
                     {
@@ -546,7 +556,7 @@ namespace Forge.Montagne
         // Un à trois étals, parmi ceux que tient un marchand à cette heure-là. `flane` : il y va les mains vides, et n'en revient pas toujours chargé.
         void Acheter(Journal j, float depart, ref Random r, bool flane = false)
         {
-            string pas = flane ? "marche" : "panier", vide = flane ? null : "panier", plein = flane ? null : "panier plein"; Acte retour = !flane ? new Acte("panier", "panier plein", "Rapporte ses provisions") : r.NextFloat() < 0.4f ? new Acte("porter", "sac", "Rapporte un sac du marché") : RENTRE;
+            string pas = flane ? "marche" : "panier", vide = flane ? null : "panier", plein = flane ? null : "panier plein"; Acte retour = !flane ? new Acte("panier", "panier plein", "Rapporte ses provisions") : r.NextFloat() < 0.4f && !maisons[j.p.lot][j.p.foyer].Oisif ? new Acte("porter", "sac", "Rapporte un sac du marché") : RENTRE;
             depart = math.max(depart, j.t); int etals = r.NextInt(1, 4), de = r.NextInt(math.max(1, lieux.Chalands.Count)); Halte ici = null; Chemin premier = null; float2 porte = lieux.Seuils[j.p.lot].pied;
             for (int e = 0; e < etals; e++)
             {
@@ -630,9 +640,9 @@ namespace Forge.Montagne
             foreach (var h in places)
             {
                 if (n <= 0) break; var r = new Random(Hash((int)(h.ou.x * 10), (int)(h.ou.z * 10), 38)); float depart = A(6.5f) + r.NextFloat(0, 200);
-                foreach (var f in foyers.Where(f => f.metier == PAYSANS && f.niveau == 1 && !f.pris[4] && Ancien(f)).OrderBy(f => math.distancesq(f.porte, h.abord)).Take(6))
+                foreach (var f in foyers.Where(f => f.metier == PAYSANS && f.niveau == 1 && !f.Oisif && !f.pris[4] && Ancien(f)).OrderBy(f => math.distancesq(f.porte, h.abord)).Take(6))
                 {
-                    var p = Naitre(f, 4); p.robe = Un(BURES, ref r); p.chaperon = Un(BURES, ref r); p.boue = 1; p.maigreur = math.max(p.maigreur, 0.6f); p.poste = "aumône"; var j = new Journal(this, p); var c = chemins.Depuis(f.lot, h); if (c == null) { f.pris[4] = false; continue; }
+                    var p = Naitre(f, 4, null, true); p.robe = Un(BURES, ref r); p.chaperon = Un(BURES, ref r); p.boue = 1; p.maigreur = math.max(p.maigreur, 0.6f); p.poste = "aumône"; var j = new Journal(this, p); var c = chemins.Depuis(f.lot, h); if (c == null) { f.pris[4] = false; continue; }
                     float fin = JOUR - 40 - r.NextFloat(0, 300) - j.Duree(c, "trainer"); if (Aller(j, depart, h, math.max(60, fin - depart - j.Duree(c, "trainer")), new Acte("trainer", null, "Va demander l'aumône"), new Acte("mendier", "écuelle", "Demande l'aumône"), new Acte("trainer", null, "Rentre chez soi"))) { j.Clore(); n--; break; } f.pris[4] = false;
                 }
             }
