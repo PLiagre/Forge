@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import pathlib
 import time
@@ -11,10 +12,10 @@ SORTIES = pathlib.Path(__file__).resolve().parents[2] / "mesures"
 RESTE = {"bourg": True, "borne": 365, "tire": True, "refuges": True, "champs": True}
 GUERRE = RESTE | {"casernes": True, "cause": 30, "institutions": True}
 VARIANTES = {
-    "a-champs": RESTE,
-    "b-institutions": GUERRE,
-    "c-institutions-g60": GUERRE | {"guerre_en_cours": -60.0},
-    "d-institutions-g60-p5": GUERRE | {"guerre_en_cours": -60.0, "annees": 5},
+    "a-g60": GUERRE | {"guerre_en_cours": -60.0},
+    "b-g60-p5": GUERRE | {"guerre_en_cours": -60.0, "annees": 5},
+    "c-g80-p5": GUERRE | {"guerre_en_cours": -80.0, "annees": 5},
+    "d-g60-p3": GUERRE | {"guerre_en_cours": -60.0, "annees": 3},
 }
 
 
