@@ -129,9 +129,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # cellules, et avec eux 719 greniers, les convois, le marché, la monnaie, le négoce, la ville dessinée (`cites`,
 # `metiers`, `quartiers`, deux de ses modificateurs) et les cumuls mangé et perdu ; dans la photographie, les cellules
 # et ces modificateurs. La population passe de 65 270 697 à 65 267 294.
+# L'accueil borné (un lieu ne loge pas plus de nouveaux venus par an que ce que disent ses données) retient des gens chez
+# eux : au 365e tick, 4 149 lieux de 274 cellules diffèrent par leurs habitants, leurs vivres et leurs reports, et avec
+# eux 343 greniers, les convois, le marché, la monnaie, le négoce, la ville dessinée et le cumul mangé. La population passe
+# de 65 267 294 à 65 271 928.
 EMPREINTES_365 = {
-    "linux": ("72ddf010ef35ba20f2a65af41ca48a274e82d617d289c58f5659de17aed54aa9",
-              "c24c4aa66b67d94ced9f5061dc9db114507969a7b6ec74b623a61746f7197be6"),
+    "linux": ("bac34b2ebfe46cca777bad2cbf30b7346a4e644787937a2a3f60d5b894f7b9cc",
+              "d161cef9fceceddd643489291ac1c64e3f9dd2c345d9cbc46b067c5322967f2a"),
 }
 
 

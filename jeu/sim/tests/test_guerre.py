@@ -990,8 +990,9 @@ def test_le_mieux_vivre_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas(assiegee,
     from sim.tests.test_commerce import _POPULATION_DEPARTS, _cellule_bourg, _kilos_de_reserve
 
     def partir(siege):
-        # Un lieu nombreux sans vivres, un petit lieu bien garni : dans la même cellule, ou chez la voisine.
-        populations, stocks = [_POPULATION_DEPARTS, 1000], [0., _kilos_de_reserve(61, 1000)]
+        # Un lieu nombreux sans vivres, un autre bien garni, assez grand pour loger qui vient : dans la même cellule, ou
+        # chez la voisine.
+        populations, stocks = [_POPULATION_DEPARTS] * 2, [0., _kilos_de_reserve(61, _POPULATION_DEPARTS)]
         if pauvre:
             populations, stocks = populations[::-1], stocks[::-1]
         if assiegee == 1:

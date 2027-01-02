@@ -203,7 +203,7 @@ def test_departs_bruts_et_solde_contre_epreuve():
     # 25,0007 sur 1 825 050. Les foyers entiers partent : cinquante et vingt-cinq.
     grand, moyen = _POPULATION_DEPARTS, _POPULATION_DEPARTS // 2
     m = World({1: _cellule_bourg(1, [grand, moyen], [0., _reserve_en_kg(moyen, 35)], (0,)),
-               2: _cellule_bourg(2, [1000], [_reserve_en_kg(1000, 70)])}, [{'a': 1, 'b': 2}])
+               2: _cellule_bourg(2, [moyen], [_reserve_en_kg(moyen, 70)])}, [{'a': 1, 'b': 2}])
     avant = {(cid, l.rang): l.population for cid, cell in m.cells.items() for l in cell.lieux}
     total = departs.appliquer_departs(m)
     def controler():
@@ -217,7 +217,7 @@ def test_departs_bruts_et_solde_contre_epreuve():
             f = flux_de_lieu(m, cid, rang)
             assert f['arrives'] - f['partis'] == m.cells[cid].lieux[rang].population - population
         assert [m.cells[cid].lieux[rang].population for cid, rang in [(1, 1), (1, 0), (2, 0)]] == [
-            moyen + 25, grand - 50, 1025]
+            moyen + 25, grand - 50, moyen + 25]
     controler()
     m.flux.jours[0].partis[(1, 0)] = 5
     m.flux.jours[0].arrives[(1, 0)] = 0
