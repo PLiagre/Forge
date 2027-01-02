@@ -1,8 +1,9 @@
-"""Le négoce (`sim/negoce.py`, `data/negoce.toml`) : les courants de marchands, leur route, les péages et les foires.
+"""Le négoce (`sim/negoce.py`, `data/negoce.toml`) : ce que les marchands portent, les péages, les sorties et les foires.
 
-- Les données : des places qui sont bien les lieux de la carte, des courants entre deux d'entre elles.
-- La route : la moins chère ; un péage, une armée, la peste, un siège, une guerre la détournent, une foire l'attire.
-- Les pièces : l'arrivée paie le départ, la route et les péages ; aucune ne naît.
+- Les données : des places qui sont bien les lieux de la carte, des voies, des niveaux de sortie.
+- Le marché : un bien va où il vaut plus cher, jusqu'à ce que l'écart soit le prix de la route ; coupée, l'écart se creuse.
+- Le pain d'abord : les marchands n'ont que la place que le grain laisse.
+- Les pièces : l'acheteur paie le vendeur, la route, le péage et le droit de sortie ; aucune ne naît.
 - Les choix d'un prince : son péage, ses foires, et ce que la prévision en dit, qui est ce que le mois rapporte.
 """
 import copy
@@ -13,12 +14,15 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import diplomatie as D, guerre as G, intentions as I, modificateurs as M, monnaie as MO, negoce as N, peste as P
+from sim import biens as B, diplomatie as D, guerre as G, intentions as I, modificateurs as M, monnaie as MO, negoce as N, peste as P
+from sim.flux import JourDeFlux
 from sim.noms import noms_depuis_monde
 from sim.world import World
 
-SAVOIE, FRANCE, MILAN, GENEVE, SUISSES = "grande-12", "grande-3", "grande-10", "grande-71", "institution-12"
-CHAMBERY, TERRE_DE_GENEVE, AOSTE = 10433, 10434, 10444
+SAVOIE, FRANCE, MILAN, BOURGOGNE, SUISSES = "grande-12", "grande-3", "grande-10", "grande-27", "institution-12"
+GENEVE = "grande-71"
+CHAMBERY, TERRE_DE_GENEVE, AOSTE, SALINS, DIJON, LYON = 10433, 10434, 10444, 10432, 10420, 10424
+DEPART = 60
 
 
 @pytest.fixture(scope="module")
@@ -31,10 +35,15 @@ def regles():
     return N.charger_regles()
 
 
+@pytest.fixture(scope="module")
+def rang():
+    return B.charger_regles().rang
+
+
 @pytest.fixture
 def monde(depart):
     monde = copy.deepcopy(depart)
-    monde.ticks_ecoules = 60
+    monde.ticks_ecoules = DEPART
     return monde
 
 
@@ -45,21 +54,34 @@ def _document():
 
 def _ecart(monde):
     etat = monde.monnaie
-    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu)
+    return MO.total(etat) - (etat.depart + etat.frappe - etat.perdu - etat.en_orient)
 
 
-def _courant(regles, id_):
-    return next(courant for courant in regles.courants if courant.id == id_)
+def _lien(monde, regles, un, autre):
+    return next(lien for lien in N.liens_du_monde(monde, regles) if (lien.de, lien.a) == (min(un, autre), max(un, autre)))
 
 
-def _chez_la_savoie(monde, regles):
-    """Un courant qui traverse la Savoie sans y partir ni y arriver, et sa route du jour."""
-    jour = N.Jour(monde, regles)
-    for courant in regles.courants:
-        chemin, cout = N.choisir_la_route(jour, courant)
-        if SAVOIE in jour.pays_traverses(chemin) and SAVOIE not in (jour.tenants.get(courant.de), jour.tenants.get(courant.a)):
-            return courant, chemin, cout
-    pytest.fail("aucun courant ne traverse la Savoie : échantillon vide")
+def _un_marche(monde, regles, lien, riches=False):
+    """Un marché entre ces deux provinces, et ses comptes ; `riches` : la bourse n'arrête personne."""
+    if riches:
+        for cid in (lien.de, lien.a):
+            monde.biens.etals[cid].achats = math.inf
+    marches = N._Marches(monde, N.Jour(monde, regles))
+    trafic = marches.echanger(lien)
+    marches.regler()
+    return trafic
+
+
+def _marche_seul(monde, mois):
+    """Le marché sans le reste du monde : ni moisson, ni impôt, ni guerre."""
+    for _ in range(mois * c.FENETRE_FLUX_TICKS):
+        B.avancer(monde)
+        N.avancer(monde)
+        monde.ticks_ecoules += 1
+
+
+def _prix(monde, cid, bien) -> float:
+    return monde.biens.etals[cid].prix[B.charger_regles().rang[bien]]
 
 
 def _riche(monde, maison, florins=100_000.0):
@@ -76,10 +98,13 @@ def _riche(monde, maison, florins=100_000.0):
 # --- Les données --------------------------------------------------------------------
 
 @pytest.mark.parametrize("chemin, valeur, motif", [
-    (("commerce", "marge"), 1.5, "commerce.marge"),
-    (("voyage", "km_par_jour"), -3, "voyage.km_par_jour"),
+    (("voies", "terre", "km_par_jour"), 0, "voies.terre.km_par_jour"), (("voies", "mer", "par_jour"), 2, "voies.mer.par_jour"),
+    (("voies", "portage"), {}, "voies"),
     (("voyage", "relief", "montagne"), 0, "voyage.relief.montagne"),
     (("peage", "par_defaut"), "dime", "peage.par_defaut"),
+    (("sorties", "tenues"), [{"maison": FRANCE, "bien": "ambre", "niveau": "gabelle"}], "sorties.tenues"),
+    (("sorties", "niveaux"), [{"id": "libre", "nom": "Libre", "part": 0.1}], "sorties.niveaux"),
+    (("sorties", "niveaux"), [{"id": "interdite", "nom": "Interdite", "part": 2}], "sorties.niveaux.interdite"),
     (("tenues_par", "atlantide"), "institution-13", "tenues_par"),
     (("places", "geneve", "rang"), -1, "places.geneve.rang"),
     (("places", "geneve", "nom"), " ", "places.geneve.nom"),
@@ -98,28 +123,8 @@ def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
         N.lire_regles(document)
 
 
-@pytest.mark.parametrize("champ, valeur, motif", [
-    ("sorte", "ambre", "sorte"), ("de", "atlantide", "de"), ("florins_par_an", -1, "florins_par_an"), ("nom", "", "nom")])
-def test_un_courant_qui_ne_tient_pas_est_refuse(champ, valeur, motif):
-    document = _document()
-    document["courants"][0][champ] = valeur
-    with pytest.raises(N.NegoceInvalide, match=motif):
-        N.lire_regles(document)
-
-
-def test_un_courant_ne_part_pas_d_ou_il_arrive_et_ne_se_repete_pas():
-    document = _document()
-    document["courants"][0]["a"] = document["courants"][0]["de"]
-    with pytest.raises(N.NegoceInvalide, match="entre deux places"):
-        N.lire_regles(document)
-    document = _document()
-    document["courants"].append(dict(document["courants"][0]))
-    with pytest.raises(N.NegoceInvalide, match="un courant neuf"):
-        N.lire_regles(document)
-
-
 # Ces places de 1400 ne sont pas des lieux de la carte : la table les nomme, et leur province les porte.
-_HORS_DE_LA_CARTE = {"venise", "nuremberg", "caffa"}
+_HORS_DE_LA_CARTE = {"venise", "nuremberg", "caffa", "stockholm", "phocee", "skanor"}
 
 
 def test_chaque_place_porte_le_nom_de_son_lieu(depart, regles):
@@ -135,23 +140,24 @@ def test_chaque_place_porte_le_nom_de_son_lieu(depart, regles):
     assert not autrement and sans_lieu == _HORS_DE_LA_CARTE
 
 
-def test_une_place_dont_le_rang_n_existe_pas_arrete_le_monde(monde, regles):
+def test_une_place_dont_le_rang_n_existe_pas_arrete_le_monde(monde, regles, monkeypatch):
     geneve = regles.par_terre[TERRE_DE_GENEVE]
     faux = replace(regles, par_terre=regles.par_terre | {TERRE_DE_GENEVE: replace(geneve, rang=99)})
+    monkeypatch.setattr(N, "charger_regles", lambda: faux)
     with pytest.raises(N.NegoceInvalide, match="places.geneve.rang"):
-        N.installer(monde, faux)
+        N.installer(monde)
 
 
-def test_au_premier_jour_chaque_courant_a_sa_route_et_rien_n_est_paye(depart, regles):
+def test_au_premier_jour_les_marchands_ont_deja_porte_un_mois_et_rien_n_est_paye(depart, regles):
     etat = depart.negoce
-    assert set(etat.passages) == {courant.id for courant in regles.courants}
-    for courant in regles.courants:
-        passage = etat.passages[courant.id]
-        assert passage.chemin[0] == courant.de and passage.chemin[-1] == courant.a, courant.id
-        assert passage.florins > 0 and passage.jours > 0, courant.id
+    liens = N.liens_du_monde(depart, regles)
+    assert list(etat.trafics) == [(lien.de, lien.a) for lien in liens] and len(liens) > 1000
+    assert {trafic.le for trafic in etat.trafics.values()} == set(range(-c.FENETRE_FLUX_TICKS, 0))
+    assert sum(bool(trafic.kilos) for trafic in etat.trafics.values()) > len(liens) / 2
+    attendu = math.fsum(math.fsum((*trafic.peages, *trafic.droits)) for trafic in etat.trafics.values())
+    assert math.fsum(math.fsum(jours.values()) for jours in etat.recettes.values()) == pytest.approx(attendu) and attendu > 10_000
     assert set(etat.foires) == set(regles.foires_du_premier_jour) and etat.foires
-    assert not etat.peages and abs(_ecart(depart)) < 1e-3
-    assert depart.monnaie.en_route == {}
+    assert not etat.peages and abs(_ecart(depart)) < 1e-3 and depart.monnaie.en_route == {}
 
 
 def test_un_monde_construit_a_la_main_n_a_pas_de_negoce():
@@ -160,166 +166,279 @@ def test_un_monde_construit_a_la_main_n_a_pas_de_negoce():
     N.avancer(monde)
     N.tenir_les_foires(monde, {})
     assert N.recettes_du_mois(monde, SAVOIE) == 0.0 == N.depenses_du_mois(monde, SAVOIE)
+    assert N.ventes_et_achats(monde) == ({}, {}) and N.sortie_du_pays(monde, SAVOIE, "sel") == N.LIBRE
 
 
-# --- La route -------------------------------------------------------------------------
+# --- Les routes ------------------------------------------------------------------------------
 
-def test_la_route_est_la_moins_chere_et_son_cout_est_celui_de_ses_etapes(monde, regles):
+def test_chaque_paire_de_voisines_echange_une_fois_par_la_voie_la_moins_chere(depart, regles):
+    liens, voies = N.liens_du_monde(depart, regles), N.reseau_des_routes(depart, regles)
+    assert len({(lien.de, lien.a) for lien in liens}) == len(liens) and all(lien.de < lien.a for lien in liens)
+    assert sum(len(liste) for liste in voies.values()) == 2 * len(liens)
+    sortes = {voie.sorte for liste in voies.values() for voie in liste}
+    assert sortes == set(N.SORTES_DE_VOIE)
+    # Le Rhône porte moins cher à la descente qu'à la remontée, et l'un et l'autre moins cher que la mule.
+    descente, remontee = next(v for v in voies[LYON] if v.vers == 10422), next(v for v in voies[10422] if v.vers == LYON)
+    assert (descente.sorte, remontee.sorte) == (N.DESCENTE, N.REMONTEE) and descente.fret < remontee.fret
+
+
+def test_les_jours_de_route_sont_ceux_du_plus_court_chemin(depart, regles):
+    jours, voies = N.jours_de_route(depart, CHAMBERY, regles), N.reseau_des_routes(depart, regles)
+    assert jours[CHAMBERY] == 0 and len(jours) > 500
+    for cid, liste in voies.items():
+        for voie in liste:
+            if cid in jours:
+                # L'arrondi au jour peut en ajouter un.
+                assert jours[voie.vers] <= jours[cid] + voie.jours + 1, (cid, voie.vers)
+    assert jours[TERRE_DE_GENEVE] <= jours[10456] < jours[10168]
+
+
+def _route(monde, regles, de, a, **autrement):
     jour = N.Jour(monde, regles)
-    for courant in regles.courants[::9]:
-        chemin, cout = N.choisir_la_route(jour, courant)
-        pas = [jour.pas(de, a, base) for de, a, base, _jours, _mer in jour.etapes(chemin)]
-        assert cout == pytest.approx(math.fsum(pas))
-        # Aucune terre voisine de la route ne la raccourcit d'un détour.
-        for de, a in zip(chemin, chemin[1:]):
-            direct = min(jour.pas(de, a, arete[1]) for arete in jour.reseau[de] if arete[0] == a)
-            for milieu, base, _jours, _mer in jour.reseau[de]:
-                for bout, suite, _jours_, _mer_ in jour.reseau.get(milieu, ()):
-                    if bout == a:
-                        assert jour.pas(de, milieu, base) + jour.pas(milieu, a, suite) >= direct - 1e-12
+    jour = jour.autrement(**autrement) if autrement else jour
+    return jour.route(next(voie for voie in N.reseau_des_routes(monde, regles)[de] if voie.vers == a), de)
 
 
-def test_un_autre_peage_ou_une_autre_foire_relit_le_cout_de_chaque_terre(monde, regles):
-    """Les coûts des arêtes se gardent le temps d'un jour, jamais d'un choix à l'autre."""
-    jour = N.Jour(monde, regles)
-    courant, chemin, _cout = _chez_la_savoie(monde, regles)
-    lourd = max(regles.niveaux.values(), key=lambda n: n.part).id
-    choix = [jour, jour.autrement(peages={**jour.niveaux, SAVOIE: lourd}), jour.autrement(foires=jour.foires | set(chemin))]
-    couts = []
-    for essai in choix:
-        for a_rebours in (False, True):
-            lus, precedentes = essai.arbre(courant.de, a_rebours=a_rebours)
-            assert len(precedentes) > len(chemin)
-            for cid, venue in precedentes.items():
-                base = min(arete[1] for arete in essai.reseau[venue] if arete[0] == cid)
-                pas = essai.pas(cid, venue, base) if a_rebours else essai.pas(venue, cid, base)
-                assert lus[cid] == pytest.approx(lus[venue] + pas)
-        couts.append(essai.arbre(courant.de)[0][courant.a])
-    assert couts[1] > couts[0] > couts[2]
+def test_un_peage_se_paie_en_entrant_dans_un_pays_et_une_foire_attire(monde, regles):
+    """De Besançon, en Bourgogne, à Genève, en Savoie ; de Genève à Chambéry, rien à payer."""
+    coutume, lourd = regles.niveaux["coutume"].part, regles.niveaux["lourd"].part
+    entre, dedans = _route(monde, regles, SALINS, TERRE_DE_GENEVE), _route(monde, regles, TERRE_DE_GENEVE, CHAMBERY)
+    assert entre.peage == coutume and dedans.peage == 0
+    cher = _route(monde, regles, SALINS, TERRE_DE_GENEVE, peages={SAVOIE: "lourd"})
+    assert cher.peage == lourd and cher.part - entre.part == pytest.approx(lourd - coutume) and cher.fret == entre.fret
+    foire = _route(monde, regles, TERRE_DE_GENEVE, CHAMBERY, foires={CHAMBERY})
+    assert foire.halles == regles.foires["ventes"] > 0 == dedans.halles and foire.part < dedans.part
 
 
-def test_un_peage_plus_lourd_laisse_partir_des_marchands(monde, regles):
-    prevision = N.Prevision(monde, SAVOIE)
-    entrent = [prevision.niveaux[n.id][1] for n in sorted(regles.niveaux.values(), key=lambda n: n.part)]
-    assert entrent == sorted(entrent, reverse=True) and entrent[0] > entrent[-1] > 0
-    assert prevision.niveaux["franchise"][0] == 0 < prevision.niveaux["leger"][0]
+def test_un_hospice_et_une_halle_rendent_la_route_moins_chere(monde, regles):
+    avant = _route(monde, regles, TERRE_DE_GENEVE, AOSTE)
+    monde.modificateurs = [*monde.modificateurs,
+                           M.Pose("hospice", "Hospice du col", N.GRANDEUR_VOYAGE, -0.5, "batiment:1", ("cellule", AOSTE), 0, None)]
+    assert _route(monde, regles, TERRE_DE_GENEVE, AOSTE).fret == pytest.approx(avant.fret / 2)
+    monde.modificateurs = [*monde.modificateurs,
+                           M.Pose("halle", "Halle", N.GRANDEUR_VENTES, 0.25, "batiment:2", ("cellule", TERRE_DE_GENEVE), 0, None)]
+    assert _route(monde, regles, TERRE_DE_GENEVE, AOSTE).fret == pytest.approx(avant.fret / 2 / 1.25)
 
 
-@pytest.mark.parametrize("cause", ["siege", "armee", "guerre", "peste"])
-def test_ce_qui_effraie_un_marchand_le_detourne(monde, regles, cause, monkeypatch):
-    courant, chemin, cout = _chez_la_savoie(monde, regles)
-    tenants = N.Jour(monde, regles).tenants
-    lieu = next(cid for cid in chemin[1:-1] if tenants[cid] == SAVOIE)
-    armee = G.Armee(1, FRANCE, lieu, 0, ((10322, 0, 500),), 5000.0, 0)
-    if cause == "siege":
-        monkeypatch.setattr(G, "places_assiegees", lambda _monde: {lieu})
-    elif cause == "armee":
-        monde.armees = [armee]
-    elif cause == "guerre":
-        monde.guerres = [G.Guerre(1, tenants[courant.de], SAVOIE, 10)]
+@pytest.mark.parametrize("cause", ["armee", "peste"])
+def test_ce_qui_effraie_un_marchand_rencherit_la_route(monde, regles, cause, monkeypatch):
+    avant = _route(monde, regles, TERRE_DE_GENEVE, CHAMBERY)
+    if cause == "armee":
+        monde.armees = [G.Armee(1, FRANCE, CHAMBERY, 0, ((10322, 0, 500),), 5000.0, 0)]
     else:
         monkeypatch.setattr(P, "en_cours", lambda _monde: True)
-        monkeypatch.setattr(P, "foyer_actif", lambda _monde, cid: True if cid == lieu else None)
-    neuf, apres = N.choisir_la_route(N.Jour(monde, regles), courant)
-    assert apres > cout
+        monkeypatch.setattr(P, "foyer_actif", lambda _monde, cid: True if cid == CHAMBERY else None)
+    assert _route(monde, regles, TERRE_DE_GENEVE, CHAMBERY).part == pytest.approx(avant.part + regles.voyage[cause])
+
+
+@pytest.mark.parametrize("cause", ["siege", "guerre", "quarantaine"])
+def test_une_guerre_un_siege_ou_une_quarantaine_ferme_la_route(monde, regles, cause, monkeypatch):
+    lien = _lien(monde, regles, SALINS, TERRE_DE_GENEVE)
+    assert _un_marche(copy.deepcopy(monde), regles, lien).kilos
     if cause == "siege":
-        assert lieu not in neuf
-    if cause == "guerre":
-        assert SAVOIE not in {tenants[cid] for cid in neuf}
+        monkeypatch.setattr(G, "places_assiegees", lambda _monde: {TERRE_DE_GENEVE})
+    elif cause == "quarantaine":
+        monkeypatch.setattr(P, "provinces_fermees", lambda _monde: {SALINS})
+    else:
+        monde.guerres = [G.Guerre(1, BOURGOGNE, SAVOIE, 10)]
+    trafic = _un_marche(monde, regles, lien)
+    assert trafic.kilos == {} and trafic.florins == (0.0, 0.0) and trafic.le == DEPART
 
 
-def test_un_courant_que_rien_ne_laisse_passer_ne_part_pas(monde, regles, monkeypatch):
-    courant = regles.courants[0]
-    monkeypatch.setattr(G, "places_assiegees", lambda _monde: {courant.de})
-    passage = N._passer(N.Jour(monde, regles), courant, monde.negoce.passages[courant.id])
-    assert passage.chemin == () and passage.florins == 0 and passage.pays == ()
-    assert passage.avant == monde.negoce.passages[courant.id].pays and passage.change_le == monde.ticks_ecoules
+# --- Le marché ------------------------------------------------------------------------------------
+
+def test_un_marche_ramene_l_ecart_de_prix_au_prix_de_la_route(monde, regles, monkeypatch):
+    """Quand ni la place, ni la bourse, ni le stock n'arrêtent le marchand, il reste entre deux provinces ce que coûte la route,
+    dans un sens comme dans l'autre ; et il ne porte rien où l'écart ne la payait pas."""
+    monkeypatch.setattr(N._Marches, "_place", lambda *_: math.inf)
+    biens, jour, essais = B.charger_regles().biens, N.Jour(monde, regles), 0
+    for lien in N.liens_du_monde(monde, regles)[::23]:
+        if not jour.ouverte(lien.de, lien.a):
+            continue
+        un, autre = monde.biens.etals[lien.de], monde.biens.etals[lien.a]
+        for etal, fois in ((un, 1.0), (autre, 0.25)):
+            etal.stocks[:] = [stock * fois + 1 for stock in etal.stocks]
+            etal.prix[:] = [bien.prix * etal.abondance * B.rarete(reserve, stock, 0.25, 4.0)
+                            for bien, reserve, stock in zip(biens, etal.reserves, etal.stocks)]
+        avant, prix = (list(un.stocks), list(autre.stocks)), (list(un.prix), list(autre.prix))
+        trafic = _un_marche(monde, regles, lien, riches=True)
+        for k, bien in enumerate(biens):
+            porte = trafic.kilos.get(k, 0.0)
+            for vend, achete, voie, sens, source in ((un, autre, lien.aller, 1, 0), (autre, un, lien.retour, -1, 1)):
+                route = jour.route(voie, lien.de if sens > 0 else lien.a)
+                taxes = jour.droits(lien.de, lien.a) if sens > 0 else jour.droits(lien.a, lien.de)
+                cout = route.fret * bien.encombrement + prix[source][k] * (route.part + taxes.get(k, 0.0))
+                if porte * sens > 0:
+                    essais += 1
+                    limite = avant[source][k] * regles.voyage["part_du_stock"]
+                    assert prix[1 - source][k] - prix[source][k] > cout
+                    if abs(porte) < limite * 0.999:
+                        assert achete.prix[k] - vend.prix[k] == pytest.approx(cout, abs=0.05 * achete.prix[k]), (lien.de, lien.a, bien.id)
+                elif porte == 0:
+                    assert achete.prix[k] - vend.prix[k] <= cout + 1e-12, (lien.de, lien.a, bien.id)
+    assert essais > 300
 
 
-def test_un_hospice_au_col_raccourcit_la_route(monde, regles):
-    """Un modificateur de voyage rend les journées d'une terre moins chères, sans toucher à ses voisines."""
-    courant, chemin, cout = _chez_la_savoie(monde, regles)
-    tenants = N.Jour(monde, regles).tenants
-    lieu = next(cid for cid in chemin[1:-1] if tenants[cid] == SAVOIE)
-    monde.modificateurs = [*monde.modificateurs, M.Pose("hospice", "Hospice du col", N.GRANDEUR_VOYAGE, -0.5, "batiment:1", ("cellule", lieu), 0, None)]
-    jour = N.Jour(monde, regles)
-    assert jour.facteurs[lieu] == pytest.approx(0.5)
-    assert N.choisir_la_route(jour, courant)[1] < cout
+def test_une_route_coupee_creuse_l_ecart_et_rouverte_le_referme(monde, regles):
+    """Le sel de Salins vers Genève : la Bourgogne l'arrête, il double presque ; elle le laisse repartir, il revient."""
+    temoin = copy.deepcopy(monde)
+    N.regler_la_sortie(monde, BOURGOGNE, "sel", N.INTERDITE)
+    _marche_seul(monde, 4)
+    _marche_seul(temoin, 4)
+    assert _prix(monde, TERRE_DE_GENEVE, "sel") > 1.4 * _prix(temoin, TERRE_DE_GENEVE, "sel")
+    assert _prix(monde, SALINS, "sel") < _prix(temoin, SALINS, "sel")
+    N.regler_la_sortie(monde, BOURGOGNE, "sel", N.LIBRE)
+    assert monde.negoce.sorties.get(BOURGOGNE) is None
+    _marche_seul(monde, 5)
+    _marche_seul(temoin, 5)
+    assert _prix(monde, TERRE_DE_GENEVE, "sel") == pytest.approx(_prix(temoin, TERRE_DE_GENEVE, "sel"), rel=0.08)
 
 
-# --- Le mois ------------------------------------------------------------------------------
-
-def test_un_courant_paie_ses_vendeurs_la_route_et_les_peages_sans_creer_une_piece(monde, regles):
-    courant, _chemin, _cout = _chez_la_savoie(monde, regles)
-    monde.ticks_ecoules = 60 + regles.courants.index(courant) % c.FENETRE_FLUX_TICKS
-    avant, etat = copy.deepcopy(monde.monnaie.bourses), monde.monnaie
-    jour = N.Jour(monde, regles)
-    passage = N._passer(jour, courant, None)
-    N._livrer(jour, courant, passage)
-    paye = math.fsum(avant[courant.a]) - math.fsum(etat.bourses[courant.a])
-    peages = {cle: pieces for jour_ in etat.en_route.values() for cle, pieces in jour_.items()}
-    # Ce que les marchands rachètent sur place avant de rentrer y reste ; le reste, la route et les péages en partent.
-    aux_vendeurs = passage.florins * (1 - regles.commerce["retour"])
-    assert paye > aux_vendeurs + math.fsum(passage.peages.values()) > 0 and abs(_ecart(monde)) < 1e-3
-    assert peages[SAVOIE, MO.PEAGES] == pytest.approx(passage.peages[SAVOIE])
-    assert passage.peages[SAVOIE] == pytest.approx(passage.florins * jour.peages[CHAMBERY] * passage.pays.count(SAVOIE))
-    rang = N.rang_de_la_place(regles, courant.de)
-    assert etat.bourses[courant.de][rang] > avant[courant.de][rang]
-
-
-def test_un_mois_du_monde_tous_les_courants_partent_une_fois_et_le_peage_arrive_au_tresor(monde, regles):
+def test_un_mois_de_marches_ne_cree_ni_un_kilo_ni_un_florin(monde, regles):
+    _riche(monde, SAVOIE, 1_000.0)
+    avant = {cid: math.fsum(bourses) for cid, bourses in monde.monnaie.bourses.items()}
     for _ in range(c.FENETRE_FLUX_TICKS):
         N.avancer(monde)
         monde.ticks_ecoules += 1
-    partis = [passage.le for passage in monde.negoce.passages.values()]
-    assert min(partis) >= 60 and len(set(partis)) == min(c.FENETRE_FLUX_TICKS, len(regles.courants))
+    assert {trafic.le for trafic in monde.negoce.trafics.values()} == set(range(DEPART, DEPART + c.FENETRE_FLUX_TICKS))
+    assert max(map(abs, B.ecarts_du_compte(monde.biens))) < 0.05 and abs(_ecart(monde)) < 1e-3
+    assert sum(abs(avant[cid] - math.fsum(bourses)) for cid, bourses in monde.monnaie.bourses.items()) > 100_000
     attendu = N.recettes_du_mois(monde, SAVOIE)
     en_route = math.fsum(pieces for jour in monde.monnaie.en_route.values() for (maison, ligne), pieces in jour.items()
                          if (maison, ligne) == (SAVOIE, MO.PEAGES))
-    assert attendu > 0 and en_route == pytest.approx(attendu) and abs(_ecart(monde)) < 1e-3
+    assert attendu > 0 and en_route == pytest.approx(attendu)
 
 
-def test_une_place_ruinee_n_achete_qu_une_part_de_ses_pieces(monde, regles):
-    courant = regles.courants[0]
-    etat = monde.monnaie
-    etat.perdu += math.fsum(etat.bourses[courant.a]) * 0.999
-    etat.bourses[courant.a] = [pieces * 0.001 for pieces in etat.bourses[courant.a]]
-    avant = math.fsum(etat.bourses[courant.a])
+def test_l_acheteur_paie_le_vendeur_la_route_et_le_peage(monde, regles):
+    """De Besançon à Genève, un marché : la bourse qui achète baisse de tout, celle qui vend monte du prix et de la moitié de la
+    route, le péage part pour le coffre du comte."""
+    lien = _lien(monde, regles, SALINS, TERRE_DE_GENEVE)
+    avant = {cid: math.fsum(monde.monnaie.bourses[cid]) for cid in (SALINS, TERRE_DE_GENEVE)}
+    trafic = _un_marche(monde, regles, lien)
+    (vendu, achete), (peage, peage_retour) = trafic.florins, trafic.peages
+    assert vendu > 0 and peage == pytest.approx(vendu * regles.niveaux["coutume"].part)
+    apres = {cid: math.fsum(monde.monnaie.bourses[cid]) for cid in avant}
+    assert math.fsum(avant.values()) - math.fsum(apres.values()) == pytest.approx(peage + peage_retour + math.fsum(trafic.droits))
+    assert avant[TERRE_DE_GENEVE] - apres[TERRE_DE_GENEVE] > vendu - achete
+    coffres = {cle: pieces for jour in monde.monnaie.en_route.values() for cle, pieces in jour.items()}
+    assert coffres[SAVOIE, MO.PEAGES] == pytest.approx(peage) and abs(_ecart(monde)) < 1e-3
+
+
+def test_une_bourse_vide_n_achete_rien_et_ne_s_endette_pas(monde, regles):
+    lien = _lien(monde, regles, SALINS, TERRE_DE_GENEVE)
+    libre = _un_marche(copy.deepcopy(monde), regles, lien)
+    monde.biens.etals[TERRE_DE_GENEVE].achats = 10.0
+    peu = _un_marche(monde, regles, lien)
+    assert 0 < peu.florins[0] <= 10.0 < libre.florins[0]
+    # Elle a pu vendre à son tour : ce qu'elle gagne ce jour-là se dépense.
+    assert monde.biens.etals[TERRE_DE_GENEVE].achats >= 0
+
+
+def test_le_grain_passe_d_abord(monde, regles):
+    """Un mois de grain qui remplit la route ne laisse rien aux marchands ; à moitié pleine, elle porte ce qui rapporte le plus."""
+    from sim.engine import _capacite_transport_arete_kg, _index_aretes
+    lien = next(lien for lien in N.liens_du_monde(monde, regles) if lien.aller.sorte == N.TERRE and lien.de == TERRE_DE_GENEVE)
+    plein = c.FENETRE_FLUX_TICKS * _capacite_transport_arete_kg(monde, lien.de, lien.a, _index_aretes(monde))
+    for cid in (lien.de, lien.a):
+        etal = monde.biens.etals[cid]
+        etal.stocks[:] = [stock * (100 if cid == lien.de else 0.01) for stock in etal.stocks]
+        etal.prix[:] = [bien.prix * B.rarete(reserve, stock, 0.25, 4.0)
+                        for bien, reserve, stock in zip(B.charger_regles().biens, etal.reserves, etal.stocks)]
+    assert _un_marche(copy.deepcopy(monde), regles, lien, riches=True).kilos
+
+    def avec_du_grain(kilos):
+        essai = copy.deepcopy(monde)
+        essai.flux.jours[DEPART] = JourDeFlux(DEPART, commerce={(lien.a, lien.de): kilos})
+        return _un_marche(essai, regles, lien, riches=True).kilos
+    assert avec_du_grain(plein) == {}
+    serre = avec_du_grain(plein * 0.999)
+    assert 0 < math.fsum(serre.values()) <= plein * 0.001 * 1.0001
+
+
+def test_des_marchands_portent_d_abord_ce_qui_rapporte_le_plus(monde, regles):
+    marches = N._Marches(monde, N.Jour(monde, regles))
+    offres = [(0.01, 3, 100.0), (2.0, 8, 30.0), (0.5, 1, 50.0)]
+    assert marches._charger(offres, 1000.0) == offres
+    assert marches._charger(offres, 60.0) == [(2.0, 8, 30.0), (0.5, 1, 30.0)]
+
+
+# --- Les sorties ----------------------------------------------------------------------------------------
+
+def test_une_sortie_taxee_rapporte_au_pays_quitte_et_une_sortie_interdite_ne_laisse_rien_passer(monde, regles, rang):
+    lien, k = _lien(monde, regles, SALINS, TERRE_DE_GENEVE), rang["sel"]
+    passe = {}
+    for niveau in ("libre", "taxee", "interdite"):
+        essai = copy.deepcopy(monde)
+        N.regler_la_sortie(essai, BOURGOGNE, "sel", niveau)
+        trafic = _un_marche(essai, regles, lien)
+        passe[niveau] = trafic.kilos.get(k, 0.0)
+        coffres = {cle: pieces for jour in essai.monnaie.en_route.values() for cle, pieces in jour.items()}
+        attendu = passe[niveau] * monde.biens.etals[SALINS].prix[k] * (regles.sorties["niveaux"][niveau].part or 0.0)
+        assert trafic.droits[0] == pytest.approx(attendu) and abs(_ecart(essai)) < 1e-3
+        assert coffres.get((BOURGOGNE, MO.PEAGES), 0.0) == pytest.approx(trafic.droits[0] + trafic.peages[1])
+    assert passe["libre"] > passe["taxee"] > 0 == passe["interdite"]
+
+
+def test_une_sortie_interdite_a_un_seul_pays_laisse_passer_chez_les_autres(monde, regles, rang):
+    N.regler_la_sortie(monde, BOURGOGNE, "sel", N.INTERDITE, SAVOIE)
+    jour, k = N.Jour(monde, regles), rang["sel"]
+    assert jour.droits(SALINS, TERRE_DE_GENEVE) == {k: math.inf} and jour.droits(SALINS, 10445) == {} == jour.droits(SALINS, DIJON)
+    # Une sortie taxée pour tous et interdite à un seul : il subit la plus dure des deux.
+    N.regler_la_sortie(monde, BOURGOGNE, "sel", "taxee")
     jour = N.Jour(monde, regles)
-    passage = N._passer(jour, courant, None)
-    N._livrer(jour, courant, passage)
-    # La dernière journée de route se dépense chez les acheteurs : elle leur revient.
-    _de, _a, base, _jours, _mer = jour.etapes(passage.chemin)[-1]
-    paye = avant - math.fsum(etat.bourses[courant.a]) + passage.florins * base * jour.facteurs.get(courant.a, 1.0)
-    assert paye == pytest.approx(avant * regles.commerce["part_des_acheteurs"]) and abs(_ecart(monde)) < 1e-3
+    assert jour.droits(SALINS, TERRE_DE_GENEVE) == {k: math.inf} and jour.droits(SALINS, 10445) == {k: regles.sorties["niveaux"]["taxee"].part}
+    assert (N.sortie_du_pays(monde, BOURGOGNE, "sel"), N.sortie_du_pays(monde, BOURGOGNE, "sel", SAVOIE)) == ("taxee", N.INTERDITE)
+
+
+def test_regler_une_sortie_est_au_prince_et_ne_vise_qu_un_bien_et_un_pays_connus(monde):
+    lecture = D.Lecture(monde)
+    vassal = next(m.id for m in monde.maisons if m.suzerain == SAVOIE)
+    assert N.refus_d_une_sortie(lecture, SAVOIE, "sel", N.INTERDITE, FRANCE) is None
+    for maison, bien, niveau, vers, motif in ((vassal, "sel", N.LIBRE, "", "droit du prince"), (SAVOIE, "ambre", N.LIBRE, "", "bien inconnu"),
+                                              (SAVOIE, "sel", "dime", "", "niveau invalide"), (SAVOIE, "sel", N.LIBRE, SAVOIE, "un autre pays"),
+                                              (SAVOIE, "sel", N.LIBRE, vassal, "un autre pays"), (SAVOIE, B.GRAIN, N.LIBRE, "", "bien inconnu")):
+        assert motif in N.refus_d_une_sortie(lecture, maison, bien, niveau, vers), (maison, bien, niveau, vers)
+
+
+# --- Ce qui est passé ------------------------------------------------------------------------------------
+
+def test_ce_que_vend_une_province_est_ce_que_ses_voisines_achetent(depart):
+    vendu, achete = N.ventes_et_achats(depart)
+    total = math.fsum(math.fsum(trafic.florins) for trafic in depart.negoce.trafics.values())
+    assert math.fsum(vendu.values()) == pytest.approx(total) == pytest.approx(math.fsum(achete.values())) and total > 1_000_000
+    places = N.places_passantes(depart)
+    assert places[CHAMBERY] == pytest.approx(vendu[CHAMBERY] + achete[CHAMBERY]) and list(places) == sorted(places)
 
 
 # --- Les choix d'un prince ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("maison", [SAVOIE, FRANCE, MILAN, "grande-27", SUISSES])
-def test_la_prevision_d_un_peage_est_ce_que_le_mois_rapporte(monde, regles, maison):
-    for niveau in regles.niveaux:
-        prevu, entrent = N.Prevision(monde, maison).niveaux[niveau]
-        essai = copy.deepcopy(monde)
-        N.fixer_peage(essai, maison, niveau)
-        jour = N.Jour(essai, regles)
-        passages = [N._passer(jour, courant, None) for courant in regles.courants]
-        assert prevu == pytest.approx(math.fsum(p.peages.get(maison, 0.0) for p in passages)), niveau
-        assert entrent == sum(maison in p.pays for p in passages), niveau
+@pytest.mark.parametrize("maison", [SAVOIE, MILAN, SUISSES])
+def test_la_prevision_d_un_peage_est_ce_que_les_mois_rapportent(monde, regles, maison):
+    """Ce que le prince en lit avant de choisir, puis ce que six mois de marché en font, à côté d'un pays qui n'a rien changé."""
+    prevus = N.Prevision(monde, maison).niveaux
+    parts = [niveau.part for niveau in regles.niveaux.values()]
+    assert parts == sorted(parts) and [prevus[id_][1] for id_ in regles.niveaux] == sorted((v for _f, v in prevus.values()), reverse=True)
+    assert prevus["franchise"][0] == 0 < prevus["leger"][0] < prevus["lourd"][0]
+    essais = {}
+    for niveau in ("coutume", "ecrasant"):
+        essais[niveau] = copy.deepcopy(monde)
+        N.fixer_peage(essais[niveau], maison, niveau)
+        _marche_seul(essais[niveau], 6)
+    entre = {niveau: N.Prevision(essai, maison).niveaux[niveau][1] for niveau, essai in essais.items()}
+    assert entre["ecrasant"] / entre["coutume"] == pytest.approx(prevus["ecrasant"][1] / prevus["coutume"][1], rel=0.15)
+    assert N.recettes_du_mois(essais["ecrasant"], maison) > N.recettes_du_mois(essais["coutume"], maison)
 
 
 def test_la_prevision_d_une_foire_est_ce_qu_elle_amene(monde, regles):
-    prevision = N.Prevision(monde, SAVOIE)
-    amenent = 0
-    for cid in sorted(prevision.places)[:4]:
-        peages, au_lieu, gagnees = prevision.foire(cid)
-        jour, avec = N.Jour(monde, regles), N.Jour(monde, regles).autrement(foires={*monde.negoce.foires, cid})
-        avant, apres = ([N._passer(j, courant, None) for courant in regles.courants] for j in (jour, avec))
-        assert peages == pytest.approx(math.fsum(p.peages.get(SAVOIE, 0) for p in apres) - math.fsum(p.peages.get(SAVOIE, 0) for p in avant))
-        assert au_lieu == pytest.approx(math.fsum(p.florins for p in apres if cid in p.chemin) * regles.foires["ventes"])
-        assert gagnees == sum(SAVOIE in b.pays and SAVOIE not in a.pays for a, b in zip(avant, apres))
-        amenent += au_lieu > 0
-    assert amenent, "aucune foire de Savoie n'amène de marchand : échantillon vide"
+    """Une foire à Chambéry : trois mois plus tard, la place achète plus qu'elle n'aurait fait, et ses halles en ont leur part."""
+    peages, aux_halles, gagnees = N.Prevision(monde, SAVOIE).foire(CHAMBERY)
+    assert min(peages, aux_halles, gagnees) > 0 and CHAMBERY in N.Prevision(monde, SAVOIE).places
+    temoin = copy.deepcopy(monde)
+    monde.negoce.foires = {**monde.negoce.foires, CHAMBERY: DEPART}
+    _marche_seul(monde, 4)
+    _marche_seul(temoin, 4)
+    avec, sans = (N.ventes_et_achats(essai)[1][CHAMBERY] for essai in (monde, temoin))
+    assert avec - sans == pytest.approx(gagnees, rel=0.75) and avec * regles.foires["ventes"] == pytest.approx(aux_halles, rel=0.25)
 
 
 def _deposer(monde, **intention):

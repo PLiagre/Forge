@@ -34,8 +34,9 @@ _DEUX_BOUTS = 2
 _POUR_CENT = 100
 # La plus grande latitude et la plus grande longitude d'un point.
 _BORNES_D_UN_POINT = (90, 180)
-# Combien de fois un marchand corrige ce qu'il emporte pour tomber sur le prix de la route.
-_APPROCHES = 3
+# Combien de fois au plus un marchand corrige ce qu'il emporte pour tomber sur le prix de la route, et la part du plus petit
+# des deux stocks sous laquelle une correction ne vaut plus la peine.
+_APPROCHES, _ASSEZ_PRES = 6, 0.002
 
 TERRE, DESCENTE, REMONTEE, MER = "terre", "descente", "remontee", "mer"
 SORTES_DE_VOIE = (TERRE, DESCENTE, REMONTEE, MER)
@@ -339,11 +340,12 @@ def niveau_du_peage(monde, pays, regles) -> Peage:
 # --- Le réseau des routes ------------------------------------------------------------
 
 class _Reseau(NamedTuple):
-    """Ce que les terres, les fleuves et les mers joignent, bâti une fois par carte. `adjacence` : celle dont il sort. `voies` :
-    cell_id → les voies qui en partent, une par voisine. `liens` : les paires, dans l'ordre. `jours` : les plus courts
-    voyages déjà lus."""
+    """Ce que les terres, les fleuves et les mers joignent, bâti une fois par carte. `adjacence` : celle dont il sort, et
+    `aretes` son index. `voies` : cell_id → les voies qui en partent, une par voisine. `liens` : les paires, dans l'ordre.
+    `jours` : les plus courts voyages déjà lus."""
 
     adjacence: list
+    aretes: dict
     voies: dict
     liens: tuple
     jours: dict
@@ -362,6 +364,7 @@ def _reseau(monde, regles) -> _Reseau:
     if garde is not None and garde.adjacence is monde.adjacency:
         return garde
     from sim.convois import _Lectures, _centroide, _longueur, _voisins_terrestres
+    from sim.engine import _index_aretes
     from sim.voies import charger_voies
     relief, allure, au_port = regles.voyage["relief"], {s: c["km_par_jour"] for s, c in regles.voies.items()}, regles.voyage["jours_au_port"]
     centres, plat = _Lectures(_centroide, monde.carte), _Lectures(lambda carte, cid: 1.0, monde.carte)
@@ -385,7 +388,7 @@ def _reseau(monde, regles) -> _Reseau:
     voies = {}
     for (de, _a), voie in sorted(choisies.items()):
         voies.setdefault(de, []).append(voie)
-    reseau = _Reseau(monde.adjacency, {cid: tuple(liste) for cid, liste in voies.items()},
+    reseau = _Reseau(monde.adjacency, _index_aretes(monde), {cid: tuple(liste) for cid, liste in voies.items()},
                      tuple(Lien(de, a, voie, choisies[a, de]) for (de, a), voie in sorted(choisies.items()) if de < a), {})
     vars(monde)["_reseau_des_marchands"] = reseau
     return reseau
@@ -502,17 +505,12 @@ class Jour:
         """cell_id → ce que les modificateurs font à ce que son bourg vend au loin."""
         return self._lus_au_bourg(GRANDEUR_VENTES)
 
-    @functools.cached_property
-    def _ennemis(self) -> dict:
-        """pays → les pays avec qui il est en guerre, pour ceux qui tiennent une terre."""
-        return {pays: frozenset(self.lecture.ennemis(pays)) for pays in sorted(set(self.tenants.values()))}
-
     def ouverte(self, de, a) -> bool:
         """Faux quand nul marchand ne va d'une province à l'autre : l'une est fermée, ou leurs pays se font la guerre."""
         if de in self.fermees or a in self.fermees:
             return False
         un, autre = self.tenants.get(de), self.tenants.get(a)
-        return un == autre or autre not in self._ennemis.get(un, ())
+        return un == autre or un is None or not self.monde.guerres or autre not in self.lecture.ennemis(un)
 
     @functools.cached_property
     def sorties(self) -> dict:
@@ -550,23 +548,23 @@ class Jour:
 
 def ce_qui_part(vend, achete, reserve, autre_reserve, ordinaire, autre_ordinaire, cout, bornes, part_du_stock) -> float:
     """Les kilos qui ramènent l'écart des deux prix à `cout`. `vend`, `achete` : les stocks des deux provinces ; `ordinaire` :
-    le prix du bien quand la réserve y est. Chaque approche suit la pente des deux prix ; un prix à sa borne haute ne bouge
-    qu'une fois le manque comblé jusqu'à elle."""
+    le prix du bien quand la réserve y est. Chaque approche suit la pente des deux prix, et revient en arrière quand elle a
+    trop pris ; un prix à sa borne haute ne bouge qu'une fois le manque comblé jusqu'à elle."""
     if vend <= 0:
         return 0.0
     (au_moins, au_plus), part, limite = bornes, 0.0, vend * part_du_stock
     for _approche in range(_APPROCHES):
-        bas = ordinaire * _biens.rarete(reserve, vend - part, au_moins, au_plus)
-        haut = autre_ordinaire * _biens.rarete(autre_reserve, achete + part, au_moins, au_plus)
+        reste, rendu = vend - part, achete + part
+        bas = ordinaire * _biens.rarete(reserve, reste, au_moins, au_plus)
+        haut = autre_ordinaire * _biens.rarete(autre_reserve, rendu, au_moins, au_plus)
         gain = haut - bas - cout
-        if gain <= 0:
-            break
-        pente = bas / (vend - part) + (haut / (achete + part) if achete + part > 0 else 0.0)
-        pas = gain * (1 + 1) / pente
-        if haut >= autre_ordinaire * au_plus:
-            pas = max(pas, autre_reserve / (au_plus * au_plus) - achete - part)
-        part = min(limite, part + pas)
-        if part >= limite:
+        if gain <= 0 and part <= 0:
+            return 0.0
+        pas = gain * (1 + 1) / (bas / reste + (haut / rendu if rendu > 0 else 0.0))
+        if gain > 0 and haut >= autre_ordinaire * au_plus:
+            pas = max(pas, autre_reserve / (au_plus * au_plus) - rendu)
+        avant, part = part, min(limite, max(0.0, part + pas))
+        if abs(part - avant) <= min(reste, rendu) * _ASSEZ_PRES:
             break
     return part
 
@@ -583,6 +581,7 @@ class _Marches:
         biens = _biens.charger_regles()
         self.monde, self.jour, self.etals = monde, jour, _biens.biens_de(monde).etals
         self.communs, self.encombrements = [b.prix for b in biens.biens], [b.encombrement for b in biens.biens]
+        self.aretes = _reseau(monde, jour.regles).aretes
         self.bornes = biens.prix["au_moins"], biens.prix["au_plus"]
         # cell_id → ce que ses gens gagnent ou paient ; (cell_id, rang) → ce que les marchands laissent à un lieu.
         self.soldes, self.aux_halles, self.coffres = {}, {}, {}
@@ -592,15 +591,10 @@ class _Marches:
         from sim.engine import _capacite_transport_arete_kg
         mois, place = _constantes.FENETRE_FLUX_TICKS, voie.kilos
         if voie.par_terre:
-            place += _capacite_transport_arete_kg(self.monde, lien.de, lien.a, self._aretes)
+            place += _capacite_transport_arete_kg(self.monde, lien.de, lien.a, self.aretes)
         grain = math.fsum(jour.commerce.get(sens, 0.0) for jour in self.monde.flux.jours.values()
                           for sens in ((lien.de, lien.a), (lien.a, lien.de)))
         return max(0.0, place * mois - grain)
-
-    @functools.cached_property
-    def _aretes(self) -> dict:
-        from sim.engine import _index_aretes
-        return _index_aretes(self.monde)
 
     def _offres(self, lien, aller, retour, sorties) -> tuple:
         """Ce qui partirait dans chaque sens si rien ne manquait : `(gain du kilo, rang du bien, kilos)`. `sorties` : les droits

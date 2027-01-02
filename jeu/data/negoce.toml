@@ -195,7 +195,7 @@ constantinople = { nom = "Constantinople", cell_id = 10374 }
 caffa = { nom = "Caffa", cell_id = 10415 }
 alexandrie = { nom = "Alexandrie", cell_id = 10168 }
 tunis = { nom = "Tunis", cell_id = 10143 }
-nantes = { nom = "Nantes et la Baie", cell_id = 10191 }
+nantes = { nom = "Nantes", cell_id = 10191 }
 bergen = { nom = "Bergen", cell_id = 10104 }
 stockholm = { nom = "Stockholm", cell_id = 9939 }
 phocee = { nom = "Phocée", cell_id = 10012 }
