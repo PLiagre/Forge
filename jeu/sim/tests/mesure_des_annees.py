@@ -9,7 +9,7 @@ import json
 import random
 
 import sim.constants as c
-from sim import engine, ia, jauges, monnaie, raisons, regions
+from sim import diplomatie, diplomatie_ia, engine, guerre, ia, intentions, jauges, monnaie, raisons, regions
 from sim.capitales import cle_du_registre, toutes_les_maisons_de_l_ia
 from sim.evenements import IDENTIFIANT_FAMINE
 from sim.noms import noms_depuis_monde
@@ -18,6 +18,8 @@ from sim.world import World
 SAVOIE = "grande-12"
 GRANDS_BOURGS = 20
 BOURGS_SUIVIS = 60
+GESTES_DE_GUERRE = frozenset({"declarer_guerre", "lever_armee", "donner_l_assaut", "renvoyer_armee", "proposer_paix", "accepter_paix",
+                              "refuser_paix", "appeler_aux_armes"})
 
 
 def bourgs(monde) -> list:
@@ -46,6 +48,7 @@ class MesureDesAnnees:
         self.gestes_de_savoie, self.refus = [], collections.Counter()
         self.dernier_geste = {cle_du_registre(m): 0 for m in self.maisons}
         self.silences = collections.Counter()
+        self.retenues, self.freins, self.gestes_de_guerre = collections.Counter(), collections.Counter(), []
         self._noter_l_annee(0)
         self._jouer()
 
@@ -58,6 +61,8 @@ class MesureDesAnnees:
             engine.tick(monde, rng, monde.ticks_ecoules)
             self._noter_les_gestes(an, jour, releve)
             self._noter_le_jour(an, jour)
+            if jour % 90 == 45:
+                self._noter_les_retenues(an)
             if (jour + 1) % c.CALENDAR_DAYS_PER_YEAR == 0:
                 self._noter_l_annee(an + 1)
                 self.dire(json.dumps({"graine": self.graine, **self.par_an[-1]}, ensure_ascii=False))
@@ -70,6 +75,11 @@ class MesureDesAnnees:
                 self.refus[sorte, entree["refus"]] += 1
                 continue
             self.gestes[an, sorte] += 1
+            if sorte in GESTES_DE_GUERRE:
+                raison = entree["raison"]
+                self.gestes_de_guerre.append([jour, sorte, maison, raison.get("regle"), raison.get("cible") or raison.get("place"), raison.get("hommes"),
+                                              raison.get("total"), {r["regle"]: round(r["points"], 1) for r in raison.get("raisons", ())},
+                                              (intention.get("termes"), {r["regle"]: round(r["points"], 1) for r in raison["avis"]["raisons"]}) if "avis" in raison else None])
             if maison == SAVOIE:
                 self.gestes_de_savoie.append([jour, sorte, entree["raison"].get("regle"),
                                               intention.get("nature") or intention.get("cible") or intention.get("ouvrage")
@@ -78,14 +88,39 @@ class MesureDesAnnees:
                 self.silences[maison] = max(self.silences[maison], jour - self.dernier_geste[maison])
                 self.dernier_geste[maison] = jour
 
+    def _noter_les_retenues(self, an):
+        """Ce qui retient chaque pays de la guerre dont il a une raison ; sans retenue, ce qui l'empêche de lever."""
+        monde = self.monde
+        lecture = diplomatie.Lecture(monde)
+        for pays in lecture.pays:
+            fiche = lecture.par_id[pays]
+            for autre, raison in raisons.rivaux(monde, pays, lecture.par_id).items():
+                tout = [r["regle"] for r in diplomatie_ia.retenues(lecture, pays, autre, raison)]
+                self.retenues[an, raison.regle, "+".join(tout)] += 1
+            if fiche.cell_id in monde.cells:
+                ferme = guerre.raison_levee_fermee(monde, pays, lecture.regles_de_guerre)
+                lieux = ia._lieux_de_la_maison(monde, pays) if pays in monde.routes_des_lieux.noms else ()
+                grain = monde.greniers.get(pays, {}).get(c.MARCHANDISE_NOURRITURE, 0) - (ia._reserve_voulue(monde, lieux)["reserve_voulue_kg"] if lieux else 0)
+                comptes = monnaie.charger_regles()
+                par_homme = monnaie.solde_d_un_homme(monde, pays, comptes) * comptes.ia["mois_de_solde"]
+                payes = int(max(0, intentions.pieces_libres(monde, pays)) // par_homme) if par_homme else -1
+                self.freins[an, "levee fermee" if ferme else "ouverte"] += 1
+                if not ferme:
+                    pleine = lecture.hommes(pays)
+                    nourris = int(max(0, grain) // (lecture.regles_de_guerre.ration_kg_par_homme_par_jour * 50))
+                    levables = sum(guerre.levee_maximale(monde, fiche.cell_id, l.rang, lecture.regles_de_guerre) for l in monde.cells[fiche.cell_id].lieux if l.maitre == pays)
+                    for nom, n in (("nourris", nourris), ("payes", payes), ("levables", levables)):
+                        self.freins[an, f"{nom} < 200"] += n < 200
+                        self.freins[an, f"{nom} < tiers"] += n * 3 < pleine
+
     def _noter_le_jour(self, an, jour):
         monde = self.monde
         self.guerres_par_jour.append(len(monde.guerres))
-        for guerre in monde.guerres:
-            self.guerres.setdefault(guerre.identifiant, {
-                "debut": guerre.debut, "agresseur": guerre.agresseur, "defenseur": guerre.defenseur,
-                "raison": None if guerre.raison is None else guerre.raison.regle,
-                "source": None if guerre.raison is None else str(guerre.raison.source)[:40]})
+        for g in monde.guerres:
+            self.guerres.setdefault(g.identifiant, {
+                "debut": g.debut, "agresseur": g.agresseur, "defenseur": g.defenseur,
+                "raison": None if g.raison is None else g.raison.regle,
+                "source": None if g.raison is None else str(g.raison.source)[:40]})
         self.sieges_poses += sum(s.debut == jour for s in monde.sieges.values())
         for pose in monde.modificateurs:
             if pose.identifiant == IDENTIFIANT_FAMINE:
@@ -140,9 +175,9 @@ class MesureDesAnnees:
             self.silences[maison] = max(self.silences[maison], fin - jour)
         paix = []
         for p in monde.paix:
-            guerre = p["guerre"]
-            paix.append({"tick": p["tick"], "issue": p["issue"], "guerre": guerre["identifiant"], "debut": guerre["debut"],
-                         "agresseur": guerre["agresseur"], "defenseur": guerre["defenseur"],
+            finie = p["guerre"]
+            paix.append({"tick": p["tick"], "issue": p["issue"], "guerre": finie["identifiant"], "debut": finie["debut"],
+                         "agresseur": finie["agresseur"], "defenseur": finie["defenseur"],
                          "termes": None if not p.get("proposition") else p["proposition"]})
         return {
             "graine": self.graine, "noms_des_maisons": {m.id: m.nom for m in monde.maisons if m.suzerain is None or m.id in self.dernier_geste},
@@ -159,4 +194,6 @@ class MesureDesAnnees:
             "mouvements": [[*cle, dict(n)] for cle, n in sorted(self.mouvements.items())],
             "silences": dict(self.silences.most_common(25)),
             "gestes": [[*cle, n] for cle, n in sorted(self.gestes.items())],
+            "retenues": [[*cle, n] for cle, n in sorted(self.retenues.items())], "freins": [[*cle, n] for cle, n in sorted(self.freins.items())],
+            "gestes_de_guerre": self.gestes_de_guerre,
             "savoie": self.gestes_de_savoie, "refus": [[*cle, n] for cle, n in self.refus.most_common(30)]}

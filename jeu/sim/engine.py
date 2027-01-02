@@ -1538,7 +1538,9 @@ def _apply_commerce(
             manque = 0.0
         # Une ville affamée appelle ce que ses champs ne lui donnent pas ; les autres n'ont que leur manque.
         if soutenables is not None and not (cid in soutenables and population <= soutenables[cid]):
-            manque = max(manque, part_appelee * _manque_des_champs(cid) * consommation_unitaire)
+            from sim.departs import S4
+            if not (S4['appel'] and snapshot_stock[cid] > 365 * population * consommation_unitaire):
+                manque = max(manque, part_appelee * _manque_des_champs(cid) * consommation_unitaire)
         snapshot_needs[cid] = manque
 
     # --- Flux maritime : débarquement planifié sur bassin_au_debut ---

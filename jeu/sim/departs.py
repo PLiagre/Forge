@@ -16,6 +16,9 @@ _RANG = itemgetter(0)
 _RESERVE = itemgetter(3)
 
 
+S4 = {'bourg': False, 'borne': 0, 'perte': 0.0, 'appel': False}
+
+
 def _le_meilleur(entrees):
     """Plus forte réserve, puis plus petit rang ; None sans entrée."""
     if not entrees:
@@ -65,6 +68,14 @@ def _photographier(world, ration):
             for lieu in lieux:
                 if lieu.population <= 0 and lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
+        if entrees and (S4['bourg'] or S4['borne']):
+            gens = sum(e[2] for e in entrees)
+            if S4['bourg'] and entrees[0][0] == 0 and not entrees[0][1].duree_faim_ticks:
+                de_la_terre = sum(e[3] * e[2] for e in entrees) / gens
+                if de_la_terre > entrees[0][3]:
+                    entrees[0] = (*entrees[0][:3], de_la_terre)
+            if S4['borne']:
+                entrees = [(*e[:3], min(e[3], S4['borne'])) for e in entrees]
         if entrees:
             lieux_par_cellule[cid] = entrees
             premiers[cid] = _le_meilleur(entrees)
@@ -97,6 +108,14 @@ def appliquer_departs(world) -> int:
     reste au report du lieu, qui ne s'écrit que s'il change.
     """
     ration = ration_journaliere()
+    if S4['perte']:
+        from sim.model import retirer_des_paniers
+        nom = _constantes.MARCHANDISE_NOURRITURE
+        for cell in world.cells.values():
+            pertes = [max(0.0, l.stocks.get(nom, 0.0) - 365 * ration * l.population) * S4['perte'] / 365 for l in cell.lieux]
+            if any(pertes):
+                retirer_des_paniers(cell.lieux, nom, pertes)
+                cell.stocks[nom] = sum(l.stocks.get(nom, 0.0) for l in cell.lieux)
     with _constantes.une_lecture_des_departs():
         taux_annuel = _constantes.taux_annuel_de_depart()
         plafond_annuel = _constantes.plafond_annuel_de_depart()
