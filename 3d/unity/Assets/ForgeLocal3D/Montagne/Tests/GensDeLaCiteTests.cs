@@ -38,7 +38,7 @@ namespace Forge.Montagne.Tests
             for (int i = 0; i < e.Contour.Length; i++)
             {
                 float2 p = e.Contour[i], d = math.normalize((float2)e.Contour[math.min(i + 1, e.Contour.Length - 1)] - (float2)e.Contour[math.max(i - 1, 0)]);
-                if (Porte(i)) { var m = Ouvrages.Porte(kit, 1, 3, false, true); float2 ou = CiteDeMontagne.Origine(m, p - new float2(-d.y, d.x) * -1.4f, CiteDeMontagne.Lacet(d)); poses.Add(new BatiPose { maison = m, ou = new float3(ou.x, 0, ou.y), lacet = CiteDeMontagne.Lacet(d), etire = 1, lot = -1 }); }
+                if (Porte(i)) { var m = Ouvrages.Porte(kit, 1, 3, false, true); float2 ou = CiteDeMontagne.Origine(m, p - new float2(-d.y, d.x) * -1.4f, CiteDeMontagne.Lacet(d)); poses.Add(new BatiPose { maison = m, ou = new float3(ou.x, 0, ou.y), lacet = CiteDeMontagne.Lacet(d), etire = 1, lot = -1, porte = e.Portes.First(x => Vector2.Distance(x.ou, e.Contour[i]) < 1).nom }); }
                 if (i + 1 == e.Contour.Length) break; float2 q = e.Contour[i + 1], v = math.normalize(q - p); float de = Porte(i) ? 3.6f : 0, a = math.distance(p, q) - (Porte(i + 1) ? 3.6f : 0);
                 poses.Add(new BatiPose { maison = new MaisonComposee { emprise = new float4(0, 0, a - de, Ouvrages.EPAISSEUR) }, ou = new float3(p.x + v.x * de, 0, p.y + v.y * de), lacet = CiteDeMontagne.Lacet(v), etire = 1, lot = -1 });
             }
@@ -399,6 +399,33 @@ namespace Forge.Montagne.Tests
             foreach (string sale in new[] { "tanneurs", "petites gens", "paysans" }) Assert.Greater(Boue(sale), Boue("nobles") * 2, sale); Assert.Greater(peuple.Gens.Select(p => p.robe).Distinct().Count(), 24, "la foule est en uniforme");
         }
 
+        // Un marchand, un frère, un gentilhomme, une dame et un homme du guet ont chacun leur corps, là où le site et le monde les logent ; aucun ne peine en robe longue.
+        [Test]
+        public void Chaque_corps_est_celui_de_son_etat()
+        {
+            int Rang(string id) => System.Array.IndexOf(PeupleDeLaCite.CORPS, id); var m = Metiers(); List<Personne> De(string id, int au_moins) { int k = Rang(id); Assert.GreaterOrEqual(k, 0, id); var eux = peuple.Gens.Where(p => p.corps == k).ToList(); Assert.GreaterOrEqual(eux.Count, au_moins, id); return eux; }
+            var marchands = De("marchand", 100); var freres = De("moine", 15); var nobles = De("noble", 15); var dames = De("dame", 15); var guet = De("soldat", 1); var dit = new System.Text.StringBuilder("LEUR ÉTAT :");
+            Assert.IsTrue(marchands.All(p => p.metier == PeupleDeLaCite.MARCHANDS)); Assert.IsTrue(freres.All(p => lieux.Classe(p.lot) == "clercs" && p.ouvrage < 0)); Assert.IsTrue(nobles.Concat(dames).All(p => lieux.Classe(p.lot) == "nobles" && p.ouvrage < 0));
+            Assert.IsTrue(nobles.Concat(freres).Concat(marchands).Concat(guet).All(p => p.role == "homme" || p.role == "grand fils" || p.role == "ancien")); Assert.IsTrue(dames.All(p => p.role == "femme" || p.role == "grande fille" || p.role == "ancienne"));
+            var maisons = freres.Select(p => (p.lot, p.foyer)).ToHashSet(); Assert.IsTrue(peuple.Gens.Where(p => maisons.Contains((p.lot, p.foyer))).All(p => p.role != "femme" && p.role != "enfant" && p.role != "grande fille" && p.role != "ancienne"), "une femme ou un enfant dans une maison de frères");
+            foreach (var p in marchands.Concat(freres).Concat(nobles).Concat(dames)) { Assert.IsFalse(p.chantier != null || p.charrette != null || p.poste == "champ" || p.poste == "route" || p.poste == "cour", p.role + " du lot " + p.lot + " à un ouvrage de force : " + p.poste); foreach (var e in p.journee) Assert.IsFalse(p.corps != Rang("marchand") && (e.charge == "sac" || e.charge == "houe" || e.geste == "seaux" || e.geste == "balayer"), p.role + " porte " + e.charge); }
+            foreach (var (eux, noms) in new[] { (freres, "Frère cordelier"), (nobles, "Gentilhomme|Jeune gentilhomme"), (dames, "Dame|Demoiselle"), (guet, "Homme du guet"), (marchands, "Marchand|Père de marchand") }) CollectionAssert.IsSubsetOf(eux.Select(p => MotsDesGens.Nommer(p, m)).Distinct(), noms.Split('|'));
+            Assert.IsTrue(peuple.Gens.Any(p => MotsDesGens.Nommer(p, m) == "Servante")); foreach (string id in new[] { "marchand", "moine", "noble", "dame", "soldat" }) { int k = Rang(id), vus = Enumerable.Range(7, 12).Max(h => Dehors(peuple, PeupleDeLaCite.A(h)).Count(v => v.p.corps == k)); dit.Append(" " + id + " " + peuple.Gens.Count(p => p.corps == k) + ", " + vus + " dehors au plus fort ;"); Assert.Greater(vus, id == "marchand" ? 40 : 3, id + " : on ne le voit pas"); } Debug.Log(dit.ToString());
+        }
+
+        // À chaque porte de la ville, deux hommes du voisinage veillent du matin au soir, hors du passage, et sont relevés à midi.
+        [Test]
+        public void Chaque_porte_a_son_guet()
+        {
+            var portes = poses.Where(p => p.porte != null).ToList(); Assert.AreEqual(CiteDeMontagneTests.Site().Enceintes[0].Portes.Count, portes.Count); Assert.AreEqual(portes.Count * 2, lieux.Guets.Count, "une porte sans ses deux places"); var releves = new HashSet<long>();
+            foreach (float heure in new[] { 7.5f, 11f, 13.5f, 17f })
+            {
+                var la = Dehors(peuple, PeupleDeLaCite.A(heure)).Where(v => v.p.poste == "guet" && vitesses[v.p.corps][v.i.geste] == 0).ToList(); Assert.AreEqual(lieux.Guets.Count, la.Count, "à " + heure + " h"); releves.UnionWith(la.Select(v => v.p.Cle));
+                foreach (var b in portes) { var siens = la.Where(v => v.i.dit == "Garde la " + char.ToLowerInvariant(b.porte[0]) + b.porte.Substring(1)).ToList(); Assert.AreEqual(2, siens.Count, b.porte + " à " + heure + " h"); foreach (var v in siens) { Assert.Less(math.distance(v.i.ou.xz, b.ou.xz), 10, b.porte); var passage = Emprise.De(b.ou.xz, b.lacet, new float2(KitDeMontagne.TRAVEE, -3), new float2(Ouvrages.PORTE_LARGE - KitDeMontagne.TRAVEE, Ouvrages.PORTE_PROFONDE + 3)); Assert.Greater(passage.Distance(v.i.ou.xz), 0.3f, b.porte + " : le guet est dans le passage"); } }
+            }
+            Assert.AreEqual(lieux.Guets.Count * 2, releves.Count, "on veille sans relève"); foreach (var p in peuple.Gens.Where(p => p.poste == "guet")) { Assert.AreEqual(PeupleDeLaCite.PAYSANS, p.metier); Assert.Less(p.ouvrage, 0); StringAssert.Contains("\nTravaille : au guet\nLes habitants gardent leurs portes à tour de rôle.\n", Passant(p, "En chemin", Metiers(), CiteDeMontagneTests.Site(), Cite())); }
+        }
+
         // On va au lavoir et aux barques par leur escalier, un pied sur chaque marche.
         [Test]
         public void On_descend_a_l_eau_par_les_marches()
@@ -501,7 +528,7 @@ namespace Forge.Montagne.Tests
         [Test]
         public void Les_corps_sont_ceux_que_blender_a_cuits()
         {
-            var fiches = LecteurJson.LireObjet(File.ReadAllText("../local3d/gens/corps.json")); var mannequins = ((List<object>)fiches["mannequins"]).Cast<Dictionary<string, object>>().ToDictionary(o => (string)o["id"]); var prises = ((List<object>)fiches["prises"]).Cast<Dictionary<string, object>>().Select(o => (string)o["nom"]).ToHashSet(); CollectionAssert.AreEquivalent(PeupleDeLaCite.CORPS, mannequins.Keys); Assert.Greater(prises.Count, 15);
+            var fiches = LecteurJson.LireObjet(File.ReadAllText("../local3d/gens/corps.json")); var mannequins = ((List<object>)fiches["mannequins"]).Concat((List<object>)fiches["modeles"]).Cast<Dictionary<string, object>>().ToDictionary(o => (string)o["id"]); var prises = ((List<object>)fiches["prises"]).Cast<Dictionary<string, object>>().Select(o => (string)o["nom"]).ToHashSet(); CollectionAssert.AreEquivalent(PeupleDeLaCite.CORPS, mannequins.Keys); Assert.Greater(prises.Count, 15);
             var faits = peuple.Gens.SelectMany(p => p.journee.Where(e => e.dehors).Select(e => (p.corps, e.geste, e.charge))).Distinct().ToList();
             for (int k = 0; k < PeupleDeLaCite.CORPS.Length; k++)
             {

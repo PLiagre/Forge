@@ -6,8 +6,8 @@ using Random = Unity.Mathematics.Random;
 namespace Forge.Montagne
 {
     // L'habit dit le quartier, la bourse et le métier : la laine brute et les teintes passées chez les petites gens et les paysans, le noir,
-    // le gris et l'écru autour des Prêcheurs, les couleurs franches chez le marchand, l'écarlate et l'azur au pied du château. La boue
-    // aussi : elle monte plus haut là où la rue n'est pas pavée.
+    // le gris et l'écru autour des Prêcheurs, les couleurs franches chez le marchand, l'écarlate et l'azur au pied du château ; la bure d'un
+    // frère, le rouge du guet. La boue aussi : elle monte plus haut là où la rue n'est pas pavée.
     public sealed partial class PeupleDeLaCite
     {
         static Color C(int rvb) => new Color(((rvb >> 16) & 255) / 255f, ((rvb >> 8) & 255) / 255f, (rvb & 255) / 255f);
@@ -30,14 +30,18 @@ namespace Forge.Montagne
 
         void Vetir(Personne p, Foyer f, ref Random r)
         {
-            if (!MISES.TryGetValue(lieux.Classe(f.lot) ?? "", out var m)) m = MISES["artisans"]; bool elle = p.corps == FEMME;
-            if (f.metier == MARCHANDS) m.riche = math.max(m.riche, 0.4f); if (f.niveau == 3) m.riche = math.max(m.riche, 0.25f); // la boutique et la maison de pierre habillent mieux que la rue où elles sont
+            if (!MISES.TryGetValue(lieux.Classe(f.lot) ?? "", out var m)) m = MISES["artisans"]; bool elle = p.corps == FEMME || p.corps == DAME;
+            if (f.metier == MARCHANDS) m.riche = math.max(m.riche, 0.4f); if (f.niveau == 3) m.riche = math.max(m.riche, 0.25f); if (p.corps == NOBLE || p.corps == DAME) m.riche = 1; // la boutique et la maison de pierre habillent mieux que la rue où elles sont
             p.robe = Etoffe(m, ref r); p.cheveux = Un(p.membre == 4 ? BLANCS : CHEVEUX, ref r);
             // Une femme : son voile, de lin ou de couleur, et son tablier. Un homme : son chaperon et ses chausses ; à l'ouvrage, une coiffe de lin.
             p.chaperon = elle ? r.NextFloat() < 0.62f ? Un(LINGES, ref r) : Etoffe(m, ref r) : p.corps == OUVRIER ? r.NextFloat() < 0.6f ? Un(LINGES, ref r) : Etoffe(m, ref r) : Etoffe(m, ref r);
             p.chausses = elle ? r.NextFloat() < 0.5f ? Un(LINGES, ref r) : Etoffe(m, ref r) : r.NextFloat() < m.riche ? Etoffe(m, ref r) : Un(CHAUSSES, ref r);
-            p.boue = math.saturate(m.boue + (f.metier == PAYSANS ? 0.12f : 0) + r.NextFloat(-0.2f, 0.25f));
+            p.boue = math.saturate(m.boue + (f.metier == PAYSANS && !f.noble ? 0.12f : 0) + r.NextFloat(-0.2f, 0.25f)); if (p.corps == DAME) p.chaperon = Un(LINGES, ref r); if (p.corps == MOINE) p.robe = p.chaperon = Un(FROCS, ref r);
         }
+        static readonly Color[] FROCS = { C(0x5c5448), C(0x665e53), C(0x544b40) }; // la bure d'un ordre qui ne teint pas sa laine
+
+        // Le guet : un gambison au rouge de Savoie, plus ou moins passé, et des chausses de tous les jours.
+        static void Armer(Personne p, ref Random r) { var rouge = C(0x74302c); p.robe = p.chaperon = Color.Lerp(rouge, C(0x7f5a4c), r.NextFloat(0, 0.55f)); p.chausses = Un(CHAUSSES, ref r); p.boue = r.NextFloat(0.2f, 0.5f); }
 
         // Qui campe devant une ville est vêtu pour la route : de laine brute et de teintes passées. Un homme sur trois porte la couleur de son seigneur sur le dos, d'autres sur la tête.
         internal static FouleDeMontagne.Passant VetirAuCamp(int corps, Color couleur, uint graine)
