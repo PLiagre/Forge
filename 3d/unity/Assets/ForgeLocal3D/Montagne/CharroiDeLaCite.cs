@@ -138,7 +138,7 @@ namespace Forge.Montagne
         }
 
         // Qui irait chercher une charrette au bout de cette route : un paysan que rien n'occupe, et qui loge le plus près.
-        Foyer Meneur(Halte route) => foyers.Where(x => !x.pris[0] && x.atelier < 0 && x.metier == PAYSANS).OrderBy(x => math.distance(x.porte, route.abord)).ThenBy(x => x.lot).ThenBy(x => x.rang).Take(6).FirstOrDefault(x => chemins.Depuis(x.lot, route) != null);
+        Foyer Meneur(Halte route) => foyers.Where(x => !x.pris[0] && x.atelier < 0 && x.metier == PAYSANS && !x.Oisif).OrderBy(x => math.distance(x.porte, route.abord)).ThenBy(x => x.lot).ThenBy(x => x.rang).Take(6).FirstOrDefault(x => chemins.Depuis(x.lot, route) != null);
 
         // Ses trajets à partir de sa porte `k`, d'un quai à l'autre ; faux si elle ne passe pas. D'un quai d'où elle ne va pas plus loin, on
         // en essaie un autre.
@@ -157,7 +157,7 @@ namespace Forge.Montagne
         void Placer(Tournee t, List<float4[]> placees)
         {
             var f = Meneur(t.vient); if (f == null || chemins.Depuis(f.lot, t.va) == null) return;
-            var p = Naitre(f, 0); p.poste = "charroi"; p.boue = 1; var r = new Random(Hash(t.graine, 0, 70)); float part = r.NextFloat(); int robe = r.NextInt(3); var releves = t.roules.Select(Relever).ToArray(); var sans = new float[t.escales.Count];
+            var p = Naitre(f, 0, null, true); p.poste = "charroi"; p.boue = 1; var r = new Random(Hash(t.graine, 0, 70)); float part = r.NextFloat(); int robe = r.NextInt(3); var releves = t.roules.Select(Relever).ToArray(); var sans = new float[t.escales.Count];
             // Une porte n'est pas prise plus de `TIENT` secondes pour ce qu'on y laisse, ni autant pour ce qu'on y prend : si elle est loin, on porte moins.
             const float TIENT = 210; int tient = t.places.Min(q => (int)(TIENT / (2 * q.sert.Longueur / 1.15f + PRISE + POSE_LA)));
             for (int plein = math.clamp(tient, MAIGRE, PLEINE); plein >= MAIGRE; plein -= plein > 6 ? 1 : 2)

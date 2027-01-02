@@ -335,9 +335,18 @@ reprennent le **SRTM**, relevé par la NASA et diffusé par l'U.S. Geological
 Survey : domaine public, source à citer. L'éperon du château, la rivière et les
 rues sont dessinés ici par-dessus.
 
-**Les gens** de Chambéry, **les soldats des batailles** et leurs chevaux, leurs habits, leurs
-armes, leurs gestes et ce qu'ils portent sont façonnés ici, par script
-([3d/local3d/gens/](../3d/local3d/gens/README.md)) : aucun corps, aucun geste n'est acheté,
+**Les adultes de Chambéry**, huit corps (`homme`, `ouvrier`, `femme`, `marchand`, `moine`,
+`noble`, `dame` et `soldat`, sous `3d/unity/Assets/ForgeLocal3D/Montagne/`), ont été générés avec
+[Meshy](https://www.meshy.ai/) et apportés par le propriétaire du jeu. Meshy
+[laisse à qui paie un abonnement](https://help.meshy.ai/en/articles/9992001-can-i-use-my-generated-assets-for-commercial-projects)
+les corps qu'il génère, et donne les autres sous
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), qui demande cette mention : modèles
+de Meshy, modifiés ici (allégés, leurs étoffes passées au gris pour être teintes, leurs os
+ramenés à ceux du jeu). Leurs originaux restent hors de git.
+
+**Les enfants** de Chambéry, **les soldats des batailles** et leurs chevaux, leurs habits, leurs
+armes et ce qu'ils portent sont façonnés ici, par script
+([3d/local3d/gens/](../3d/local3d/gens/README.md)), comme les gestes de tous : rien n'en est acheté,
 numérisé ni tiré d'une personne. Leurs étoffes reprennent la trame de `rough_linen`, nommée
 plus haut. Les engins de siège sont de la même main
 ([3d/local3d/montagne/siege.py](../3d/local3d/montagne/siege.py)).

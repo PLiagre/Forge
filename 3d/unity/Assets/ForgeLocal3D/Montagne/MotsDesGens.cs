@@ -10,9 +10,15 @@ namespace Forge.Montagne
     // la rue en montre. Personne n'y a de nom : le monde n'en donne pas.
     public static class MotsDesGens
     {
-        // Un passant, par son métier et sa place au foyer.
+        // Un passant, par son état s'il en a un, sinon par son métier et sa place au foyer.
         public static string Nommer(Personne p, MetiersLus m)
         {
+            switch (p.corps)
+            {
+                case PeupleDeLaCite.NOBLE: return p.role == "grand fils" ? "Jeune gentilhomme" : "Gentilhomme"; case PeupleDeLaCite.DAME: return p.role == "grande fille" ? "Demoiselle" : "Dame";
+                case PeupleDeLaCite.MOINE: return "Frère cordelier"; case PeupleDeLaCite.SOLDAT: return "Homme du guet";
+            }
+            if (p.poste == PeupleDeLaCite.SERVICE) return "Servante";
             string un = DesMetiers(p.metier, m).ToLowerInvariant(), metier = un.TrimEnd('s'); if (p.poste == "aumône") return p.role == "ancienne" ? "Mendiante" : "Mendiant";
             switch (p.role)
             {
@@ -33,6 +39,7 @@ namespace Forge.Montagne
             else if (p.ouvrage >= 0) { var ouvrage = DeLOuvrage(p.ouvrage, m, c); if (p.metier == PeupleDeLaCite.PAYSANS) ouvrage.Note = (p.atelier >= 0 ? "Prête" : "Son foyer prête") + " ses bras à un métier que la ville sert d'abord.\n" + ouvrage.Note; page.Add(ouvrage); }
             else if (p.charrette != null) page.Add(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.GRAIN, Libelle = "Travaille", Mesures = new[] { "au charroi" }, Note = "Sa charrette porte aujourd'hui " + string.Join(", puis ", p.charrette.Dites) + "." });
             else if (p.poste == "champ" || p.poste == "route") page.Add(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.GRAIN, Libelle = "Travaille", Mesures = new[] { "la terre du bourg" } });
+            else if (p.poste == PeupleDeLaCite.GUET) page.Add(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.MURS, Libelle = "Travaille", Mesures = new[] { "au guet" }, Note = "Les habitants gardent leurs portes à tour de rôle." });
             page.AddRange(DeLaTable(m)); return page;
         }
 
