@@ -711,6 +711,8 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
             raisons.append(_raison(regle, texte, len(cellules), poids * min(len(cellules), regles.places_maximum)))
     from sim.departs import S4
     livrees = [b for b in _batailles_de_la_guerre(monde, guerre, camp) if not (S4['au_champ'] and b[0].assaut is not None)]
+    if S4['lassitude']:
+        raisons.append(_raison("lassitude", "La guerre dure.", ouverte, S4['lassitude'] * ouverte / _constantes.CALENDAR_DAYS_PER_YEAR))
     if S4['capitale']:
         siege = par_id[maison].cell_id
         if siege in monde.sieges and camp(monde.sieges[siege].assiegeant) == autre:

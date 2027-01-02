@@ -156,6 +156,11 @@ class MesureDesAnnees:
 
     def _noter_le_jour(self, an, jour):
         monde = self.monde
+        if jour % 30 == 0:
+            tiennent = {lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux}
+            for maison in self.dernier_geste:
+                if maison not in tiennent:
+                    self.dernier_geste[maison] = jour
         self.guerres_par_jour.append(len(monde.guerres))
         for g in monde.guerres:
             self.guerres.setdefault(g.identifiant, {

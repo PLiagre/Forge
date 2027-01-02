@@ -97,7 +97,9 @@ def _candidats(monde, guerre, maison, autre, par_id, balance, disponible) -> lis
         return [part * kg for part in regles.ia_parts_du_grenier] if kg > 0 else []
 
     terre = _terre_demandee(monde, guerre, maison, autre, par_id, balance)
-    hommage = miens > 0 and miens >= rapport * siens
+    from sim.departs import S4
+    hommage = miens > 0 and miens >= rapport * siens or bool(
+        S4['reclame'] and guerre.raison is not None and guerre.raison.cell_id is None and guerre.raison.regle == 'revendication' and maison == guerre.agresseur and miens > siens)
     leur_grain = parts(_paix._grenier(monde, autre))
     demandes = []
     if terre is not None:

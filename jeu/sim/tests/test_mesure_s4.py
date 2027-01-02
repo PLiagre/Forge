@@ -13,11 +13,13 @@ RESTE = {"bourg": True, "borne": 365, "tire": True, "refuges": True, "champs": T
 GUERRE = RESTE | {"casernes": True, "cause": 30, "institutions": True}
 NEUVE = GUERRE | {"guerre_en_cours": -60.0, "annees": 5, "au_champ": True}
 TRAITS = {"ambitieux": 0.5, "vaillant": 0.7, "craintif": 1.5}
+POIDS = {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 2.0, "hommage": 35.0, "grain_maximum": 25.0}
+TOUT = NEUVE | {"capitale": 40, "traits": TRAITS, "reclame": True, "paix": POIDS}
 VARIANTES = {
-    "a-champ": NEUVE,
-    "b-capitale": NEUVE | {"capitale": 40},
-    "c-capitale-part": NEUVE | {"capitale": 40, "paix": {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 3.0}},
-    "d-tout-traits": NEUVE | {"capitale": 40, "paix": {"part_du_pays": 120.0, "ia_hommage_rapport_des_hommes": 3.0}, "traits": TRAITS},
+    "a-poids": TOUT,
+    "b-poids-lassitude": TOUT | {"lassitude": 15},
+    "c-lassitude-1.1": TOUT | {"lassitude": 15, "rapport": 1.1},
+    "d-lassitude-p4": TOUT | {"lassitude": 15, "annees": 4},
 }
 
 
@@ -35,6 +37,11 @@ def test_mesure(variante, graine, monkeypatch):
     if "annees" in VARIANTES[variante]:
         autres = dataclasses.replace(de_guerre, ia_annees_de_paix=VARIANTES[variante]["annees"])
         monkeypatch.setattr(guerre, "charger_regles", lambda *a: autres)
+    if "rapport" in VARIANTES[variante]:
+        from sim import diplomatie
+        les_regles = diplomatie.charger_regles()
+        monkeypatch.setitem(les_regles.ia, "rapport_pour_attaquer", VARIANTES[variante]["rapport"])
+        monkeypatch.setattr(diplomatie, "charger_regles", lambda *a: les_regles)
     debut = time.perf_counter()
     m = MesureDesAnnees(graine, 10, lambda t: print(t, flush=True))
     SORTIES.mkdir(exist_ok=True)
