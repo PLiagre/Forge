@@ -233,7 +233,7 @@ def appliquer_departs(world) -> int:
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
                 continue
-            attrait_arrivee = cible[3]
+            attrait_arrivee = _RESERVE(cible)
             ecart = attrait_arrivee - retenue
             tranches = floor(ecart / ecart_de_depart)
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks
@@ -246,7 +246,7 @@ def appliquer_departs(world) -> int:
                 vers_le_voisin += population * part
         for cible, voulus in ((premier, vers_le_premier), (bourg_voisin, vers_le_voisin)):
             if voulus:
-                demandes.setdefault(id(cible[1]), [cible[2]]).append(voulus)
+                demandes.setdefault(id(cible[1]), [_POPULATION(cible)]).append(voulus)
 
     # Une destination plus demandée qu'elle ne peut loger réduit chacun de ses départs dans le même
     # rapport ; `fsum` rend la somme indépendante de l'ordre des lieux.
