@@ -360,14 +360,15 @@ def test_le_grain_passe_d_abord(monde, regles):
 
 
 def test_le_grain_d_une_route_se_compte_depuis_son_dernier_marche(monde, regles):
-    """Le marché tient son propre compte : il retrouve celui du journal, et repart de zéro chaque fois que la route a servi."""
+    """Le marché tient son propre compte : il retrouve celui du journal, et repart de zéro chaque fois que la route a servi.
+    Le grain d'un jour passe après les marchands de ce jour."""
     rng, depart = random.Random(0), monde.ticks_ecoules
     for _jour in range(5):
         engine.tick(monde, rng, monde.ticks_ecoules)
     joues, attendu = range(depart, monde.ticks_ecoules), {}
     for rang, lien in enumerate(N.liens_du_monde(monde, regles)):
         marches = [tick for tick in joues if tick % c.FENETRE_FLUX_TICKS == rang % c.FENETRE_FLUX_TICKS]
-        passes = [monde.flux.jours[tick].commerce.get(sens) for tick in joues if not marches or tick > marches[-1]
+        passes = [monde.flux.jours[tick].commerce.get(sens) for tick in joues if not marches or tick >= marches[-1]
                   for sens in ((lien.de, lien.a), (lien.a, lien.de)) if tick in monde.flux.jours]
         if any(passes):
             attendu[min(lien.de, lien.a), max(lien.de, lien.a)] = math.fsum(filter(None, passes))
