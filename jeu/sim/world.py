@@ -185,8 +185,12 @@ class World:
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
         monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
-        negoce     : les courants des marchands (`sim.negoce.Negoce`) : leur dernier passage, les péages qui diffèrent de
-                     la coutume, les foires ; None pour un monde construit à la main.
+        terroirs   : cell_id → ce que la carte dit de ce qu'une province peut produire (`sim.productions.Terroir`) ; il ne
+                     change pas, et n'est pas dans to_dict ; vide pour un monde construit à la main.
+        biens      : les marchandises de chaque province, leurs prix et le compte de leurs kilos (`sim.biens.Biens`) ; None à
+                     la main.
+        negoce     : ce que les marchands ont porté à leur dernier marché (`sim.negoce.Negoce`), les péages qui diffèrent de
+                     la coutume, les biens qui ne sortent pas librement, les foires ; None à la main.
         marche     : le prix du grain de chaque terre et l'ordre de chaque grenier (`sim.marche.Marche`) ; None à la main.
         dettes     : les prêts des princes, leurs banqueroutes et leurs monnaies affaiblies (`sim.dette.Dettes`) ; None à la main.
         foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.

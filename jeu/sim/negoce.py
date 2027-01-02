@@ -45,7 +45,7 @@ _SECTIONS = {
     "peage": ("par_defaut", "niveaux"),
     "sorties": ("niveaux", "tenues"),
     "foires": ("attrait", "ventes", "ouverture_florins", "par_mois_florins", "surcout_par_foire", "tenues"),
-    "ia": ("gain_pour_changer", "annees_pour_une_foire", "detour_par_centieme"),
+    "ia": ("gain_pour_changer", "annees_pour_une_foire", "detour_par_centieme", "ventes_pour_une_halle", "passage_pour_un_hospice"),
 }
 _CHAMPS_LUS_A_PART = ("relief", "par_defaut", "niveaux", "tenues")
 _LISTES = ("places", "tenues_par", "lignes_de_mer", "voies")
@@ -573,6 +573,7 @@ def ce_qui_part(vend, achete, reserve, autre_reserve, ordinaire, autre_ordinaire
 
 # La valeur, le péage et le droit de sortie d'un sens où rien n'est passé.
 _RIEN_NE_PASSE = (0.0, 0.0, 0.0)
+_SOMMES_D_UN_TRAFIC = ("florins", "peages", "droits")
 
 
 class _Marches:
@@ -734,9 +735,30 @@ def avancer(monde) -> None:
     _noter_les_recettes(etat, jour_du_mois, peages)
 
 
-def installer(monde, regles=None) -> None:
+def document_des_trafics(monde) -> list:
+    """Ce qu'écrit `data/marches-1400.json` du dernier marché de chaque lien où quelque chose est passé : les deux provinces, les
+    kilos par rang de bien, puis les florins de la marchandise, des péages et des droits, dans chaque sens."""
+    return [[de, a, [nombre for k, kilos in sorted(trafic.kilos.items()) if round(kilos) for nombre in (k, round(kilos))],
+             *(round(florins) for paire in (trafic.florins, trafic.peages, trafic.droits) for florins in paire)]
+            for (de, a), trafic in sorted(negoce_de(monde).trafics.items()) if math.fsum(trafic.florins) >= 1]
+
+
+def _trafics_du_premier_jour(monde, regles) -> dict:
+    """(province, province) → le marché que chaque lien a tenu le mois d'avant le 1er janvier 1400."""
+    mois, trafics = _constantes.FENETRE_FLUX_TICKS, {}
+    du_fichier = {(de, a): (poids, florins) for de, a, poids, *florins in _biens.premier_jour()["routes"]}
+    for rang, lien in enumerate(liens_du_monde(monde, regles)):
+        poids, florins = du_fichier.get((lien.de, lien.a), ((), (0,) * len(_SOMMES_D_UN_TRAFIC) * _DEUX_BOUTS))
+        sommes = [float(f) for f in florins]
+        trafics[lien.de, lien.a] = Trafic({k: float(kilos) for k, kilos in zip(poids[::_DEUX_BOUTS], poids[1::_DEUX_BOUTS])},
+                                          *(tuple(sommes[debut:debut + _DEUX_BOUTS]) for debut in range(0, len(sommes), _DEUX_BOUTS)),
+                                          rang % mois - mois)
+    return trafics
+
+
+def installer_a_neuf(monde) -> None:
     """Les foires et les sorties du premier jour, et aucun marché encore tenu."""
-    regles = charger_regles() if regles is None else regles
+    regles = charger_regles()
     for cid, place in regles.par_terre.items():
         if cid in monde.cells and place.rang >= len(monde.cells[cid].lieux):
             _refuser(f"places.{place.id}.rang", f"un des {len(monde.cells[cid].lieux)} lieux de la province", place.rang)
@@ -744,6 +766,20 @@ def installer(monde, regles=None) -> None:
     for maison, bien, niveau in regles.sorties["tenues"]:
         sorties.setdefault(maison, {})[bien, POUR_TOUS] = (niveau, 0)
     monde.negoce = Negoce(foires={cid: 0 for cid in regles.foires_du_premier_jour}, sorties=sorties)
+
+
+def installer(monde) -> None:
+    """Le négoce du 1er janvier 1400 : ses foires, ses sorties réglées, et ce que les marchands ont porté le mois d'avant, tel que
+    `data/marches-1400.json` le donne."""
+    installer_a_neuf(monde)
+    regles, mois = charger_regles(), _constantes.FENETRE_FLUX_TICKS
+    etat, princes = monde.negoce, Jour(monde, regles).tenants
+    etat.trafics = _trafics_du_premier_jour(monde, regles)
+    for (de, a), trafic in etat.trafics.items():
+        for cid, florins in zip((a, de, de, a), (*trafic.peages, *trafic.droits)):
+            if florins > 0:
+                du_pays = etat.recettes.setdefault(princes[cid], {})
+                du_pays[trafic.le % mois] = du_pays.get(trafic.le % mois, 0.0) + florins
 
 
 def tenir_les_foires(monde, engagees) -> None:
@@ -763,10 +799,68 @@ def tenir_les_foires(monde, engagees) -> None:
             _monnaie.payer(monde, pays, prix, _monnaie.FOIRES, cid, rang_de_la_place(regles, cid))
 
 
+# --- Ce qui est passé, et ce qui passerait ------------------------------------------------------
+
+def ventes_et_achats(monde) -> tuple:
+    """`(vendu, acheté)` : cell_id → ce que valait ce que la province a vendu à ses voisines, et ce qu'elle leur a acheté, au
+    dernier marché de chaque lien. Une province où rien ne passe n'y est pas."""
+    vendu, achete, etat = {}, {}, negoce_de(monde)
+    for (de, a), trafic in () if etat is None else etat.trafics.items():
+        for vend, prend, florins in ((de, a, trafic.florins[0]), (a, de, trafic.florins[-1])):
+            if florins > 0:
+                vendu[vend] = vendu.get(vend, 0.0) + florins
+                achete[prend] = achete.get(prend, 0.0) + florins
+    return vendu, achete
+
+
+def places_passantes(monde) -> dict:
+    """cell_id → ce que valait ce que les marchands y ont fait entrer et sortir au dernier mois."""
+    vendu, achete = ventes_et_achats(monde)
+    return {cid: vendu.get(cid, 0.0) + achete.get(cid, 0.0) for cid in sorted({*vendu, *achete})}
+
+
+class Prevision:
+    """Ce que donneraient au pays un autre péage ou une foire de plus, d'après ce que les marchands ont fait entrer chez lui au
+    dernier mois : chaque centième de plus que la route leur prend en détourne la même part (`ia.detour_par_centieme`), et
+    chaque centième de moins en ramène autant. Le joueur et l'IA lisent la même.
+
+    `places` : les terres où le pays peut tenir une foire. `niveaux` : identifiant d'un péage → `(florins du mois, valeur de
+    ce qui entre au pays)`."""
+
+    def __init__(self, monde, maison, regles=None, lecture=None):
+        from sim.diplomatie import Lecture
+        lecture = Lecture(monde) if lecture is None else lecture
+        self.monde, self.maison, self.regles = monde, maison, charger_regles() if regles is None else regles
+        self.places = frozenset(cid for cid, pays in tenants_des_foires(lecture, self.regles).items() if pays == maison)
+        self._tenants, self._entre, self._achete = tenants(lecture, self.regles), {}, ventes_et_achats(monde)[-1]
+        for (de, a), trafic in negoce_de(monde).trafics.items():
+            for depuis, vers, florins in ((de, a, trafic.florins[0]), (a, de, trafic.florins[-1])):
+                if florins > 0 and self._tenants.get(vers) == maison != self._tenants.get(depuis):
+                    self._entre[vers] = self._entre.get(vers, 0.0) + florins
+
+    def _ramene(self, part) -> float:
+        """Ce que devient le commerce quand la route prend cette part de moins, en multiple de ce qu'il est."""
+        return max(0.0, 1 + self.regles.ia["detour_par_centieme"] * part * _POUR_CENT)
+
+    @functools.cached_property
+    def niveaux(self) -> dict:
+        actuel, entre = niveau_du_peage(self.monde, self.maison, self.regles).part, math.fsum(self._entre.values())
+        prevus = {niveau.id: entre * self._ramene(actuel - niveau.part) for niveau in self.regles.niveaux.values()}
+        return {id_: (valeur * self.regles.niveaux[id_].part, valeur) for id_, valeur in prevus.items()}
+
+    def foire(self, cell_id) -> tuple:
+        """`(péages gagnés, ce que les marchands laissent aux halles, ce qu'ils feraient entrer de plus)`, par mois, d'une foire
+        de plus à cette place."""
+        ramene = self._ramene(self.regles.foires["attrait"])
+        au_peage = niveau_du_peage(self.monde, self.maison, self.regles).part if self._tenants.get(cell_id) == self.maison else 0.0
+        entre, achete = self._entre.get(cell_id, 0.0), self._achete.get(cell_id, 0.0)
+        return entre * (ramene - 1) * au_peage, achete * ramene * self.regles.foires["ventes"], achete * (ramene - 1)
+
+
 # --- Les choix d'un prince -----------------------------------------------------------------
 
 def refus_de_prince(lecture, maison) -> str | None:
-    """Pourquoi cette maison ne règle ni péage ni foire : seule la tête d'un pays le fait."""
+    """Pourquoi cette maison ne règle ni péage, ni sortie, ni foire : seule la tête d'un pays le fait."""
     if not isinstance(maison, str) or maison not in lecture.par_id:
         return f"maison inconnue ou mal formée : {maison!r}"
     tete = lecture.tete(maison)
@@ -774,12 +868,44 @@ def refus_de_prince(lecture, maison) -> str | None:
 
 
 def fixer_peage(monde, maison, niveau, regles=None) -> None:
-    """Le niveau vaut pour les départs qui suivent."""
+    """Le niveau vaut pour les marchés qui suivent."""
     regles = charger_regles() if regles is None else regles
     peages = {pays: choisi for pays, choisi in monde.negoce.peages.items() if pays != maison}
     if niveau != regles.peage["par_defaut"]:
         peages[maison] = niveau
     monde.negoce.peages = peages
+
+
+def sortie_du_pays(monde, maison, bien, vers=POUR_TOUS) -> str:
+    """Le niveau que le pays a réglé pour ce bien, vers tous ou vers un seul pays ; libre quand il n'a rien réglé."""
+    etat = negoce_de(monde)
+    return LIBRE if etat is None else etat.sorties.get(maison, _RIEN).get((bien, vers), (LIBRE,))[0]
+
+
+def refus_d_une_sortie(lecture, maison, bien, niveau, vers, regles=None) -> str | None:
+    """Pourquoi ce pays ne peut pas régler ainsi la sortie de ce bien."""
+    refus = refus_de_prince(lecture, maison)
+    if refus is not None:
+        return refus
+    if negoce_de(lecture.monde) is None:
+        return "ce monde n'a pas de négoce"
+    regles = charger_regles() if regles is None else regles
+    if not isinstance(bien, str) or bien not in _biens.charger_regles().rang:
+        return f"bien inconnu : {bien!r}"
+    if not isinstance(niveau, str) or niveau not in regles.sorties["niveaux"]:
+        return f"niveau invalide : {', '.join(regles.sorties['niveaux'])} attendu, reçu {niveau!r}"
+    if vers != POUR_TOUS and (not isinstance(vers, str) or vers == maison or vers not in lecture.par_id or lecture.tete(vers) != vers):
+        return "ce n'est pas un autre pays"
+    return None
+
+
+def regler_la_sortie(monde, maison, bien, niveau, vers=POUR_TOUS) -> None:
+    """Vaut dès le prochain marché de chaque frontière."""
+    sorties = {cle: reglee for cle, reglee in monde.negoce.sorties.get(maison, _RIEN).items() if cle != (bien, vers)}
+    if niveau != LIBRE:
+        sorties[bien, vers] = (niveau, monde.ticks_ecoules)
+    reste = {pays: reglees for pays, reglees in monde.negoce.sorties.items() if pays != maison}
+    monde.negoce.sorties = {**reste, maison: dict(sorted(sorties.items()))} if sorties else reste
 
 
 def foires_du_pays(lecture, maison, regles) -> list:
@@ -837,7 +963,7 @@ def fermer_une_foire(monde, maison, cell_id) -> None:
 
 
 def recettes_du_mois(monde, maison) -> float:
-    """Ce que les péages ont rapporté au pays au dernier marché de chaque lien."""
+    """Ce que les péages et les droits de sortie ont rapporté au pays au dernier marché de chaque lien."""
     etat = negoce_de(monde)
     return 0.0 if etat is None else math.fsum(etat.recettes.get(maison, {}).values())
 

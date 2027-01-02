@@ -38,17 +38,18 @@ def jouer_le_marche_seul(monde, annees=ANNEES) -> None:
 
 def monde_sans_passe(graine=0) -> World:
     """Un monde chargé dont les marchés n'ont encore rien vécu."""
-    du_fichier, biens.installer = biens.installer, biens.installer_a_neuf
+    du_fichier = biens.installer, negoce.installer
+    biens.installer, negoce.installer = biens.installer_a_neuf, negoce.installer_a_neuf
     try:
         return World.charger(graine)
     finally:
-        biens.installer = du_fichier
+        biens.installer, negoce.installer = du_fichier
 
 
 def ecrire(chemin=biens.CHEMIN_DU_PREMIER_JOUR) -> pathlib.Path:
     monde = monde_sans_passe()
     jouer_le_marche_seul(monde)
-    document = biens.document_du_premier_jour(monde)
+    document = {**biens.document_du_premier_jour(monde), "routes": negoce.document_des_trafics(monde)}
     chemin.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     return chemin
 

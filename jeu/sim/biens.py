@@ -394,18 +394,28 @@ def _compter(etals, nombre) -> list:
     return [math.fsum(etal.stocks[b] for etal in etals.values()) for b in range(nombre)]
 
 
+def _mois_d_avant(manges, faits) -> Mois:
+    """Le mois d'avant le premier jour, d'après ce que les gens ont usé et ce que chaque façon a fait."""
+    produits, employes, rien = [0.0] * len(manges), [0.0] * len(manges), [0.0] * len(manges)
+    for facon, fait in zip(_productions.charger_regles().facons, faits):
+        produits[facon.bien] += fait
+        for matiere, kilos in facon.emploie:
+            employes[matiere] += fait * kilos
+    return Mois(produits, manges, employes, rien, list(rien), list(rien), faits)
+
+
 def _poser(monde, tenus) -> None:
-    """`tenus` : cell_id → `(stocks, réserves, envois)` du premier jour."""
+    """`tenus` : cell_id → `(stocks, réserves, envois, mois d'avant)` du premier jour."""
     regles, monnaie = charger_regles(), _monnaie.monnaie_de(monde)
     nombre, etals = len(regles.biens), {}
     for cid, cellule in sorted(monde.cells.items()):
-        stocks, reserves, envois = tenus[cid]
+        stocks, reserves, envois, mois = tenus[cid]
         reserves = [max(_RESERVE_AU_MOINS_KG, reserve) for reserve in reserves]
         abondance = abondance_voulue(math.fsum(monnaie.bourses[cid]), cellule.population, regles.prix)
         prix = [bien.prix * abondance * rarete(reserve, stock, regles.prix["au_moins"], regles.prix["au_plus"])
                 for bien, reserve, stock in zip(regles.biens, reserves, stocks)]
         etals[cid] = Etal(stocks, reserves, envois, prix, list(prix), abondance, [0.0] * nombre, [0.0] * nombre,
-                          regles.mois["part_de_la_bourse"] * math.fsum(monnaie.bourses[cid]))
+                          regles.mois["part_de_la_bourse"] * math.fsum(monnaie.bourses[cid]), mois)
     monde.biens = Biens(etals, _compter(etals, nombre), *([0.0] * nombre for _ in range(len(COMPTES) - 1)))
 
 
@@ -417,25 +427,34 @@ def installer_a_neuf(monde) -> None:
     for cid, cellule in monde.cells.items():
         gouts = monde.terroirs[cid].gouts
         reserves = [bien.reserve * bien.besoin * cellule.population * gout for bien, gout in zip(regles.biens, gouts)]
-        tenus[cid] = list(reserves), reserves, [0.0] * len(reserves)
+        tenus[cid] = list(reserves), reserves, [0.0] * len(reserves), None
     _poser(monde, tenus)
 
 
 def document_du_premier_jour(monde) -> dict:
-    """Ce qu'écrit `data/marches-1400.json` d'un marché qui a trouvé son assiette : des kilos entiers, par province et par bien."""
+    """Ce qu'écrit `data/marches-1400.json` d'un marché qui a trouvé son assiette : par province, des kilos entiers de chaque bien
+    (stock, réserve, envois, ce que ses gens ont usé au dernier mois), puis de ce que chaque façon y a fait."""
     return {"biens": [bien.id for bien in charger_regles().biens],
-            "provinces": {str(cid): [[round(kilos) for kilos in liste] for liste in (etal.stocks, etal.reserves, etal.envois)]
+            "facons": [facon.id for facon in _productions.charger_regles().facons],
+            "provinces": {str(cid): [[round(kilos) for kilos in liste]
+                                     for liste in (etal.stocks, etal.reserves, etal.envois, etal.mois.manges, etal.mois.faits)]
                           for cid, etal in sorted(biens_de(monde).etals.items())}}
 
 
 @functools.lru_cache(maxsize=None)
-def _premier_jour() -> dict:
+def premier_jour() -> dict:
+    """`data/marches-1400.json`, lu une fois par processus : nul ne change ce qu'il rend."""
     return json.loads(CHEMIN_DU_PREMIER_JOUR.read_text(encoding="utf-8"))
 
 
 def installer(monde) -> None:
     """Les marchés du 1er janvier 1400, tels que `data/marches-1400.json` les donne."""
-    document, regles = _premier_jour(), charger_regles()
-    if document["biens"] != [bien.id for bien in regles.biens] or set(document["provinces"]) != {str(cid) for cid in monde.cells}:
-        _refuser(CHEMIN_DU_PREMIER_JOUR.name, "les biens et les provinces du jeu", document["biens"])
-    _poser(monde, {cid: tuple([float(kilos) for kilos in liste] for liste in document["provinces"][str(cid)]) for cid in monde.cells})
+    document, regles = premier_jour(), charger_regles()
+    if (document["biens"] != [bien.id for bien in regles.biens] or set(document["provinces"]) != {str(cid) for cid in monde.cells}
+            or document["facons"] != [facon.id for facon in _productions.charger_regles().facons]):
+        _refuser(CHEMIN_DU_PREMIER_JOUR.name, "les biens, les façons et les provinces du jeu", document["biens"])
+    tenus = {}
+    for cid in monde.cells:
+        stocks, reserves, envois, manges, faits = ([float(kilos) for kilos in liste] for liste in document["provinces"][str(cid)])
+        tenus[cid] = stocks, reserves, envois, _mois_d_avant(manges, faits)
+    _poser(monde, tenus)

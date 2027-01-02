@@ -13,7 +13,6 @@ bourse, ou d'une bourse à un trésor ; ses taux sont des modificateurs datés ;
 Les chiffres et les textes vivent dans `data/requetes.toml` (niveau 2). Ce que ce module prend au reste du moteur s'importe dans
 ses fonctions.
 """
-from collections import Counter
 from dataclasses import dataclass, field
 import functools
 import math
@@ -358,13 +357,13 @@ def _un_bourg(c):
 
 
 def _une_route_marchande(c):
-    """Le bourg du pays où passent le plus de marchands, quand son Droit ne les garde pas assez."""
+    """Le bourg du pays où passent le plus de marchandises, quand son Droit ne les garde pas assez."""
     from sim.jauges import charger_regles as regles_des_jauges, etat as jauges_de
-    from sim.negoce import negoce_de
-    etat, siens = negoce_de(c.monde), set(c.lecture.bourgs(c.maison))
-    if etat is None or jauges_de(c.monde, c.maison, regles_des_jauges())["droit"] > c.seuils["droit_au_plus"]:
+    from sim.negoce import places_passantes
+    if jauges_de(c.monde, c.maison, regles_des_jauges())["droit"] > c.seuils["droit_au_plus"]:
         return None
-    passent = Counter(cid for passage in etat.passages.values() for cid in passage.chemin if cid in siens)
+    siens = set(c.lecture.bourgs(c.maison))
+    passent = {cid: florins for cid, florins in places_passantes(c.monde).items() if cid in siens}
     return c.au_lieu(min(passent, key=lambda cid: (-passent[cid], cid))) if passent else None
 
 
@@ -400,13 +399,12 @@ def _une_saison(c):
 
 
 def _une_crue(c):
-    """Un bourg où passent des marchands, à la saison où les eaux montent."""
-    from sim.negoce import negoce_de
-    etat = negoce_de(c.monde)
-    if etat is None or not _en_saison(c):
+    """Un bourg au bord d'un fleuve qui porte bateau, à la saison où les eaux montent."""
+    from sim.voies import charger_voies
+    if not _en_saison(c):
         return None
-    passent = {cid for passage in etat.passages.values() for cid in passage.chemin}
-    choisi = c.choisir(cid for cid in c.lecture.bourgs(c.maison) if cid in passent)
+    riverains = {cid for bouts in charger_voies().aval for cid in bouts}
+    choisi = c.choisir(cid for cid in c.lecture.bourgs(c.maison) if cid in riverains)
     return None if choisi is None else c.au_lieu(choisi)
 
 

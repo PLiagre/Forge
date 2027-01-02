@@ -145,6 +145,10 @@ gain_pour_changer = 1.10
 annees_pour_une_foire = 4
 # Ce que chaque centième de plus sur la route écarte de marchandises, pour le prince qui pèse un péage ou une foire.
 detour_par_centieme = 0.06
+# Les florins par mois qu'une province vend à ses voisines pour qu'un prince y bâtisse une halle, et ceux qui traversent une
+# terre de montagne pour qu'il y mette un hospice.
+ventes_pour_une_halle = 20000
+passage_pour_un_hospice = 10000
 
 # Les grandes places : leur nom, leur province, et leur rang parmi ses lieux quand elles n'en sont pas
 # le bourg. Ce qu'une place vend et ce que sa foire rapporte vont aux gens de ce lieu.
