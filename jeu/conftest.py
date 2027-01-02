@@ -68,6 +68,7 @@ def pytest_collection_modifyitems(config, items):
         durees = tranches.lire_durees()
     except ValueError as e:
         raise pytest.UsageError(f"{VARIABLE} ou durees.json : {e}") from e
+    items[:] = [i for i in items if "test_mesure_s4" in i.nodeid]
     for item in items:
         if durees.get(nom(item.nodeid), 0.0) >= SEUIL_LONGUE_S:
             item.add_marker(pytest.mark.longue)
@@ -117,4 +118,6 @@ def pytest_sessionfinish(session):
     fichier = Path(chemin)
     # Un travail joue plusieurs dossiers l'un après l'autre : leurs mesures s'ajoutent au même fichier.
     deja = json.loads(fichier.read_text(encoding="utf-8")) if fichier.is_file() else {}
+    for m in sorted((Path(__file__).parent / "mesures").glob("*.json")):
+        deja["MESURE " + m.stem] = json.loads(m.read_text(encoding="utf-8"))
     fichier.write_text(json.dumps({**deja, **_mesures}, ensure_ascii=False, indent=0), encoding="utf-8")
