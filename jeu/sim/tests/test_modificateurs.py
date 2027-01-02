@@ -602,20 +602,21 @@ def test_natalite_et_mortalite_d_une_cellule(depart, donnees):
 def test_departs_d_un_lieu(depart, donnees):
     paris = _paris(depart)
     vide = copy.deepcopy(depart)
-    # Le bourg de Paris sans grain, ses champs pleins : ses foyers partent vers le mieux-vivre.
+    # Un champ de Paris sans grain, à côté d'un bourg qui n'en a pas à lui rendre et d'autres champs pleins : ses foyers
+    # partent vers le mieux-vivre.
     cellule = vide.cells[paris]
-    retire = cellule.lieux[0].stocks[NOURRITURE]
-    cellule.lieux[0].stocks[NOURRITURE] = 0.0
-    cellule.stocks[NOURRITURE] -= retire
-    temoin, modifie = _deux_mondes(vide, donnees, "departs", 1.0, lambda m: {"lieu": [paris, 0]}, "lieu")
-    # Les départs sont une fraction annuelle : au bourg de Paris, un foyer entier ne part pas
+    for lieu in cellule.lieux[:2]:
+        cellule.stocks[NOURRITURE] -= lieu.stocks[NOURRITURE]
+        lieu.stocks[NOURRITURE] = 0.0
+    temoin, modifie = _deux_mondes(vide, donnees, "departs", 1.0, lambda m: {"lieu": [paris, 1]}, "lieu")
+    # Les départs sont une fraction annuelle : de ce champ, un foyer entier ne part pas
     # chaque jour, le reste attend au report. Dix jours, sommés, en font partir assez pour
     # que le doublement se voie.
     jours = 10
     _jouer(temoin, jours)
     _jouer(modifie, jours)
-    partis_t = sum(jour.partis.get((paris, 0), 0) for jour in temoin.flux.jours.values())
-    partis_m = sum(jour.partis.get((paris, 0), 0) for jour in modifie.flux.jours.values())
+    partis_t = sum(jour.partis.get((paris, 1), 0) for jour in temoin.flux.jours.values())
+    partis_m = sum(jour.partis.get((paris, 1), 0) for jour in modifie.flux.jours.values())
     assert len(temoin.flux.jours) == len(modifie.flux.jours) == jours
     assert partis_t > 0 and partis_m > partis_t
 
