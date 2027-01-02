@@ -32,7 +32,7 @@ REGLE_D_UN_REBELLE = 'siege_d_un_vassal_revolte'
 
 
 def _cle_du_grenier(maison):
-    """Identifiant du registre : grande-<id>, ou celui d'une seigneurie."""
+    """Identifiant du registre d'une maison de l'IA, son grenier sous ce nom."""
     return cle_du_registre(maison)
 
 
@@ -1244,7 +1244,7 @@ def decider_intentions(monde, releve, maisons=None):
         if isinstance(cle, str) and getattr(monde, 'armees', None) and any(a.maison == cle for a in monde.armees):
             guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
-    # La paix, guerre par guerre : les institutions et les maisons hors carte traitent aussi.
+    # La paix, guerre par guerre : les pays hors carte ou hors de la vue de l'IA traitent aussi.
     if getattr(monde, 'guerres', None):
         from sim import paix_ia
         propositions.extend(paix_ia.decider(monde, maisons, choix, propositions))

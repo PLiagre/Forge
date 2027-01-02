@@ -4,8 +4,8 @@ Ni écriture ni aléa.
 `retenues` dit ce qui empêche un pays de faire la guerre à un autre : l'IA ne la déclare que si rien ne la retient
 (`ia._place_de_guerre`), et l'écran montre au joueur la même liste.
 
-`decider` parcourt les pays qui traitent, pas les maisons de l'IA : une institution ou une maison hors carte s'allie
-aussi. La maison du joueur n'y décide rien. Un pays répond le lendemain de la demande et appelle ses alliés dès que sa
+`decider` parcourt les pays qui traitent, pas les maisons de l'IA : un pays hors carte ou hors de leur vue (un
+seigneur sans suzerain) s'allie aussi. La maison du joueur n'y décide rien. Un pays répond le lendemain de la demande et appelle ses alliés dès que sa
 guerre est ouverte, un par jour ; le reste, il le fait au plus une fois par mois, au jour de sa part. Il cherche des
 alliés contre ce qui le menace, et n'offre que les pièces qui dépassent sa réserve. Le prix d'une terre se pèse avec ses
 comptes (`sim/economie_ia.py`). Les chiffres vivent dans `data/diplomatie.toml`, section `ia`.

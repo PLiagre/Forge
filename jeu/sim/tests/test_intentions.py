@@ -1601,8 +1601,8 @@ def annee_ia():
     for maison in maisons_de_l_ia(monde):
         if maison.hors_carte is not None:
             continue
-        cle = f'grande-{maison.id}' if maison.sorte == 'grande maison' else identifiant_de_seigneurie(maison.id)
-        fiches.append((maison, cle))
+        prefixe = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[maison.sorte]
+        fiches.append((maison, f'{prefixe}{maison.id}'))
     original = ia.recevoir_intention
 
     def capter(m, intention):
@@ -1973,12 +1973,11 @@ def test_terres_ia(request, monkeypatch, regle):
         assert entrees and len({e['maison']['id'] for e in entrees}) > 0
         assert {'tracer_route', 'fixer_part', 'ouvrir_grenier'} <= {e['intention']['type'] for e in entrees}
         for e in entrees:
-            # Une institution signe de son propre nom : elle traite, compte et gouverne, mais ne bâtit pas.
+            # Une institution signe de son identifiant du registre, et joue comme une maison.
             identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': '', 'vassal': ''}[
                 e['maison']['sorte']] + str(e['maison']['id'])
             assert e['intention']['maison'] == identite
-            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in (
-                *GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE, *GESTES_D_ETAT), e['intention']['type']
+        assert 'fixer_part' in {e['intention']['type'] for e in entrees if e['maison']['sorte'] == 'institution'}
     def faux_de(entrees):
         faux = deepcopy(entrees)
         faux[0]['maison']['id'] = next(e['maison']['id'] for e in entrees if e['maison']['id'] != faux[0]['maison']['id'])

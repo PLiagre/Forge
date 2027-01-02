@@ -1,8 +1,8 @@
 """La paix de l'IA : répondre aux propositions et en faire, par les gestes du joueur. Ni écriture ni aléa.
 
-Elle parcourt les guerres, pas les maisons de l'IA : une institution ou une maison hors carte traite aussi,
-sans quoi ses guerres ne finiraient jamais par un traité. La maison du joueur n'y décide rien. Une maison
-ne dépose qu'un geste de paix de chaque sorte par jour : le relevé n'en porte qu'un, le reste attend le
+Elle parcourt les guerres, pas les maisons de l'IA : un pays hors carte ou hors de leur vue (un seigneur sans
+suzerain) traite aussi, sans quoi ses guerres ne finiraient jamais par un traité. La maison du joueur n'y décide
+rien. Une maison ne dépose qu'un geste de paix de chaque sorte par jour : le relevé n'en porte qu'un, le reste attend le
 lendemain. Les chiffres vivent dans `data/paix.toml`, sections `poids` et `ia`.
 """
 import sim.constants as _constantes
@@ -176,7 +176,7 @@ def decider(monde, maisons, joueur, du_jour=()) -> list:
 
     def noter(maison, intention, raison):
         faits.add((maison, intention["type"]))
-        # Un vassal n'est pas une maison de l'IA : sa fiche du registre le nomme.
+        # Hors de la vue de l'IA (un seigneur ou un vassal sans suzerain), la fiche du registre nomme le pays.
         fiche = fiches.get(maison) or {"sorte": par_id[maison].sorte, "id": maison}
         gestes.append({"maison": dict(fiche), "intention": intention, "raison": raison})
 

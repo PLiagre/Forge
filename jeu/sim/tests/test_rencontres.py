@@ -924,7 +924,9 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
 
 def _jours_de_bataille(rencontres_chaque_jour=True):
     """Les durées des jours entiers du service avec l'IA, après le rodage ; `rencontres_chaque_jour` : deux armées
-    de mille hommes, de deux seigneurs sans suzerain que l'IA ne mène pas, posées face à face avant chaque jour."""
+    de mille hommes, de deux seigneurs sans suzerain que l'IA ne mène pas, posées face à face avant chaque jour, dans
+    une guerre ouverte le matin même : une guerre où des batailles se sont perdues, l'IA la solde par une paix,
+    entre ces maisons aussi."""
     import gc
     from sim import service
     from sim.tests.mesure_du_tick import MESURES, RODAGE
@@ -933,15 +935,18 @@ def _jours_de_bataille(rencontres_chaque_jour=True):
     service.regler_le_ramasse_miettes()
     try:
         monde = serveur.world
-        posees = []
+        posees, guerre = [], None
         for numero in range(RODAGE + MESURES):
             jour = monde.ticks_ecoules
             if rencontres_chaque_jour:
                 for identifiant in posees:
                     if _armee(monde, identifiant) is not None:
                         G._dissoudre(monde, _armee(monde, identifiant))
-                if all(g.identifiant != LA_GUERRE for g in monde.guerres):
-                    monde.guerres = [*monde.guerres, G.Guerre(LA_GUERRE, *BELLIGERANTS, jour)]
+                monde.propositions = [p for p in monde.propositions if p.guerre != guerre]
+                monde.guerres = [g for g in monde.guerres if g.identifiant != guerre]
+                # Des numéros espacés : une déclaration, qui prend le dernier plus un, n'en reprend aucun.
+                guerre = LA_GUERRE * (numero + 1)
+                monde.guerres = [*monde.guerres, G.Guerre(guerre, *BELLIGERANTS, jour)]
                 posees = [_lever(monde, maison, 1000, CHEZ_FLORENCE) for maison in BELLIGERANTS]
             serveur.jouer_un_tick()
             if rencontres_chaque_jour:

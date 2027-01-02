@@ -780,13 +780,15 @@ def _au_jour_de_sa_part(depart, place):
     """Une grande maison au grenier de 1e8, au jour de sa part, sa cellule vidée de grain.
 
     La maison est la première qui tient sa capitale et qui a une place à prendre
-    (`place`) ou n'en a aucune (`not place`) : c'est la place qui ouvre la caserne.
+    (`place`) ou n'en a aucune (`not place`). La place et la menace ouvrent chacune la
+    caserne : sans place, les pays qui la menacent deviennent ses alliés.
     Toute la cellule est vidée (pas seulement son bourg) : sans cela, les foyers
     qui partent vont vers un champ de la même cellule et le solde y reste nul.
     Vide, elle voit partir ses foyers vers ses voisines et reçoit leur grain.
     """
     from sim import ia
     from sim.capitales import toutes_les_maisons_de_l_ia
+    from sim.diplomatie import ALLIANCE, Alliance, Lecture
     monde = copy.deepcopy(depart)
     rng = random.Random(0)
     for numero in range(c.FENETRE_FLUX_TICKS):
@@ -806,6 +808,10 @@ def _au_jour_de_sa_part(depart, place):
     while monde.ticks_ecoules < jour:
         engine.tick(monde, rng, monde.ticks_ecoules)
     assert (_place_lue(monde, cle) is not None) == place
+    if not place:
+        alliances = [Alliance(*sorted((cle, autre)), ALLIANCE, jour) for autre in Lecture(monde).menaces(cle)]
+        monde.alliances = [*monde.alliances, *alliances]
+        assert Lecture(monde).menaces(cle) == ()
     return monde, rng, maisons, grande, cle
 
 
@@ -914,7 +920,7 @@ def test_l_ia_ne_propose_rien_pendant_un_chantier_ni_sans_raison(depart):
     monde, rng, maisons, grande, cle = _au_jour_de_sa_part(depart, place=False)
     cid = grande.cell_id
     _bati(monde, cle, cid, "moulin")
-    # Sans place à prendre à portée, pas de caserne : la grange vient après le moulin.
+    # Sans place à prendre à portée ni menace, pas de caserne : la grange vient après le moulin.
     assert [e["intention"]["nature"] for e in _proposees(copy.deepcopy(monde), maisons, cle)] == ["grange"]
     _bati(monde, cle, cid, "caserne")
     # Un chantier de province en cours : un chantier à la fois.
