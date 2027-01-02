@@ -164,9 +164,9 @@ def _reserve_en_kg(population, jours):
 
 
 def test_fenetre_trentieme_et_trente_et_unieme_jour(monkeypatch, monde):
-    # Le bourg (1, 0) n'a rien et a faim, le champ (1, 1) a 35 jours de réserve : une tranche
-    # d'écart, cinquante partants.
-    m = _petit((_POPULATION_DEPARTS, 5000), (0., _reserve_en_kg(5000, 35)))
+    # Le bourg (1, 0) n'a rien et a faim, le champ (1, 1), aussi peuplé, a 35 jours de réserve et de quoi loger qui
+    # vient : une tranche d'écart, cinquante partants.
+    m = _petit((_POPULATION_DEPARTS, _POPULATION_DEPARTS), (0., _reserve_en_kg(_POPULATION_DEPARTS, 35)))
     m.cells[1].lieux[0].duree_faim_ticks = 1
     recoltes = {1: [10., 20.]}
     prelevement.prelever(m, recoltes)

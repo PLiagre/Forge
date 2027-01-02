@@ -815,9 +815,8 @@ def test_departs_identite_et_conservation():
     assert photo is not None
     # Injecter une dépendance au maître dans la même boucle pour éprouver l'égalité.
     arbre = ast.parse(inspect.getsource(_DEPARTS_REELS))
-    boucle = next(n for n in ast.walk(arbre) if isinstance(n, ast.For)
-                  and ast.unparse(n.target) == 'entree')
-    pose = next(i for i, n in enumerate(boucle.body) if ast.unparse(n) == 'cle = (cid, rang)')
+    boucle, pose = next((n, i) for n in ast.walk(arbre) if isinstance(n, ast.For)
+                        for i, ligne in enumerate(n.body) if ast.unparse(ligne) == 'cle = (cid, rang)')
     garde = ast.parse("if world.routes_des_lieux[cle].maitre == MAITRE_OBSERVE: continue").body[0]
     ast.copy_location(garde, boucle.body[pose])
     boucle.body.insert(pose + 1, garde)
