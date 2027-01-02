@@ -671,16 +671,17 @@ def test_photographie_rejoue(tmp_path, monkeypatch):
     from sim.__main__ import _simulate
     from sim.snapshot_export import _round_tree, build_snapshot_document
 
-    bar = next(s for s in charger_seigneuries() if s.nom == 'Duché de Bar')
+    # Le Zab : en janvier, des gens arrivent déjà chez son suzerain, et la fiche en porte.
+    terre = next(s for s in charger_seigneuries() if s.nom == 'Émirat du Zab')
     gestes, releves = [], []
     with _service_local() as (serveur, port):
         for t in range(35):
             intention = None
             if t == 0:
-                intention = {'type': 'choisir_depart', 'seigneurie': bar.id}
+                intention = {'type': 'choisir_depart', 'seigneurie': terre.id}
             elif t == 1:
                 joueur = serveur.world.maison_du_joueur
-                assert joueur == f'seigneurie-{bar.id}'
+                assert joueur == f'seigneurie-{terre.id}'
                 suzerain = next(m.suzerain for m in serveur.world.maisons if m.id == joueur)
                 intention = {'type': 'fixer_part', 'maison': joueur, 'part': 0.25}
             elif t == 20:
