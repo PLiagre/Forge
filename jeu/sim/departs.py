@@ -1,8 +1,8 @@
 """Départs vers un lieu mieux nourri, sur une photo après la migration de famine du tick."""
 
 from collections import defaultdict
-from math import floor
-from operator import itemgetter
+from math import floor, inf
+from operator import itemgetter, mul
 
 import sim.constants as _constantes
 from sim import engine as _engine
@@ -11,13 +11,15 @@ from sim import guerre as _guerre
 from sim import peste as _peste
 from sim.model import ecrire_report_de_depart, lire_stocks_des_paniers
 
-# Une entrée de la photo : (rang, lieu, population, réserve en jours).
+# Une entrée de la photo : (rang, lieu, population, réserve propre en jours). Une entrée pesée,
+# destination d'un départ, porte au rang 3 ce qui attire vers elle.
 _RANG = itemgetter(0)
+_POPULATION = itemgetter(2)
 _RESERVE = itemgetter(3)
 
 
 def _le_meilleur(entrees):
-    """Plus forte réserve, puis plus petit rang ; None sans entrée."""
+    """La plus forte valeur au rang 3 de l'entrée, puis le plus petit rang ; None sans entrée."""
     if not entrees:
         return None
     if len(entrees) == 1:
@@ -47,7 +49,7 @@ def reserve_en_jours(population, nourriture_kg, dette_kg, ration_jour) -> float:
 
 
 def _photographier(world, ration):
-    """La photo des lieux habités : leurs entrées par cellule, le meilleur lieu et le bourg habité de chacune.
+    """La photo des lieux habités : leurs entrées par cellule, et le bourg habité de chacune.
 
     Les paniers d'une cellule se lisent en un appel, une lecture par lieu ; la réserve d'un
     lieu habité est celle de `reserve_en_jours`, calculée sur place par les mêmes opérations.
@@ -55,7 +57,7 @@ def _photographier(world, ration):
     """
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     lire = lire_stocks_des_paniers
-    lieux_par_cellule, premiers, bourgs = {}, {}, {}
+    lieux_par_cellule, bourgs = {}, {}
     for cid, cell in world.cells.items():
         lieux = cell.lieux
         entrees = [(lieu.rang, lieu, population,
@@ -67,15 +69,14 @@ def _photographier(world, ration):
                     ecrire_report_de_depart(lieu, 0.0)
         if entrees:
             lieux_par_cellule[cid] = entrees
-            premiers[cid] = _le_meilleur(entrees)
             bourg = entrees[0] if entrees[0][0] == 0 else next(
                 (entree for entree in entrees if entree[0] == 0), None)
             if bourg is not None:
                 bourgs[cid] = bourg
-    return lieux_par_cellule, premiers, bourgs
+    return lieux_par_cellule, bourgs
 
 
-def _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs):
+def _fermer_le_bourg(cid, lieux_par_cellule, bourgs):
     """Retire de la photo le bourg d'une place assiégée : il ne part ni ne reçoit, et aucun départ n'y attend."""
     bourg = bourgs.pop(cid, None)
     if bourg is None:
@@ -84,14 +85,53 @@ def _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs):
         ecrire_report_de_depart(bourg[1], 0.0)
     ouverts = [entree for entree in lieux_par_cellule[cid] if entree is not bourg]
     if ouverts:
-        lieux_par_cellule[cid], premiers[cid] = ouverts, _le_meilleur(ouverts)
+        lieux_par_cellule[cid] = ouverts
     else:
-        del lieux_par_cellule[cid], premiers[cid]
+        del lieux_par_cellule[cid]
+
+
+def _reserve_ensemble(entrees):
+    """La réserve des lieux photographiés d'une cellule pris ensemble, dettes déduites, en jours.
+
+    C'est leur nourriture moins leurs dettes, rapportée à la ration de leurs habitants : la
+    moyenne de leurs réserves pondérée par les habitants.
+    """
+    habitants = list(map(_POPULATION, entrees))
+    return sum(map(mul, habitants, map(_RESERVE, entrees))) / sum(habitants)
+
+
+def _peser_le_bourg(bourg, entrees, abondance):
+    """L'entrée du bourg comme destination : au rang 3, la plus petite de sa réserve et de celle de sa cellule.
+
+    Son grain est aussi celui de ses champs. Rien ne compte au-delà de `abondance` jours.
+    """
+    rang, lieu, population, attrait = bourg
+    # La cellule prise ensemble n'a jamais moins que son lieu le moins pourvu.
+    if attrait > min(map(_RESERVE, entrees)):
+        ensemble = _reserve_ensemble(entrees)
+        if attrait > ensemble:
+            attrait = ensemble
+    return rang, lieu, population, abondance if attrait > abondance else attrait
+
+
+def _le_premier(entrees, bourg_pese, abondance):
+    """Le lieu de la cellule qui attire le plus : le bourg pour son attrait, un champ pour sa réserve."""
+    if bourg_pese is not None:
+        entrees = [bourg_pese if entree[0] == 0 else entree for entree in entrees]
+    premier = _le_meilleur(entrees)
+    if _RESERVE(premier) > abondance:
+        # Au-delà de l'abondance, tous se valent : le plus petit rang l'emporte.
+        rang, lieu, population, _ = min([entree for entree in entrees if _RESERVE(entree) >= abondance], key=_RANG)
+        premier = (rang, lieu, population, abondance)
+    return premier
 
 
 def appliquer_departs(world) -> int:
     """Déplace des foyers entiers ; ni nourriture, ni dette, ni faim ne suivent.
 
+    On part d'un lieu vers un lieu dont l'attrait dépasse de plus de `ECART_DE_DEPART_JOURS`
+    ce qui retient chez soi : sa réserve, ou sans faim l'appui du grain de sa cellule
+    (`_reserve_ensemble`). Ni l'un ni l'autre ne compte au-delà de l'abondance.
     Le taux et le plafond sont annuels (`jeu/data/departs.toml`), lus une fois
     par appel et ramenés à la durée du tick ; la fraction de foyer non partie
     reste au report du lieu, qui ne s'écrit que s'il change.
@@ -100,18 +140,20 @@ def appliquer_departs(world) -> int:
     with _constantes.une_lecture_des_departs():
         taux_annuel = _constantes.taux_annuel_de_depart()
         plafond_annuel = _constantes.plafond_annuel_de_depart()
+        abondance = _constantes.abondance_jours()
     annee_en_ticks = _constantes.CALENDAR_DAYS_PER_YEAR / _constantes.TICK_DURATION_DAYS
     foyer = _constantes.TAILLE_FOYER
-    lieux_par_cellule, premiers, bourgs = _photographier(world, ration)
+    lieux_par_cellule, bourgs = _photographier(world, ration)
     for cid in _guerre.places_assiegees(world):
-        _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs)
+        _fermer_le_bourg(cid, lieux_par_cellule, bourgs)
+    peses = {cid: _peser_le_bourg(bourg, lieux_par_cellule[cid], abondance) for cid, bourg in bourgs.items()}
     # Dans une province fermée contre la peste, on ne part que d'un lieu à l'autre de la province.
     closes = _peste.provinces_fermees(world)
 
-    # Le bourg voisin le mieux nourri, puis le plus petit cell_id.
+    # Le bourg voisin qui attire le plus, puis le plus petit cell_id.
     voisins = {}
     reserves_voisins = {}
-    reserves_des_bourgs = {cid: _RESERVE(bourg) for cid, bourg in bourgs.items()}
+    reserves_des_bourgs = {cid: _RESERVE(bourg) for cid, bourg in peses.items()}
     for a, b, _ in _engine._topologie(world)['terrestres']:
         if closes and (a in closes or b in closes):
             continue
@@ -134,27 +176,47 @@ def appliquer_departs(world) -> int:
     partis, arrives = defaultdict(int), defaultdict(int)
     ecart_de_depart = _constantes.ECART_DE_DEPART_JOURS
     for cid, entrees in lieux_par_cellule.items():
-        premier = premiers[cid]
-        meilleure = reserve_du_premier = _RESERVE(premier)
+        # Rien ne retient moins que la plus petite réserve propre, rien n'attire plus que la
+        # plus grande : si ni la cellule ni le bourg voisin ne la dépassent, personne ne part.
+        reserves = list(map(_RESERVE, entrees))
         voisin = voisins.get(cid)
-        if voisin is not None and reserves_voisins[cid] > meilleure:
-            meilleure = reserves_voisins[cid]
-        # Si même la meilleure destination ne dépasse pas le lieu le moins
-        # nourri, aucun habitant de cette cellule ne peut partir sur cette photo.
-        if not meilleure > min(map(_RESERVE, entrees)) + ecart_de_depart:
+        reserve_voisine = reserves_voisins.get(cid)
+        meilleure = max(reserves)
+        if voisin is not None and reserve_voisine > meilleure:
+            meilleure = reserve_voisine
+        if not meilleure > min(reserves) + ecart_de_depart:
             # La raison de partir disparue, aucun départ n'attend.
             for entree in entrees:
                 lieu = entree[1]
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
             continue
-        bourg_voisin = bourgs.get(voisin)
-        reserve_voisine = reserves_voisins.get(cid)
+        premier = _le_premier(entrees, peses.get(cid), abondance)
+        reserve_du_premier = meilleure = _RESERVE(premier)
+        bourg_voisin = peses.get(voisin)
+        if voisin is not None and reserve_voisine > meilleure:
+            meilleure = reserve_voisine
+        # Sans faim, le bourg compte sur la réserve de sa cellule, et un champ sur ce que le bourg
+        # peut lui rendre : la plus petite de celle-ci et de la sienne. Sans bourg, aucun appui.
+        moyenne = rendu = -inf
+        bourg = bourgs.get(cid)
+        if bourg is not None:
+            moyenne = _reserve_ensemble(entrees)
+            rendu = _RESERVE(bourg)
+            if rendu > moyenne:
+                rendu = moyenne
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
             rang, lieu, population, reserve = entree
             seuil = reserve + ecart_de_depart
-            # Aucun autre lieu de la cellule n'est mieux nourri que le premier : lui ne part qu'au-dehors.
+            # Un lieu que sa seule réserve retient déjà n'a pas d'appui à compter.
+            if meilleure > seuil:
+                appui = rendu if rang else moyenne
+                retenue = appui if appui > reserve and not lieu.duree_faim_ticks > 0 else reserve
+                if retenue > abondance:
+                    retenue = abondance
+                seuil = retenue + ecart_de_depart
+            # Aucun lieu n'attire plus qu'il ne retient les siens : le premier de la cellule ne part qu'au-dehors.
             if reserve_du_premier > seuil:
                 cible_id, cible = cid, premier
             elif bourg_voisin is not None and reserve_voisine > seuil:
@@ -163,8 +225,8 @@ def appliquer_departs(world) -> int:
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
                 continue
-            rang_arrivee, lieu_arrivee, population_arrivee, reserve_arrivee = cible
-            ecart = reserve_arrivee - reserve
+            rang_arrivee, lieu_arrivee, population_arrivee, attrait_arrivee = cible
+            ecart = attrait_arrivee - retenue
             tranches = floor(ecart / ecart_de_depart)
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks
             if modifies:

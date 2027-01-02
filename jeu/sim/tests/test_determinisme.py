@@ -1101,13 +1101,17 @@ def test_noms_purete_et_tick(monkeypatch):
 # valent sous Windows et sous Linux.
 # Les titres et les deux papes ajoutent au document, à chaque point et pour les deux graines, deux couches (`empire`,
 # `eglise`) et sept taux d'impôt dans `modificateurs`, ceux des pays qui ne suivent aucun pape. L'état physique est le même.
+# Le grain partagé entre le bourg et ses champs au mieux-vivre, et les réfugiés de la famine répartis entre les
+# lieux d'accueil selon leur nourriture, changent, aux points 1 et 3 et pour les deux graines, le report de départ des
+# lieux ; au point 3 de la graine 0, aussi la population de 129 lieux de 63 cellules. Les cellules gardent leurs
+# habitants, le point 0, les tirages et les retours sont égaux.
 _PART_BASE = {
     (0, 0): ('fef2142345a4a147a25184b39c9c4a2ee895802b0c979750d19809436d48bb78', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
-    (0, 1): ('c014397b027bf6f5586d17cba241b6fa916a3d65b9c48d806c8f349a7bb4616a', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
-    (0, 3): ('86578d4bff88ffebb811d3c0757ed3b0c727185c927e0e5df3837cbf2f68e792', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
+    (0, 1): ('ac6b5d0c8d40cf687807ce505dff64060faaf85b129b5b0dbcb5d695446c0578', 'd1f36fc7a7ca5b14e4f73ca4ce0c7c9780f93e2d1a184b860cd95b1fb3694b21'),
+    (0, 3): ('949d790e4c831e088f7dc7c701e2c4c34f9b099b123deb7b0db5c41ac855fc82', '8ba84cc009b9c3ca01a3c2e5919b3eed168cbddcae837b583bdfac71b208d7d5'),
     (42, 0): ('f27a626a859e063d2d2b82ecb68a22a629fb8f7c015c40cc4f48fcdd40083447', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
-    (42, 1): ('f101f510737604d19d37126edbeade4829cfae106700c55b3e1c42bb8f3a53df', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
-    (42, 3): ('76fd6457284799095c5dba312c1f7bdde93a16f58001f18836cfe9430691c4d4', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
+    (42, 1): ('21b0283e0b0412415cad5dec80a54d832314ceb5e1f1cada4cf77c5f140065b8', '9cced3288399abeedb3016956d66ccce6d05202e91455604138f61b787c62fcb'),
+    (42, 3): ('b1b4ce8113fe10031f3d8b978378775e4bc260514de4a0db1eb1730a133c8815', '54352f13bd607f5d065234cc0d755faa5a5f96a753bf10c61a6ddbd7e76f43c4'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1181,13 +1185,17 @@ def test_part_bit_pres(monkeypatch):
 # Les titres et les deux papes y changent, à chaque point, les couches de `_PART_BASE`. Au point 20, le titre d'un roi ou d'un
 # sultan compte pour ses vassaux : les deux qui refusaient leurs devoirs aux Mamelouks les rendent (`vassalite`), et la
 # noblesse est fidèle à six princes de plus (`ordres`, avec leur taux de levée). L'état physique est le même à tous les points.
+# Ce partage du grain change les mêmes couches que pour `_PART_BASE` aux points 1 et 3. Au point 20, la population,
+# les vivres et les reports des lieux d'environ 200 cellules, le total et les métiers de quelques dizaines d'entre
+# elles, et avec eux les greniers, les convois, le marché, la monnaie, le négoce et les retours. Les tirages sont
+# ceux d'avant.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('b2e007770f7c9940167f31ffa7bdbf712f10108012be1bc3d06e4da1e058848c', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
-    (0, 3): ('eaa912cfd5020beb10f052582bece5ff7a634a0177a8a65e8041b95bda139480', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
-    (0, 20): ('088b487d52639a7927479f25300bacdafb6d63b88404e687cf2b689afc6502ea', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
-    (42, 1): ('51afb1d9594abfd664841e986a9ed40584725c075b03d3638d6f24e00b9b61bd', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
-    (42, 3): ('716149e6697d2a22ded6ada0328bb86d7411ceb58873b7c11e20a27917d41b55', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
-    (42, 20): ('26ffdc8dcb32f57b47c53b01c666f8a2aa2fbf21d8df204f5c6205d5bcdfa6a5', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
+    (0, 1): ('f87c061f33fac6f1e881b173c01e52c2b8927556b4c6019a75c3b0fb42b602d7', 'ef381bfb288f1f2734edfd2827276fb119f7e9f9c07f77929842a126b69d8883'),
+    (0, 3): ('d36bab768a4bb39fcbb35331732ada2c3c4c9788b6bd6435f1e7c084cb1a0efb', '0bf68e699339cf98c012676efd70b2fe7979163f5adf190153bf7df05e9bec6f'),
+    (0, 20): ('15f6a5759f794699e2b52df9ea44f9b657ef95542678757baf616449776c581b', '2d09a9ef656125714a7c414f0f7a8bac8cee4930d41decbbc59bc1a352047518'),
+    (42, 1): ('143e03e493d54040c84072d47f0dfe00a885823b5db099252f2837efb20600f3', '7486e2f9308ae838c1d3a40b1fbddc216ba203546be8e0a54e687dc9431e3362'),
+    (42, 3): ('2dd74d6e3497ffd1d5826ebfcd5cc0eab63563d5c8cb17d421c68d96034de53d', '3019fc1a044bf5242e0387f624b03c6939b0a44c7ef55b5388a5130e56837d17'),
+    (42, 20): ('b3ae3ac06f8f82164a4f92da1cfcaaf02a10ababa9b1afc4a555a42ca18684cb', '1f83b7ba1dc11f02fd27d99560a4c54cdc750287f8bbf94ee95e017c0f53be1a'),
 }
 
 
@@ -1275,11 +1283,12 @@ def test_prelevement_bit_pres(monkeypatch):
 # Les titres et les deux papes aussi, aux mêmes points. Les deux vassaux des Mamelouks qui ne refusent plus leurs devoirs
 # envoient leur dû : au point 20, le grenier de chacun, dix groupes de convois et les cumuls mangé et perdu. Les cellules, le
 # bassin, les tirages et les retours sont égaux.
+# Ce partage du grain change, aux points 3 et 20, les couches dites pour `_PRELEVEMENT_BASE`.
 _DU_BASE = {
-    (0, 3): ('da4ae4b07b4bd0efba837d8a52ab20815ac9ddf745a908a9149aa7b9c41a504a', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
-    (0, 20): ('ac95bdc4eab9af8ece165de290c403ed731b595440d66a5da15d97822458cbd3', '255f0f2f7922d32711041d4942573b6147a3decd81a4b00681eee1943e41b4f4'),
-    (42, 3): ('af6ac43df8a4ab4642786666b99d2424cb15fca4179bcb69c0c8f67d5001071b', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
-    (42, 20): ('10c2ed038e30d25e4b4daed983f524781725495fbb8c5282df985ed1178c2f05', '5c2df4670e87f0a66b720a4f74c9a5ca049c6b3b69d48970ab64480062d30da8'),
+    (0, 3): ('39ef4b151b0696e94b278febc329ecff573c10362584c73d1fd15cf0bb0b0cba', 'f2e1fdb4810e6d56db1f6b5ef387df1cf1d70be3a3c23d94c7c2ac3bc1805ea4'),
+    (0, 20): ('d925af21578206ce39f4fb723e3b7d94ce72cfc98c347012c64d1b624b88f34a', 'ff1d390ea22919897db51ad1b02d970a954b641a8a0919045e6abaa7adea6f72'),
+    (42, 3): ('33725116cd41c62fea2b02a4159f17ae784345f3e68008a712ce90bc3c91fcc4', 'fb09fad4191545b87b94446d3a7b506d876f9ccd55128032a2b062a92e2bb294'),
+    (42, 20): ('8fae1d2d99e660817c42e582cba43358a6005ef60a16518ea9e2140e466d14cb', '2ba7186bcc736e0c8c87d569bdcd5d210c6f51c6da6905e2fa556b32e943e467'),
 }
 
 

@@ -2082,7 +2082,7 @@
     "dit": "des fruitières où l'on fait les fromages de garde : ils partent au loin",
     "effets": [],
     "etat": "absent",
-    "florins": 5351,
+    "florins": 5350,
     "groupe": "specialite",
     "jours": 84,
     "nature": "alpage",
@@ -2098,7 +2098,7 @@
     "dit": "de grands troupeaux et leurs tondeurs : la laine de la province part au loin",
     "effets": [],
     "etat": "absent",
-    "florins": 4801,
+    "florins": 4800,
     "groupe": "specialite",
     "jours": 74,
     "nature": "bergerie",
@@ -2169,63 +2169,63 @@
   "grain": {
    "envoye_par_jour_kg": 0.0,
    "jours": 30,
-   "mange_par_jour_kg": 206274.0,
+   "mange_par_jour_kg": 206270.25,
    "preleve_par_jour_kg": 6994.407482,
    "recolte_par_jour_kg": 139888.149636,
    "recu_par_jour_kg": 37491.07197,
-   "reserve_jours": 206.963466,
+   "reserve_jours": 206.967229,
    "reserve_kg": 42691181.985785
   },
-  "habitants": 275032,
+  "habitants": 275027,
   "lieux": [
    {
-    "habitants": 39368,
+    "habitants": 39333,
     "maitre": "grande-3",
     "nom": "Paris",
     "rang": 0,
-    "reserve_jours": 244.871299
+    "reserve_jours": 245.090755
    },
    {
-    "habitants": 39278,
+    "habitants": 39283,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 56 km à l'est",
     "rang": 1,
-    "reserve_jours": 200.630752
+    "reserve_jours": 200.604978
    },
    {
-    "habitants": 39278,
+    "habitants": 39283,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 59 km au sud-est",
     "rang": 2,
-    "reserve_jours": 200.630684
+    "reserve_jours": 200.60491
    },
    {
-    "habitants": 39277,
+    "habitants": 39282,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 31 km au sud",
     "rang": 3,
-    "reserve_jours": 200.631209
+    "reserve_jours": 200.6054
    },
    {
-    "habitants": 39277,
+    "habitants": 39282,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 36 km à l'est",
     "rang": 4,
-    "reserve_jours": 200.631039
+    "reserve_jours": 200.605231
    },
    {
-    "habitants": 39277,
+    "habitants": 39282,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 67 km au sud-est",
     "rang": 5,
-    "reserve_jours": 200.630938
+    "reserve_jours": 200.605129
    },
    {
-    "habitants": 39277,
+    "habitants": 39282,
     "maitre": "grande-3",
     "nom": "campagne de Paris, à 49 km au sud",
     "rang": 6,
-    "reserve_jours": 200.630836
+    "reserve_jours": 200.605027
    }
   ],
   "maison": "grande-12",
@@ -3688,52 +3688,52 @@
    "preleve_par_jour_kg": 4254.835697,
    "recolte_par_jour_kg": 85096.713949,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 189.187547,
-   "reserve_kg": 13058481.241054
+   "reserve_jours": 189.188818,
+   "reserve_kg": 13058568.991054
   },
   "habitants": 92032,
   "lieux": [
    {
-    "habitants": 11550,
+    "habitants": 11563,
     "maitre": "plausible-10434-0",
     "nom": "Bourg-en-Bresse",
     "rang": 0,
-    "reserve_jours": 0.000374
+    "reserve_jours": 0.00046
    },
    {
-    "habitants": 11496,
+    "habitants": 11498,
     "maitre": "grande-71",
     "nom": "Annecy",
     "rang": 1,
-    "reserve_jours": 216.346903
+    "reserve_jours": 216.305908
    },
    {
     "habitants": 11496,
     "maitre": "grande-71",
     "nom": "Genève",
     "rang": 2,
-    "reserve_jours": 216.346555
+    "reserve_jours": 216.346671
    },
    {
-    "habitants": 11500,
+    "habitants": 11495,
     "maitre": "grande-71",
     "nom": "La Roche",
     "rang": 3,
-    "reserve_jours": 216.248464
+    "reserve_jours": 216.350065
    },
    {
-    "habitants": 11500,
+    "habitants": 11495,
     "maitre": "plausible-10434-0",
     "nom": "Belley",
     "rang": 4,
-    "reserve_jours": 216.251362
+    "reserve_jours": 216.349833
    },
    {
-    "habitants": 11500,
+    "habitants": 11495,
     "maitre": "plausible-10434-0",
     "nom": "campagne de Bourg-en-Bresse, à 29 km à l'est",
     "rang": 5,
-    "reserve_jours": 216.298783
+    "reserve_jours": 216.394026
    },
    {
     "habitants": 11495,
@@ -3747,7 +3747,7 @@
     "maitre": "plausible-10434-6",
     "nom": "campagne de Bourg-en-Bresse, au nord-est",
     "rang": 7,
-    "reserve_jours": 216.436364
+    "reserve_jours": 216.436596
    }
   ],
   "maison": "grande-12",

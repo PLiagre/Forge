@@ -857,10 +857,10 @@ def test_la_migration_de_famine_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas()
         engine._apply_migration(monde, {1: 1.})
         return [l.population for l in source.lieux], [l.population for l in cible.lieux]
 
-    # Sans siège : le bourg et le champ affamés partent, tous vers le bourg voisin.
-    assert migrer() == ([990, 990, 500], [30, 20])
+    # Sans siège : le bourg et le champ affamés partent ; la voisine les partage selon sa nourriture.
+    assert migrer() == ([990, 990, 500], [23, 27])
     # La place assiégée garde son bourg ; son champ part.
-    assert migrer(assiegee=1) == ([1000, 990, 500], [20, 20])
+    assert migrer(assiegee=1) == ([1000, 990, 500], [17, 23])
     # La voisine assiégée reçoit hors de son bourg.
     assert migrer(assiegee=2) == ([990, 990, 500], [10, 40])
 
@@ -876,7 +876,12 @@ def test_le_mieux_vivre_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas(assiegee,
         if pauvre:
             populations, stocks = populations[::-1], stocks[::-1]
         if assiegee == 1:
-            monde = World({1: _cellule_bourg(1, populations, stocks)}, [])
+            # Le grain du bourg est aussi celui de son champ : il n'attire que s'il en a pour toute la
+            # cellule, et seul un champ qui a faim ne compte pas dessus.
+            faim = ()
+            if pauvre:
+                stocks, faim = [_kilos_de_reserve(61, sum(populations)), 0.], (1,)
+            monde = World({1: _cellule_bourg(1, populations, stocks, faim)}, [])
         else:
             monde = World({n + 1: _cellule_bourg(n + 1, [p], [s]) for n, (p, s) in enumerate(zip(populations, stocks))},
                           [{"a": 1, "b": 2}])

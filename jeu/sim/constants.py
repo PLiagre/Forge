@@ -798,10 +798,11 @@ FRACTION_MIGRANTE_PAR_TICK = 0.01
 # Niveau 2 : écart strict de réserve et tranche du taux, en jours.
 ECART_DE_DEPART_JOURS = 30
 
-# Les taux annuels du mieux-vivre vivent dans `jeu/data/departs.toml` (niveau 2).
+# Les taux annuels du mieux-vivre et sa réserve d'abondance vivent dans `jeu/data/departs.toml` (niveau 2).
 _CHEMIN_DEPARTS = Path(__file__).parents[1] / "data" / "departs.toml"
 _CLE_TAUX_ANNUEL_DE_DEPART = "taux_annuel_par_tranche"
 _CLE_PLAFOND_ANNUEL_DE_DEPART = "plafond_annuel"
+_CLE_ABONDANCE_JOURS = "abondance_jours"
 
 
 # Le contenu de `departs.toml` lu dans `une_lecture_des_departs`, ou None hors de ce contexte.
@@ -880,6 +881,25 @@ def plafond_annuel_de_depart(chemin=None):
     nombre hors de [0, 1].
     """
     return _part_de_departs(_CLE_PLAFOND_ANNUEL_DE_DEPART, chemin)
+
+
+def abondance_jours(chemin=None):
+    """
+    La réserve, en jours, au-delà de laquelle plus de grain n'attire ni ne retient plus personne.
+
+    Relit `jeu/data/departs.toml` à chaque appel, une seule fois dans
+    `une_lecture_des_departs`. Refuse, en nommant la clé et
+    le fichier, un fichier ou une clé absents, un booléen, une chaîne et un
+    nombre qui n'est pas strictement positif.
+    """
+    lecture = _departs_de_l_appel if chemin is None else None
+    chemin = Path(chemin) if chemin is not None else _CHEMIN_DEPARTS
+    valeur, ou = _lire_cle_du_fichier(_CLE_ABONDANCE_JOURS, chemin, lecture)
+    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+        raise ValueError(f"{ou} : un nombre attendu, pas {valeur!r}")
+    if not valeur > 0:
+        raise ValueError(f"{ou} : un nombre strictement positif attendu, pas {valeur}")
+    return valeur
 
 # --- Entrée en ligne de commande (python -m sim) ---
 # Un an calendaire de ticks (CALENDAR_DAYS_PER_YEAR, défini avec la base de temps) :
