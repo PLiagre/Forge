@@ -321,6 +321,8 @@ class World:
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
+        self.terroirs = {}  # cell_id → ce que sa terre, sa côte et ses lieux peuvent donner (sim.productions)
+        self.biens = None
         self.negoce = None
         self.marche = None
         self.dettes = None
@@ -547,8 +549,11 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import cour, dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, requetes, vassalite
+        from sim import (biens, cour, dette, empire, foncier, intrigue, lois, marche, negoce, ordres, papes, productions,
+                         requetes, vassalite)
 
+        monde.terroirs = productions.terroirs_du_monde(monde)
+        biens.installer(monde)
         negoce.installer(monde)
         marche.installer(monde)
         dette.installer(monde)
@@ -616,7 +621,7 @@ class World:
             document["parts"] = parts
         if self.monnaie is not None:
             document["monnaie"] = self.monnaie.en_document()
-        for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
+        for nom, etat in (("biens", self.biens), ("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
         for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois), ("requetes", self.requetes),

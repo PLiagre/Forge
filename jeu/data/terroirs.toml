@@ -1,0 +1,403 @@
+# Les lieux que leur sel, leurs mines, leur pêche, leur terroir ou leurs métiers distinguaient vers 1400, et les portes de
+# l'Orient (sim/productions.py, MODELE.md « Ce que donne la terre, ce que font les métiers »).
+#
+# Chaque ligne : le lieu, sa latitude, sa longitude, un nombre et la clé de sa source ; la province se lit de la carte. La
+# source dit que le lieu vivait de ce bien. Le nombre est un ordre de grandeur de niveau 2, calé sur ce que le marché
+# demande : il n'est pas dans la source.
+#
+# Ce fichier se modifie sans toucher au code. Un gisement de la carte figée (data/world-1400.json) dont le marché a le
+# bien a sa ligne ici.
+
+date = "1400-01-01"
+
+[sources]
+hocquet = "Jean-Claude Hocquet, Le sel et le pouvoir, Albin Michel, 1985 ; Le sel et la fortune de Venise, Lille, 1978-1979"
+bergier = "Jean-François Bergier, Une histoire du sel, Office du Livre, 1982"
+hls = "Dictionnaire historique de la Suisse, « Salins » : environ 7 400 tonnes par an à la fin du Moyen Âge"
+bridbury = "A. R. Bridbury, England and the Salt Trade in the Later Middle Ages, Clarendon Press, 1955"
+sprandel = "Rolf Sprandel, Das Eisengewerbe im Mittelalter, Hiersemann, 1968"
+hatcher = "John Hatcher, English Tin Production and Trade before 1550, Clarendon Press, 1973"
+spufford = "Peter Spufford, Power and Profit. The Merchant in Medieval Europe, Thames & Hudson, 2002"
+munro = "John H. Munro, Medieval Woollens, dans The Cambridge History of Western Textiles, t. I, Cambridge University Press, 2003"
+power = "Eileen Power, The Wool Trade in English Medieval History, Oxford University Press, 1941"
+klein = "Julius Klein, The Mesta. A Study in Spanish Economic History, Harvard University Press, 1920"
+dollinger = "Philippe Dollinger, La Hanse (XIIe-XVIIe siècles), Aubier, 1964"
+jahnke = "Carsten Jahnke, Das Silber des Meeres, Böhlau, 2000"
+dion = "Roger Dion, Histoire de la vigne et du vin en France, 1959"
+james = "Margery K. James, Studies in the Medieval Wine Trade, Clarendon Press, 1971"
+heers = "Jacques Heers, Gênes au XVe siècle, SEVPEN, 1961"
+ashtor = "Eliyahu Ashtor, Levant Trade in the Later Middle Ages, Princeton University Press, 1983"
+mola = "Luca Molà, The Silk Industry of Renaissance Venice, Johns Hopkins University Press, 2000"
+ammann = "Hektor Ammann, Die Anfänge der Leinenindustrie des Bodenseegebiets, Alemannisches Jahrbuch, 1953 ; Freiburg als Wirtschaftsplatz im Mittelalter, 1957"
+borlandi = "Franco Borlandi, Il guado nel medio evo, dans Studi in onore di Gino Luzzatto, 1950"
+hoshino = "Hidetoshi Hoshino, L'arte della lana in Firenze nel basso Medioevo, Olschki, 1980"
+carte = "data/world-1400.json : un gisement de la carte figée"
+
+# Ce qu'un lieu ajoute à sa province par an, en tonnes, quand le bien y vaut son prix d'ordinaire.
+[tonnes]
+peche = [
+  ["Harengs de Scanie", 55.60, 13.20, 22000, "jahnke"],
+  ["Stockfisch de Bergen", 60.35, 5.40, 12000, "dollinger"],
+  ["Harengs de Yarmouth", 52.61, 1.65, 8000, "spufford"],
+  ["Harengs de Hollande", 52.00, 4.35, 6000, "spufford"],
+  ["Côte de Flandre", 51.15, 2.90, 4000, "spufford"],
+  ["Dieppe et Boulogne", 49.90, 1.10, 5000, "spufford"],
+  ["Bretagne", 48.05, -4.30, 6000, "spufford"],
+  ["Cornouailles", 50.30, -4.90, 3000, "spufford"],
+  ["Galice", 42.30, -8.60, 6000, "spufford"],
+  ["Algarve", 37.12, -8.30, 3000, "spufford"],
+  ["Andalousie", 36.45, -6.10, 3000, "spufford"],
+  ["Thon de Sicile", 38.00, 12.60, 2500, "spufford"],
+  ["Côte d'Écosse", 57.10, -2.20, 2500, "spufford"],
+  ["Côte d'Irlande", 52.25, -7.10, 3000, "spufford"],
+  ["Baie de Dantzig", 54.35, 18.60, 3000, "dollinger"],
+  ["Comacchio", 44.69, 12.15, 1500, "spufford"],
+  ["Étangs des Dombes", 46.05, 5.05, 500, "spufford"],
+  ["Étangs de Bohême", 49.00, 14.77, 900, "spufford"],
+]
+marais_salant = [
+  ["Bourgneuf", 47.04, -1.95, 94000, "bridbury"],
+  ["Guérande", 47.33, -2.43, 27000, "carte"],
+  ["Brouage et les îles de Saintonge", 45.87, -1.07, 40000, "bridbury"],
+  ["Setúbal", 38.55, -8.85, 27000, "hocquet"],
+  ["Aveiro", 40.64, -8.55, 5400, "hocquet"],
+  ["Cadix", 36.50, -6.15, 20000, "hocquet"],
+  ["Ibiza", 38.95, 1.40, 16000, "hocquet"],
+  ["La Mata", 38.05, -0.75, 11000, "hocquet"],
+  ["Peccais", 43.57, 4.25, 20000, "hocquet"],
+  ["Berre et Hyères", 43.15, 6.10, 8100, "hocquet"],
+  ["Cagliari", 39.28, 9.10, 16000, "hocquet"],
+  ["Trapani", 37.95, 12.60, 11000, "hocquet"],
+  ["Salpi, en Pouille", 41.35, 16.05, 16000, "hocquet"],
+  ["Cervia", 44.25, 12.30, 14000, "hocquet"],
+  ["Chioggia", 45.25, 12.15, 6800, "hocquet"],
+  ["Piran", 45.48, 13.65, 4100, "hocquet"],
+  ["Pag", 44.45, 15.05, 4100, "hocquet"],
+  ["Raguse et Ston", 42.80, 17.80, 4100, "hocquet"],
+  ["Corfou", 39.60, 19.85, 2700, "hocquet"],
+  ["Chypre", 34.95, 33.55, 11000, "hocquet"],
+  ["Delta du Nil", 31.35, 31.20, 20000, "hocquet"],
+  ["Zarzis", 33.55, 11.00, 11000, "hocquet"],
+  ["Arzew", 35.75, -0.30, 5400, "hocquet"],
+  ["Crimée", 45.10, 34.60, 14000, "hocquet"],
+  ["Énos, en Thrace", 40.80, 26.20, 5400, "hocquet"],
+  ["Lac Salé d'Anatolie", 38.80, 33.55, 11000, "hocquet"],
+]
+chaudiere = [
+  ["Lunebourg", 53.25, 10.41, 20000, "bergier"],
+  ["Halle", 51.48, 11.97, 8100, "bergier"],
+  ["Salins", 46.94, 5.88, 10000, "hls"],
+  ["Dieuze et Moyenvic", 48.81, 6.72, 8100, "bergier"],
+  ["Schwäbisch Hall", 49.11, 9.74, 4100, "bergier"],
+  ["Hallein et Reichenhall", 47.70, 13.05, 19000, "bergier"],
+  ["Hall, en Tyrol", 47.28, 11.51, 6800, "bergier"],
+  ["Aussee", 47.61, 13.78, 5400, "bergier"],
+  ["Drohobych", 49.35, 23.50, 8100, "bergier"],
+  ["Kolberg", 54.10, 15.60, 2700, "bergier"],
+  ["Nantwich et Droitwich", 53.00, -2.50, 8100, "bridbury"],
+  ["Lincolnshire", 53.05, 0.15, 4100, "bridbury"],
+  ["Staraïa Roussa", 57.99, 31.36, 5400, "bergier"],
+]
+mine_de_sel = [
+  ["Cardona", 41.91, 1.68, 6800, "carte"],
+  ["Wieliczka et Bochnia", 49.98, 20.06, 14000, "bergier"],
+  ["Turda, en Transylvanie", 46.58, 23.79, 8100, "bergier"],
+  ["Ocnele Mari, en Valachie", 45.09, 24.25, 5400, "bergier"],
+]
+forge = [
+  ["Amberg, au Haut-Palatinat", 49.45, 11.85, 8100, "sprandel"],
+  ["Eisenerz, en Styrie", 47.54, 14.89, 4100, "carte"],
+  ["Hüttenberg, en Carinthie", 46.94, 14.55, 1600, "sprandel"],
+  ["Siegen", 50.87, 8.02, 2700, "sprandel"],
+  ["Norberg, en Bergslagen", 60.07, 15.93, 4100, "carte"],
+  ["Somorrostro, en Biscaye", 43.25, -3.07, 6100, "carte"],
+  ["Mondragón, au Guipúzcoa", 43.06, -2.49, 2000, "sprandel"],
+  ["Vicdessos, au pays de Foix", 42.85, 1.50, 1200, "sprandel"],
+  ["Île d'Elbe", 42.80, 10.35, 3000, "sprandel"],
+  ["Val Trompia", 45.75, 10.20, 1400, "carte"],
+  ["Val Camonica et Bergame", 45.95, 10.20, 1200, "sprandel"],
+  ["Valsassina", 45.98, 9.45, 950, "sprandel"],
+  ["Allevard, en Dauphiné", 45.39, 6.07, 810, "sprandel"],
+  ["Pays d'Ouche, en Normandie", 48.80, 0.65, 1200, "sprandel"],
+  ["Wassy, en Champagne", 48.55, 4.95, 1600, "sprandel"],
+  ["Berry et Nivernais", 47.10, 3.00, 1600, "sprandel"],
+  ["Lorraine", 49.25, 5.94, 950, "sprandel"],
+  ["Namur et Liège", 50.45, 4.90, 1900, "sprandel"],
+  ["Périgord", 45.20, 0.75, 540, "sprandel"],
+  ["Forêt de Dean", 51.79, -2.55, 1200, "carte"],
+  ["Weald", 51.05, 0.35, 540, "sprandel"],
+  ["Cleveland", 54.35, -0.95, 540, "sprandel"],
+  ["Harz", 51.75, 10.50, 950, "sprandel"],
+  ["Schmalkalden, en Thuringe", 50.72, 10.45, 1200, "sprandel"],
+  ["Bohême", 49.90, 13.90, 1100, "sprandel"],
+  ["Gömör, en Haute-Hongrie", 48.70, 20.35, 1200, "sprandel"],
+  ["Rimetea, en Transylvanie", 46.45, 23.57, 400, "sprandel"],
+  ["Sainte-Croix, en Petite-Pologne", 50.95, 20.80, 950, "sprandel"],
+  ["Vareš et Kreševo, en Bosnie", 44.16, 18.33, 1100, "sprandel"],
+  ["Samokov", 42.33, 23.55, 950, "sprandel"],
+  ["Stilo, en Calabre", 38.55, 16.45, 340, "sprandel"],
+  ["Ustioujna", 58.60, 33.90, 400, "sprandel"],
+]
+mine_de_cuivre = [
+  ["Falun", 60.60, 15.63, 900, "carte"],
+  ["Cornouailles et Devon", 50.35, -4.60, 700, "hatcher"],
+  ["Mansfeld et Goslar", 51.60, 11.46, 400, "spufford"],
+  ["Neusohl", 48.74, 19.15, 500, "spufford"],
+  ["Monts Métallifères de Saxe", 50.65, 12.97, 150, "spufford"],
+  ["Rudnik, en Serbie", 44.15, 20.45, 200, "spufford"],
+  ["Küre, en Anatolie", 41.60, 33.50, 400, "spufford"],
+]
+alun_et_pastel = [
+  ["Phocée", 38.70, 26.85, 1300, "carte"],
+  ["Kütahya", 39.42, 29.98, 400, "heers"],
+  ["Égypte", 30.60, 30.80, 400, "heers"],
+  ["Pastel de Toulouse et d'Albi", 43.75, 1.80, 400, "borlandi"],
+  ["Guède d'Erfurt", 50.98, 11.03, 550, "borlandi"],
+  ["Guède de Picardie", 49.89, 2.30, 350, "borlandi"],
+  ["Guède de Lombardie", 44.99, 9.00, 500, "borlandi"],
+  ["Guède de Juliers", 50.92, 6.36, 250, "borlandi"],
+  ["Garance de Zélande", 51.50, 3.95, 500, "munro"],
+]
+draperie = [
+  ["Gand", 51.05, 3.72, 800, "munro"],
+  ["Ypres", 50.85, 2.90, 600, "munro"],
+  ["Bruges", 51.20, 3.22, 400, "munro"],
+  ["Vallée de la Lys", 50.78, 3.05, 1200, "munro"],
+  ["Bruxelles", 50.85, 4.35, 500, "munro"],
+  ["Malines", 51.03, 4.48, 600, "munro"],
+  ["Louvain", 50.88, 4.70, 400, "munro"],
+  ["Leyde", 52.16, 4.49, 350, "munro"],
+  ["Tournai et Valenciennes", 50.55, 3.40, 400, "munro"],
+  ["Lille, Douai et Arras", 50.40, 2.95, 400, "munro"],
+  ["Saint-Omer", 50.75, 2.25, 200, "munro"],
+  ["Rouen", 49.44, 1.10, 500, "munro"],
+  ["Montivilliers", 49.55, 0.25, 300, "munro"],
+  ["Caen et Saint-Lô", 49.15, -0.60, 300, "munro"],
+  ["Paris", 48.86, 2.35, 250, "munro"],
+  ["Beauvais et Amiens", 49.60, 2.20, 350, "munro"],
+  ["Troyes, Châlons et Reims", 48.90, 4.20, 300, "munro"],
+  ["Bourges", 47.08, 2.40, 250, "munro"],
+  ["Carcassonne", 43.21, 2.35, 400, "munro"],
+  ["Béziers et Montpellier", 43.45, 3.40, 350, "munro"],
+  ["Toulouse", 43.60, 1.44, 150, "munro"],
+  ["Perpignan", 42.68, 2.88, 400, "munro"],
+  ["Salisbury", 51.07, -1.80, 400, "munro"],
+  ["Bristol et le Somerset", 51.35, -2.60, 500, "munro"],
+  ["York", 53.96, -1.08, 300, "munro"],
+  ["Essex et Suffolk", 52.05, 0.95, 450, "munro"],
+  ["Norwich", 52.63, 1.28, 250, "munro"],
+  ["Coventry", 52.41, -1.51, 300, "munro"],
+  ["Londres", 51.51, -0.12, 250, "munro"],
+  ["Florence", 43.77, 11.26, 500, "hoshino"],
+  ["Prato, Pise et Sienne", 43.55, 11.05, 250, "hoshino"],
+  ["Milan", 45.46, 9.19, 500, "munro"],
+  ["Côme", 45.81, 9.08, 200, "munro"],
+  ["Bergame et Brescia", 45.62, 9.95, 450, "munro"],
+  ["Vérone", 45.44, 10.99, 350, "munro"],
+  ["Padoue et Vicence", 45.45, 11.75, 300, "munro"],
+  ["Mantoue, Parme et Bologne", 44.75, 10.90, 350, "munro"],
+  ["Gênes", 44.45, 8.95, 80, "heers"],
+  ["L'Aquila", 42.35, 13.40, 120, "munro"],
+  ["Barcelone", 41.40, 2.15, 350, "munro"],
+  ["Majorque", 39.65, 2.90, 250, "munro"],
+  ["Valence", 39.47, -0.40, 250, "munro"],
+  ["Ségovie", 40.95, -4.12, 300, "munro"],
+  ["Cuenca", 40.07, -2.14, 200, "munro"],
+  ["Cordoue", 37.88, -4.78, 200, "munro"],
+  ["Tolède", 39.86, -4.02, 200, "munro"],
+  ["Burgos et Palencia", 42.10, -4.20, 200, "munro"],
+  ["Cologne", 50.94, 6.96, 500, "munro"],
+  ["Aix-la-Chapelle", 50.78, 6.08, 250, "munro"],
+  ["Francfort et la Wetterau", 50.20, 8.75, 450, "munro"],
+  ["Spire, Worms et Strasbourg", 49.20, 8.30, 400, "munro"],
+  ["Nuremberg", 49.45, 11.08, 250, "munro"],
+  ["Fribourg, en Nuithonie", 46.80, 7.15, 250, "ammann"],
+  ["Görlitz", 51.15, 14.95, 200, "munro"],
+  ["Breslau", 51.11, 17.03, 250, "munro"],
+  ["Zwickau", 50.72, 12.50, 150, "munro"],
+  ["Prague", 50.08, 14.43, 200, "munro"],
+  ["Jihlava", 49.40, 15.59, 150, "munro"],
+  ["Brunswick et Göttingen", 52.00, 10.10, 300, "munro"],
+  ["Poznań et Cracovie", 51.50, 18.20, 200, "munro"],
+  ["Thorn", 53.02, 18.60, 150, "munro"],
+  ["Constantinople", 41.05, 28.90, 80, "munro"],
+  ["Ankara", 39.93, 32.86, 150, "munro"],
+]
+tissage = [
+  ["Constance et Saint-Gall", 47.55, 9.35, 1400, "ammann"],
+  ["Ulm et Augsbourg", 48.38, 10.30, 1400, "ammann"],
+  ["Ravensburg", 47.78, 9.61, 500, "ammann"],
+  ["Osnabrück et Bielefeld", 52.10, 8.30, 800, "spufford"],
+  ["Courtrai", 50.83, 3.27, 600, "spufford"],
+  ["Cambrai et Nivelles", 50.20, 3.40, 700, "spufford"],
+  ["Bretagne", 48.30, -2.60, 1400, "spufford"],
+  ["Laval et le Maine", 48.07, -0.75, 700, "spufford"],
+  ["Normandie", 49.00, 0.30, 500, "spufford"],
+  ["Troyes et Reims", 48.60, 4.10, 800, "spufford"],
+  ["Bresse", 46.20, 5.25, 400, "spufford"],
+  ["Crémone", 45.15, 10.00, 1200, "spufford"],
+  ["Milan et Plaisance", 45.25, 9.40, 900, "spufford"],
+  ["Silésie", 51.00, 16.60, 500, "spufford"],
+  ["Égypte", 31.10, 30.50, 1800, "ashtor"],
+  ["Novgorod et Pskov", 58.00, 29.50, 500, "dollinger"],
+  ["Westphalie", 51.60, 7.80, 500, "spufford"],
+]
+tannerie = [
+  ["Cordoue", 37.88, -4.78, 400, "spufford"],
+  ["Fès", 34.05, -5.00, 500, "spufford"],
+  ["Pise", 43.70, 10.45, 300, "spufford"],
+  ["Cologne", 50.94, 6.96, 300, "spufford"],
+  ["Nuremberg", 49.45, 11.08, 250, "spufford"],
+  ["Paris", 48.86, 2.35, 400, "spufford"],
+  ["Londres", 51.51, -0.12, 250, "spufford"],
+  ["Tunis", 36.80, 10.15, 350, "spufford"],
+  ["Cracovie", 50.06, 19.94, 250, "spufford"],
+  ["Novgorod", 58.52, 31.27, 250, "dollinger"],
+  ["Ratisbonne", 49.00, 12.10, 200, "spufford"],
+  ["Le Caire", 30.05, 31.25, 500, "ashtor"],
+]
+fer_ouvre = [
+  ["Milan", 45.46, 9.19, 1300, "spufford"],
+  ["Brescia", 45.54, 10.22, 1000, "spufford"],
+  ["Nuremberg", 49.45, 11.08, 1800, "spufford"],
+  ["Cologne et Solingen", 51.05, 7.00, 1300, "spufford"],
+  ["Liège, Dinant et Namur", 50.55, 5.20, 1400, "spufford"],
+  ["Steyr", 48.04, 14.42, 900, "sprandel"],
+  ["Passau", 48.57, 13.40, 400, "spufford"],
+  ["Schmalkalden", 50.72, 10.45, 500, "sprandel"],
+  ["Londres", 51.51, -0.12, 300, "spufford"],
+  ["Sheffield", 53.38, -1.47, 300, "spufford"],
+  ["Tolède", 39.86, -4.02, 300, "spufford"],
+  ["Forez", 45.44, 4.39, 300, "spufford"],
+  ["Paris", 48.86, 2.35, 400, "spufford"],
+  ["Toulouse", 43.60, 1.44, 200, "spufford"],
+  ["Biscaye", 43.15, -2.70, 600, "sprandel"],
+  ["Prague", 50.08, 14.43, 300, "spufford"],
+  ["Bosnie", 44.16, 18.33, 200, "spufford"],
+  ["Brousse", 40.18, 29.06, 300, "spufford"],
+  ["Le Caire", 30.05, 31.25, 400, "ashtor"],
+  ["Stockholm", 59.35, 17.95, 150, "dollinger"],
+]
+soierie = [
+  ["Lucques", 43.90, 10.50, 16, "mola"],
+  ["Venise", 45.45, 12.25, 22, "mola"],
+  ["Florence", 43.77, 11.26, 15, "mola"],
+  ["Bologne", 44.49, 11.34, 10, "mola"],
+  ["Gênes", 44.45, 8.95, 12, "mola"],
+  ["Palerme", 38.05, 13.40, 6, "mola"],
+  ["Calabre", 38.95, 16.50, 5, "mola"],
+  ["Grenade", 37.18, -3.60, 22, "mola"],
+  ["Valence", 39.47, -0.40, 8, "mola"],
+  ["Tolède", 39.86, -4.02, 4, "mola"],
+  ["Constantinople", 41.05, 28.90, 10, "mola"],
+  ["Brousse", 40.18, 29.06, 24, "mola"],
+  ["Le Caire", 30.05, 31.25, 14, "ashtor"],
+  ["Paris", 48.86, 2.35, 1, "spufford"],
+  ["Cologne", 50.94, 6.96, 1.5, "spufford"],
+  ["Tunis", 36.80, 10.15, 5, "ashtor"],
+]
+
+# Ce qui multiplie ce que rend la terre de sa province ; deux lieux de la même province : le plus fort.
+[facteurs]
+troupeau = [
+  ["Cotswolds", 51.80, -1.80, 5, "power"],
+  ["Lincolnshire", 53.20, -0.40, 5, "power"],
+  ["Yorkshire", 54.10, -1.50, 4, "power"],
+  ["Marches galloises", 52.30, -2.80, 5, "power"],
+  ["Wiltshire et Downs", 51.15, -1.60, 4, "power"],
+  ["Leicester et Northampton", 52.50, -1.00, 4, "power"],
+  ["Norfolk et Suffolk", 52.40, 0.90, 3, "power"],
+  ["Marches d'Écosse", 55.60, -2.50, 3, "power"],
+  ["Soria", 41.76, -2.46, 3, "klein"],
+  ["Ségovie et Ávila", 40.80, -4.40, 3, "klein"],
+  ["Cuenca", 40.07, -2.14, 3, "klein"],
+  ["León", 42.60, -5.57, 2.5, "klein"],
+  ["Burgos", 42.34, -3.70, 2.5, "klein"],
+  ["La Manche", 39.00, -3.60, 2.5, "klein"],
+  ["Estrémadure", 39.10, -6.00, 2.5, "klein"],
+  ["Tolède", 39.86, -4.02, 2, "klein"],
+  ["Aragon", 41.30, -1.00, 2, "klein"],
+  ["Foggia, en Pouille", 41.46, 15.54, 2.5, "spufford"],
+  ["Abruzzes", 42.25, 13.50, 2, "spufford"],
+  ["Berry", 46.95, 2.00, 1.5, "munro"],
+  ["Constantine", 36.35, 6.60, 1.5, "spufford"],
+  ["Fès", 34.05, -5.00, 1.5, "spufford"],
+  ["Anatolie", 39.50, 32.00, 1.5, "spufford"],
+]
+vigne = [
+  ["Bordelais", 44.84, -0.55, 2, "james"],
+  ["Bourgogne", 47.02, 4.84, 2, "dion"],
+  ["Auxerre", 47.80, 3.57, 2, "dion"],
+  ["Orléans", 47.90, 1.90, 2, "dion"],
+  ["Anjou", 47.47, -0.55, 1.8, "dion"],
+  ["Poitou et Saintonge", 46.10, -0.90, 2.5, "dion"],
+  ["Languedoc", 43.50, 3.30, 1.8, "dion"],
+  ["Vignes du Rhin", 50.00, 8.20, 4, "spufford"],
+  ["Alsace", 48.20, 7.40, 4, "spufford"],
+  ["Moselle", 49.75, 6.65, 3, "spufford"],
+  ["Wachau", 48.40, 15.60, 3, "spufford"],
+  ["Lavaux et Vaud", 46.50, 6.75, 1.5, "spufford"],
+  ["Crète", 35.25, 25.10, 4, "ashtor"],
+  ["Naples", 40.95, 14.30, 2, "spufford"],
+  ["Marches et Romagne", 43.60, 13.30, 1.5, "spufford"],
+  ["Jerez", 36.70, -6.10, 2, "spufford"],
+  ["Algarve et Lisbonne", 38.90, -9.00, 1.8, "spufford"],
+  ["Frioul", 45.95, 13.30, 1.5, "spufford"],
+]
+olivier = [
+  ["Séville", 37.40, -5.95, 3, "spufford"],
+  ["Pouille", 40.90, 17.00, 3, "spufford"],
+  ["Majorque", 39.65, 2.90, 3, "spufford"],
+  ["Toscane", 43.50, 11.00, 1.5, "spufford"],
+  ["Tunis", 36.20, 10.20, 2.5, "ashtor"],
+  ["Djerba et Sfax", 34.60, 10.40, 3, "ashtor"],
+  ["Provence", 43.55, 5.60, 1.5, "spufford"],
+  ["Morée et Coron", 36.95, 22.00, 2.5, "ashtor"],
+]
+laitage = [
+  ["Auvergne", 45.05, 2.80, 2, "spufford"],
+  ["Parme et Plaisance", 44.75, 10.20, 2.5, "spufford"],
+  ["Hollande et Frise", 52.70, 4.90, 2.5, "spufford"],
+  ["Gruyère et Oberland", 46.60, 7.20, 2, "spufford"],
+  ["Scanie et Danemark", 55.60, 9.50, 1.8, "dollinger"],
+  ["Cheshire", 53.00, -2.70, 1.8, "spufford"],
+]
+coupe = [
+  ["Norvège du Sud", 58.90, 8.00, 2.5, "dollinger"],
+  ["Mazovie et Dantzig", 53.60, 19.20, 2, "dollinger"],
+  ["Lituanie et Courlande", 55.80, 23.50, 2, "dollinger"],
+]
+liniere = [
+  ["Flandre", 50.90, 3.20, 3, "spufford"],
+  ["Bretagne", 48.30, -3.00, 2.5, "spufford"],
+  ["Lac de Constance", 47.70, 9.40, 2.5, "ammann"],
+  ["Pskov et Novgorod", 57.80, 29.00, 3, "dollinger"],
+  ["Lituanie et Livonie", 56.60, 25.00, 2.5, "dollinger"],
+  ["Égypte", 31.00, 30.80, 3, "ashtor"],
+  ["Bologne", 44.49, 11.34, 2.5, "spufford"],
+]
+betail = [
+  ["Hongrie", 47.20, 19.80, 2.5, "spufford"],
+  ["Danemark", 56.00, 9.30, 2, "dollinger"],
+  ["Podolie", 48.90, 27.00, 2, "spufford"],
+]
+peausserie = [
+  ["Hongrie", 47.20, 19.80, 1.5, "spufford"],
+  ["Irlande", 52.60, -8.30, 2, "spufford"],
+  ["Maghreb", 36.40, 4.00, 2, "spufford"],
+]
+
+# Ce qui peut arriver de plus loin que la carte en un an, en tonnes, par bien.
+[orient]
+epices = [
+  ["Alexandrie", 31.15, 29.95, 750, "ashtor"],
+  ["Le Caire", 30.05, 31.25, 250, "ashtor"],
+  ["Constantinople et Trébizonde", 41.05, 28.90, 120, "heers"],
+  ["Caffa", 45.10, 35.00, 130, "heers"],
+  ["Chypre et Beyrouth", 34.95, 33.55, 250, "ashtor"],
+]
+soieries = [
+  ["Alexandrie", 31.15, 29.95, 12, "ashtor"],
+  ["Brousse", 40.18, 29.06, 12, "heers"],
+  ["Caffa", 45.10, 35.00, 5, "heers"],
+]

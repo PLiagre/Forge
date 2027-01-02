@@ -1,0 +1,332 @@
+# Les vingt biens du monde et leur prix (sim/biens.py, MODELE.md « Les marchandises »).
+#
+# Chaque province a, de chaque bien, un stock en kilos, la réserve qu'elle tient d'ordinaire, et un prix : celui
+# d'ordinaire quand le stock vaut la réserve, le double quand il en vaut le quart, la moitié quand il la vaut quatre
+# fois. Le grain a ses propres règles, au jour (data/marche.toml, data/commerce.toml) ; les dix-neuf autres biens se
+# comptent une fois par mois, chaque province à son jour.
+#
+# Ce fichier se modifie sans toucher au code. Niveau 1 : l'ordre de grandeur des prix de 1400, en florins. Niveau 2 :
+# les besoins, les réserves et ce qui s'y perd, plausibles, jamais sourcés.
+
+[prix]
+# Jamais moins, ni plus, que tant de fois le prix d'ordinaire.
+au_moins = 0.25
+au_plus = 4.0
+# Où les pièces abondent, tout est plus cher ; où elles manquent, tout l'est moins. Les prix d'ordinaire valent là où
+# chaque habitant en porte tant ; quatre fois plus de pièces les doublent, dans ces bornes, et ils ne suivent qu'à
+# cette allure : la part de l'écart rattrapée chaque mois.
+pieces_par_habitant = 0.88
+abondance_au_moins = 0.5
+abondance_au_plus = 2.0
+abondance_par_mois = 0.08
+# Le prix dont les gens ont l'habitude suit le prix du jour à cette allure : « plus cher que d'habitude » se lit contre lui.
+habitude_par_mois = 0.05
+
+[reserve]
+# La réserve d'une province vaut tant de mois de ce qu'elle use et envoie ; elle suit son usage à cette allure.
+par_mois = 0.30
+# Ce qu'elle envoie au loin se compte en moyenne sur quelques mois.
+envois_par_mois = 0.25
+
+# Ce qu'un seul mois peut prendre au plus : du stock, pour les gens et pour les métiers ; de la bourse, pour acheter au loin.
+[mois]
+part_mangee = 0.60
+part_employee = 0.50
+part_de_la_bourse = 0.35
+
+# Un bien cher se remplace ou s'attend : `elasticite` 1, on dépense autant et on achète moins ; 0,5, on paie plus et on
+# en a moins ; 0, on n'en achète que pour les métiers. On n'achète jamais plus de tant de fois le besoin.
+[achats]
+besoins_au_plus = 2.0
+
+# Ce que les portes de l'Orient apportent de plus loin que la carte, et ce qu'elles y envoient. `prix` : ce que les
+# marchands y paient, en part du prix d'ordinaire ; ces pièces quittent le monde. Il en vient d'autant plus que le bien
+# s'y vend cher : `pente` fois l'écart à ce prix, au plus `au_plus` fois ce que dit data/terroirs.toml.
+[orient]
+prix = 0.35
+pente = 3.0
+au_plus = 1.6
+# Les marchands d'Orient n'achètent plus un bien qui coûte tant de fois son prix d'ordinaire, ni plus de cette part du stock.
+prix_au_plus = 2.2
+achats_au_plus = 1.5
+part_du_stock = 0.30
+# Pour un kilo d'épices qui peut venir, les kilos qu'ils remportent.
+achats = { draps = 0.35, cuivre = 0.30, outils = 0.15 }
+
+[grain]
+nom = "Grain"
+du = "du grain"
+le = "le grain"
+famille = "table"
+
+# `prix` : florins la tonne. `besoin` : kilos par habitant et par an, au prix d'ordinaire. `richesse` : où les pièces
+# abondent, on en veut plus ; 0, autant partout ; 1, autant de fois plus que les prix y sont plus hauts. `perte` : la part
+# du stock qui se gâte en un mois. `reserve` : en mois d'usage. `encombrement` : ce que pèse son transport, 1 pour un
+# bien ordinaire. `famille` : table, matiere, ouvrage ou luxe.
+
+[[biens]]
+id = "vin"
+nom = "Vin"
+du = "du vin"
+le = "le vin"
+famille = "table"
+prix = 20
+besoin = 45
+elasticite = 1
+richesse = 0.5
+perte = 0.004
+reserve = 6
+encombrement = 1.1
+
+[[biens]]
+id = "viande"
+nom = "Viande et bétail"
+du = "de la viande"
+le = "la viande"
+famille = "table"
+prix = 30
+besoin = 18
+elasticite = 0.5
+richesse = 0.5
+perte = 0.03
+reserve = 2
+# Le bétail marche : il coûte moins à mener qu'une charge.
+encombrement = 0.6
+
+[[biens]]
+id = "fromages"
+nom = "Fromages"
+du = "des fromages"
+le = "le fromage"
+famille = "table"
+prix = 35
+besoin = 6
+elasticite = 0.5
+richesse = 0.5
+perte = 0.01
+reserve = 4
+encombrement = 1
+
+[[biens]]
+id = "poisson"
+nom = "Poisson salé"
+du = "du poisson"
+le = "le poisson"
+famille = "table"
+prix = 30
+besoin = 5
+elasticite = 0.5
+richesse = 0.25
+perte = 0.01
+reserve = 4
+encombrement = 1
+
+[[biens]]
+id = "huile"
+nom = "Huile"
+du = "de l'huile"
+le = "l'huile"
+famille = "table"
+prix = 60
+besoin = 2
+elasticite = 1
+richesse = 0.5
+perte = 0.004
+reserve = 6
+encombrement = 1.1
+
+[[biens]]
+id = "sel"
+nom = "Sel"
+du = "du sel"
+le = "le sel"
+famille = "table"
+prix = 12
+besoin = 6
+elasticite = 0.25
+richesse = 0
+perte = 0.001
+reserve = 6
+encombrement = 1
+
+[[biens]]
+id = "bois"
+nom = "Bois"
+du = "du bois"
+le = "le bois"
+famille = "matiere"
+prix = 2
+besoin = 600
+elasticite = 0.25
+richesse = 0
+perte = 0
+reserve = 3
+encombrement = 1
+
+[[biens]]
+id = "laine"
+nom = "Laine"
+du = "de la laine"
+le = "la laine"
+famille = "matiere"
+prix = 150
+besoin = 0
+elasticite = 0
+richesse = 0
+perte = 0.002
+reserve = 5
+encombrement = 1.3
+
+[[biens]]
+id = "lin"
+nom = "Lin et chanvre"
+du = "du lin"
+le = "le lin"
+famille = "matiere"
+prix = 60
+besoin = 0
+elasticite = 0
+richesse = 0
+perte = 0.002
+reserve = 5
+encombrement = 1.2
+
+[[biens]]
+id = "peaux"
+nom = "Peaux"
+du = "des peaux"
+le = "la peau"
+famille = "matiere"
+prix = 40
+besoin = 0
+elasticite = 0
+richesse = 0
+perte = 0.005
+reserve = 4
+encombrement = 1
+
+[[biens]]
+id = "fer"
+nom = "Fer"
+du = "du fer"
+le = "le fer"
+famille = "matiere"
+prix = 45
+besoin = 0.08
+elasticite = 0.5
+richesse = 0
+perte = 0.001
+reserve = 5
+encombrement = 1
+
+[[biens]]
+id = "cuivre"
+nom = "Cuivre et étain"
+du = "du cuivre"
+le = "le cuivre"
+famille = "matiere"
+prix = 190
+besoin = 0.03
+elasticite = 0.5
+richesse = 0.5
+perte = 0
+reserve = 6
+encombrement = 1
+
+[[biens]]
+id = "teintures"
+nom = "Alun et teintures"
+du = "de l'alun et des teintures"
+le = "l'alun"
+famille = "matiere"
+prix = 80
+besoin = 0
+elasticite = 0
+richesse = 0
+perte = 0.002
+reserve = 6
+encombrement = 1
+
+[[biens]]
+id = "draps"
+nom = "Draps"
+du = "des draps"
+le = "le drap"
+famille = "ouvrage"
+prix = 600
+besoin = 0.75
+elasticite = 1
+richesse = 1
+perte = 0.002
+reserve = 5
+encombrement = 1
+
+[[biens]]
+id = "toiles"
+nom = "Toiles"
+du = "des toiles"
+le = "la toile"
+famille = "ouvrage"
+prix = 220
+besoin = 1
+elasticite = 0.5
+richesse = 0.25
+perte = 0.002
+reserve = 5
+encombrement = 1
+
+[[biens]]
+id = "cuirs"
+nom = "Cuirs"
+du = "des cuirs"
+le = "le cuir"
+famille = "ouvrage"
+prix = 120
+besoin = 0.75
+elasticite = 0.5
+richesse = 0.25
+perte = 0.002
+reserve = 4
+encombrement = 1
+
+[[biens]]
+id = "outils"
+nom = "Outils et armes"
+du = "des outils et des armes"
+le = "l'outil"
+famille = "ouvrage"
+prix = 140
+besoin = 0.5
+elasticite = 0.5
+richesse = 0.25
+perte = 0.001
+reserve = 5
+encombrement = 1
+
+[[biens]]
+id = "soieries"
+nom = "Soieries"
+du = "des soieries"
+le = "la soierie"
+famille = "luxe"
+prix = 14000
+besoin = 0.0035
+elasticite = 1
+richesse = 2
+perte = 0
+reserve = 6
+encombrement = 1
+
+[[biens]]
+id = "epices"
+nom = "Épices"
+du = "des épices"
+le = "l'épice"
+famille = "luxe"
+prix = 1000
+besoin = 0.017
+elasticite = 1
+richesse = 1
+perte = 0
+reserve = 6
+encombrement = 1
