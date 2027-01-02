@@ -26,8 +26,8 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 MILAN, FLORENCE, PORTUGAL = "grande-10", "institution-15", "grande-4"
-# Deux institutions que l'IA ne mène pas et qu'aucune guerre de 1400 n'oppose.
-BELLIGERANTS = ("institution-72", "institution-73")
+# Deux seigneurs sans suzerain, que l'IA ne mène pas et qu'aucune guerre de 1400 n'oppose.
+BELLIGERANTS = ("plausible-10267-1", "plausible-10267-4")
 # Une maison sans suzerain dont le pays ne tient qu'un bourg : sur lui, elle n'a pas de refuge.
 ENCLAVEE, SON_BOURG = "grande-65", (9835, 0)
 CAPITALE_DE_MILAN, ENTRE_LES_DEUX, CAPITALE_DE_FLORENCE = 10466, 10256, 10260
@@ -924,7 +924,7 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
 
 def _jours_de_bataille(rencontres_chaque_jour=True):
     """Les durées des jours entiers du service avec l'IA, après le rodage ; `rencontres_chaque_jour` : deux armées
-    de mille hommes, de deux institutions que l'IA ne mène pas, posées face à face avant chaque jour."""
+    de mille hommes, de deux seigneurs sans suzerain que l'IA ne mène pas, posées face à face avant chaque jour."""
     import gc
     from sim import service
     from sim.tests.mesure_du_tick import MESURES, RODAGE

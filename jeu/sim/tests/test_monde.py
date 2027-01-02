@@ -4003,7 +4003,7 @@ def _cle_de_maison(maison):
         return f'grande-{maison.id}'
     if maison.sorte == 'seigneurie':
         return identifiant_de_seigneurie(maison.id)
-    return None
+    return maison.id if maison.sorte == 'institution' else None
 
 
 def _reserve_lue(monde, cle):
@@ -4081,14 +4081,20 @@ def _lire_marche(monde, cle, intention):
 
 
 def _lire_caserne(monde, cle, intention):
-    """Raison de la caserne, lue sur le monde au tick, sans sim/ia.py : la place de guerre de la maison."""
-    from sim import batiments, constants as k, guerre
+    """Raison de la caserne, lue sur le monde au tick, sans sim/ia.py : la place de guerre de la maison, à défaut le
+    plus fort des pays qui la menacent."""
+    from sim import batiments, constants as k, diplomatie, guerre
     from sim.tests.test_guerre import _place_de_guerre_lue
     types = batiments.charger_types()
     place = _place_de_guerre_lue(monde, cle, guerre.charger_regles())
-    assert place is not None, "une caserne sans place à prendre"
-    return {'regle': 'caserne_pour_la_guerre', 'place': place['place'], 'jours_de_marche': place['jours_de_marche'],
-            'maitre_de_la_place': place['maitre_de_la_place'], 'cible': place['cible'],
+    if place is None:
+        menaces = diplomatie.Lecture(monde).menaces(cle)
+        assert menaces, "une caserne sans place à prendre ni menace"
+        pourquoi = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
+    else:
+        pourquoi = {'regle': 'caserne_pour_la_guerre', 'place': place['place'], 'jours_de_marche': place['jours_de_marche'],
+                    'maitre_de_la_place': place['maitre_de_la_place'], 'cible': place['cible']}
+    return {**pourquoi,
             'grenier_nourriture_kg': monde.greniers[cle].get(k.MARCHANDISE_NOURRITURE, 0),
             'reserve_voulue_kg': _reserve_lue(monde, cle),
             'cout_kg': batiments.cout_kg(monde, types[intention['nature']], intention['cell'])}
@@ -4243,6 +4249,9 @@ def _controler_raisons_du_pays(releve, lectures):
         elif raison['regle'] == 'caserne_pour_la_guerre':
             from sim import guerre
             assert 0 < raison['jours_de_marche'] <= guerre.charger_regles().ia_jours_de_marche_max
+            assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + raison['cout_kg']
+        elif raison['regle'] == 'caserne_contre_une_menace':
+            assert raison['cible'] != entree['intention']['maison']
             assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + raison['cout_kg']
         elif raison['regle'] == 'grange_quand_les_gens_partent':
             assert raison['partis_30j'] > raison['arrives_30j']
@@ -4501,10 +4510,9 @@ def test_ia_mesure_reelle(tmp_path, regle):
     depart = World.charger(0)
     maisons = ia.maisons_de_l_ia(depart)
     capitales = {(m.sorte, m.id): m.cell_id for m in maisons if m.cell_id is not None}
-    # Les institutions traitent et commercent aussi, sans être de ces maisons.
-    pays = len(maisons) + sum(m.sorte == 'institution' for m in depart.maisons)
     def cle_de(e):
-        return ('grande-' if e['maison']['sorte'] == 'grande maison' else 'seigneurie-') + str(e['maison']['id'])
+        prefixe = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[e['maison']['sorte']]
+        return f"{prefixe}{e['maison']['id']}"
     def verifier(entrees):
         assert entrees
         routes = [e for e in entrees if e['intention']['type'] == 'tracer_route']
@@ -4530,7 +4538,7 @@ def test_ia_mesure_reelle(tmp_path, regle):
         compte = len({(e['maison']['sorte'], e['maison']['id']) for e in releve
                       if 'refus' not in e and e['intention']['type'] not in GESTES_DE_FAMILLE
                       and debut <= e['tick'] * k.TICK_DURATION_DAYS < ticks})
-        assert 0 < compte <= pays
+        assert 0 < compte <= len(maisons)
         assert resume['ia']['maisons_actives_30j'] == fonction(ticks, releve) == compte
         assert fonction(29, releve) == -1
         assert fonction(ticks, releve * 2) == compte

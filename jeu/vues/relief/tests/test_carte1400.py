@@ -552,7 +552,7 @@ def test_capitales_ia_encadre(photographie_ia, formes, monkeypatch):
                 texte = i["type"] + "".join(f" {k}={v}" for k, v in i.items() if k != "type")
             attendues.append(f"tick {g['tick']} : {texte}")
     attendues += [f"Sans geste : {sum(not m['gestes'] and m not in voisines for m in maisons)} autres maisons",
-                  "Capitales hors carte : Saraï (Djötchides)"]
+                  "Capitales hors carte : Saraï (Djötchides), Venise (Venise)"]
     assert lignes_de_l_ia(d) == attendues
     for action in ("inverser", "retirer", "mesurer"):
         autre = copy.deepcopy(d); visconti = next(m for m in autre["ia"]["maisons"] if m["nom"] == "Visconti")

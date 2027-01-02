@@ -655,7 +655,7 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
                 raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
                            'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
             else:
-                menaces = guerre_[2].menaces(cle) if _sans_caserne(monde, cle, maison.cell_id, guerre_) else ()
+                menaces = guerre_[-1].menaces(cle) if _sans_caserne(monde, cle, maison.cell_id, guerre_) else ()
                 if not menaces:
                     continue
                 raison = {'regle': 'caserne_contre_une_menace', 'cible': menaces[0]}
