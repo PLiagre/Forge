@@ -31,6 +31,7 @@ guerre, une bataille et un siège en 3D
 | la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées, sa diplomatie, sa famille et son conseil, un panneau par province ; personne n'y a encore de visage | V11 |
 | des voisins à sa taille | Genève, Sion, Saluces et le Montferrat sont là, avec trois vassaux qui ont un nom | S8 |
 | un pays à gouverner | un trésor, un impôt, une cour, des péages, des foires, des prêts et des terres à vendre ; des voisins qui estiment ou craignent la Savoie, des alliances et des garanties ; un arbre de missions, du comté au royaume, et des provinces qui se bâtissent et se spécialisent ; des vassaux qui ont leur humeur, que l'on ménage ou que l'on presse, qui refusent leurs devoirs, se révoltent et cherchent un autre maître ; une noblesse, des villes et un clergé que l'on gagne par des privilèges, et qui aident ou bloquent ; quinze lois payées en Plume, en Sceau ou en Épée, et des requêtes à trancher ; un conseil de trois personnes, que l'on paie chaque mois ; des intrigues à mener en secret chez les autres, pour un droit sur une terre, une alliance à défaire, un vassal ou un prétendant à soutenir, et ce qu'il en coûte d'être découvert ; un titre de duc, puis de roi, à demander ; un empereur que ses électeurs choisissent, et que l'on peut devenir ; deux papes entre lesquels choisir, l'excommunication à craindre et des conciles à suivre ou non ; il y manque l'avis du propriétaire | S15, menée en direct |
+| une économie qui vit | seul le grain se consomme, voyage et a un prix hors de Chambéry ; presque tous les habitants sont paysans, et les courants des marchands sont écrits à la main, en florins, sans un kilo | S16, menée en direct |
 | une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, la bataille que l'on mène ou que l'on confie à son capitaine, le siège, la paix que l'on compose ou que l'on reçoit ; en quatre ans, une seule bataille se livre | S4 |
 | la bataille et le siège en 3D | une armée se mène en rase campagne, troupe par troupe, et chaque homme se voit ; Chambéry voit l'ennemi camper dans sa vallée, se défend sur ses murs, à ses portes et dans ses rues, et garde ses plaies jusqu'à ce qu'on les répare ; une ville ennemie se prend par ses brèches, ses portes et ses échelles ; il y manque l'avis du propriétaire | la bataille, menée en direct |
 | une famille qui vit | des personnes qui naissent, s'instruisent, se marient, gouvernent et meurent, avec leurs talents et leur caractère ; une page dit qui succédera, une autre où marier et par qui faire élever chacun ; le chef mène son armée et peut y mourir ; la cour n'aime, ne jalouse ni ne complote encore, et nul n'a de visage | S13, V11 |
@@ -52,6 +53,10 @@ recommencer.** Aucun test ne le dit à sa place.
   comprise.
 
 ## La chaîne simulation
+
+**Elle finit S4, puis s'arrête.** S16, « Une économie vivante », se mène en direct et change le monde de fond en
+comble (décision 93 de [docs/VISION.md](docs/VISION.md)) : tant qu'elle n'est pas livrée, la mise à jour du
+dimanche n'ajoute aucune fonctionnalité ici.
 
 ### S14 — La nuit est verte, et le reste quand le monde change
 
@@ -271,7 +276,9 @@ causes dans le moteur, l'IA (`ia.py`, `paix_ia.py`) ou `jeu/data/`, une par PR, 
 visible depuis la Savoie à la moins visible. Ne pose jamais un plancher ni une guerre à
 date fixe qui cacherait la cause. Niveau 1 pour l'ordre de grandeur des populations, niveau
 2 pour le reste. L'argent, les alliances, les revendications et la paix d'Empire se mènent en
-direct (S15) : mesure le monde qu'elle a laissé, et ne refais pas ce qu'elle a fait.
+direct (S15) : mesure le monde qu'elle a laissé, et ne refais pas ce qu'elle a fait. Les marchandises,
+les prix, les métiers et les marchands se refont en direct au même moment (S16) : ne touche ni à
+`marche.py`, ni à `negoce.py`, ni à `paysage.py`, ni à `_apply_fabrication`, ni à `_apply_commerce`.
 
 **Fini quand** une preuve `longue` de dix ans garde, pour les deux graines : la population de
 chaque grande région à moins de 15 % de son départ hors famine nommée, neuf des dix plus
@@ -463,6 +470,40 @@ ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune joua
 
 Les six sont livrées ; le propriétaire juge le tout.
 
+**S16 — Une économie vivante** (branches `direct/eco-…`) : la profondeur de Victoria, jouée comme Europa
+Universalis, dans l'unique simulation du jeu et regardée d'abord depuis la Savoie (décisions 89 à 99 de
+[docs/VISION.md](docs/VISION.md)). La terre et les gens produisent ; chaque province a un prix pour chaque bien ;
+les gens gagnent, puis achètent selon leur bourse ; un atelier embauche, baisse ses salaires ou ferme ; les
+marchands portent là où c'est plus cher ; l'impôt suit la richesse ; le prince, les bourgeois et les abbayes
+réinvestissent. Le monde et son écran avancent ensemble, et le propriétaire juge le tout à la fin. Six
+versions, chacune jouable :
+
+1. des marchandises et leurs prix : vingt biens en kilos, des champs, des bêtes, des bois, des mines et de la
+   mer ; un prix par province et par bien ; des marchands qui suivent les écarts de prix ; la carte des prix, et le
+   droit d'interdire la sortie d'un bien ;
+2. des gens qui gagnent et qui achètent : six sortes de gens, chacune avec son revenu et son panier ; leur niveau
+   de vie pèse sur les naissances, les départs et la loyauté des ordres, et se lit raison par raison ;
+3. des ateliers partout : ils embauchent, ferment et changent de façon de produire ; bourgeois, abbayes et nobles
+   en bâtissent ; le prince fait venir des maîtres, donne un privilège, paie une grande fabrique ; Chambéry passe au
+   même marché, et cela s'y voit en 3D ;
+4. le commerce comme un jeu : places, foires, cols et ports se disputent les routes ; le péage par marchandise, le
+   monopole, l'embargo, le traité de commerce, une grande route à détourner par ses cols ;
+5. l'État et l'argent : gabelle, aides, douanes, impôts affermés, banques des grandes places ; une monnaie
+   affaiblie fait monter les prix ;
+6. les crises et le long terme : pénuries, faillites, mévente et faits datés
+   ([docs/histoire](docs/histoire/03_economie_finance_et_commerce.md)) ; trois voies pour s'enrichir, le commerce,
+   les ateliers et la terre.
+
+Elle est finie quand : le compte de chaque bien et de chaque florin tombe juste sur un an avec l'IA, et une preuve
+casse pour un kilo ; entre deux provinces reliées, l'écart de prix ne dépasse pas ce que coûte la route tant
+qu'elle a de la place, se creuse quand on la coupe et se referme quand on la rouvre ; sept au moins des dix grandes
+routes de 1400, choisies avec leur source, ressortent seules ; la part des gens qui ne vivent pas des champs
+retrouve l'ordre de grandeur de 1400, région par région ; en vingt ans avec l'IA, aucun bien ne disparaît, aucun
+prix ne reste plus d'un an à sa borne sans cause nommée, et le marché ne crée aucune famine ; les trois voies
+enrichissent chacune une Savoie bien menée, loin devant une Savoie qui ne fait rien ; le jeu arrête toujours le
+joueur quatre à six fois par an, et le jour avec l'IA reste sous 100 ms ; un build est joué à la souris pendant
+plusieurs années, et remis avec ce qui lui manque.
+
 **V14 — Chambéry travaille et vit** (branches `direct/v14-…`) : la gestion, la
 construction et l'économie de la ville, avec ses habitants à l'écran. Six étapes, une PR
 chacune :
@@ -549,4 +590,4 @@ guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Bis
 #1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
 hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
 reprises par V14, S11, V10 et V12 par la bataille, menées en direct ; V16, la carte de près, l'a
-été aussi (#1306 à #1310 et #1312). Une fonctionnalité neuve prend S16 ou V17, puis la suite.
+été aussi (#1306 à #1310 et #1312). Une fonctionnalité neuve prend S17 ou V17, puis la suite.
