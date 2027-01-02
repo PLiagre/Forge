@@ -296,6 +296,27 @@ def _offrir(lecture, maison, comptes, pris=0):
     return None
 
 
+def _faire_un_present(lecture, maison, comptes, pris=0):
+    """Une fois par an, son mois venu, un présent à son suzerain, à son allié, sinon au pays à sa portée qu'elle estime le plus,
+    de ce qui dépasse sa réserve."""
+    import zlib
+    mois = lecture.tick // _constantes.FENETRE_FLUX_TICKS
+    if mois % 12 != zlib.crc32(f"present:{maison}".encode("utf-8")) % 12:
+        return None
+    pieces = _pieces_au_dela_de_la_reserve(lecture.monde, maison, comptes)
+    if pieces is None or pieces - pris <= 0:
+        return None
+    amis = lecture.allies(maison)
+    candidats = sorted((not lecture.lies(maison, p), p not in amis, -lecture.opinion(maison, p), p) for p in lecture.pays
+                       if p != maison and p not in lecture.ennemis(maison) and (p in amis or lecture.lies(maison, p) or lecture.a_portee(maison, p)))
+    for _lie, _allie, opinion, pays in candidats:
+        florins = _diplomatie.prix_du_cadeau(lecture, pays)
+        intention = _voir(lecture, TYPE_ENVOYER_UN_CADEAU, maison, cible=pays) if florins <= pieces - pris else None
+        if intention is not None:
+            return intention, {"regle": "un_present_de_l_annee", "cible": pays, "opinion": -opinion, "florins": florins}
+    return None
+
+
 # Au plus un par mois, le premier qui a une raison ; à défaut, un cadeau.
 _GESTES_DU_MOIS = (_rompre, _quitter_une_guerre, _garantir, _proposer)
 
@@ -339,5 +360,6 @@ def decider(lecture, maisons, joueur, pleine=True, propositions=()) -> list:
         if maison != joueur and maison in lecture.pays:
             trouves = filter(None, (geste(lecture, maison, joueur) for geste in _GESTES_DU_MOIS))
             noter(maison, next((trouve for trouve in trouves if payable(maison, trouve)), None)
-                  or _offrir(lecture, maison, comptes, prises.get(maison, 0)))
+                  or _offrir(lecture, maison, comptes, prises.get(maison, 0))
+                  or _faire_un_present(lecture, maison, comptes, prises.get(maison, 0)))
     return gestes

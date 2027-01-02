@@ -20,15 +20,13 @@ V = P3 | {"vendre": 2, "accueil": 0.03, "retour": 0.9, "garde": True, "neuves": 
           "paix": POIDS | {"epuisement_jours_sans_avancer": 1095}}
 T3 = V | {"paix": V["paix"] | {"ia_treve_annees": 3}}
 VARIANTES = {
-    "a-t3": T3,
-    "b-t2": V | {"paix": V["paix"] | {"ia_treve_annees": 2}},
-    "c-t3-1.0": T3 | {"rapport": 1.0},
-    "d-t3-p2": T3 | {"annees": 2},
+    "a-g75": T3,
+    "b-g85": T3 | {"guerre_en_cours": -85.0},
 }
 
 
 @pytest.mark.longue
-@pytest.mark.parametrize("graine", [0, 1])
+@pytest.mark.parametrize("graine", [0, 1, 2, 3])
 @pytest.mark.parametrize("variante", list(VARIANTES))
 def test_mesure(variante, graine, monkeypatch):
     for cle, valeur in VARIANTES[variante].items():
